@@ -45,7 +45,7 @@ function externalUrl(href: string): string | undefined {
   const direct = safeHttpUrl(href, "https://www.linkedin.com");
   if (!direct) return undefined;
   const u = new URL(direct);
-  if (!/(^|.)linkedin.com$/.test(u.hostname)) return direct;
+  if (!/(^|\.)linkedin\.com$/.test(u.hostname)) return direct;
   return safeHttpUrl(u.searchParams.get("url"));
 }
 
