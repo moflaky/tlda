@@ -1,22 +1,59 @@
 import { describe, expect, it } from "vitest";
-import { GHOST_POINTS, computeGhostRisk, type CareersCheck, type CompanyStats, type GhostInputs } from "../src";
+import {
+  GHOST_POINTS,
+  computeGhostRisk,
+  type CareersCheck,
+  type CompanyStats,
+  type GhostInputs,
+} from "../src";
 
 const NOW = new Date("2026-12-07T12:00:00.000Z");
 const daysAgo = (d: number) => new Date(NOW.getTime() - d * 86_400_000).toISOString();
 
 const careers = (o: Partial<CareersCheck> = {}): CareersCheck => ({
-  status: "no_board", provider: null, boardUrl: null, matchedUrl: null, firstSeenOpenAt: null, closedAt: null, checkedAt: NOW.toISOString(), ...o,
+  status: "no_board",
+  provider: null,
+  boardUrl: null,
+  matchedUrl: null,
+  firstSeenOpenAt: null,
+  closedAt: null,
+  checkedAt: NOW.toISOString(),
+  ...o,
 });
 const stats = (o: Partial<CompanyStats> = {}): CompanyStats => ({
-  companyKey: "acme", companyName: "Acme", applied: 30, heardBack: 2, interviews: 1, noResponse: 28, responseRate: 0.05,
-  belowThreshold: false, locked: false, window: "180d", ...o,
+  companyKey: "acme",
+  companyName: "Acme",
+  applied: 30,
+  heardBack: 2,
+  interviews: 1,
+  noResponse: 28,
+  responseRate: 0.05,
+  belowThreshold: false,
+  locked: false,
+  window: "180d",
+  ...o,
 });
 const base = (o: Partial<GhostInputs> = {}): GhostInputs => ({
   now: NOW,
   meta: {},
   analysis: {
-    job: { title: "Eng", company: "Acme", location: null, usState: null, remote: "unknown", seniority: "unknown" },
-    salary: { listed: true, low: null, high: null, currency: null, period: null, basis: "listed", note: "" },
+    job: {
+      title: "Eng",
+      company: "Acme",
+      location: null,
+      usState: null,
+      remote: "unknown",
+      seniority: "unknown",
+    },
+    salary: {
+      listed: true,
+      low: null,
+      high: null,
+      currency: null,
+      period: null,
+      basis: "listed",
+      note: "",
+    },
     evergreen: { detected: false, phrases: [] },
   },
   careers: careers(),
@@ -25,7 +62,11 @@ const base = (o: Partial<GhostInputs> = {}): GhostInputs => ({
   companyStats: null,
   ...o,
 });
-const withAnalysis = (a: Partial<GhostInputs["analysis"]["job"]>, salaryListed: boolean, evergreen: string[] | null) => {
+const withAnalysis = (
+  a: Partial<GhostInputs["analysis"]["job"]>,
+  salaryListed: boolean,
+  evergreen: string[] | null,
+) => {
   const b = base();
   return {
     ...b.analysis,
@@ -38,19 +79,29 @@ const keys = (r: ReturnType<typeof computeGhostRisk>) => r.signals.map((s) => s.
 
 describe("computeGhostRisk", () => {
   it("ghosty post (old, reposted, not on board, evergreen, no salary in NY) -> high", () => {
-    const r = computeGhostRisk(base({
-      meta: { postedAt: daysAgo(90), repostedLabel: true },
-      careers: careers({ status: "not_found" }),
-      analysis: withAnalysis({ usState: "NY" }, false, ["always hiring"]),
-    }));
+    const r = computeGhostRisk(
+      base({
+        meta: { postedAt: daysAgo(90), repostedLabel: true },
+        careers: careers({ status: "not_found" }),
+        analysis: withAnalysis({ usState: "NY" }, false, ["always hiring"]),
+      }),
+    );
     expect(r.level).toBe("high");
-    expect(keys(r)).toEqual(["posted_long_ago", "reposted_label", "not_on_company_board", "missing_required_salary", "evergreen_language"]);
+    expect(keys(r)).toEqual([
+      "posted_long_ago",
+      "reposted_label",
+      "not_on_company_board",
+      "missing_required_salary",
+      "evergreen_language",
+    ]);
     expect(r.points).toBe(30 + 15 + 35 + 10 + 20);
     expect(r.computedAt).toBe(NOW.toISOString());
   });
 
   it("fresh + on board -> low", () => {
-    const r = computeGhostRisk(base({ meta: { postedAt: daysAgo(2) }, careers: careers({ status: "found_open" }) }));
+    const r = computeGhostRisk(
+      base({ meta: { postedAt: daysAgo(2) }, careers: careers({ status: "found_open" }) }),
+    );
     expect(r.level).toBe("low");
     expect(r.points).toBe(GHOST_POINTS.posted_recently + GHOST_POINTS.on_company_board);
     expect(r.signals[0]!.detail).toBe("Posted 2 days ago");
@@ -64,20 +115,30 @@ describe("computeGhostRisk", () => {
   });
 
   it("pending careers check alone stays unknown", () => {
-    expect(computeGhostRisk(base({ careers: careers({ status: "pending" }) })).level).toBe("unknown");
+    expect(computeGhostRisk(base({ careers: careers({ status: "pending" }) })).level).toBe(
+      "unknown",
+    );
   });
 
   it("evergreen + missing salary only -> medium", () => {
     const r = computeGhostRisk(base({ analysis: withAnalysis({ usState: "CA" }, false, []) }));
     expect(r.level).toBe("medium");
     expect(r.points).toBe(30);
-    expect(r.signals.find((s) => s.key === "evergreen_language")!.detail).toMatch(/no concrete team/);
+    expect(r.signals.find((s) => s.key === "evergreen_language")!.detail).toMatch(
+      /no concrete team/,
+    );
   });
 
   it("missing salary only (below medium, no strong evidence) -> unknown; not required state adds nothing", () => {
-    expect(computeGhostRisk(base({ analysis: withAnalysis({ usState: "CA" }, false, null) })).level).toBe("unknown");
-    expect(keys(computeGhostRisk(base({ analysis: withAnalysis({ usState: "TX" }, false, null) })))).toEqual([]);
-    expect(keys(computeGhostRisk(base({ analysis: withAnalysis({ usState: "NY" }, true, null) })))).toEqual([]);
+    expect(
+      computeGhostRisk(base({ analysis: withAnalysis({ usState: "CA" }, false, null) })).level,
+    ).toBe("unknown");
+    expect(
+      keys(computeGhostRisk(base({ analysis: withAnalysis({ usState: "TX" }, false, null) }))),
+    ).toEqual([]);
+    expect(
+      keys(computeGhostRisk(base({ analysis: withAnalysis({ usState: "NY" }, true, null) }))),
+    ).toEqual([]);
   });
 
   it("evergreen quote is used in the detail", () => {
@@ -86,15 +147,21 @@ describe("computeGhostRisk", () => {
   });
 
   describe("long_open", () => {
-    const run = (d: number) => computeGhostRisk(base({ careers: careers({ status: "found_open", firstSeenOpenAt: daysAgo(d) }) }));
+    const run = (d: number) =>
+      computeGhostRisk(
+        base({ careers: careers({ status: "found_open", firstSeenOpenAt: daysAgo(d) }) }),
+      );
     it("fires after 90 days on the board", () => {
       const r = run(91);
       expect(keys(r)).toEqual(["on_company_board", "long_open"]);
       expect(r.signals[1]!.detail).toContain("91 days");
     });
-    it("does not fire at exactly 90 days", () => expect(keys(run(90))).toEqual(["on_company_board"]));
+    it("does not fire at exactly 90 days", () =>
+      expect(keys(run(90))).toEqual(["on_company_board"]));
     it("does not fire without firstSeenOpenAt", () => {
-      expect(keys(computeGhostRisk(base({ careers: careers({ status: "found_open" }) })))).toEqual(["on_company_board"]);
+      expect(keys(computeGhostRisk(base({ careers: careers({ status: "found_open" }) })))).toEqual([
+        "on_company_board",
+      ]);
     });
   });
 
@@ -106,7 +173,8 @@ describe("computeGhostRisk", () => {
     it("not when locked", () => expect(run(stats({ locked: true }))).toEqual([]));
     it("not when below threshold", () => expect(run(stats({ belowThreshold: true }))).toEqual([]));
     it("not when n < 20", () => expect(run(stats({ applied: 19 }))).toEqual([]));
-    it("fires at n = 20", () => expect(run(stats({ applied: 20 }))).toEqual(["low_company_response"]));
+    it("fires at n = 20", () =>
+      expect(run(stats({ applied: 20 }))).toEqual(["low_company_response"]));
     it("not when rate >= 10% or null", () => {
       expect(run(stats({ responseRate: 0.1 }))).toEqual([]);
       expect(run(stats({ responseRate: null }))).toEqual([]);
@@ -149,26 +217,40 @@ describe("computeGhostRisk", () => {
 
   describe("careers status", () => {
     it("closed with and without closedAt", () => {
-      const a = computeGhostRisk(base({ careers: careers({ status: "closed", closedAt: "2026-11-30T00:00:00Z" }) }));
+      const a = computeGhostRisk(
+        base({ careers: careers({ status: "closed", closedAt: "2026-11-30T00:00:00Z" }) }),
+      );
       expect(a.signals[0]!.detail).toContain("on 2026-11-30");
       expect(a.level).toBe("medium");
       const b = computeGhostRisk(base({ careers: careers({ status: "closed" }) }));
       expect(b.signals[0]!.detail).not.toContain(" on ");
     });
     it("falls back to 'the company' when name is null", () => {
-      const r = computeGhostRisk(base({ companyName: null, careers: careers({ status: "not_found" }) }));
+      const r = computeGhostRisk(
+        base({ companyName: null, careers: careers({ status: "not_found" }) }),
+      );
       expect(r.signals[0]!.detail).toContain("the company");
     });
-    it("no_board adds nothing", () => expect(computeGhostRisk(base({ careers: careers({ status: "no_board" }) })).signals).toEqual([]));
+    it("no_board adds nothing", () =>
+      expect(computeGhostRisk(base({ careers: careers({ status: "no_board" }) })).signals).toEqual(
+        [],
+      ));
   });
 
   it("level boundaries: 25 -> medium, 50 -> high", () => {
     // posted_long_ago(15) + missing_required_salary(10) = 25
-    const mid = computeGhostRisk(base({ meta: { postedAt: daysAgo(40) }, analysis: withAnalysis({ usState: "NY" }, false, null) }));
+    const mid = computeGhostRisk(
+      base({
+        meta: { postedAt: daysAgo(40) },
+        analysis: withAnalysis({ usState: "NY" }, false, null),
+      }),
+    );
     expect(mid.points).toBe(25);
     expect(mid.level).toBe("medium");
     // not_on_company_board(35) + posted_long_ago(15) = 50
-    const hi = computeGhostRisk(base({ meta: { postedAt: daysAgo(40) }, careers: careers({ status: "not_found" }) }));
+    const hi = computeGhostRisk(
+      base({ meta: { postedAt: daysAgo(40) }, careers: careers({ status: "not_found" }) }),
+    );
     expect(hi.points).toBe(50);
     expect(hi.level).toBe("high");
   });

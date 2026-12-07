@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { MODEL_PRICES, costMicros } from "../src";
 
-const u = (inputTokens: number, outputTokens: number, cachedInputTokens = 0) => ({ inputTokens, cachedInputTokens, outputTokens });
+const u = (inputTokens: number, outputTokens: number, cachedInputTokens = 0) => ({
+  inputTokens,
+  cachedInputTokens,
+  outputTokens,
+});
 
 describe("costMicros", () => {
   it("5,000 in + 1,000 out on claude-haiku-5-5 = 1,000 micros", () => {
@@ -13,12 +17,20 @@ describe("costMicros", () => {
   it("unknown model prices at the most expensive", () => {
     const usage = u(5_000, 1_000);
     expect(costMicros("mystery-model", usage)).toBe(costMicros("claude-sonnet-5-5", usage));
-    expect(costMicros("mystery-model", usage)).toBeGreaterThan(costMicros("claude-haiku-5-5", usage));
+    expect(costMicros("mystery-model", usage)).toBeGreaterThan(
+      costMicros("claude-haiku-5-5", usage),
+    );
   });
   it("fallback picks the max even when a cheaper model is listed after it", () => {
-    MODEL_PRICES["tmp-cheap"] = { inputPerMTok: 0.01, cachedInputPerMTok: 0.01, outputPerMTok: 0.01 };
+    MODEL_PRICES["tmp-cheap"] = {
+      inputPerMTok: 0.01,
+      cachedInputPerMTok: 0.01,
+      outputPerMTok: 0.01,
+    };
     try {
-      expect(costMicros("mystery-model", u(5_000, 1_000))).toBe(costMicros("claude-sonnet-5-5", u(5_000, 1_000)));
+      expect(costMicros("mystery-model", u(5_000, 1_000))).toBe(
+        costMicros("claude-sonnet-5-5", u(5_000, 1_000)),
+      );
     } finally {
       delete MODEL_PRICES["tmp-cheap"];
     }
@@ -32,6 +44,8 @@ describe("costMicros", () => {
     expect(costMicros("claude-haiku-5-5", u(0, 0))).toBe(0);
   });
   it("price table has every model", () => {
-    expect(Object.keys(MODEL_PRICES)).toEqual(expect.arrayContaining(["claude-haiku-5-5", "claude-sonnet-5-5"]));
+    expect(Object.keys(MODEL_PRICES)).toEqual(
+      expect.arrayContaining(["claude-haiku-5-5", "claude-sonnet-5-5"]),
+    );
   });
 });
