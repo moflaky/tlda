@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>tl;da product spec</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2456E5}a:hover{color:#1A3FB0}
+</style>
+</helmet>
+<div style="width: 1440px; height: 5600px; box-sizing: border-box; padding: 64px; background: #F7F5EF; color: #14161A; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.55; display: flex; flex-direction: column; gap: 48px">
+
+<header style="display: flex; flex-direction: column; gap: 12px">
+<span style="font: 13px 'JetBrains Mono'; color: #5B5F66">PRODUCT SPEC · v0.1 · Dec 2026</span>
+<h1 style="margin: 0; font: 700 52px/1.05 'Space Grotesk'; letter-spacing: -0.03em">tl;da: <span style="background: linear-gradient(transparent 60%, #FFE45C 60%)">how it works</span></h1>
+<p style="margin: 0; font-size: 19px; color: #3E4148; max-width: 980px">Open a job post, click Decode, and the side panel answers four questions: <b>is the job real</b> (ghost risk with evidence, including the company’s own careers page), <b>what do they want</b>, <b>how do I fit</b>, and <b>will anyone answer</b> (response rates pooled from tl;da users). Then it tracks what you applied to and follows up. Full detail: <code>docs/SPEC.md</code> v0.3 in the repo.</p>
+</header>
+
+<section style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+<div style="background: #FFFFFF; border: 1px solid #E3E0D6; border-radius: 14px; padding: 24px"><h3 style="margin: 0 0 8px; font: 600 18px 'Space Grotesk'">Who it’s for</h3>Active job seekers applying to 10+ roles a week who are tired of reading 900-word posts to find out it needs 8 years of Go and pays nothing.</div>
+<div style="background: #FFFFFF; border: 1px solid #E3E0D6; border-radius: 14px; padding: 24px"><h3 style="margin: 0 0 8px; font: 600 18px 'Space Grotesk'">Core loop</h3>Job page → “Decode” pill → verdict streams in (ghost risk, fit, flags) → apply → one-tap “Applied?” → follow-ups at day 7 and 21 → outcome feeds company response rates.</div>
+<div style="background: #FFFFFF; border: 1px solid #E3E0D6; border-radius: 14px; padding: 24px"><h3 style="margin: 0 0 8px; font: 600 18px 'Space Grotesk'">MVP success</h3>Decode under 8s p50 · 25% of installs upload a resume · 3% free→paid within 30 days. Targets, not data.</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 20px">
+<h2 style="margin: 0; font: 700 30px 'Space Grotesk'">Architecture</h2>
+<div style="display: flex; align-items: stretch; gap: 12px">
+<div style="flex: 1; background: #FFFFFF; border: 1px solid #E3E0D6; border-radius: 14px; padding: 20px"><b>Chrome extension (MV3)</b><div style="font-size: 13px; color: #3E4148; margin-top: 8px">Content script: site adapters pull job text + shows the pill<br>Side panel: React UI<br>Service worker: auth, API calls, SSE stream<br>Resume parsed locally (pdf.js / mammoth) → chrome.storage.local</div></div>
+<div style="align-self: center; font: 600 22px Inter; color: #5B5F66" aria-hidden="true">→</div>
+<div style="flex: 1; background: #FFFFFF; border: 1px solid #E3E0D6; border-radius: 14px; padding: 20px"><b>API — Cloudflare Worker</b><div style="font-size: 13px; color: #3E4148; margin-top: 8px">TypeScript + Hono router<br>JWT auth (jose)<br>Abuse checks → quota → spend breaker, all before any model call<br>Streams sections back as SSE</div></div>
+<div style="align-self: center; font: 600 22px Inter; color: #5B5F66" aria-hidden="true">→</div>
+<div style="flex: 1; background: #FFFFFF; border: 1px solid #E3E0D6; border-radius: 14px; padding: 20px"><b>Shared job cache (D1)</b><div style="font-size: 13px; color: #3E4148; margin-top: 8px">Job analysis is the same for everyone<br>Hit → skip step 1, $0<br>Miss → analyze once, store 14 days</div></div>
+<div style="align-self: center; font: 600 22px Inter; color: #5B5F66" aria-hidden="true">→</div>
+<div style="flex: 1; background: #FFE45C; border-radius: 14px; padding: 20px"><b>Model router</b><div style="font-size: 13px; color: #14161A; margin-top: 8px">Step 1 job analysis → cheap model<br>Step 2 resume match → cheap (Pass: premium)<br>Tailoring → premium<br>JSON-schema output, max_tokens capped</div></div>
+<div style="align-self: center; font: 600 22px Inter; color: #5B5F66" aria-hidden="true">→</div>
+<div style="flex: 1; background: #FFFFFF; border: 1px solid #E3E0D6; border-radius: 14px; padding: 20px"><b>LLM providers</b><div style="font-size: 13px; color: #3E4148; margin-top: 8px">Paid API tiers only (no training on prompts)<br>Hard monthly spend limit set in the provider console</div></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; font-size: 13px">
+<div style="border: 1px dashed #5B5F66; border-radius: 12px; padding: 16px"><b>Cloudflare D1</b> (SQLite) — users, usage, job cache, decodes, spend</div>
+<div style="border: 1px dashed #5B5F66; border-radius: 12px; padding: 16px"><b>Stripe</b> — Checkout (one-time Pass), webhooks → <code>pass_expires_at</code></div>
+<div style="border: 1px dashed #5B5F66; border-radius: 12px; padding: 16px"><b>Cron Triggers</b> — nightly purge + daily cost report (2 of 5 free)</div>
+<div style="border: 1px dashed #5B5F66; border-radius: 12px; padding: 16px"><b>Turnstile</b> — free bot check on sign-up, invisible to real users</div>
+</div>
+<div style="font-size: 14px; color: #3E4148"><b style="color: #14161A">Hosting cost: $0.</b> Workers free plan (100k requests/day), D1 free tier, static assets free, Turnstile free. You pay only for AI calls, Stripe fees and the domain.</div>
+</section>
+
+<section style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font: 700 30px 'Space Grotesk'">Is this job real? — ghost risk</h2>
+<p style="margin: 0; font-size: 14px; color: #3E4148">Rules, not AI: <code>computeGhostRisk()</code> in <code>packages/shared/src/ghost.ts</code>. Level: &lt; 25 low · 25–49 medium · ≥ 50 high · “not enough info” without age, repost or careers evidence. Never say “fake”; always show the reasons.</p>
+<table style="border-collapse: collapse; font-size: 13px; width: 100%; background: #FFFFFF; border: 1px solid #E3E0D6"><tbody style="padding: 0 12px"><tr style="border-top: 1px solid #E3E0D6"><td style="padding: 8px 12px 8px 0">Posted &lt; 7 days ago</td><td style="padding: 8px 12px; color: #5B5F66">page</td><td style="padding: 8px 0; font-family: 'JetBrains Mono'; text-align: right">−10</td></tr><tr style="border-top: 1px solid #E3E0D6"><td style="padding: 8px 12px 8px 0">Posted &gt; 30 / &gt; 60 days ago</td><td style="padding: 8px 12px; color: #5B5F66">page</td><td style="padding: 8px 0; font-family: 'JetBrains Mono'; text-align: right">+15 / +30</td></tr><tr style="border-top: 1px solid #E3E0D6"><td style="padding: 8px 12px 8px 0">Site says “Reposted”</td><td style="padding: 8px 12px; color: #5B5F66">page</td><td style="padding: 8px 0; font-family: 'JetBrains Mono'; text-align: right">+15</td></tr><tr style="border-top: 1px solid #E3E0D6"><td style="padding: 8px 12px 8px 0">tl;da saw it re-listed (each, max 2)</td><td style="padding: 8px 12px; color: #5B5F66">job memory</td><td style="padding: 8px 0; font-family: 'JetBrains Mono'; text-align: right">+20</td></tr><tr style="border-top: 1px solid #E3E0D6"><td style="padding: 8px 12px 8px 0">Live on the company’s careers page</td><td style="padding: 8px 12px; color: #5B5F66">ATS public API</td><td style="padding: 8px 0; font-family: 'JetBrains Mono'; text-align: right">−30</td></tr><tr style="border-top: 1px solid #E3E0D6"><td style="padding: 8px 12px 8px 0">Not on the careers page</td><td style="padding: 8px 12px; color: #5B5F66">ATS public API</td><td style="padding: 8px 0; font-family: 'JetBrains Mono'; text-align: right">+35</td></tr><tr style="border-top: 1px solid #E3E0D6"><td style="padding: 8px 12px 8px 0">Removed from the careers page</td><td style="padding: 8px 12px; color: #5B5F66">re-check history</td><td style="padding: 8px 0; font-family: 'JetBrains Mono'; text-align: right">+45</td></tr><tr style="border-top: 1px solid #E3E0D6"><td style="padding: 8px 12px 8px 0">Open on the careers page &gt; 90 days</td><td style="padding: 8px 12px; color: #5B5F66">re-check history</td><td style="padding: 8px 0; font-family: 'JetBrains Mono'; text-align: right">+15</td></tr><tr style="border-top: 1px solid #E3E0D6"><td style="padding: 8px 12px 8px 0">No pay range where the state usually requires one</td><td style="padding: 8px 12px; color: #5B5F66">analysis</td><td style="padding: 8px 0; font-family: 'JetBrains Mono'; text-align: right">+10</td></tr><tr style="border-top: 1px solid #E3E0D6"><td style="padding: 8px 12px 8px 0">Talent-pool / always-hiring wording</td><td style="padding: 8px 12px; color: #5B5F66">analysis</td><td style="padding: 8px 0; font-family: 'JetBrains Mono'; text-align: right">+20</td></tr><tr style="border-top: 1px solid #E3E0D6"><td style="padding: 8px 12px 8px 0">Company replied to &lt; 10% (n ≥ 20)</td><td style="padding: 8px 12px; color: #5B5F66">crowd</td><td style="padding: 8px 0; font-family: 'JetBrains Mono'; text-align: right">+10</td></tr></tbody></table>
+<p style="margin: 0; font-size: 13px; color: #3E4148">Careers check: Greenhouse, Lever and Ashby public job-board APIs, found via the page itself, the apply link, or a cached company → board mapping. 2.5 s inline budget, then the hourly cron finishes it. No third-party job sites are scraped.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font: 700 30px 'Space Grotesk'">Tracker &amp; response rates</h2>
+<div style="background: #FFFFFF; border: 1px solid #E3E0D6; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 10px; font-size: 14px">
+<div><b>Capture without typing.</b> Click Apply on the job site → “Applied?” toast. Copy tailored text → same toast. Day 7 and 21 → follow-up card + icon badge. 30 days silent → No response.</div>
+<div><b>The tracker is the reward.</b> Every decode lands in the tracker; applied jobs never expire, even on Free.</div>
+<div><b>Network effect.</b> Shared outcomes roll up per company: applied, heard back, interviews, response rate.</div>
+<div><b>Privacy floor.</b> Numbers appear only at 5+ reports in 6 months, company level only, no identities. Sharing is on by default and one toggle to turn off.</div>
+<div><b>Give-to-get.</b> Free users unlock response rates by sharing one outcome a month; Pass holders always see them.</div>
+</div>
+</div>
+</section>
+
+<section style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font: 700 30px 'Space Grotesk'">Tech stack</h2>
+<table style="border-collapse: collapse; font-size: 14px; width: 100%">
+<tbody>
+<tr style="border-top: 1px solid #E3E0D6"><td style="padding: 10px 12px 10px 0; font-weight: 600; width: 130px; vertical-align: top">Extension</td><td style="padding: 10px 0">TypeScript, React, Vite + CRXJS, Tailwind with brand tokens, chrome.sidePanel, chrome.identity</td></tr>
+<tr style="border-top: 1px solid #E3E0D6"><td style="padding: 10px 12px 10px 0; font-weight: 600; vertical-align: top">Job extraction</td><td style="padding: 10px 0">Adapters per site: LinkedIn, Indeed, Greenhouse, Lever, Ashby, Workday. Fallback: Mozilla Readability on any page. Prefer JSON-LD <code>JobPosting</code> when the page has it.</td></tr>
+<tr style="border-top: 1px solid #E3E0D6"><td style="padding: 10px 12px 10px 0; font-weight: 600; vertical-align: top">Backend</td><td style="padding: 10px 0">One Cloudflare Worker in TypeScript: Hono, Drizzle ORM over D1, stripe SDK, jose for JWTs, Wrangler for deploys. Shares the DecodeResult types with the extension (monorepo, pnpm workspaces).</td></tr>
+<tr style="border-top: 1px solid #E3E0D6"><td style="padding: 10px 12px 10px 0; font-weight: 600; vertical-align: top">Auth</td><td style="padding: 10px 0">Google sign-in (launchWebAuthFlow) → Worker issues 15-min JWT + rotating refresh token. Every plan, Free included, needs an account. No anonymous use.</td></tr>
+<tr style="border-top: 1px solid #E3E0D6"><td style="padding: 10px 12px 10px 0; font-weight: 600; vertical-align: top">Marketing</td><td style="padding: 10px 0">Vite + React SPA served as static assets from the same Worker; /privacy and /terms as routes (required for the Chrome Web Store listing)</td></tr>
+<tr style="border-top: 1px solid #E3E0D6; border-bottom: 1px solid #E3E0D6"><td style="padding: 10px 12px 10px 0; font-weight: 600; vertical-align: top">Permissions</td><td style="padding: 10px 0"><code>sidePanel</code>, <code>storage</code>, <code>activeTab</code>, <code>scripting</code>, <code>identity</code>; host permissions only for the supported job sites</td></tr>
+</tbody>
+</table>
+</div>
+<div style="display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font: 700 30px 'Space Grotesk'">Privacy model</h2>
+<div style="background: #FFFFFF; border: 1px solid #E3E0D6; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 10px; font-size: 14px">
+<div><b>Resume lives on the device.</b> Parsed in the browser and kept in chrome.storage.local. It is sent with each decode and never written to our database.</div>
+<div><b>We store outputs, not inputs.</b> History saves the job URL, title and the decode result. Free history expires after 30 days (nightly cron purge).</div>
+<div><b>Paid model tiers only.</b> Free model APIs can train on what you send them, which isn’t OK for resumes.</div>
+<div><b>One-click delete.</b> <code>DELETE /v1/me</code> removes the account, history and Stripe customer link.</div>
+</div>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 20px">
+<h2 style="margin: 0; font: 700 30px 'Space Grotesk'">API — <span style="font: 500 22px 'JetBrains Mono'">https://api.tlda.app/v1</span></h2>
+<table style="border-collapse: collapse; font-size: 14px; width: 100%; background: #FFFFFF; border: 1px solid #E3E0D6">
+<thead><tr style="background: #14161A; color: #FFFFFF; text-align: left"><th style="padding: 10px 14px; width: 90px">Method</th><th style="padding: 10px 14px; width: 300px">Route</th><th style="padding: 10px 14px; width: 110px">Plan</th><th style="padding: 10px 14px">Purpose</th></tr></thead>
+<tbody style="font-family: 'JetBrains Mono', monospace; font-size: 13px">
+<tr style="border-top: 1px solid #E3E0D6"><td style="padding: 9px 14px">GET</td><td style="padding: 9px 14px">/demo</td><td style="padding: 9px 14px">public</td><td style="padding: 9px 14px; font-family: Inter">A pre-made example decode, served static. Costs $0, lets people try before signing in.</td></tr>
+<tr style="border-top: 1px solid #E3E0D6"><td style="padding: 9px 14px">POST</td><td style="padding: 9px 14px">/auth/google</td><td style="padding: 9px 14px">any</td><td style="padding: 9px 14px; font-family: Inter">Google token + Turnstile token → access + refresh token, user</td></tr>
+<tr style="border-top: 1px solid #E3E0D6"><td style="padding: 9px 14px">POST</td><td style="padding: 9px 14px">/auth/refresh</td><td style="padding: 9px 14px">any</td><td style="padding: 9px 14px; font-family: Inter">Rotate refresh token</td></tr>
+<tr style="border-top: 1px solid #E3E0D6"><td style="padding: 9px 14px">GET</td><td style="padding: 9px 14px">/me</td><td style="padding: 9px 14px">any</td><td style="padding: 9px 14px; font-family: Inter">User, plan, usage <code>{used, limit, resetsAt}</code></td></tr>
+<tr style="border-top: 1px solid #E3E0D6; background: #FFFBE0"><td style="padding: 9px 14px">POST</td><td style="padding: 9px 14px">/decode</td><td style="padding: 9px 14px">any</td><td style="padding: 9px 14px; font-family: Inter">Decode a job (+ optional resume). Streams SSE. 402 when out of quota.</td></tr>
+<tr style="border-top: 1px solid #E3E0D6"><td style="padding: 9px 14px">GET</td><td style="padding: 9px 14px">/decodes?cursor=&amp;q=</td><td style="padding: 9px 14px">any</td><td style="padding: 9px 14px; font-family: Inter">History, newest first, cursor-paged</td></tr>
+<tr style="border-top: 1px solid #E3E0D6"><td style="padding: 9px 14px">GET · DELETE</td><td style="padding: 9px 14px">/decodes/{id}</td><td style="padding: 9px 14px">any</td><td style="padding: 9px 14px; font-family: Inter">Read or delete one saved decode</td></tr>
+<tr style="border-top: 1px solid #E3E0D6"><td style="padding: 9px 14px">POST</td><td style="padding: 9px 14px">/decodes/{id}/tailor</td><td style="padding: 9px 14px">Pass</td><td style="padding: 9px 14px; font-family: Inter"><code>kind: bullets | cover_letter | interview_qs</code>, <code>tone</code>. Streams.</td></tr>
+<tr style="border-top: 1px solid #E3E0D6"><td style="padding: 9px 14px">POST</td><td style="padding: 9px 14px">/billing/checkout</td><td style="padding: 9px 14px">signed in</td><td style="padding: 9px 14px; font-family: Inter">Job Hunt Pass: Stripe Checkout in payment mode → <code>{ url }</code></td></tr>
+<tr style="border-top: 1px solid #E3E0D6"><td style="padding: 9px 14px">POST</td><td style="padding: 9px 14px">/decodes/{id}/status</td><td style="padding: 9px 14px">owner</td><td style="padding: 9px 14px; font-family: Inter">Tracker: saved → applied → interviewing / offer / rejected / no response; schedules day-7 and day-21 follow-ups</td></tr>
+<tr style="border-top: 1px solid #E3E0D6"><td style="padding: 9px 14px">GET</td><td style="padding: 9px 14px">/followups · /companies/{key}/stats</td><td style="padding: 9px 14px">any</td><td style="padding: 9px 14px; font-family: Inter">Due follow-ups; company response rates (null below 5 reports, locked for non-contributors)</td></tr>
+<tr style="border-top: 1px solid #E3E0D6"><td style="padding: 9px 14px">POST</td><td style="padding: 9px 14px">/webhooks/stripe</td><td style="padding: 9px 14px">Stripe</td><td style="padding: 9px 14px; font-family: Inter">Signature-verified, idempotent. Paid checkout → <code>pass_expires_at</code> + 60 days; refund → days removed.</td></tr>
+<tr style="border-top: 1px solid #E3E0D6"><td style="padding: 9px 14px">DELETE</td><td style="padding: 9px 14px">/me</td><td style="padding: 9px 14px">signed in</td><td style="padding: 9px 14px; font-family: Inter">Delete account and all data</td></tr>
+</tbody>
+</table>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 8px"><b>POST /decode — request</b>
+<pre style="margin: 0; background: #14161A; color: #F7F5EF; border-radius: 12px; padding: 20px; font: 13px/1.55 'JetBrains Mono'; white-space: pre-wrap">{
+  "job": {
+    "url": "https://boards.greenhouse.io/acme/jobs/123",
+    "source": "greenhouse",
+    "title": "Senior Backend Engineer",
+    "company": "Acme",
+    "text": "…up to 12,000 chars…"
+  },
+  "resume": { "text": "…", "hash": "sha256:9f2c…" },
+  "options": { "saveToHistory": true }
+}
+
+// SSE events, in order:
+event: meta      → { decodeId, model, cached }
+event: section   → { key: "score" | "summary" |
+                     "requirements" | "flags" |
+                     "salary" | "gaps", data }
+event: done      → { usage: { used, limit } }
+event: error     → { code, message }</pre></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><b>DecodeResult — what the model must return (JSON schema)</b>
+<pre style="margin: 0; background: #14161A; color: #F7F5EF; border-radius: 12px; padding: 20px; font: 13px/1.55 'JetBrains Mono'; white-space: pre-wrap">{
+  "job": { "title", "company", "location",
+           "remote": "onsite|hybrid|remote",
+           "seniority": "junior|mid|senior|staff" },
+  "score": 0-100,            // null when no resume
+  "verdict": "one sentence",
+  "summary": ["3 plain-English bullets"],
+  "requirements": [{
+    "text", "kind": "must|nice",
+    "met": "yes|partial|no", "evidence"
+  }],
+  "flags": [{ "phrase", "meaning",
+              "severity": "info|warn|high" }],
+  "salary": { "listed": bool, "low", "high",
+              "currency", "basis": "listed|inferred" },
+  "gaps": ["skills to address in the cover letter"]
+}</pre></div>
+</div>
+<div style="font-size: 14px; color: #3E4148">Errors: <code>401</code> expired token · <code>402 quota_exceeded</code> (opens the limit screen) · <code>403 plan_required</code> (Pass feature) · <code>413 job_too_long</code> · <code>422 not_a_job</code> · <code>429</code> rate limit (10/min per user) · <code>503 free_paused</code> (free tier’s daily budget is spent; Pass holders unaffected). A repeat decode of the same job with the same resume returns the saved result and does not count against quota.</div>
+</section>
+
+<section style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font: 700 30px 'Space Grotesk'">Data model (D1 / SQLite)</h2>
+<pre style="margin: 0; background: #FFFFFF; border: 1px solid #E3E0D6; border-radius: 12px; padding: 20px; font: 12.5px/1.6 'JetBrains Mono'; white-space: pre-wrap">users          id, email, google_sub, pass_expires_at,
+               share_outcomes, flagged, signup_ip_hash
+usage          (user, kind, day) → count, cost_micros
+job_cache      job_hash → shared analysis (14 days)
+jobs           job_hash, company_key, title_norm, simhash,
+               first/last seen      -- kept: the dataset
+job_sightings  (job_hash, url) → posted_at, reposted
+company_boards company_key → ATS provider + board token
+careers_checks job_hash → found_open / not_found / closed,
+               first_seen_open_at, closed_at, next_check_at
+decodes        result + ghost + tracker: status, applied_at,
+               next_followup_at, shared
+status_events  decode_id, status, via, at
+tailors · spend · payments · stripe_events · auth tables</pre>
+<div style="font-size: 13px; color: #3E4148">Money is stored as integer micro-dollars (1,000,000 = $1) so totals never drift.</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font: 700 30px 'Space Grotesk'">Cron jobs</h2>
+<div style="background: #FFFFFF; border: 1px solid #E3E0D6; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 14px; font-size: 14px">
+<div><code style="font: 500 13px 'JetBrains Mono'">20 * * * *</code> <b>Careers re-check</b> (hourly batch, ≤ 40 board fetches): re-checks open jobs on company boards, records when they close; marks applications with no update after 30 days as No response.</div>
+<div><code style="font: 500 13px 'JetBrains Mono'">0 8 * * *</code> <b>Nightly purge</b> (08:00 UTC ≈ 3am ET): delete expired free decodes, job_cache rows past expires_at, usage and signups_ip rows older than 60 days, stripe_events older than 30 days.</div>
+<div><code style="font: 500 13px 'JetBrains Mono'">15 8 * * *</code> <b>Daily cost report</b>: yesterday’s free vs paid spend, cache hit rate, new sign-ups, top 5 users by cost. Plus careers-check outcomes, applications captured, passes sold. Posts to a Discord webhook. Auto-flags any account over 3× its plan’s normal daily usage.</div>
+<div style="color: #5B5F66; font-size: 13px">Quotas need no cron: usage rows are keyed by day, so a new period starts a new row at 0. The spend breaker runs inline on every request.</div>
+</div>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 20px">
+<h2 style="margin: 0; font: 700 30px 'Space Grotesk'">Cost &amp; abuse protection</h2>
+<p style="margin: 0; font-size: 16px; color: #3E4148; max-width: 1000px">Goal: <b style="color: #14161A">a bad month can’t cost more than a number you pick</b>, even if someone scripts thousands of fake sign-ups. Seven layers, cheapest checks first. Every request passes all of them before a model is called.</p>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; font-size: 14px">
+<div style="background: #FFFFFF; border: 1px solid #E3E0D6; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 6px"><span style="font: 700 13px 'JetBrains Mono'; color: #2456E5">1 · NO ANONYMOUS USE</span><b>Free needs a Google account + Turnstile</b><span style="color: #3E4148">An install ID resets on reinstall, so it can be farmed. A Google account plus Cloudflare’s bot check makes each free account cost an attacker real effort. Max 3 sign-ups per IP per day. People can still try the product first with the $0 demo decode.</span></div>
+<div style="background: #FFFFFF; border: 1px solid #E3E0D6; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 6px"><span style="font: 700 13px 'JetBrains Mono'; color: #2456E5">2 · CHEAP REJECTS FIRST</span><b>Validate before you spend</b><span style="color: #3E4148">Reject with no model call if: the page has no job text (no JSON-LD JobPosting, under 600 chars, no job words), text is over the cap, or the same user sent the same job in the last minute. Rate limit 10/min and 60/hour per user.</span></div>
+<div style="background: #FFFFFF; border: 1px solid #E3E0D6; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 6px"><span style="font: 700 13px 'JetBrains Mono'; color: #2456E5">3 · SHARED JOB CACHE</span><b>Pay once per job, not once per user</b><span style="color: #3E4148">Split the decode in two. Step 1 analyzes the job (requirements, flags, salary), which is the same for everyone, so it’s cached by job-text hash and reused. Step 2 matches your resume against the short list of requirements step 1 produced, not the full post. A popular LinkedIn post shared 50 times is analyzed once.</span></div>
+<div style="background: #FFFFFF; border: 1px solid #E3E0D6; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 6px"><span style="font: 700 13px 'JetBrains Mono'; color: #2456E5">4 · FEWER TOKENS PER CALL</span><b>Trim, cache, cap</b><span style="color: #3E4148">Strip boilerplate before sending (EEO statements, benefits lists, “about us”), which is often a third of a post. Cap job text at 12k chars and resume at 8k. Keep the long system prompt identical across calls so prompt caching bills it at about a tenth. Cap output (analysis 900 tokens, match 400, cover letter 900).</span></div>
+<div style="background: #FFFFFF; border: 1px solid #E3E0D6; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 6px"><span style="font: 700 13px 'JetBrains Mono'; color: #2456E5">5 · RIGHT MODEL FOR THE JOB</span><b>Premium only where people feel it</b><span style="color: #3E4148">Job analysis always uses the cheap model, since it’s shared and cached. Pass holders get the premium model for the fit score and tailoring, where quality is visible. Free never touches premium.</span></div>
+<div style="background: #FFE45C; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 6px"><span style="font: 700 13px 'JetBrains Mono'; color: #14161A">6 · SPEND CIRCUIT BREAKER</span><b>Free tier has a daily budget</b><span style="color: #14161A">Every call adds its cost to today’s <code>spend</code> row. When free spend passes <b>[FREE DAILY BUDGET, e.g. $2]</b>, free decodes return <code>503 free_paused</code> until midnight UTC (“Free decodes are busy today. Upgrade or try tomorrow.”). Pass holders keep working. Worst case for free abuse: about $60 a month.</span></div>
+<div style="background: #14161A; color: #FFFFFF; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 6px; grid-column: span 2"><span style="font: 700 13px 'JetBrains Mono'; color: #FFE45C">7 · HARD STOP AT THE PROVIDER</span><b>The last line of defense isn’t your code</b><span style="color: #D6D2C4">Set a monthly spend limit in the AI provider’s console at <b style="color: #FFFFFF">[MONTHLY CAP, e.g. $75]</b> and prepay credits instead of auto-recharge. If every layer above has a bug, the provider stops serving and the worst you lose is that cap. Raise it as paid users grow. Keep the provider key only in a Worker secret, never in the extension.</span></div>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #E3E0D6; border-radius: 14px; padding: 20px; font-size: 14px; color: #3E4148"><b style="color: #14161A">Rough effect at 500 decodes/day:</b> if a third of decodes hit the shared job cache and step 2 sends about 800 tokens instead of 5k, a typical decode drops from about $0.001 to about $0.0004 on the cheap model, and a Pass decode from about $0.02 to about $0.008. Estimates from list prices; the daily report shows real numbers once live.</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 20px">
+<h2 style="margin: 0; font: 700 30px 'Space Grotesk'">Plans</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px">
+<div style="background: #FFFFFF; border: 1px solid #E3E0D6; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 8px"><span style="font: 600 13px Inter; color: #5B5F66">FREE · $0</span><b style="font: 700 22px 'Space Grotesk'">Everyday use</b><span style="font-size: 14px">Google sign-in · 5 decodes / day · ghost risk + careers-page check · fit score (fast model) · tracker with follow-ups (50 jobs) · response rates after sharing one outcome · paused if the free daily budget runs out</span></div>
+<div style="background: #FFE45C; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 8px"><span style="font: 600 13px Inter; color: #3E4148">JOB HUNT PASS · $19 one-time · 60 days</span><b style="font: 700 22px 'Space Grotesk'">For an active search</b><span style="font-size: 14px">40 decodes / day · premium fit scoring · tailored bullets, cover letters, interview questions (15 / day) · response rates always unlocked · unlimited tracker + CSV · buying again adds 60 days</span></div>
+</div>
+<div style="font-size: 13px; color: #5B5F66">No subscription: job hunts end, and so should the bill. Price is a proposal to test.</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font: 700 30px 'Space Grotesk'">Build plan</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; font-size: 14px">
+<div style="border-top: 4px solid #14161A; padding-top: 12px"><b>Phase 1 — POC, runs on your machine</b><br>Contracts in place; Worker with two-step <code>/decode</code>, shared job cache, careers-page check + cron, repost detection, ghost risk, tracker with Applied toast and follow-ups, company stats, quotas + spend breaker; extension loaded unpacked with screens 1–6, 9, 12, 13; e2e harness.</div>
+<div style="border-top: 4px solid #14161A; padding-top: 12px"><b>Phase 2 — real accounts, the Pass, deployed</b><br>Google sign-in + Turnstile + IP limits, Job Hunt Pass via Stripe Checkout, tailoring, give-to-get stats, screens 7, 8, 10, 11, purge + report crons, demo decode, remaining site adapters, prompt caching, deploy to api.tlda.app.</div>
+<div style="border-top: 4px solid #FFE45C; padding-top: 12px"><b>Phase 3 — polish and launch</b><br>Motion, empty and error states, accessibility pass, marketing SPA + privacy/terms, store screenshots and promo tiles, Chrome Web Store listing and review, launch checklist, LinkedIn launch post.</div>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":5600}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

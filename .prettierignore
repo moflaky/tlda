@@ -12,3 +12,5 @@ apps/extension/manifest.json
 docs
 *.md
 apps/extension/test/pages
+docs/design/canvas/*.html
+docs/design/canvas/*.json
