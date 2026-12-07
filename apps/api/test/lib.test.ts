@@ -5,6 +5,7 @@ import { now, setClock } from "../src/lib/clock";
 import { ulid } from "../src/lib/ids";
 import { sha256Hex } from "../src/lib/hash";
 import { createApp, runScheduled } from "../src/index";
+import { createTestDb, testEnv } from "./helpers/db";
 
 afterEach(() => setClock());
 
@@ -79,6 +80,9 @@ describe("app", () => {
   });
   it("scheduled dispatches known crons without throwing", async () => {
     const ctx = { waitUntil() {} };
-    await runScheduled({ cron: "20 * * * *" }, {} as never, ctx);
+    const { db, dispose } = createTestDb(); // the careers cron reads D1
+    await runScheduled({ cron: "20 * * * *" }, testEnv(db), ctx);
+    await dispose();
+    await runScheduled({ cron: "0 8 * * *" }, {} as never, ctx);
   });
 });

@@ -3,6 +3,7 @@ import type { Env } from "./env";
 import { apiError } from "./lib/errors";
 import { nowIso } from "./lib/clock";
 import { authRoutes } from "./routes/auth";
+import { runCareersCron } from "./careers";
 import { meRoutes } from "./routes/me";
 
 export function createApp() {
@@ -31,11 +32,13 @@ export const CRONS = {
 
 export async function runScheduled(
   event: { cron: string },
-  _env: Env,
+  env: Env,
   _ctx: { waitUntil(p: Promise<unknown>): void },
 ): Promise<void> {
   switch (event.cron) {
-    case CRONS.careers: // P1-08
+    case CRONS.careers:
+      await runCareersCron(env);
+      return;
     case CRONS.purge: // Phase 2
     case CRONS.report: // Phase 2
       return;
