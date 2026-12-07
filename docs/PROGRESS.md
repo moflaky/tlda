@@ -20,11 +20,12 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 | P1-08 | Careers-page check | f86e9c9 | pass (qa-engineer) + follow-ups: a board 404 in the cron re-queues and clears the cache instead of closing jobs; spoof-host, token-encoding, 5xx/timeout tests; body cap 25 MB (real Lever board is ~6 MB) |
 | P1-09 | Job memory & repost detection | 3548539 | pass (qa-engineer); orchestrator: call-order doc, candidate cap 90 (D1 param limit), ORDER BY last_seen_at |
 | P1-10 | POST /v1/decode | ea27253 | pass (qa-engineer, adversarial) + follow-ups: stream closes right after done, atomic 60 s duplicate claim, locked stats reveal nothing, post-pipeline errors emit `error`, tag neutralizing tightened |
+| P1-17 | UI components + dev gallery | 00fdff2 | pass (qa-engineer); parity pass against docs/design/canvas (canvas wins over DESIGN.md where they differ, except 44px targets and icon+text signals) |
 | P1-04 | Dev auth, JWT, /me | d8143ed | pass (qa-engineer, security review); orchestrator added requiredClaims exp+sub, removed unused miniflare |
 
 ## In progress
 - P1-11 · Tracker API & company stats (api-engineer)
-- P1-17 · UI components + dev gallery (ui-engineer): built, 40 tests; parity pass against docs/design/canvas in progress. Gallery: `pnpm --filter extension gallery` → http://localhost:5174/gallery.html
+- P1-18 · Screens 1–6, 9, 12, 13 (extension-engineer), started alongside P1-11 against the SPEC routes
 
 ## Next up
 - API: 09 → 10 → 11 → 12. Extension: 16 → 17 → 18. Then 19 → 20. (08/09 both live in apps/api, so they run one after the other, not in parallel.), at most 2 agents at once on non-overlapping paths.
@@ -59,6 +60,8 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 - 2026-12-07 · Design canvas source copied to docs/design/canvas/ (agents can't fetch the artifact). Refresh it if the canvas changes.
 - Decode quota rule: charged when ≥ 1 real model call ran. No-resume decode of a cached job = 0 calls, no quota (SPEC §6). Match cache reused only alongside a cached analysis.
 - No-resume decodes send no `match` event (shared DecodeEvent match is non-nullable; null would be a contract change).
+- DESIGN.md is stale where the canvas differs (ApplyToast buttons, stats caption/progress bar, day-21 follow-up wording, header Cancel). The canvas is the source; update DESIGN.md in Phase 3 polish.
+- Copy: the GhostRiskCard title "Is this job real?" comes from DESIGN.md and the canvas. It is a question, not a label; levels read Low/Medium/High ghost risk. Matthew's call if he wants zero "real" wording.
 - Deferred to Phase 2: cache-write tokens billed at base input rate (no cache_control used in Phase 1, so 0 today); PHASE-2 plans cacheWritePerMTok.
 - Contract changes:
   - 2026-12-07 · Added `packages/shared/src/text.ts` (`normalizeText`, `sha256Hex`, `resumeHash`), exported from the index. Additive only. Why: `ResumeInput.hash` is computed by the extension and recomputed by the Worker; one implementation removes the drift risk. API `normalizeJobText` and `lib/hash.ts` now re-export it.
