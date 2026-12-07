@@ -2,6 +2,7 @@
 export interface Kv {
   get<T>(key: string): Promise<T | undefined>;
   set(key: string, value: unknown): Promise<void>;
+  remove(key: string): Promise<void>;
 }
 
 function fromArea(area: () => chrome.storage.StorageArea): Kv {
@@ -11,6 +12,9 @@ function fromArea(area: () => chrome.storage.StorageArea): Kv {
     },
     async set(key, value) {
       await area().set({ [key]: value });
+    },
+    async remove(key) {
+      await area().remove(key);
     },
   };
 }
@@ -24,6 +28,10 @@ export function memoryKv(): Kv {
     get: <T>(k: string) => Promise.resolve(m.get(k) as T | undefined),
     set: (k, v) => {
       m.set(k, v);
+      return Promise.resolve();
+    },
+    remove: (k) => {
+      m.delete(k);
       return Promise.resolve();
     },
   };
