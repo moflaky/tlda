@@ -8,16 +8,20 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 |---|---|---|---|
 | — | Orchestration setup: agents, PROGRESS.md | 321e863 | n/a |
 | P1-01 | Monorepo scaffold | 0cefa7b | pass (orchestrator re-ran install/typecheck/test/lint on Windows; contracts unchanged) |
+| P1-02 | Shared package tests | fe9db95, ee6ee2b (prettier) | pass (built by qa-engineer, so verified by orchestrator: 93 tests, 100% coverage of models.ts + ghost.ts) |
+| P1-03 | Worker skeleton | 395aa1b | pass (qa-engineer) |
 
 ## In progress
-- P1-02 · Shared package tests (qa-engineer)
-- P1-03 · Worker skeleton (api-engineer)
+- P1-13 · Extension scaffold: built, in QA. Its commit carries pnpm-lock.yaml for P1-02/03/13.
+- P1-04 · Dev auth, JWT, /me (api-engineer)
 
 ## Next up
 - Then the API track (04 → 05 → 06 → 07 → 08/09 → 10 → 11 → 12) and the extension track (13 → 14 → 15 → 16 → 17 → 18), at most 2 agents at once on non-overlapping paths.
 
 ## Blockers for Matthew
-- [ ] `apps/api/.dev.vars`: paste your Anthropic key into `ANTHROPIC_API_KEY` (JWT_SECRET and IP_HASH_SALT were generated locally). Needed by P1-12 (the only card that spends real API money).
+- [x] `apps/api/.dev.vars`: Anthropic key present (checked shape only, 2026-12-07).
+- [ ] Delete stray `G:	mp_dev.log` (wrangler startup output an agent wrote outside the repo; harmless).
+- [ ] Load `apps/extension/dist` unpacked in Chrome and confirm the side panel opens (after P1-13).
 - [ ] `npx wrangler login`: only if a card needs it. Local D1 doesn't, so probably not in Phase 1.
 - [ ] Manual check of the extension on a real LinkedIn post (P1-15 / P1-18).
 
@@ -28,6 +32,11 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 - 2026-12-07 · `ccusage` can't see this session's usage. Usage is checked by asking Matthew for the numbers in Settings → Usage.
 - 2026-12-07 · The `.mcp.json` servers (chrome-devtools, Cloudflare, Playwright MCP) aren't loaded in this session. Extension checks use Playwright from the repo (P1-20) plus Matthew's manual look.
 - 2026-12-07 · Session moved to Claude Code desktop (Windows) to stop burning chat tokens. node_modules from the chat environment lacked Windows shims; reinstalled with `pnpm install`. `ccusage` here only sees Claude Code usage, not the earlier chat, so Matthew's numbers stay the source for the window.
+- 2026-12-07 · Matthew has a free full limit reset available: run cards continuously, no usage pauses. Keep commits + this file current so a cap hit only loses the card in flight.
+- 2026-12-07 · Unhandled Worker errors return 503 `service_paused` (shared ErrorCode has no `internal`). Revisit if it hides bugs; adding a code would be a contract change.
+- 2026-12-07 · `POST /v1/auth/refresh` body is `{ refreshToken }` → `AuthResponse` (SPEC left the shape implicit; extension and API both use it).
+- 2026-12-07 · Drizzle schema is hand-mirrored from 0001_init.sql (no drizzle-kit). Partial-index WHERE clauses aren't mirrored; the SQL file is the source of truth.
+- 2026-12-07 · Extension: placeholder icons in public/icons (need real art before Phase 3); postcss strips the Google Fonts @import from tokens.css so fonts are self-hosted. Shadow-DOM pill/toast (P1-15) must inject @font-face at document level.
 - Contract changes: none yet.
 
 ## Spend (real API)
