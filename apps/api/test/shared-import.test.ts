@@ -13,7 +13,8 @@ describe("api scaffold", () => {
       }),
     ).toBe(1000);
   });
-  it("has a stub worker", () => {
-    expect(worker.fetch().status).toBe(501);
+  it("exports fetch and scheduled handlers", () => {
+    expect(typeof worker.fetch).toBe("function");
+    expect(typeof worker.scheduled).toBe("function");
   });
 });

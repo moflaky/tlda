@@ -1,6 +1,47 @@
-// Stub: the real Worker is built in P1-03.
+import { Hono } from "hono";
+import type { Env } from "./env";
+import { apiError } from "./lib/errors";
+import { nowIso } from "./lib/clock";
+
+export function createApp() {
+  const app = new Hono<{ Bindings: Env }>();
+
+  app.get("/v1/health", (c) => c.json({ ok: true, time: nowIso() }));
+
+  app.notFound((c) => apiError(c, "not_found", "Not found", 404));
+  app.onError((err, c) => {
+    console.error("unhandled", err.name); // never log request bodies
+    return apiError(c, "service_paused", "Something went wrong", 503);
+  });
+  return app;
+}
+
+const app = createApp();
+
+export const CRONS = {
+  purge: "0 8 * * *",
+  report: "15 8 * * *",
+  careers: "20 * * * *",
+} as const;
+
+export async function runScheduled(
+  event: { cron: string },
+  _env: Env,
+  _ctx: { waitUntil(p: Promise<unknown>): void },
+): Promise<void> {
+  switch (event.cron) {
+    case CRONS.careers: // P1-08
+    case CRONS.purge: // Phase 2
+    case CRONS.report: // Phase 2
+      return;
+    default:
+      console.warn("unknown cron", event.cron);
+  }
+}
+
 export default {
-  fetch(): Response {
-    return new Response("tlda-api stub", { status: 501 });
+  fetch: app.fetch,
+  scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(runScheduled(event, env, ctx));
   },
-};
+} satisfies ExportedHandler<Env>;
