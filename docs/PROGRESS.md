@@ -11,11 +11,13 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 | P1-02 | Shared package tests | fe9db95, ee6ee2b (prettier) | pass (built by qa-engineer, so verified by orchestrator: 93 tests, 100% coverage of models.ts + ghost.ts) |
 | P1-03 | Worker skeleton | 395aa1b | pass (qa-engineer) |
 | P1-13 | Extension scaffold | 49c129d | pass (qa-engineer) |
+| P1-05 | Job input, hashing, normalizers | 00a6e05 | pass (qa-engineer); orchestrator removed test console.logs, fixed CRLF |
+| P1-06 | Model client | 7eeee37 | pass (qa-engineer); orchestrator narrowed 400→service_paused to low-credit bodies only, added exact-micros test |
 | P1-04 | Dev auth, JWT, /me | d8143ed | pass (qa-engineer, security review); orchestrator added requiredClaims exp+sub, removed unused miniflare |
 
 ## In progress
-- P1-14 · Site adapters, page meta, cleaner (extension-engineer)
-- P1-05 · Job input, hashing, normalizers (data-engineer)
+- P1-14 · Site adapters: QA round 1 FAILED (javascript: applyUrl; cleaner could empty a description). Fixed by builder; QA round 2 running.
+- P1-07 · guardedModelCall gate (api-engineer)
 
 ## Next up
 - Then the API track (04 → 05 → 06 → 07 → 08/09 → 10 → 11 → 12) and the extension track (13 → 14 → 15 → 16 → 17 → 18), at most 2 agents at once on non-overlapping paths.
@@ -42,6 +44,7 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 - 2026-12-07 · API tests use Hono app.request() against in-memory node:sqlite running the real 0001_init.sql (test/helpers/db.ts), vitest pool "forks". vitest-pool-workers/miniflare didn't work on this Windows setup. Root engines raised to Node >=22.
 - 2026-12-07 · Shared lockfile: each card commit includes any package.json whose deps are already in the lockfile, so every commit installs with --frozen-lockfile.
 - Known POC nits (from QA, deferred): refresh claim happens before new-token insert (a throw logs the user out); no JWT_SECRET min-length check; crxjs adds web_accessible_resources to dist manifest (mention in Web Store notes).
+- Deferred to Phase 2: cache-write tokens billed at base input rate (no cache_control used in Phase 1, so 0 today); PHASE-2 plans cacheWritePerMTok.
 - Contract changes:
   - 2026-12-07 · Added `packages/shared/src/text.ts` (`normalizeText`, `sha256Hex`, `resumeHash`), exported from the index. Additive only. Why: `ResumeInput.hash` is computed by the extension and recomputed by the Worker; one implementation removes the drift risk. API `normalizeJobText` and `lib/hash.ts` now re-export it.
 
