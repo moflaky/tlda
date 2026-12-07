@@ -4,15 +4,28 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "vite build --watch",
+    "build": "vite build",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"
   },
   "devDependencies": {
+    "@crxjs/vite-plugin": "2.0.0-beta.33",
     "@types/chrome": "0.3.10",
+    "@types/react": "18",
+    "@types/react-dom": "18",
+    "@vitejs/plugin-react": "^6.3.1",
+    "autoprefixer": "^10.7.1",
+    "postcss": "^8.5.34",
+    "tailwindcss": "3",
     "typescript": "5.9.3",
+    "vite": "^8.4.1",
     "vitest": "5.1.2"
   },
   "dependencies": {
-    "@tlda/shared": "workspace:*"
+    "@tlda/shared": "workspace:*",
+    "@tlda/ui": "workspace:^",
+    "react": "18",
+    "react-dom": "18"
   }
 }
