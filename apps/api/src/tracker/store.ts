@@ -2,6 +2,7 @@
 import {
   ApplicationStatusSchema,
   GhostRiskSchema,
+  LIMITS,
   JobAnalysisSchema,
   ResumeMatchSchema,
   computeGhostRisk,
@@ -323,10 +324,38 @@ export async function getDecodeResult(
     companyStats: stats,
     status: r.status,
     models: { analysis: r.model_analysis, match: r.model_match },
-    // Cache flags are not stored; a decode that cost nothing was served entirely from cache.
-    cached: { analysis: r.cost_micros === 0, match: r.cost_micros === 0 && r.model_match !== null },
+    cached: await cachedFlags(db, r),
     createdAt: r.created_at,
   };
+}
+
+/**
+ * Cache flags as the decode's SSE `meta` event reported them, rebuilt from stored rows (not persisted).
+ * - match: a cached match implies a cached analysis, so the decode cost exactly 0. Hence
+ *   match === (cost_micros = 0 and a match exists). Exact (model prices are > 0).
+ * - analysis: cost 0 means fully cached. Otherwise the analysis was cached iff it was already in
+ *   the shared job cache, i.e. an earlier decode of the same job (any user) falls inside the cache
+ *   TTL. Approximation: an earlier decode since deleted (history cap/TTL, account delete) or an
+ *   analysis cached by a decode that failed at the match step reads as "not cached".
+ */
+async function cachedFlags(
+  db: D1Database,
+  r: DetailRow,
+): Promise<{ analysis: boolean; match: boolean }> {
+  const free = r.cost_micros === 0;
+  const match = free && r.model_match !== null;
+  if (free) return { analysis: true, match };
+  const since = new Date(Date.parse(r.created_at) - LIMITS.jobCacheTtlDays * DAY).toISOString();
+  const earlier = await db
+    .prepare(
+      `SELECT 1 AS x FROM decodes
+        WHERE job_hash = ? AND id != ? AND created_at > ?
+          AND (created_at < ? OR (created_at = ? AND rowid < (SELECT rowid FROM decodes WHERE id = ?)))
+        LIMIT 1`,
+    )
+    .bind(r.job_hash, r.id, since, r.created_at, r.created_at, r.id)
+    .first();
+  return { analysis: earlier !== null, match };
 }
 
 function safeJson(s: string): unknown {

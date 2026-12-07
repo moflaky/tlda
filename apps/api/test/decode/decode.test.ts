@@ -500,3 +500,58 @@ describe("POST /v1/decode", () => {
 });
 
 it("fixture sanity", () => expect(ANALYSIS.requirements.length).toBe(3));
+
+describe("GET /v1/decodes/:id cached flags agree with the SSE meta event", () => {
+  async function run(h: ReturnType<typeof makeHarness>, token: string, body: unknown) {
+    const evs = await readEvents(await h.decode(token, body));
+    const meta = evs[0]!;
+    if (meta.event !== "meta") throw new Error();
+    const res = await h.request(`/decodes/${meta.data.decodeId}`, {
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(res.status).toBe(200);
+    const detail = (await res.json()) as { cached: { analysis: boolean; match: boolean } };
+    return { stream: meta.data.cached, history: detail.cached };
+  }
+
+  it("first user, second user on the same job, same user again, and no resume", async () => {
+    const h = makeHarness(db);
+    const a = await h.login("a@example.com");
+    const b = await h.login("b@example.com");
+    const job = jobReq();
+    const resume = await resumeReq();
+
+    const first = await run(h, a.accessToken, { job, resume });
+    expect(first.stream).toEqual({ analysis: false, match: false });
+    expect(first.history).toEqual(first.stream);
+
+    advance(1);
+    const second = await run(h, b.accessToken, { job, resume });
+    expect(second.stream).toEqual({ analysis: true, match: false });
+    expect(second.history).toEqual(second.stream);
+
+    advance(120);
+    const again = await run(h, b.accessToken, { job, resume });
+    expect(again.stream).toEqual({ analysis: true, match: true });
+    expect(again.history).toEqual(again.stream);
+
+    advance(240);
+    const noResume = await run(h, a.accessToken, { job });
+    expect(noResume.history).toEqual(noResume.stream);
+    expect(noResume.history).toEqual({ analysis: true, match: false });
+
+    const fresh = await run(h, a.accessToken, { job: jobReq() });
+    expect(fresh.history).toEqual({ analysis: false, match: false });
+  });
+
+  it("same-millisecond decodes of one job still order by insertion", async () => {
+    const h = makeHarness(db);
+    const a = await h.login("a@example.com");
+    const b = await h.login("b@example.com");
+    const job = jobReq();
+    const first = await run(h, a.accessToken, { job });
+    const second = await run(h, b.accessToken, { job });
+    expect(first.history).toEqual({ analysis: false, match: false });
+    expect(second.history).toEqual({ analysis: true, match: false });
+  });
+});
