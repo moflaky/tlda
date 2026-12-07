@@ -3,8 +3,10 @@ import {
   type AuthResponse,
   type DecodeEvent,
   type DecodeRequest,
+  type DecodeSummary,
   type ErrorCode,
   type MeResponse,
+  type SetStatusRequest,
 } from "@tlda/shared";
 import { parseDecodeStream } from "./sse";
 import { chromeTokenStore, type TokenStore } from "./lib/storage";
@@ -121,6 +123,12 @@ export function createApiClient(opts: ApiClientOptions = {}) {
       await store.set(auth);
       return auth;
     },
+    /** POST /decodes/:id/status (SPEC §8). Schedules follow-ups when the status is `applied`. */
+    setStatus: (decodeId: string, req: SetStatusRequest) =>
+      json<DecodeSummary>(`/decodes/${encodeURIComponent(decodeId)}/status`, {
+        method: "POST",
+        body: JSON.stringify(req),
+      }),
     signOut: () => store.clear(),
     isSignedIn: async () => (await store.getRefresh()) !== null,
     /** POST /decode as SSE. Errors before the stream starts throw ApiError. */

@@ -1,17 +1,35 @@
 import type { ApiClient } from "../api";
 import { ApiError } from "../api";
-import type { Message, Reply, ResponseMap } from "../lib/messages";
+import {
+  PENDING_DECODE_KEY,
+  type Message,
+  type PendingDecode,
+  type Reply,
+  type ResponseMap,
+} from "../lib/messages";
+import type { Kv } from "../lib/kv";
+import type { DecodedStore } from "./decoded";
 
 export interface RouterDeps {
-  api: Pick<ApiClient, "me" | "devSignIn" | "signOut" | "isSignedIn">;
+  api: Pick<ApiClient, "me" | "devSignIn" | "signOut" | "isSignedIn" | "setStatus">;
   setBadge: (text: string) => Promise<void> | void;
+  decoded: DecodedStore;
+  /** storage.session: hands a requested decode to the side panel. */
+  session: Kv;
+  /** chrome.runtime.id: messages from any other sender are rejected. */
+  extensionId: string;
+}
+
+export interface Sender {
+  id?: string;
+  tabId?: number;
 }
 
 export function badgeText(followUpsDue: number): string {
   return followUpsDue > 0 ? String(Math.min(followUpsDue, 99)) : "";
 }
 
-export function createRouter({ api, setBadge }: RouterDeps) {
+export function createRouter({ api, setBadge, decoded, session, extensionId }: RouterDeps) {
   async function refreshBadge() {
     if (!(await api.isSignedIn())) {
       await setBadge("");
@@ -22,7 +40,13 @@ export function createRouter({ api, setBadge }: RouterDeps) {
     return me;
   }
 
-  async function run(msg: Message): Promise<ResponseMap[Message["type"]]> {
+  const CONTENT_ONLY: ReadonlySet<Message["type"]> = new Set([
+    "apply:check",
+    "apply:confirm",
+    "decode:request",
+  ]);
+
+  async function run(msg: Message, sender: Sender): Promise<ResponseMap[Message["type"]]> {
     switch (msg.type) {
       case "badge:refresh":
         return refreshBadge();
@@ -42,12 +66,43 @@ export function createRouter({ api, setBadge }: RouterDeps) {
         return null;
       case "auth:status":
         return { signedIn: await api.isSignedIn() };
+      case "apply:check": {
+        const rec = await decoded.find(msg.url);
+        if (!rec) return null;
+        return {
+          decodeId: rec.decodeId,
+          title: rec.title,
+          company: rec.company,
+          firstTime: await decoded.isFirstToast(),
+        };
+      }
+      case "apply:confirm": {
+        const summary = await api.setStatus(msg.decodeId, {
+          status: "applied",
+          via: "apply_click_toast",
+        });
+        await decoded.markNoteSeen();
+        return summary;
+      }
+      case "decode:request": {
+        if (sender.tabId === undefined) throw new Error("decode:request needs a tab");
+        const pending: PendingDecode = { tabId: sender.tabId, job: msg.job };
+        await session.set(PENDING_DECODE_KEY, pending);
+        return null;
+      }
     }
   }
 
-  return async function handle(msg: Message): Promise<Reply<ResponseMap[Message["type"]]>> {
+  return async function handle(
+    msg: Message,
+    sender: Sender,
+  ): Promise<Reply<ResponseMap[Message["type"]]>> {
     try {
-      return { ok: true, data: await run(msg) };
+      if (sender.id !== extensionId) throw new Error("Unknown sender");
+      if (CONTENT_ONLY.has(msg.type) && sender.tabId === undefined) {
+        throw new Error("Message must come from a tab");
+      }
+      return { ok: true, data: await run(msg, sender) };
     } catch (e) {
       if (e instanceof ApiError) {
         return { ok: false, error: { code: e.code, message: e.message, resetsAt: e.resetsAt } };
