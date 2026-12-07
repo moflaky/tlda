@@ -37,23 +37,33 @@ export function createTestDb() {
         .map((r) => Object.values(r as object)),
   });
 
+  let batchQueue: Promise<void> = Promise.resolve();
   const db = {
     prepare: (sql: string) => makeStmt(sql),
     exec: async (sql: string) => {
       sqlite.exec(sql);
       return { count: 1, duration: 0 };
     },
-    batch: async (stmts: ReturnType<typeof makeStmt>[]) => {
-      sqlite.exec("BEGIN");
-      try {
-        const out = [];
-        for (const s of stmts) out.push(await s.run());
-        sqlite.exec("COMMIT");
-        return out;
-      } catch (e) {
-        sqlite.exec("ROLLBACK");
-        throw e;
-      }
+    // D1 batches are atomic and never interleave; serialize them like the real thing.
+    batch: (stmts: ReturnType<typeof makeStmt>[]) => {
+      const run = async () => {
+        sqlite.exec("BEGIN");
+        try {
+          const out = [];
+          for (const s of stmts) out.push(await s.run());
+          sqlite.exec("COMMIT");
+          return out;
+        } catch (e) {
+          sqlite.exec("ROLLBACK");
+          throw e;
+        }
+      };
+      const result = batchQueue.then(run, run);
+      batchQueue = result.then(
+        () => undefined,
+        () => undefined,
+      );
+      return result;
     },
   } as unknown as D1Database;
 

@@ -12,4 +12,41 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
     },
   },
+  {
+    // The gate: the raw model client may only be imported by src/gate (and its own unit tests).
+    // Everything else gets `call` from guardedModelCall(). Type-only imports are allowed.
+    files: ["apps/api/**/*.ts"],
+    ignores: [
+      "apps/api/src/gate/**",
+      "apps/api/src/model/**",
+      "apps/api/test/model/**",
+      "apps/api/test/gate/**",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/model/client", "**/model/client.*"],
+              allowTypeImports: true,
+              message:
+                "Do not import the raw model client. Every model call goes through guardedModelCall() in src/gate.",
+            },
+          ],
+        },
+      ],
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "ImportExpression[source.value=/model\\/client/]",
+          message: "Do not import the raw model client. Use guardedModelCall() in src/gate.",
+        },
+        {
+          selector: "Literal[value=/api\\.anthropic\\.com/]",
+          message: "No direct model-provider calls. Use guardedModelCall() in src/gate.",
+        },
+      ],
+    },
+  },
 );
