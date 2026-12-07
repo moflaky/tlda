@@ -1,0 +1,170 @@
+import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
+import { costMicros, MAX_OUTPUT_TOKENS } from "@tlda/shared";
+import { callModel, ModelCallError } from "../../src/model/client";
+import { HttpError } from "../../src/lib/errors";
+
+const schema = z.object({ score: z.number() });
+const env = { ANTHROPIC_API_KEY: "k-test", MODEL_BASE_URL: "http://mock.local" };
+const req = {
+  kind: "analyze_job" as const,
+  model: "claude-haiku-5-5",
+  system: "SYS",
+  user: "USER",
+  schema,
+  temperature: 0.2,
+};
+
+const reply = (text: string, input = 100, output = 20, cacheRead = 0) =>
+  new Response(
+    JSON.stringify({
+      content: [{ type: "text", text }],
+      usage: { input_tokens: input, output_tokens: output, cache_read_input_tokens: cacheRead },
+    }),
+    { status: 200 },
+  );
+
+const mk = (...rs: (() => Response)[]) => {
+  const f = vi.fn();
+  rs.forEach((r) => f.mockImplementationOnce(async () => r()));
+  return f;
+};
+
+describe("callModel", () => {
+  it("succeeds and prices usage", async () => {
+    const f = mk(() => reply('{"score":7}', 100, 20, 50));
+    const r = await callModel(req, { env, fetch: f });
+    expect(r.data).toEqual({ score: 7 });
+    expect(r.usage).toEqual({ inputTokens: 100, cachedInputTokens: 50, outputTokens: 20 });
+    expect(r.costMicros).toBe(costMicros(req.model, r.usage));
+    expect(Number.isInteger(r.costMicros)).toBe(true);
+    expect(r.model).toBe(req.model);
+  });
+
+  it("sends the right request", async () => {
+    const f = mk(() => reply('{"score":1}'));
+    await callModel(req, { env, fetch: f });
+    const [url, init] = f.mock.calls[0]!;
+    expect(url).toBe("http://mock.local/v1/messages");
+    expect(init.headers["x-api-key"]).toBe("k-test");
+    expect(init.headers["anthropic-version"]).toBeTruthy();
+    const body = JSON.parse(init.body);
+    expect(body).toMatchObject({
+      model: "claude-haiku-5-5",
+      max_tokens: MAX_OUTPUT_TOKENS.analyze_job,
+      temperature: 0.2,
+      system: "SYS",
+      messages: [{ role: "user", content: "USER" }],
+    });
+  });
+
+  it("defaults the base URL", async () => {
+    const f = mk(() => reply('{"score":1}'));
+    await callModel(req, { env: { ANTHROPIC_API_KEY: "k" }, fetch: f });
+    expect(f.mock.calls[0]![0]).toBe("https://api.anthropic.com/v1/messages");
+  });
+
+  it("strips code fences", async () => {
+    const f = mk(() => reply('```json\n{"score":3}\n```'));
+    expect((await callModel(req, { env, fetch: f })).data).toEqual({ score: 3 });
+  });
+
+  it("retries once with the error appended, then succeeds, summing usage", async () => {
+    const f = mk(
+      () => reply('{"score":"x"}', 100, 20),
+      () => reply('{"score":5}', 130, 25),
+    );
+    const r = await callModel(req, { env, fetch: f });
+    expect(f).toHaveBeenCalledTimes(2);
+    expect(r.data).toEqual({ score: 5 });
+    expect(r.usage).toEqual({ inputTokens: 230, cachedInputTokens: 0, outputTokens: 45 });
+    expect(r.costMicros).toBe(costMicros(req.model, r.usage));
+    const retryBody = JSON.parse(f.mock.calls[1]![1].body);
+    expect(retryBody.messages[0].content).toContain("USER");
+    expect(retryBody.messages[0].content).toContain("score");
+  });
+
+  it("retry-then-fail throws model_error carrying summed usage and cost", async () => {
+    const f = mk(
+      () => reply("not json", 100, 20),
+      () => reply("still not", 130, 25),
+    );
+    const err = await callModel(req, { env, fetch: f }).catch((e) => e);
+    expect(f).toHaveBeenCalledTimes(2);
+    expect(err).toBeInstanceOf(ModelCallError);
+    expect(err.code).toBe("model_error");
+    expect(err.usage).toEqual({ inputTokens: 230, cachedInputTokens: 0, outputTokens: 45 });
+    expect(err.costMicros).toBe(costMicros(req.model, err.usage));
+  });
+
+  it("provider error on the retry still reports first-attempt usage", async () => {
+    const f = mk(
+      () => reply("bad", 100, 20),
+      () => new Response("", { status: 529 }),
+    );
+    const err = await callModel(req, { env, fetch: f }).catch((e) => e);
+    expect(err).toBeInstanceOf(HttpError);
+    expect(err.code).toBe("service_paused");
+    expect(err.usage.inputTokens).toBe(100);
+  });
+
+  it.each([429, 500, 503, 529, 401, 402])(
+    "provider %i -> service_paused 503, no retry",
+    async (status) => {
+      const f = mk(() => new Response("{}", { status }));
+      const err = await callModel(req, { env, fetch: f }).catch((e) => e);
+      expect(err).toBeInstanceOf(HttpError);
+      expect(err.code).toBe("service_paused");
+      expect(err.status).toBe(503);
+      expect(f).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("400 low credit -> service_paused; other 400 -> model_error", async () => {
+    const credit = JSON.stringify({
+      type: "error",
+      error: { type: "invalid_request_error", message: "Your credit balance is too low." },
+    });
+    const bad = JSON.stringify({
+      type: "error",
+      error: { type: "invalid_request_error", message: "max_tokens: must be positive" },
+    });
+    const paused = await callModel(req, {
+      env,
+      fetch: mk(() => new Response(credit, { status: 400 })),
+    }).catch((e) => e);
+    expect(paused.code).toBe("service_paused");
+    const ours = await callModel(req, {
+      env,
+      fetch: mk(() => new Response(bad, { status: 400 })),
+    }).catch((e) => e);
+    expect(ours.code).toBe("model_error");
+    expect(ours.status).toBe(502);
+    expect(ours.usage).toBeUndefined();
+  });
+
+  it("costs a known call in exact micros", async () => {
+    const r = await callModel(req, { env, fetch: mk(() => reply('{"score":1}', 5000, 1000)) });
+    expect(r.costMicros).toBe(1000);
+  });
+
+  it("network failure -> service_paused", async () => {
+    const f = vi.fn().mockRejectedValue(new Error("boom"));
+    const err = await callModel(req, { env, fetch: f }).catch((e) => e);
+    expect(err.code).toBe("service_paused");
+  });
+
+  it("does not leak prompt text into errors or logs", async () => {
+    const spy = vi.spyOn(console, "log");
+    const f = mk(
+      () => reply("x"),
+      () => reply("y"),
+    );
+    const err = await callModel({ ...req, user: "SECRET-RESUME" }, { env, fetch: f }).catch(
+      (e) => e,
+    );
+    expect(String(err.message)).not.toContain("SECRET-RESUME");
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+});
