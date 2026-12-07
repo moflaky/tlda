@@ -1,0 +1,45 @@
+/* tl;da design tokens — "highlighter on paper". Source: design canvas, Brand board. */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap");
+/* Extension note: Chrome Web Store prefers bundled fonts. In the extension, self-host these
+   three families (woff2 in /fonts) and drop the @import. */
+
+:root {
+  /* Color */
+  --tl-paper: #F7F5EF;        /* app ground */
+  --tl-card: #FFFFFF;         /* surfaces */
+  --tl-frame: #ECE9E0;        /* outer frame / page behind panels */
+  --tl-ink: #14161A;          /* text, primary buttons */
+  --tl-ink-2: #3E4148;        /* body secondary */
+  --tl-graphite: #5B5F66;     /* labels, meta (4.5:1 on paper) */
+  --tl-rule: #E3E0D6;         /* borders, tracks */
+  --tl-rule-strong: #D6D2C4;  /* panel outline */
+  --tl-skeleton: #EFEDE6;
+  --tl-highlight: #FFE45C;    /* THE accent: score, key phrases, upgrade */
+  --tl-highlight-soft: #FFFBE0;
+  --tl-match: #2456E5;        /* requirement met, positive */
+  --tl-match-ink: #1A3FB0;
+  --tl-match-soft: #E8EEFD;
+  --tl-flag: #D9480F;         /* gap, red flag */
+  --tl-flag-ink: #A8350A;
+  --tl-flag-soft: #FDEBE3;
+
+  /* Type */
+  --tl-font-display: "Space Grotesk", system-ui, sans-serif;
+  --tl-font-ui: "Inter", system-ui, sans-serif;
+  --tl-font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --tl-text-xs: 11px;  --tl-text-sm: 13px;  --tl-text-md: 15px;  --tl-text-lg: 18px;
+  --tl-text-xl: 20px;  --tl-text-2xl: 26px; --tl-text-3xl: 34px;
+
+  /* Shape & space (4px grid) */
+  --tl-radius-control: 8px;
+  --tl-radius-card: 14px;
+  --tl-radius-chip: 999px;
+  --tl-space-1: 4px; --tl-space-2: 8px; --tl-space-3: 12px; --tl-space-4: 16px;
+  --tl-space-5: 20px; --tl-space-6: 24px; --tl-space-8: 32px;
+  --tl-panel-width: 400px;
+  --tl-touch: 44px;
+
+  /* Elevation: only the floating pill has a shadow */
+  --tl-shadow-pill: 0 6px 18px rgba(20, 22, 26, 0.25);
+  --tl-focus: 0 0 0 3px var(--tl-match);
+}

@@ -1,0 +1,31 @@
+name = "tlda-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Phase 3: serve the marketing SPA from the same Worker.
+# [assets]
+# directory = "../site/dist"
+# not_found_handling = "single-page-application"
+# run_worker_first = ["/v1/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tlda"
+database_id = "REPLACE_AFTER_wrangler_d1_create"   # `wrangler d1 create tlda`
+migrations_dir = "migrations"
+
+[vars]
+MODEL_CHEAP = "claude-haiku-5-5"
+MODEL_PREMIUM = "claude-sonnet-5-5"
+FREE_DAILY_BUDGET_MICROS = "2000000"    # $2/day for all free users combined
+PAID_DAILY_BUDGET_MICROS = "15000000"   # $15/day global kill switch
+ALLOW_DEV_AUTH = "false"                # set "true" in .dev.vars only
+
+# Cron jobs (3 of the 5 free Cron Triggers). Careers re-check runs from Phase 1; purge + report from Phase 2.
+# [triggers]
+# crons = ["0 8 * * *", "15 8 * * *", "20 * * * *"]   # purge, report, careers re-check (hourly batch)
+
+# Secrets (never in this file): ANTHROPIC_API_KEY, JWT_SECRET, IP_HASH_SALT,
+# GOOGLE_CLIENT_ID, TURNSTILE_SECRET, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET,
+# STRIPE_PRICE_PASS, REPORT_WEBHOOK_URL

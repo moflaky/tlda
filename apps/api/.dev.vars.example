@@ -1,0 +1,7 @@
+ANTHROPIC_API_KEY=sk-ant-...
+JWT_SECRET=replace-with-32-random-bytes-base64
+IP_HASH_SALT=replace-with-random-string
+ALLOW_DEV_AUTH=true
+# Lower budgets locally so you can watch the breaker trip:
+FREE_DAILY_BUDGET_MICROS=50000
+PAID_DAILY_BUDGET_MICROS=500000
