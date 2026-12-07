@@ -12,6 +12,9 @@ export interface Env {
   IP_HASH_SALT: string;
   MODEL_BASE_URL?: string; // defaults to https://api.anthropic.com
   ATS_BASE_URL_OVERRIDE?: string;
+  // Dev only, honoured only when ALLOW_DEV_AUTH === "true" (see lib/devClock.ts)
+  FAKE_NOW?: string;
+  CLOCK_OFFSET_DAYS?: string;
   // Phase 2
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;

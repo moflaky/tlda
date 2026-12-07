@@ -35,7 +35,18 @@ FROM (
   UNION ALL SELECT 'acme2', '01DEVCROWD0000000000000D2', 'acme', 'Acme, Inc.', 'rejected', '-18 days'
   UNION ALL SELECT 'acme3', '01DEVCROWD0000000000000D3', 'acme', 'Acme, Inc.', 'no_response', '-40 days'
   UNION ALL SELECT 'acme4', '01DEVCROWD0000000000000D4', 'acme', 'Acme, Inc.', 'applied', '-5 days'
-  UNION ALL SELECT 'acme5', '01DEVCROWD0000000000000D5', 'acme', 'Acme, Inc.', 'applied', '-3 days'
+) AS c;
+
+-- D1 allows at most 5 terms in a compound SELECT, hence the second statement.
+INSERT OR IGNORE INTO decodes
+  (id, user_id, job_hash, company_key, job_url, source, title, company, analysis_json, ghost_json, ghost_level,
+   model_analysis, status, status_updated_at, applied_at, shared, created_at)
+SELECT 'seeddecode-' || c.n, c.uid, 'seedjob1', c.company_key, 'https://boards.greenhouse.io/acme/jobs/1',
+       'greenhouse', 'Senior Backend Engineer', c.company, '{}', '{}', 'unknown', 'seed', c.status,
+       strftime('%Y-%m-%dT%H:%M:%fZ', 'now', c.offset), strftime('%Y-%m-%dT%H:%M:%fZ', 'now', c.offset), 1,
+       strftime('%Y-%m-%dT%H:%M:%fZ', 'now', c.offset)
+FROM (
+  SELECT 'acme5' AS n, '01DEVCROWD0000000000000D5' AS uid, 'acme' AS company_key, 'Acme, Inc.' AS company, 'applied' AS status, '-3 days' AS offset
   UNION ALL SELECT 'globex1', '01DEVCROWD0000000000000D1', 'globex', 'Globex Corp', 'applied', '-9 days'
   UNION ALL SELECT 'globex2', '01DEVCROWD0000000000000D2', 'globex', 'Globex Corp', 'rejected', '-8 days'
 ) AS c;

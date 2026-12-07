@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import type { Env } from "./env";
 import { apiError } from "./lib/errors";
 import { nowIso } from "./lib/clock";
+import { applyDevClock } from "./lib/devClock";
 import { authRoutes } from "./routes/auth";
 import { runCareersCron } from "./careers";
 import { meRoutes } from "./routes/me";
@@ -14,6 +15,11 @@ export interface AppDeps {
 
 export function createApp(deps: AppDeps = {}) {
   const app = new Hono<{ Bindings: Env }>();
+
+  app.use("*", async (c, next) => {
+    applyDevClock(c.env);
+    await next();
+  });
 
   app.get("/v1/health", (c) => c.json({ ok: true, time: nowIso() }));
 
@@ -43,6 +49,7 @@ export async function runScheduled(
   env: Env,
   _ctx: { waitUntil(p: Promise<unknown>): void },
 ): Promise<void> {
+  applyDevClock(env);
   switch (event.cron) {
     case CRONS.careers:
       await runCareersCron(env);

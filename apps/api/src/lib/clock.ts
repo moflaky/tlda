@@ -21,3 +21,8 @@ export function setClock(fn?: Clock | Date | string): void {
     current = () => new Date(fixed);
   }
 }
+
+/** Dev only (see devClock.ts): shift the real clock by a fixed number of milliseconds. */
+export function setClockOffset(ms: number): void {
+  current = () => new Date(realClock().getTime() + ms);
+}
