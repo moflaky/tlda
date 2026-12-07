@@ -6,12 +6,17 @@
   "scripts": {
     "dev": "vite build --watch",
     "build": "vite build",
+    "gallery": "vite --config vite.gallery.config.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "fixtures:resume": "node --experimental-strip-types scripts/make-resume-fixtures.ts"
   },
   "devDependencies": {
     "@crxjs/vite-plugin": "2.0.0-beta.33",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "16",
+    "@testing-library/user-event": "14",
     "@types/chrome": "0.3.10",
     "@types/jsdom": "^30.0.0",
     "@types/react": "18",
