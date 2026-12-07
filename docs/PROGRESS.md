@@ -6,13 +6,15 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 ## Done
 | Card | Title | Commit | QA |
 |---|---|---|---|
-| — | Orchestration setup: agents, PROGRESS.md | (this commit) | n/a |
+| — | Orchestration setup: agents, PROGRESS.md | 321e863 | n/a |
+| P1-01 | Monorepo scaffold | 0cefa7b | pass (orchestrator re-ran install/typecheck/test/lint on Windows; contracts unchanged) |
 
 ## In progress
-- P1-01 · Monorepo scaffold (scaffolder)
+- P1-02 · Shared package tests (qa-engineer)
+- P1-03 · Worker skeleton (api-engineer)
 
 ## Next up
-- P1-02 (qa-engineer) and P1-03 (api-engineer) after P1-01. Then the API track (04 → 05 → 06 → 07 → 08/09 → 10 → 11 → 12) and the extension track (13 → 14 → 15 → 16 → 17 → 18), at most 2 agents at once on non-overlapping paths.
+- Then the API track (04 → 05 → 06 → 07 → 08/09 → 10 → 11 → 12) and the extension track (13 → 14 → 15 → 16 → 17 → 18), at most 2 agents at once on non-overlapping paths.
 
 ## Blockers for Matthew
 - [ ] `apps/api/.dev.vars`: paste your Anthropic key into `ANTHROPIC_API_KEY` (JWT_SECRET and IP_HASH_SALT were generated locally). Needed by P1-12 (the only card that spends real API money).
@@ -25,6 +27,7 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 - 2026-12-07 · pnpm 9 installed with `npm i -g pnpm@9 --prefix ~/.local` (corepack can't reach the registry from this environment).
 - 2026-12-07 · `ccusage` can't see this session's usage. Usage is checked by asking Matthew for the numbers in Settings → Usage.
 - 2026-12-07 · The `.mcp.json` servers (chrome-devtools, Cloudflare, Playwright MCP) aren't loaded in this session. Extension checks use Playwright from the repo (P1-20) plus Matthew's manual look.
+- 2026-12-07 · Session moved to Claude Code desktop (Windows) to stop burning chat tokens. node_modules from the chat environment lacked Windows shims; reinstalled with `pnpm install`. `ccusage` here only sees Claude Code usage, not the earlier chat, so Matthew's numbers stay the source for the window.
 - Contract changes: none yet.
 
 ## Spend (real API)
@@ -35,4 +38,4 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 ## Usage log
 | When | 5-hour window | Weekly | Source |
 |---|---|---|---|
-| 2026-12-07 13:20 ET (start) | ? | ? | asked Matthew |
+| 2026-12-07 13:40 ET (after P1-01 build) | 51% (resets 16:40 ET) | 20% (resets Sun) | Matthew |
