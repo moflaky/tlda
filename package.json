@@ -12,7 +12,8 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "e2e": "pnpm --filter extension e2e",
-    "e2e:live": "pnpm --filter extension e2e:live"
+    "e2e:live": "pnpm --filter extension e2e:live",
+    "cost:report": "pnpm --filter api cost:report"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
