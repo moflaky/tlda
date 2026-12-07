@@ -26,17 +26,31 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 | P1-12 | Prompts, fixtures, eval | 16a8980 | code done, mock eval passes; **real eval pending a real API key** (the builder caught that .dev.vars holds a placeholder) |
 | P1-18 | Screens 1–6, 9, 12, 13 | 7225e89 | pass (qa-engineer) + follow-ups: API responses validated against shared schemas (clean error, no render throw); toast React chunk lazy-loaded on first toast; real-Chrome check pending (manual list) |
 | P1-19 | Local runbook, cost report, dev clock | 426a103 | pass (qa-engineer, ran the README on a scratch D1); orchestrator README fixes (cron port/404, FAKE_NOW precedence, cost:report scope); seed.sql fixed (D1 5-term compound SELECT limit) |
+| P1-20 | E2E harness | 9b5c7cd, bc07b6f (root cost:report alias) | built by qa-engineer, so verified by orchestrator: clean `pnpm e2e` 11/11 headless (1.7 min), lint/typecheck green, .dev.vars never read, no internet. Bugs it found fixed: 865f16c (duplicate decode hang; no false count below the stats threshold), 5609537 (history `cached` flags match the stream) — re-run 11/11 after |
 
 ## In progress
-- P1-20 · E2E harness (qa-engineer builds; orchestrator verifies, since QA can't grade its own card)
+- Nothing. All 20 Phase 1 cards are committed.
 
 ## Next up
-- P1-20 → root `cost:report` alias (exit criterion names `pnpm cost:report`) → exit-criteria check.
+- Matthew's blockers below (real key → `pnpm --filter api eval`; manual Chrome/LinkedIn session). Then the Phase 1 exit criteria are fully green and Phase 2 can start.
+
+## Phase 1 exit criteria (2026-12-07)
+| Criterion | Status |
+|---|---|
+| Decode end to end on 3 LinkedIn + 3 Greenhouse posts + 1 JSON-LD site via Alt+Shift+D | PASS in e2e on fixture pages at the real hostnames (mock model); the hotkey path runs the same inject script (a synthetic key can't fire chrome.commands). Real sites: Matthew's manual session |
+| Ghost reasons on every decode; Greenhouse "Live on…"; LinkedIn→ATS resolves; missing → "Not listed…" | PASS (e2e, mock ATS) |
+| Near-duplicate under a new URL → `reposted_seen` | PASS (e2e) |
+| Second user: `cached.analysis = true`, match only; same user + resume → $0, no quota | PASS (e2e; history now agrees with the stream) |
+| Apply → toast → Applied; clock +7 d → follow-up card | PASS (e2e, CLOCK_OFFSET_DAYS) |
+| Stats "Not enough data yet" below 5, numbers at 5+ | PASS (e2e) |
+| 6th free decode → screen 8; FREE_DAILY_BUDGET_MICROS=50000 → screen 11 | PASS (e2e) |
+| `pnpm cost:report` from local D1 | PASS (QA hand-computed fixture; root alias) |
+| Prompt eval passes; `pnpm e2e` headless | eval PENDING (needs a real key; mock eval passes); e2e PASS |
 
 ## Blockers for Matthew
 - [ ] `apps/api/.dev.vars`: paste a **real** `ANTHROPIC_API_KEY` (the current value is a placeholder; my earlier "present" check was wrong), then run `pnpm --filter api eval`. Worst case ~102k micros ($0.10) per run; capped at $1.00 total.
 - [ ] Delete stray `G:\tmp_dev.log` (wrangler startup output an agent wrote outside the repo; harmless).
-- [ ] Load `apps/extension/dist` unpacked in Chrome and confirm the side panel opens (after P1-13).
+- [ ] Load `apps/extension/dist` unpacked in Chrome (`pnpm --filter extension build`), follow README "Run Phase 1 locally", and confirm the side panel opens and a dev sign-in works.
 - [ ] `npx wrangler login`: only if a card needs it. Local D1 doesn't, so probably not in Phase 1.
 - [ ] Manual check of the extension on a real LinkedIn post (P1-15 / P1-18), batched for one session once P1-18 lands. P1-15 checklist: (1) pill appears on /jobs/view within ~1 s, click opens the side panel; (2) on /jobs/search clicking job cards updates the detected job within 1 s; (3) on a decoded job, Easy Apply shows the Applied? toast and the modal still works; (4) no toast on an undecoded job; (5) DevTools: only <style id="tlda-fonts"> outside <tlda-root>, LinkedIn layout unchanged, no font 404s; (6) Alt+Shift+D works on a job and on an article (check chrome://extensions/shortcuts). P1-14: confirm LinkedIn selectors and whether external Apply is an <a> with ?url= (careers check depends on it).
 
@@ -71,6 +85,9 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 - Extension validates API responses with the shared Zod schemas without depending on `zod` itself; the `/decodes` page wrapper is a small hand-written parser over `DecodeSummarySchema.array()`.
 - Dev clock: `FAKE_NOW` / `CLOCK_OFFSET_DAYS`, honoured only when `ALLOW_DEV_AUTH === "true"` (wrangler.toml pins "false"). Faked time also ages JWTs, so a big jump may need a fresh dev sign-in.
 - Deferred: "toasts shown" isn't recorded (only the Yes answer is, as a status event); cost:report prints n/a. Needs an event in Phase 2.
+- E2E (P1-20): job pages are served by intercepting the real hostnames in the browser context (no certs); the API is reached at the shipped `localhost:8787` origin via `--host-resolver-rules`, so the extension is tested exactly as built. Each Worker instance gets a generated config under e2e/.state, so apps/api/.dev.vars is never read. `pnpm e2e:live` needs `E2E_ANTHROPIC_API_KEY` in the environment.
+- Company stats below the threshold show no count or progress bar (deviates from the canvas): the API withholds counts there, so any number would be false.
+- History `cached.analysis` is derived (free decode, or an earlier decode of the same job within the cache TTL); it can read false if that earlier decode was deleted. Exact needs a migration with stored flags.
 - Contract changes:
   - 2026-12-07 · Added `packages/shared/src/text.ts` (`normalizeText`, `sha256Hex`, `resumeHash`), exported from the index. Additive only. Why: `ResumeInput.hash` is computed by the extension and recomputed by the Worker; one implementation removes the drift risk. API `normalizeJobText` and `lib/hash.ts` now re-export it.
 
@@ -86,3 +103,4 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 | 2026-12-07 ~14:30 ET (after P1-05/P1-14 build) | 70% | 30% | Matthew (continuing: reset available) |
 | 2026-12-07 ~16:00 ET | hit 5-hour cap (P1-08 fix agent cut off) | — | Matthew reset limits; resumed |
 | 2026-12-07 after P1-10 | 25% (post-reset window) | — | Matthew |
+| 2026-12-07 end of Phase 1 build | not re-checked | — | — |
