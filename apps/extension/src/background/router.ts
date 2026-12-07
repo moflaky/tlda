@@ -1,6 +1,7 @@
 import type { ApiClient } from "../api";
 import { ApiError } from "../api";
 import {
+  listQueryString,
   PENDING_DECODE_KEY,
   type Message,
   type PendingDecode,
@@ -11,7 +12,18 @@ import type { Kv } from "../lib/kv";
 import type { DecodedStore } from "./decoded";
 
 export interface RouterDeps {
-  api: Pick<ApiClient, "me" | "devSignIn" | "signOut" | "isSignedIn" | "setStatus">;
+  api: Pick<
+    ApiClient,
+    | "me"
+    | "devSignIn"
+    | "signOut"
+    | "isSignedIn"
+    | "setStatus"
+    | "listDecodes"
+    | "getDecode"
+    | "followUps"
+    | "demo"
+  >;
   setBadge: (text: string) => Promise<void> | void;
   decoded: DecodedStore;
   /** storage.session: hands a requested decode to the side panel. */
@@ -66,6 +78,20 @@ export function createRouter({ api, setBadge, decoded, session, extensionId }: R
         return null;
       case "auth:status":
         return { signedIn: await api.isSignedIn() };
+      case "decodes:list": {
+        return api.listDecodes(listQueryString(msg.query));
+      }
+      case "decodes:get":
+        return api.getDecode(msg.id);
+      case "followups:get":
+        return api.followUps();
+      case "demo:get":
+        return api.demo();
+      case "status:set": {
+        const summary = await api.setStatus(msg.decodeId, msg.req);
+        await refreshBadge().catch(() => undefined); // follow-ups were (re)scheduled
+        return summary;
+      }
       case "apply:check": {
         const rec = await decoded.find(msg.url);
         if (!rec) return null;

@@ -1,0 +1,675 @@
+import type {
+  ApplicationStatus,
+  DecodeRequest,
+  DecodeSummary,
+  FollowUp,
+  JobInput,
+  MeResponse,
+} from "@tlda/shared";
+import { createStore, type StoreApi } from "zustand/vanilla";
+import { createDecodedStore } from "../background/decoded";
+import type { Kv } from "../lib/kv";
+import {
+  PENDING_DECODE_KEY,
+  type DecodeListPage,
+  type DecodePortOut,
+  type Message,
+  type PendingDecode,
+  type ResponseMap,
+} from "../lib/messages";
+import { DEFAULT_SETTINGS, readSettings, writeSettings, type Settings } from "../lib/settings";
+import {
+  clearResume,
+  getResume,
+  parsePastedText,
+  parseResumeFile,
+  RESUME_KEY,
+  ResumeError,
+  saveResume,
+  type ParsedResume,
+  type StoredResume,
+} from "../resume";
+import type { FollowUpAnswer } from "../ui";
+import { applyDecodeEvent, emptyView, viewFromResult, type DecodeView } from "./decodeView";
+import { errorInfo, errorUi, type ErrorInfo } from "./errors";
+import { answerToRequest, snoozeFollowUp, withoutSnoozed } from "./followups";
+import { filterQuery, matchesFilter, type TrackerFilter } from "./tracker";
+
+export type Screen =
+  | "welcome"
+  | "resume"
+  | "confirm"
+  | "job"
+  | "decoding"
+  | "results"
+  | "tracker"
+  | "settings"
+  | "pass" // screen 8 (placeholder)
+  | "paused"; // screen 11 (placeholder)
+
+export const RESUME_SKIPPED_KEY = "tlda.resumeSkipped";
+
+export interface Gate {
+  code: string;
+  headline: "quota" | "tailor" | "paused";
+  resetsAt?: string;
+}
+
+export interface TrackerState {
+  filter: TrackerFilter;
+  q: string;
+  items: DecodeSummary[];
+  nextCursor: string | null;
+  /** First page in flight. */
+  loading: boolean;
+  loadingMore: boolean;
+  loaded: boolean;
+  error: string | null;
+}
+
+export interface ResumeUi {
+  mode: "drop" | "paste";
+  parsing: boolean;
+  dragOver: boolean;
+  error: string | null;
+  /** Reached from Settings / "Replace" rather than onboarding: Back goes there, no Skip. */
+  fromSettings: boolean;
+}
+
+export interface AppState {
+  ready: boolean;
+  screen: Screen;
+  /** Screens to return to with Back. */
+  history: Screen[];
+  auth: { signedIn: boolean; signingIn: boolean; error: string | null };
+  me: MeResponse | null;
+  settings: Settings;
+  resume: StoredResume | null;
+  /** The user chose Skip: screen 4 shows the "no resume" note instead of nagging. */
+  resumeSkipped: boolean;
+  resumeUi: ResumeUi;
+  /** Job handed over by the worker (tlda.pendingDecode). `null` once consumed and nothing was found. */
+  job: JobInput | null;
+  /** A pending decode was received at least once, so "no job on this page" is meaningful. */
+  jobChecked: boolean;
+  tabId: number | null;
+  /** The apply watcher remembers decodes from the last 24 h; set when the current job is one. */
+  alreadyDecodedId: string | null;
+  banner: { code: string; message: string } | null;
+  gate: Gate | null;
+  decode: DecodeView | null;
+  decoding: boolean;
+  /** Last error of a status change, shown on results. */
+  statusError: string | null;
+  recent: DecodeSummary[];
+  followUps: FollowUp[];
+  tracker: TrackerState;
+}
+
+export interface AppDeps {
+  send: <M extends Message>(msg: M) => Promise<ResponseMap[M["type"]]>;
+  /** Opens the decode port. Messages arrive through `onMessage`; `cancel` aborts and closes. */
+  startDecode(
+    request: DecodeRequest,
+    tabId: number | undefined,
+    onMessage: (m: DecodePortOut) => void,
+  ): { cancel(): void };
+  local: Kv;
+  session: Kv;
+  now: () => Date;
+  /** Dev-only auth route is only offered when this is true. */
+  devAuth: boolean;
+}
+
+const initialTracker = (): TrackerState => ({
+  filter: "all",
+  q: "",
+  items: [],
+  nextCursor: null,
+  loading: false,
+  loadingMore: false,
+  loaded: false,
+  error: null,
+});
+
+export const initialState = (): AppState => ({
+  ready: false,
+  screen: "welcome",
+  history: [],
+  auth: { signedIn: false, signingIn: false, error: null },
+  me: null,
+  settings: DEFAULT_SETTINGS,
+  resume: null,
+  resumeSkipped: false,
+  resumeUi: { mode: "drop", parsing: false, dragOver: false, error: null, fromSettings: false },
+  job: null,
+  jobChecked: false,
+  tabId: null,
+  alreadyDecodedId: null,
+  banner: null,
+  gate: null,
+  decode: null,
+  decoding: false,
+  statusError: null,
+  recent: [],
+  followUps: [],
+  tracker: initialTracker(),
+});
+
+export const RESUME_ERROR_COPY = "Couldn't read that file. Try a PDF or paste the text.";
+
+export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
+  const store = createStore<AppState>(() => ({ ...initialState(), ...initial }));
+  const { getState: get, setState: set } = store;
+  const decoded = createDecodedStore(deps.local, () => deps.now().getTime());
+  let session: { id: number; cancel(): void } | null = null;
+  let sessionSeq = 0;
+
+  /* ───────── helpers ───────── */
+
+  function navigate(screen: Screen) {
+    const s = get();
+    if (s.screen === screen) return;
+    set({ screen, history: [...s.history, s.screen].slice(-8) });
+  }
+
+  function back(fallback: Screen = "job") {
+    const s = get();
+    const history = [...s.history];
+    let target = history.pop();
+    while (target === s.screen) target = history.pop();
+    set({ screen: target ?? fallback, history });
+  }
+
+  function signedOut() {
+    set({
+      auth: { signedIn: false, signingIn: false, error: null },
+      me: null,
+      screen: "welcome",
+      history: [],
+      decoding: false,
+      decode: null,
+      followUps: [],
+    });
+  }
+
+  /** Applies the DESIGN.md error map to a failure outside a decode (loads, status changes). */
+  function handleError(e: unknown, opts: { banner?: boolean } = {}): ErrorInfo {
+    const info = errorInfo(e);
+    const ui = errorUi(info.code);
+    switch (ui.kind) {
+      case "signed_out":
+        signedOut();
+        break;
+      case "pass":
+        set({
+          gate: { code: info.code, headline: ui.headline, resetsAt: info.resetsAt },
+          screen: "pass",
+        });
+        break;
+      case "paused":
+        set({
+          gate: { code: info.code, headline: "paused", resetsAt: info.resetsAt },
+          screen: "paused",
+        });
+        break;
+      case "banner":
+        if (opts.banner !== false) set({ banner: { code: info.code, message: ui.message } });
+        break;
+      case "ignore":
+        break;
+    }
+    return info;
+  }
+
+  /** A decode failed (before or during the stream). Screen 4 + banner, or screen 8 / 11. */
+  function failDecode(info: ErrorInfo) {
+    const ui = errorUi(info.code);
+    if (ui.kind === "ignore") return; // double click: the first decode is still running
+    session?.cancel();
+    session = null;
+    set({ decoding: false, decode: null });
+    if (ui.kind === "banner") {
+      set({ banner: { code: info.code, message: ui.message }, screen: "job" });
+    } else {
+      handleError(info);
+    }
+  }
+
+  async function refreshBadge() {
+    await deps.send({ type: "badge:refresh" }).catch(() => undefined);
+  }
+
+  async function loadMe() {
+    try {
+      set({ me: await deps.send({ type: "me:get" }) });
+    } catch (e) {
+      handleError(e, { banner: false });
+    }
+  }
+
+  async function lookupDecoded(job: JobInput | null) {
+    const rec = job ? await decoded.find(job.url) : null;
+    set({ alreadyDecodedId: rec?.decodeId ?? null });
+  }
+
+  /* ───────── actions ───────── */
+
+  const actions = {
+    store,
+
+    /** Start-up: auth state, local data, any decode the worker left for us. */
+    async init() {
+      const [settings, resume, skipped] = await Promise.all([
+        readSettings(deps.local),
+        getResume(deps.local),
+        deps.local.get<boolean>(RESUME_SKIPPED_KEY),
+      ]);
+      set({ settings, resume, resumeSkipped: skipped === true });
+      let signedIn = false;
+      try {
+        signedIn = (await deps.send({ type: "auth:status" })).signedIn;
+      } catch {
+        /* worker asleep or unreachable: treat as signed out */
+      }
+      set({ auth: { signedIn, signingIn: false, error: null }, ready: true });
+      if (!signedIn) return set({ screen: "welcome" });
+      set({ screen: "job" });
+      await Promise.all([loadMe(), actions.loadFollowUps(), actions.consumePending()]);
+      void refreshBadge();
+    },
+
+    go: navigate,
+    back,
+
+    /* ── screen 1 ── */
+    async signIn(email: string, pass: boolean) {
+      if (!deps.devAuth) return;
+      set({ auth: { ...get().auth, signingIn: true, error: null } });
+      try {
+        await deps.send({ type: "auth:dev", email, pass });
+      } catch (e) {
+        const info = errorInfo(e);
+        set({ auth: { signedIn: false, signingIn: false, error: info.message } });
+        return;
+      }
+      set({ auth: { signedIn: true, signingIn: false, error: null } });
+      // Onboarding: add a resume unless one exists or was skipped before.
+      const { resume, resumeSkipped } = get();
+      set({ screen: resume || resumeSkipped ? "job" : "resume", history: [] });
+      await Promise.all([loadMe(), actions.loadFollowUps(), actions.consumePending()]);
+    },
+
+    async showExample() {
+      set({ auth: { ...get().auth, error: null } });
+      try {
+        const result = await deps.send({ type: "demo:get" });
+        set({ decode: { ...viewFromResult(result, { example: true }) }, decoding: false });
+        navigate("results");
+      } catch {
+        set({ auth: { ...get().auth, error: "The example decode isn't available yet." } });
+      }
+    },
+
+    async signOut() {
+      await deps.send({ type: "auth:signout" }).catch(() => undefined);
+      signedOut();
+    },
+
+    /* ── screens 2 and 3 ── */
+    setResumeMode(mode: ResumeUi["mode"]) {
+      set({ resumeUi: { ...get().resumeUi, mode, error: null } });
+    },
+    setDragOver(dragOver: boolean) {
+      set({ resumeUi: { ...get().resumeUi, dragOver } });
+    },
+    openResume(fromSettings = false) {
+      set({
+        resumeUi: { mode: "drop", parsing: false, dragOver: false, error: null, fromSettings },
+      });
+      navigate("resume");
+    },
+
+    async importResume(source: { file: File } | { text: string }) {
+      const ui = get().resumeUi;
+      set({ resumeUi: { ...ui, parsing: true, dragOver: false, error: null } });
+      let parsed: ParsedResume;
+      let fileName: string | null = null;
+      try {
+        if ("file" in source) {
+          fileName = source.file.name;
+          parsed = await parseResumeFile(source.file);
+        } else {
+          parsed = await parsePastedText(source.text);
+        }
+      } catch (e) {
+        const message =
+          e instanceof ResumeError && e.code === "too_large"
+            ? "That file is over 2 MB. Try a smaller one or paste the text."
+            : RESUME_ERROR_COPY;
+        set({ resumeUi: { ...get().resumeUi, parsing: false, error: message } });
+        return false;
+      }
+      const resume = await saveResume(deps.local, parsed, { fileName, now: deps.now });
+      await deps.local.remove(RESUME_SKIPPED_KEY);
+      set({
+        resume,
+        resumeSkipped: false,
+        resumeUi: { ...get().resumeUi, parsing: false, error: null },
+      });
+      navigate("confirm");
+      return true;
+    },
+
+    skipResume() {
+      void deps.local.set(RESUME_SKIPPED_KEY, true);
+      set({ resumeSkipped: true, screen: "job", history: [] });
+    },
+
+    /** Edits on screen 3 are local: title, years and skills are display-and-tailoring hints. */
+    async editResume(patch: Partial<Pick<StoredResume, "title" | "yearsExperience" | "skills">>) {
+      const resume = get().resume;
+      if (!resume) return;
+      const next = { ...resume, ...patch };
+      set({ resume: next });
+      await deps.local.set(RESUME_KEY, next);
+    },
+
+    confirmResume() {
+      set({ screen: "job", history: [] });
+    },
+
+    async removeResume() {
+      await clearResume(deps.local);
+      set({ resume: null });
+    },
+
+    /* ── screen 4 ── */
+    /** Reads tlda.pendingDecode once (read, then delete), as written by the worker. */
+    async consumePending() {
+      const pending = await deps.session.get<PendingDecode>(PENDING_DECODE_KEY);
+      if (!pending) return;
+      await deps.session.remove(PENDING_DECODE_KEY);
+      await lookupDecoded(pending.job);
+      const s = get();
+      set({
+        job: pending.job,
+        jobChecked: true,
+        tabId: pending.tabId,
+        banner: null,
+      });
+      // Don't yank the user out of onboarding or a running decode.
+      if (
+        !s.auth.signedIn ||
+        s.decoding ||
+        s.screen === "welcome" ||
+        s.screen === "resume" ||
+        s.screen === "confirm"
+      )
+        return;
+      set({ screen: "job", history: [] });
+      if (pending.job && get().settings.autoDecode && !get().alreadyDecodedId) {
+        await actions.startDecode();
+      }
+    },
+
+    dismissBanner() {
+      set({ banner: null });
+    },
+
+    async loadRecent() {
+      try {
+        const page = await deps.send({ type: "decodes:list", query: {} });
+        set({ recent: page.items.slice(0, 5) });
+      } catch (e) {
+        handleError(e, { banner: false });
+      }
+    },
+
+    /* ── screen 5 ── */
+    async startDecode(opts: { redecode?: boolean } = {}) {
+      const s = get();
+      if (!s.job || s.decoding) return;
+      if (s.alreadyDecodedId && !opts.redecode) return actions.openDecode(s.alreadyDecodedId);
+      const resume = s.resume;
+      const request: DecodeRequest = {
+        job: s.job,
+        ...(resume ? { resume: { text: resume.text, hash: resume.hash } } : {}),
+      };
+      const id = ++sessionSeq;
+      set({
+        banner: null,
+        decoding: true,
+        decode: emptyView(s.job, resume !== null),
+        screen: "decoding",
+        statusError: null,
+      });
+      const handle = deps.startDecode(request, s.tabId ?? undefined, (m) => {
+        if (session?.id !== id) return; // cancelled or superseded
+        actions.onDecodeMessage(m);
+      });
+      session = { id, cancel: handle.cancel };
+    },
+
+    /** One message from the decode port. Public so tests can drive the SSE → screen mapping. */
+    onDecodeMessage(m: DecodePortOut) {
+      const s = get();
+      if (!s.decoding || !s.decode) return;
+      if (m.type === "error") return failDecode(m.error);
+      if (m.type === "end") {
+        // Stream closed without `done`: show what arrived if there is an analysis, else fail.
+        if (s.decode.done || s.decode.requirements) return finishDecode();
+        return failDecode({ code: "unknown", message: "The decode ended early." });
+      }
+      const ev = m.event;
+      if (ev.event === "error") return failDecode(ev.data);
+      const decode = applyDecodeEvent(s.decode, ev);
+      set({ decode });
+      if (ev.event === "meta" && ev.data.cached.analysis) {
+        // Cache hit: nothing to wait for, show results straight away.
+        set({ screen: "results", history: [] });
+      }
+      if (ev.event === "done") {
+        const me = get().me;
+        set({ me: me ? { ...me, usage: ev.data.usage } : me });
+        finishDecode();
+      }
+    },
+
+    cancelDecode() {
+      session?.cancel();
+      session = null;
+      set({ decoding: false, decode: null, screen: "job", history: [] });
+    },
+
+    /* ── screen 6 ── */
+    async openDecode(id: string) {
+      try {
+        const result = await deps.send({ type: "decodes:get", id });
+        const view = viewFromResult(result, { hasResume: result.match !== null });
+        const fromList = get().tracker.items.find((i) => i.id === id);
+        set({
+          decode: { ...view, statusUpdatedAt: fromList?.statusUpdatedAt ?? view.statusUpdatedAt },
+          statusError: null,
+        });
+        navigate("results");
+      } catch (e) {
+        handleError(e);
+      }
+    },
+
+    async setStatus(status: ApplicationStatus, via: "manual" | "copy_toast" = "manual") {
+      const view = get().decode;
+      if (!view?.id || view.example) return;
+      set({ statusError: null });
+      try {
+        const summary = await deps.send({
+          type: "status:set",
+          decodeId: view.id,
+          req: { status, via },
+        });
+        applySummary(summary);
+        await actions.loadFollowUps();
+      } catch (e) {
+        const info = handleError(e, { banner: false });
+        set({ statusError: info.message });
+      }
+    },
+
+    /* ── screen 9 ── */
+    async openTracker() {
+      navigate("tracker");
+      await Promise.all([actions.loadTracker(), actions.loadFollowUps()]);
+    },
+
+    async loadTracker(patch: { filter?: TrackerFilter; q?: string } = {}) {
+      const t = { ...get().tracker, ...patch };
+      set({
+        tracker: {
+          ...t,
+          loading: true,
+          loadingMore: false,
+          error: null,
+          items: [],
+          nextCursor: null,
+        },
+      });
+      try {
+        const page = await fetchPage(t.filter, t.q, undefined);
+        if (!isCurrent(t.filter, t.q)) return;
+        set({ tracker: { ...get().tracker, ...page, loading: false, loaded: true } });
+      } catch (e) {
+        if (!isCurrent(t.filter, t.q)) return;
+        const info = handleError(e, { banner: false });
+        set({ tracker: { ...get().tracker, loading: false, loaded: true, error: info.message } });
+      }
+    },
+
+    async loadMore() {
+      const t = get().tracker;
+      if (!t.nextCursor || t.loading || t.loadingMore) return;
+      set({ tracker: { ...t, loadingMore: true } });
+      try {
+        const page = await fetchPage(t.filter, t.q, t.nextCursor);
+        if (!isCurrent(t.filter, t.q)) return;
+        const cur = get().tracker;
+        set({
+          tracker: {
+            ...cur,
+            items: [...cur.items, ...page.items],
+            nextCursor: page.nextCursor,
+            loadingMore: false,
+          },
+        });
+      } catch (e) {
+        const info = handleError(e, { banner: false });
+        set({ tracker: { ...get().tracker, loadingMore: false, error: info.message } });
+      }
+    },
+
+    /** Status chip on a tracker row. */
+    async setItemStatus(id: string, status: ApplicationStatus) {
+      try {
+        const summary = await deps.send({
+          type: "status:set",
+          decodeId: id,
+          req: { status, via: "manual" },
+        });
+        applySummary(summary);
+        await actions.loadFollowUps();
+      } catch (e) {
+        const info = handleError(e, { banner: false });
+        set({ tracker: { ...get().tracker, error: info.message } });
+      }
+    },
+
+    /* ── screen 13 ── */
+    async loadFollowUps() {
+      try {
+        const due = await deps.send({ type: "followups:get" });
+        set({ followUps: await withoutSnoozed(deps.local, due, deps.now()) });
+      } catch (e) {
+        handleError(e, { banner: false });
+      }
+    },
+
+    async answerFollowUp(followUp: FollowUp, answer: FollowUpAnswer) {
+      try {
+        const summary = await deps.send({
+          type: "status:set",
+          decodeId: followUp.decodeId,
+          req: answerToRequest(answer),
+        });
+        applySummary(summary);
+      } catch (e) {
+        handleError(e, { banner: false });
+        await actions.loadFollowUps(); // the card was optimistic; bring it back if it is still due
+      }
+    },
+
+    /** After the 2 s "Thanks" the card goes away; the next /followups load confirms it. */
+    followUpThanksDone(decodeId: string) {
+      set({ followUps: get().followUps.filter((f) => f.decodeId !== decodeId) });
+    },
+
+    async snoozeFollowUp(followUp: FollowUp) {
+      await snoozeFollowUp(deps.local, followUp.decodeId, deps.now());
+      set({ followUps: get().followUps.filter((f) => f.decodeId !== followUp.decodeId) });
+    },
+
+    /* ── settings, pass ── */
+    async setSetting(patch: Partial<Settings>) {
+      set({ settings: await writeSettings(deps.local, patch) });
+    },
+    getPass() {
+      set({ gate: { code: "get_pass", headline: "quota" } });
+      navigate("pass");
+    },
+    openSettings() {
+      navigate("settings");
+    },
+  };
+
+  /* ───────── internals that need `actions` ───────── */
+
+  function finishDecode() {
+    session = null;
+    const s = get();
+    set({ decoding: false, screen: s.screen === "decoding" ? "results" : s.screen });
+    if (s.decode?.id) set({ alreadyDecodedId: s.decode.id });
+    void refreshBadge();
+  }
+
+  /** Merges a server summary into results and the tracker list. */
+  function applySummary(summary: DecodeSummary) {
+    const s = get();
+    const decode =
+      s.decode?.id === summary.id
+        ? { ...s.decode, status: summary.status, statusUpdatedAt: summary.statusUpdatedAt }
+        : s.decode;
+    const items = s.tracker.items.map((i) => (i.id === summary.id ? summary : i));
+    // Follow-up cards are left alone: an answered card shows "Thanks" for 2 s and then removes itself.
+    set({ decode, tracker: { ...s.tracker, items } });
+  }
+
+  async function fetchPage(filter: TrackerFilter, q: string, cursor: string | undefined) {
+    const page: DecodeListPage = await deps.send({
+      type: "decodes:list",
+      query: { ...filterQuery(filter), ...(q.trim() ? { q } : {}), ...(cursor ? { cursor } : {}) },
+    });
+    const now = deps.now();
+    return {
+      items: page.items.filter((i) => matchesFilter(filter, i, now)),
+      nextCursor: page.nextCursor,
+    };
+  }
+
+  /** A newer filter or search may have replaced the request this response belongs to. */
+  const isCurrent = (filter: TrackerFilter, q: string) =>
+    get().tracker.filter === filter && get().tracker.q === q;
+
+  return actions;
+}
+
+export type AppStore = ReturnType<typeof createAppStore>;
+export type AppStoreApi = StoreApi<AppState>;

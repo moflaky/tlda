@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { ApiError } from "../src/api";
 import { createDecodedStore } from "../src/background/decoded";
 import { badgeText, createRouter, type Sender } from "../src/background/router";
 import { memoryKv } from "../src/lib/kv";
@@ -119,5 +120,53 @@ describe("router", () => {
     }
     // Panel messages need no tab.
     expect(await handle({ type: "me:get" }, { id: EXT })).toMatchObject({ ok: true });
+  });
+});
+
+describe("router: panel reads and status writes", () => {
+  it("proxies tracker reads through the worker with the filters as a query string", async () => {
+    const listDecodes = vi.fn(async () => ({ items: [], nextCursor: null }));
+    const getDecode = vi.fn(async () => ({}));
+    const followUps = vi.fn(async () => []);
+    const { handle } = setup({ listDecodes, getDecode, followUps });
+    await handle({ type: "decodes:list", query: { status: "applied", minScore: 70, q: "acme" } });
+    expect(listDecodes).toHaveBeenLastCalledWith("q=acme&status=applied&minScore=70");
+    await handle({ type: "decodes:list", query: {} });
+    expect(listDecodes).toHaveBeenLastCalledWith("");
+    await handle({ type: "decodes:get", id: "a/b" });
+    expect(getDecode).toHaveBeenLastCalledWith("a/b");
+    await handle({ type: "followups:get" });
+    expect(followUps).toHaveBeenCalledTimes(1);
+  });
+
+  it("status:set posts the request and refreshes the badge", async () => {
+    const setStatus = vi.fn(async () => ({ id: "d1" }));
+    const { handle, setBadge } = setup({
+      setStatus,
+      isSignedIn: async () => true,
+      me: async () => me(2),
+    });
+    const req = { status: "interviewing", via: "followup_card" } as const;
+    expect(await handle({ type: "status:set", decodeId: "d1", req })).toMatchObject({ ok: true });
+    expect(setStatus).toHaveBeenCalledWith("d1", req);
+    expect(setBadge).toHaveBeenCalledWith("2");
+  });
+
+  it("demo:get goes through the unauthenticated demo call", async () => {
+    const demo = vi.fn(async () => ({}));
+    const { handle } = setup({ demo });
+    expect(await handle({ type: "demo:get" })).toMatchObject({ ok: true });
+    expect(demo).toHaveBeenCalledTimes(1);
+  });
+
+  it("a malformed-payload ApiError reaches the panel as a clean error reply", async () => {
+    const demo = async () => {
+      throw new ApiError(200, "model_error", "bad shape");
+    };
+    const { handle } = setup({ demo });
+    expect(await handle({ type: "demo:get" })).toEqual({
+      ok: false,
+      error: { code: "model_error", message: "bad shape", resetsAt: undefined },
+    });
   });
 });

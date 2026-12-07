@@ -1,11 +1,41 @@
 import type {
+  ApplicationStatus,
   AuthResponse,
   DecodeEvent,
   DecodeRequest,
+  DecodeResult,
   DecodeSummary,
+  FollowUp,
+  GhostRisk,
   JobInput,
   MeResponse,
+  SetStatusRequest,
 } from "@tlda/shared";
+
+/** Filters for GET /decodes (SPEC §7). `cursor` continues a previous page. */
+export interface DecodeListQuery {
+  q?: string;
+  status?: ApplicationStatus;
+  ghost?: GhostRisk["level"];
+  minScore?: number;
+  cursor?: string;
+}
+
+export interface DecodeListPage {
+  items: DecodeSummary[];
+  nextCursor: string | null;
+}
+
+/** Query string for GET /decodes, without the leading "?". Empty values are left out. */
+export function listQueryString(query: DecodeListQuery): string {
+  const p = new URLSearchParams();
+  if (query.q?.trim()) p.set("q", query.q.trim());
+  if (query.status) p.set("status", query.status);
+  if (query.ghost) p.set("ghost", query.ghost);
+  if (query.minScore !== undefined) p.set("minScore", String(query.minScore));
+  if (query.cursor) p.set("cursor", query.cursor);
+  return p.toString();
+}
 
 /** One-shot request/response messages (panel/content → service worker). */
 export type Message =
@@ -14,6 +44,12 @@ export type Message =
   | { type: "auth:dev"; email: string; pass?: boolean }
   | { type: "auth:signout" }
   | { type: "auth:status" }
+  /** Panel → worker: tracker and result reads/writes. The worker owns token refresh. */
+  | { type: "decodes:list"; query: DecodeListQuery }
+  | { type: "decodes:get"; id: string }
+  | { type: "followups:get" }
+  | { type: "status:set"; decodeId: string; req: SetStatusRequest }
+  | { type: "demo:get" }
   /** Content → worker: user clicked Apply on `url`. Was it decoded in the last 24 h? */
   | { type: "apply:check"; url: string }
   /** Content → worker: user tapped Yes on the toast. PATCHes the tracker to `applied`. */
@@ -31,6 +67,11 @@ export interface ResponseMap {
   "auth:dev": AuthResponse;
   "auth:signout": null;
   "auth:status": { signedIn: boolean };
+  "decodes:list": DecodeListPage;
+  "decodes:get": DecodeResult;
+  "followups:get": FollowUp[];
+  "status:set": DecodeSummary;
+  "demo:get": DecodeResult;
   "apply:check": ApplyCheck | null;
   "apply:confirm": DecodeSummary;
   "decode:request": null;
@@ -66,7 +107,9 @@ export async function send<M extends Message>(msg: M): Promise<ResponseMap[M["ty
 
 /** Streaming decode uses a long-lived port named DECODE_PORT. */
 export const DECODE_PORT = "tlda-decode";
-export type DecodePortIn = { type: "start"; request: DecodeRequest } | { type: "cancel" };
+export type DecodePortIn =
+  | { type: "start"; request: DecodeRequest; /** Tab to send `pill:busy` to. */ tabId?: number }
+  | { type: "cancel" };
 export type DecodePortOut =
   | { type: "event"; event: DecodeEvent }
   | { type: "end" }

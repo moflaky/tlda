@@ -34,8 +34,9 @@ function injectScript(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  define: { __TLDA_DEV__: JSON.stringify(mode === "development") },
   plugins: [react(), crx({ manifest }), injectScript()],
   build: { target: "es2022", emptyOutDir: true },
   server: { port: 5173, strictPort: true, hmr: { port: 5173 } },
-});
+}));

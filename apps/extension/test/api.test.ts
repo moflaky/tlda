@@ -14,16 +14,26 @@ function memStore(access: string | null, refresh: string | null) {
 }
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-const auth = (a: string, r: string) => ({ accessToken: a, refreshToken: r, user: {} });
+const user = {
+  id: "u1",
+  email: "a@example.com",
+  plan: "free",
+  passExpiresAt: null,
+  shareOutcomes: true,
+  contributor: false,
+};
+const auth = (a: string, r: string) => ({ accessToken: a, refreshToken: r, user });
+const usage = { used: 0, limit: 3, period: "2026-12-07", resetsAt: "2026-12-08T00:00:00Z" };
+const meBody = (n: number) => ({ user, usage, tailorUsage: null, followUpsDue: n });
 const bearer = (call: unknown[]) =>
   new Headers((call[1] as RequestInit).headers).get("Authorization");
 
 describe("api client", () => {
   it("sends the Bearer token to the configured base URL", async () => {
     const { store } = memStore("a1", "r1");
-    const fetch = vi.fn(async () => json(200, { ok: 1 }));
+    const fetch = vi.fn(async () => json(200, meBody(0)));
     const api = createApiClient({ baseUrl: "http://x/v1/", store, fetch });
-    await api.get("/me");
+    await api.me();
     const call = (fetch.mock.calls as unknown as unknown[][])[0]!;
     expect(call[0]).toBe("http://x/v1/me");
     expect(bearer(call)).toBe("Bearer a1");
@@ -37,11 +47,11 @@ describe("api client", () => {
         return json(200, auth("new", "r2"));
       }
       return new Headers(init!.headers).get("Authorization") === "Bearer new"
-        ? json(200, { followUpsDue: 2 })
+        ? json(200, meBody(2))
         : json(401, { error: { code: "unauthorized", message: "expired" } });
     });
     const api = createApiClient({ store, fetch: fetch as never });
-    await expect(api.get("/me")).resolves.toEqual({ followUpsDue: 2 });
+    await expect(api.me()).resolves.toMatchObject({ followUpsDue: 2 });
     expect(s).toMatchObject({ access: "new", refresh: "r2" });
     expect(fetch).toHaveBeenCalledTimes(3);
   });
@@ -54,7 +64,7 @@ describe("api client", () => {
         : json(401, { error: { code: "unauthorized", message: "nope" } }),
     );
     const api = createApiClient({ store, fetch: fetch as never });
-    await expect(api.get("/me")).rejects.toMatchObject({ status: 401, code: "unauthorized" });
+    await expect(api.me()).rejects.toMatchObject({ status: 401, code: "unauthorized" });
     expect(fetch).toHaveBeenCalledTimes(3);
   });
 
@@ -64,7 +74,7 @@ describe("api client", () => {
       json(401, { error: { code: "unauthorized", message: url } }),
     );
     const api = createApiClient({ store, fetch: fetch as never });
-    await expect(api.get("/me")).rejects.toBeInstanceOf(ApiError);
+    await expect(api.me()).rejects.toBeInstanceOf(ApiError);
     expect(s).toEqual({ access: null, refresh: null });
   });
 
@@ -77,11 +87,11 @@ describe("api client", () => {
         return json(200, auth("new", "r2"));
       }
       return new Headers(init!.headers).get("Authorization") === "Bearer new"
-        ? json(200, {})
+        ? json(200, meBody(0))
         : json(401, { error: { code: "unauthorized", message: "x" } });
     });
     const api = createApiClient({ store, fetch: fetch as never });
-    await Promise.all([api.get("/a"), api.get("/b"), api.get("/c")]);
+    await Promise.all([api.me(), api.me(), api.me()]);
     expect(refreshes).toBe(1);
   });
 
@@ -93,11 +103,48 @@ describe("api client", () => {
       }),
     );
     const api = createApiClient({ store, fetch });
-    await expect(api.get("/me")).rejects.toMatchObject({
+    await expect(api.me()).rejects.toMatchObject({
       status: 429,
       code: "quota_exceeded",
       resetsAt: "2026-12-08T00:00:00Z",
     });
+  });
+
+  it("turns a malformed payload into a clean model_error instead of throwing a TypeError", async () => {
+    const { store } = memStore("a", "r");
+    const bad = (body: unknown) =>
+      createApiClient({ store, fetch: vi.fn(async () => json(200, body)) });
+    const clean = { code: "model_error", name: "ApiError" };
+    await expect(bad({ items: "nope", nextCursor: null }).listDecodes("")).rejects.toMatchObject(
+      clean,
+    );
+    await expect(bad({ items: [], nextCursor: 5 }).listDecodes("")).rejects.toMatchObject(clean);
+    await expect(bad({ id: "x" }).getDecode("x")).rejects.toMatchObject(clean);
+    await expect(bad({ nope: 1 }).followUps()).rejects.toMatchObject(clean);
+    await expect(bad(null).demo()).rejects.toMatchObject(clean);
+    await expect(bad({ followUpsDue: 1 }).me()).rejects.toMatchObject(clean);
+    await expect(
+      bad({ id: "d" }).setStatus("d", { status: "applied" } as never),
+    ).rejects.toMatchObject(clean);
+    await expect(bad({ accessToken: 1 }).devSignIn("a@b.co")).rejects.toMatchObject(clean);
+    const notJson = createApiClient({ store, fetch: vi.fn(async () => new Response("<html>")) });
+    await expect(notJson.me()).rejects.toMatchObject(clean);
+    expect(await bad({ items: [], nextCursor: null }).listDecodes("q=a")).toEqual({
+      items: [],
+      nextCursor: null,
+    });
+  });
+
+  it("a malformed refresh response signs the refresh off without storing anything", async () => {
+    const { s, store } = memStore("old", "r1");
+    const fetch = vi.fn(async (url: string) =>
+      url.endsWith("/auth/refresh")
+        ? json(200, { accessToken: "x" })
+        : json(401, { error: { code: "unauthorized", message: "x" } }),
+    );
+    const api = createApiClient({ store, fetch: fetch as never });
+    await expect(api.me()).rejects.toMatchObject({ status: 401 });
+    expect(s.access).toBe("old");
   });
 
   it("maps network failure to code 'network'", async () => {
@@ -106,7 +153,7 @@ describe("api client", () => {
       store,
       fetch: vi.fn(async () => Promise.reject(new TypeError("x"))),
     });
-    await expect(api.get("/me")).rejects.toMatchObject({ status: 0, code: "network" });
+    await expect(api.me()).rejects.toMatchObject({ status: 0, code: "network" });
   });
 
   it("streams decode events over POST", async () => {

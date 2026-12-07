@@ -1,8 +1,8 @@
+import type { MountedToast } from "./toast";
 import { injectFonts } from "./fonts";
 import { OVERLAY_CSS } from "./overlay.css";
 
 export const HOST_TAG = "tlda-root";
-export const TOAST_AUTO_DISMISS_MS = 8000;
 
 export interface ToastOptions {
   company: string | null;
@@ -23,13 +23,20 @@ export interface Overlay {
   destroy(): void;
 }
 
-/** Pill and toast inside one closed-off Shadow root. Swap for src/ui components in P1-17/18. */
+/**
+ * Pill and toast inside one Shadow root. The pill is plain DOM (tiny, no React needed to show it);
+ * the toast is the shared ApplyToast component, loaded on demand so React and the UI chunk are
+ * not downloaded until a toast appears.
+ */
 export function createOverlay(doc: Document): Overlay {
   let host: HTMLElement | null = null;
   let stack: HTMLElement;
   let pill: HTMLButtonElement | null = null;
-  let toast: HTMLElement | null = null;
+  let toast: MountedToast | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  /** Bumped on every show/hide so a toast whose chunk is still loading can be abandoned. */
+  let toastGen = 0;
+  let loading = false;
 
   function ensure(): HTMLElement {
     if (host) return host;
@@ -53,17 +60,11 @@ export function createOverlay(doc: Document): Overlay {
   };
 
   function hideToast() {
+    toastGen++;
+    loading = false;
     clearTimeout(timer);
-    toast?.remove();
+    toast?.unmount();
     toast = null;
-  }
-
-  function armDismiss(onDismiss?: () => void) {
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      hideToast();
-      onDismiss?.();
-    }, TOAST_AUTO_DISMISS_MS);
   }
 
   return {
@@ -90,57 +91,31 @@ export function createOverlay(doc: Document): Overlay {
     showToast({ company, firstTime, onYes, onDismiss }) {
       ensure();
       hideToast();
-      const t = el("div", "toast");
-      t.setAttribute("role", "status");
-      t.setAttribute("aria-live", "polite");
-      const title = el("p", "title", `Applied to ${company ?? "this job"}?`);
-      const row = el("div", "row");
-      const yes = el("button", "btn primary", "Yes");
-      yes.type = "button";
-      const no = el("button", "btn ghost", "Not yet");
-      no.type = "button";
-      row.append(yes, no);
-      t.append(title, row);
-
+      const gen = toastGen;
+      loading = true;
       const dismiss = () => {
         hideToast();
         onDismiss?.();
       };
-      no.onclick = dismiss;
-      yes.onclick = () => {
-        yes.disabled = no.disabled = true;
-        clearTimeout(timer);
-        onYes().then(
-          () => {
-            title.textContent = "Saved to your tracker ✓";
-            row.replaceWith(el("p", "detail", "We'll check in next week."));
-            if (firstTime) {
-              t.appendChild(
-                el(
-                  "p",
-                  "note",
-                  "Your outcome is shared anonymously to show response rates. Change in Settings.",
-                ),
-              );
-            }
-            armDismiss(onDismiss);
+      void import("./toast").then(({ mountToast }) => {
+        if (gen !== toastGen || !host) return; // hidden or destroyed while loading
+        const m: MountedToast = mountToast(host.shadowRoot!, {
+          company: company ?? "this job",
+          firstTime,
+          onDismiss: dismiss,
+          onYes,
+          onSaveFailed: () => {
+            if (toast !== m) return;
+            clearTimeout(timer);
+            timer = setTimeout(dismiss, m.autoDismissMs);
           },
-          () => {
-            title.textContent = "Couldn't save that";
-            row.replaceWith(el("p", "detail", "Open tl;da and set the status there."));
-            armDismiss(onDismiss);
-          },
-        );
-      };
-      // Don't dismiss while the user is reading or about to press a button.
-      t.addEventListener("pointerenter", () => clearTimeout(timer));
-      t.addEventListener("pointerleave", () => armDismiss(onDismiss));
-      toast = t;
-      stack.insertBefore(t, stack.firstChild);
-      armDismiss(onDismiss);
+        });
+        toast = m;
+        loading = false;
+      });
     },
     hideToast,
-    isToastOpen: () => toast !== null,
+    isToastOpen: () => toast !== null || loading,
     destroy() {
       hideToast();
       host?.remove();

@@ -15,7 +15,10 @@ ${tokenCss}
   right: var(--tl-space-6);
   bottom: var(--tl-space-6);
   z-index: 2147483647;
-  display: block;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--tl-space-3);
   pointer-events: none;
   font-family: var(--tl-font-ui);
   font-size: var(--tl-text-sm);
@@ -44,7 +47,7 @@ button:focus-visible { outline: 3px solid var(--tl-match); outline-offset: 2px; 
 }
 /* Visual height is 40px; this keeps the hit area at the 44px touch target. */
 .pill::after { content: ""; position: absolute; inset: -2px 0; }
-.pill[hidden], .toast[hidden] { display: none; }
+.pill[hidden] { display: none; }
 .tile {
   display: inline-grid;
   place-items: center;
@@ -59,30 +62,9 @@ button:focus-visible { outline: 3px solid var(--tl-match); outline-offset: 2px; 
   line-height: 1;
 }
 
-.toast {
-  width: 320px;
-  max-width: calc(100vw - 2 * var(--tl-space-6));
-  padding: var(--tl-space-4);
-  border: 1px solid var(--tl-rule);
-  border-radius: var(--tl-radius-card);
-  background: var(--tl-card);
-  color: var(--tl-ink);
-}
-.toast p { margin: 0; }
-.toast .title { font-family: var(--tl-font-display); font-weight: 600; font-size: var(--tl-text-md); }
-.toast .note { margin-top: var(--tl-space-2); color: var(--tl-graphite); font-size: var(--tl-text-xs); }
-.toast .detail { margin-top: var(--tl-space-1); color: var(--tl-ink-2); }
-.row { display: flex; gap: var(--tl-space-2); margin-top: var(--tl-space-3); }
-.btn {
-  min-height: var(--tl-touch);
-  padding: 0 var(--tl-space-4);
-  border-radius: var(--tl-radius-control);
-  font-weight: 600;
-}
-.btn.primary { border: 1px solid var(--tl-ink); background: var(--tl-ink); color: var(--tl-card); }
-.btn.ghost { border: 1px solid var(--tl-rule-strong); background: transparent; color: var(--tl-ink); }
-.btn[disabled] { cursor: default; opacity: 0.6; }
+/* The toast container (mounted by mountInShadow) sits above the pill. */
+:host > div:not(.stack) { order: -1; pointer-events: auto; }
 @media (prefers-reduced-motion: no-preference) {
-  .btn, .pill { transition: opacity 120ms; }
+  .pill { transition: opacity 120ms; }
 }
 `;

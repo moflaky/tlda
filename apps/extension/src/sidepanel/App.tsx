@@ -1,19 +1,77 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
+import { PENDING_DECODE_KEY } from "../lib/messages";
 import { send } from "../lib/messages";
+import { chromeDeps } from "../state/chromeDeps";
+import { createAppStore, type AppStore } from "../state/store";
+import { Confirm } from "./screens/Confirm";
+import { Decoding } from "./screens/Decoding";
+import { Gate } from "./screens/Gate";
+import { Job } from "./screens/Job";
+import { ResumeScreen } from "./screens/Resume";
+import { Results } from "./screens/Results";
+import { Settings } from "./screens/Settings";
+import { Tracker } from "./screens/Tracker";
+import { Welcome } from "./screens/Welcome";
+import { AppProvider, useApp } from "./useApp";
 
-/** Minimal shell. Screens (P1-18) replace this body. */
-export function App() {
+/**
+ * Phase 1 signs in through POST /auth/dev, so it is on by default. Set VITE_DEV_AUTH=false for a
+ * build that must not offer it (Phase 2 replaces it with Google sign-in).
+ */
+export const DEV_AUTH =
+  (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_DEV_AUTH !==
+  "false";
+
+function Screen({ devAuth }: { devAuth: boolean }) {
+  const screen = useApp((s) => s.screen);
+  const ready = useApp((s) => s.ready);
+  if (!ready) return null;
+  switch (screen) {
+    case "welcome":
+      return <Welcome devAuth={devAuth} />;
+    case "resume":
+      return <ResumeScreen />;
+    case "confirm":
+      return <Confirm />;
+    case "job":
+      return <Job />;
+    case "decoding":
+      return <Decoding />;
+    case "results":
+      return <Results />;
+    case "tracker":
+      return <Tracker />;
+    case "settings":
+      return <Settings />;
+    case "pass":
+      return <Gate kind="pass" />;
+    case "paused":
+      return <Gate kind="paused" />;
+  }
+}
+
+export function App({ app: given }: { app?: AppStore }) {
+  const app = useMemo(() => given ?? createAppStore(chromeDeps(DEV_AUTH)), [given]);
   useEffect(() => {
-    // Refresh the toolbar badge whenever the panel opens.
-    void send({ type: "badge:refresh" }).catch(() => undefined);
-  }, []);
-
+    void (async () => {
+      let skipInit = false;
+      if (__TLDA_DEV__) {
+        const dev = await import("./devStates");
+        skipInit = await dev.applyDevState(app, location.search);
+      }
+      if (!skipInit) await app.init();
+      void send({ type: "badge:refresh" }).catch(() => undefined);
+    })();
+    // A pill click or hotkey while the panel is open leaves a new pending decode.
+    const onChange = (changes: Record<string, unknown>, area: string) => {
+      if (area === "session" && PENDING_DECODE_KEY in changes) void app.consumePending();
+    };
+    chrome.storage.onChanged.addListener(onChange);
+    return () => chrome.storage.onChanged.removeListener(onChange);
+  }, [app]);
   return (
-    <main className="mx-auto min-h-screen max-w-panel p-4">
-      <h1 className="font-display text-xl font-semibold">tl;da</h1>
-      <p className="mt-2 text-sm text-graphite">
-        Open a job post and press Alt+Shift+D to decode it.
-      </p>
-    </main>
+    <AppProvider app={app}>
+      <Screen devAuth={DEV_AUTH} />
+    </AppProvider>
   );
 }

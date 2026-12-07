@@ -60,6 +60,12 @@ function boot(opts: { settings?: Partial<Settings>; check?: unknown; url?: { v: 
   return { send, url, overlay, controller: c, settings };
 }
 
+/** Lets the toast chunk (dynamic import) load and React render. */
+const settle = async () => {
+  await vi.advanceTimersByTimeAsync(0);
+  await vi.dynamicImportSettled();
+  await vi.advanceTimersByTimeAsync(0);
+};
 const shadow = () => document.querySelector(HOST_TAG)?.shadowRoot ?? null;
 const clickApply = () => {
   const ev = new MouseEvent("click", { bubbles: true, cancelable: true });
@@ -153,16 +159,19 @@ describe("apply watcher", () => {
     await vi.advanceTimersByTimeAsync(0);
     const ev = clickApply();
     expect(ev.defaultPrevented).toBe(false);
-    await vi.advanceTimersByTimeAsync(0);
-    const toast = shadow()!.querySelector(".toast")!;
+    await vi.advanceTimersByTimeAsync(50);
+    await settle();
+    const toast = shadow()!.querySelector("[data-phase]")!;
     expect(toast.textContent).toContain("Applied to Fernhill Studio?");
     expect(send).toHaveBeenCalledWith({ type: "apply:check", url: LI1 });
 
-    const yes = [...toast.querySelectorAll("button")].find((b) => b.textContent === "Yes")!;
+    const yes = [...toast.querySelectorAll("button")].find(
+      (b) => b.textContent === "Yes, I applied",
+    )!;
     yes.click();
-    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(50);
     expect(send).toHaveBeenCalledWith({ type: "apply:confirm", decodeId: "d1" });
-    expect(shadow()!.querySelector(".toast")!.textContent).toContain("Saved to your tracker");
+    expect(shadow()!.querySelector("[data-phase]")!.textContent).toContain("Saved to your tracker");
   });
 
   it("does not stop propagation: the site's own handlers still run", async () => {
@@ -180,14 +189,14 @@ describe("apply watcher", () => {
     boot({ check: { decodeId: "d1", title: "T", company: null, firstTime: true } });
     await vi.advanceTimersByTimeAsync(0);
     clickApply();
-    await vi.advanceTimersByTimeAsync(0);
-    const toast = shadow()!.querySelector(".toast")!;
+    await settle();
+    const toast = shadow()!.querySelector("[data-phase]")!;
     expect(toast.textContent).toContain("Applied to Fernhill Studio?"); // falls back to the page job
-    [...toast.querySelectorAll("button")].find((b) => b.textContent === "Yes")!.click();
+    [...toast.querySelectorAll("button")].find((b) => b.textContent === "Yes, I applied")!.click();
     await vi.advanceTimersByTimeAsync(0);
     expect(toast.textContent).toContain("shared anonymously");
     await vi.advanceTimersByTimeAsync(8000);
-    expect(shadow()!.querySelector(".toast")).toBeNull();
+    expect(shadow()!.querySelector("[data-phase]")).toBeNull();
   });
 
   it("Not yet dismisses without calling the worker again", async () => {
@@ -195,9 +204,9 @@ describe("apply watcher", () => {
     const { send } = boot();
     await vi.advanceTimersByTimeAsync(0);
     clickApply();
-    await vi.advanceTimersByTimeAsync(0);
+    await settle();
     [...shadow()!.querySelectorAll("button")].find((b) => b.textContent === "Not yet")!.click();
-    expect(shadow()!.querySelector(".toast")).toBeNull();
+    expect(shadow()!.querySelector("[data-phase]")).toBeNull();
     expect(send).not.toHaveBeenCalledWith(expect.objectContaining({ type: "apply:confirm" }));
   });
 
@@ -206,8 +215,8 @@ describe("apply watcher", () => {
     boot({ check: null });
     await vi.advanceTimersByTimeAsync(0);
     clickApply();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(shadow()!.querySelector(".toast")).toBeNull();
+    await settle();
+    expect(shadow()!.querySelector("[data-phase]")).toBeNull();
   });
 
   it("no toast (and no worker call) when the Applied? toggle is off", async () => {
@@ -215,8 +224,8 @@ describe("apply watcher", () => {
     const { send } = boot({ settings: { askApplied: false } });
     await vi.advanceTimersByTimeAsync(0);
     clickApply();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(shadow()!.querySelector(".toast")).toBeNull();
+    await settle();
+    expect(shadow()!.querySelector("[data-phase]")).toBeNull();
     expect(send).not.toHaveBeenCalledWith(expect.objectContaining({ type: "apply:check" }));
   });
 });
@@ -227,13 +236,14 @@ describe("style isolation", () => {
     boot();
     await vi.advanceTimersByTimeAsync(0);
     clickApply();
-    await vi.advanceTimersByTimeAsync(0);
+    await settle();
     const outside = [...document.querySelectorAll("style, link[rel=stylesheet]")];
     expect(outside.map((s) => s.id)).toEqual(["tlda-fonts"]);
     const css = outside[0]!.textContent!;
     expect(css.replace(/@font-face\{[^}]*\}/g, "").trim()).toBe("");
     // Everything else lives in the shadow root, with the host reset and tokens scoped to :host.
-    const inner = shadow()!.querySelector("style")!.textContent!;
+    // (the ui stylesheet adopted for the toast is a second <style>; both must be scoped)
+    const inner = [...shadow()!.querySelectorAll("style")].map((x) => x.textContent).join(" ");
     expect(inner).toContain(":host");
     expect(inner).not.toMatch(/:root|@import|#[0-9a-fA-F]{3,8}\b/);
     expect(document.querySelector(HOST_TAG)!.children.length).toBe(0);

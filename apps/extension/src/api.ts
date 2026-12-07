@@ -1,13 +1,17 @@
 import {
   ApiErrorSchema,
+  AuthResponseSchema,
+  DecodeResultSchema,
+  DecodeSummarySchema,
+  FollowUpSchema,
+  MeResponseSchema,
   type AuthResponse,
   type DecodeEvent,
   type DecodeRequest,
-  type DecodeSummary,
   type ErrorCode,
-  type MeResponse,
   type SetStatusRequest,
 } from "@tlda/shared";
+import type { DecodeListPage } from "./lib/messages";
 import { parseDecodeStream } from "./sse";
 import { chromeTokenStore, type TokenStore } from "./lib/storage";
 
@@ -24,6 +28,27 @@ export class ApiError extends Error {
     this.name = "ApiError";
   }
 }
+
+/** Anything with a Zod-style safeParse; keeps `zod` out of the extension's own dependencies. */
+export interface Parser<T> {
+  safeParse(input: unknown): { success: true; data: T } | { success: false };
+}
+
+const DecodeSummariesSchema = DecodeSummarySchema.array();
+
+/** GET /decodes page: a plain wrapper around the shared summary schema. */
+export const DecodeListPageSchema: Parser<DecodeListPage> = {
+  safeParse(input) {
+    if (typeof input !== "object" || input === null) return { success: false };
+    const { items, nextCursor } = input as { items?: unknown; nextCursor?: unknown };
+    if (typeof nextCursor !== "string" && nextCursor !== null) return { success: false };
+    const parsed = DecodeSummariesSchema.safeParse(items);
+    return parsed.success
+      ? { success: true, data: { items: parsed.data, nextCursor } }
+      : { success: false };
+  },
+};
+const FollowUpsSchema = FollowUpSchema.array();
 
 export interface ApiClientOptions {
   baseUrl?: string;
@@ -65,8 +90,9 @@ export function createApiClient(opts: ApiClientOptions = {}) {
           await store.clear();
           return false;
         }
-        const auth = (await res.json()) as AuthResponse;
-        await store.set(auth);
+        const auth = AuthResponseSchema.safeParse(await res.json());
+        if (!auth.success) return false;
+        await store.set(auth.data);
         return true;
       } catch {
         return false;
@@ -100,22 +126,37 @@ export function createApiClient(opts: ApiClientOptions = {}) {
     return res;
   }
 
-  async function json<T>(path: string, init: RequestInit = {}, auth = true): Promise<T> {
+  /** Every response is checked against a shared schema; a mismatch is a clean ApiError. */
+  async function json<T>(
+    schema: Parser<T>,
+    path: string,
+    init: RequestInit = {},
+    auth = true,
+  ): Promise<T> {
     const res = await send(path, init, auth);
-    return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch {
+      body = undefined;
+    }
+    const parsed = schema.safeParse(body);
+    if (!parsed.success) {
+      throw new ApiError(res.status, "model_error", "tl;da sent back something unexpected.");
+    }
+    return parsed.data;
   }
 
   return {
     request: json,
-    get: <T>(path: string) => json<T>(path),
-    post: <T>(path: string, body?: unknown) =>
-      json<T>(path, {
-        method: "POST",
-        body: body === undefined ? undefined : JSON.stringify(body),
-      }),
-    me: () => json<MeResponse>("/me"),
+    me: () => json(MeResponseSchema, "/me"),
+    listDecodes: (qs: string) => json(DecodeListPageSchema, `/decodes${qs ? `?${qs}` : ""}`),
+    getDecode: (id: string) => json(DecodeResultSchema, `/decodes/${encodeURIComponent(id)}`),
+    followUps: () => json(FollowUpsSchema, "/followups"),
+    demo: () => json(DecodeResultSchema, "/demo", {}, false),
     async devSignIn(email: string, pass?: boolean): Promise<AuthResponse> {
-      const auth = await json<AuthResponse>(
+      const auth = await json(
+        AuthResponseSchema,
         "/auth/dev",
         { method: "POST", body: JSON.stringify({ email, pass }) },
         false,
@@ -125,7 +166,7 @@ export function createApiClient(opts: ApiClientOptions = {}) {
     },
     /** POST /decodes/:id/status (SPEC §8). Schedules follow-ups when the status is `applied`. */
     setStatus: (decodeId: string, req: SetStatusRequest) =>
-      json<DecodeSummary>(`/decodes/${encodeURIComponent(decodeId)}/status`, {
+      json(DecodeSummarySchema, `/decodes/${encodeURIComponent(decodeId)}/status`, {
         method: "POST",
         body: JSON.stringify(req),
       }),

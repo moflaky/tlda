@@ -1,7 +1,14 @@
-import { api, ApiError } from "../api";
-import { DECODE_PORT, type DecodePortIn, type DecodePortOut, type Message } from "../lib/messages";
+import { api } from "../api";
+import {
+  DECODE_PORT,
+  type ContentMessage,
+  type DecodePortIn,
+  type DecodePortOut,
+  type Message,
+} from "../lib/messages";
 import { sessionKv, localKv } from "../lib/kv";
 import { createDecodedStore } from "./decoded";
+import { createDecodeSession } from "./decodePort";
 import { createHotkeyHandler } from "./hotkey";
 import { createRouter } from "./router";
 
@@ -46,41 +53,22 @@ chrome.runtime.onMessage.addListener((msg: Message, sender, sendResponse) => {
 
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== DECODE_PORT) return;
-  const ctrl = new AbortController();
-  const post = (m: DecodePortOut) => {
-    try {
-      port.postMessage(m);
-    } catch {
-      /* panel closed */
-    }
-  };
-  port.onDisconnect.addListener(() => ctrl.abort());
-  port.onMessage.addListener((m: DecodePortIn) => {
-    if (m.type === "cancel") return ctrl.abort();
-    void (async () => {
+  const session = createDecodeSession({
+    decode: (request, signal) => api.decode(request, signal),
+    decoded,
+    setPillBusy: (tabId, busy) => {
+      const msg: ContentMessage = { type: "pill:busy", busy };
+      // No content script on that tab (or the tab is gone): nothing to hide.
+      void chrome.tabs.sendMessage(tabId, msg).catch(() => undefined);
+    },
+    post: (m: DecodePortOut) => {
       try {
-        for await (const event of api.decode(m.request, ctrl.signal)) {
-          if (event.event === "meta") {
-            const { job } = m.request;
-            await decoded.record(job.url, {
-              decodeId: event.data.decodeId,
-              title: job.title,
-              company: job.company ?? null,
-            });
-          }
-          post({ type: "event", event });
-        }
-        post({ type: "end" });
-      } catch (e) {
-        if (ctrl.signal.aborted) return;
-        post({
-          type: "error",
-          error:
-            e instanceof ApiError
-              ? { code: e.code, message: e.message, resetsAt: e.resetsAt }
-              : { code: "unknown", message: e instanceof Error ? e.message : String(e) },
-        });
+        port.postMessage(m);
+      } catch {
+        /* panel closed */
       }
-    })();
+    },
   });
+  port.onDisconnect.addListener(() => session.dispose());
+  port.onMessage.addListener((m: DecodePortIn) => session.onMessage(m));
 });
