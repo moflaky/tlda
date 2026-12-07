@@ -5,14 +5,20 @@ import { nowIso } from "./lib/clock";
 import { authRoutes } from "./routes/auth";
 import { runCareersCron } from "./careers";
 import { meRoutes } from "./routes/me";
+import { decodeRoutes, type DecodeDeps } from "./routes/decode";
 
-export function createApp() {
+export interface AppDeps {
+  decode?: DecodeDeps;
+}
+
+export function createApp(deps: AppDeps = {}) {
   const app = new Hono<{ Bindings: Env }>();
 
   app.get("/v1/health", (c) => c.json({ ok: true, time: nowIso() }));
 
   app.route("/v1", authRoutes);
   app.route("/v1", meRoutes);
+  app.route("/v1", decodeRoutes(deps.decode));
 
   app.notFound((c) => apiError(c, "not_found", "Not found", 404));
   app.onError((err, c) => {
