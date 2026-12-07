@@ -11,3 +11,4 @@ apps/extension/manifest.json
 .mcp.json
 docs
 *.md
+apps/extension/test/pages
