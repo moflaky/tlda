@@ -20,6 +20,8 @@
   "dependencies": {
     "@tlda/shared": "workspace:*",
     "drizzle-orm": "0.45.4",
-    "hono": "4.13.23"
+    "hono": "4.13.23",
+    "jose": "6.3.0",
+    "zod": "4.6.7"
   }
 }

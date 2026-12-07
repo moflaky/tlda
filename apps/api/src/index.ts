@@ -2,11 +2,16 @@ import { Hono } from "hono";
 import type { Env } from "./env";
 import { apiError } from "./lib/errors";
 import { nowIso } from "./lib/clock";
+import { authRoutes } from "./routes/auth";
+import { meRoutes } from "./routes/me";
 
 export function createApp() {
   const app = new Hono<{ Bindings: Env }>();
 
   app.get("/v1/health", (c) => c.json({ ok: true, time: nowIso() }));
+
+  app.route("/v1", authRoutes);
+  app.route("/v1", meRoutes);
 
   app.notFound((c) => apiError(c, "not_found", "Not found", 404));
   app.onError((err, c) => {

@@ -25,3 +25,15 @@ export interface Env {
 }
 
 export type AppBindings = { Bindings: Env };
+
+export interface UserRow {
+  id: string;
+  email: string;
+  pass_expires_at: string | null;
+  share_outcomes: number;
+  flagged: number;
+  created_at: string;
+}
+
+/** Hono generic for routes behind the auth middleware. */
+export type AuthedEnv = { Bindings: Env; Variables: { user: UserRow } };
