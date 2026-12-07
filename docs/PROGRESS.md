@@ -17,10 +17,12 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 | P1-07 | guardedModelCall, the gate | 73e6654 | pass (qa-engineer, adversarial); orchestrator: lost-spend logging instead of silent drop, lint blocks dynamic import + provider URL, tests for layer order, per-user rate limits, mid-day pass expiry |
 | P1-15 | Content script, pill, apply watcher, toast | 91568d3 | pass (qa-engineer) after builder fixed 2 mediums (debounce max-wait, contained errors) + sender validation; manual LinkedIn check pending |
 | P1-16 | Resume upload & parsing | 978313d | pass (qa-engineer); pdf.js worker local, lazy-loaded; real Chrome upload untested until P1-18 |
+| P1-08 | Careers-page check | f86e9c9 | pass (qa-engineer) + follow-ups: a board 404 in the cron re-queues and clears the cache instead of closing jobs; spoof-host, token-encoding, 5xx/timeout tests; body cap 25 MB (real Lever board is ~6 MB) |
+| P1-09 | Job memory & repost detection | 3548539 | pass (qa-engineer); orchestrator: call-order doc, candidate cap 90 (D1 param limit), ORDER BY last_seen_at |
 | P1-04 | Dev auth, JWT, /me | d8143ed | pass (qa-engineer, security review); orchestrator added requiredClaims exp+sub, removed unused miniflare |
 
 ## In progress
-- P1-08 · Careers-page check: built, QA PASS; builder applying follow-ups (board 404 in cron must not close jobs, cache invalidation, spoof-host + 5xx/timeout tests, bounded body). Was cut off by the 5-hour limit and resumed after Matthew's reset.
+- P1-10 · POST /v1/decode (api-engineer)
 - P1-17 · UI components + dev gallery (ui-engineer)
 
 ## Next up
@@ -51,6 +53,8 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 - Accepted risk (P1-07): quota is read, not reserved, so parallel requests can overshoot a user's daily quota by at most ~ratePerMinute calls per in-flight minute; the global spend breaker still caps cost. Revisit with a reservation if abuse shows up.
 - 2026-12-07 · Gate: if the spend write fails after a billed call, the user still gets the result and the gate logs `spend_record_failed` (counts only) for reconciliation.
 - P1-15 hand-offs for P1-18: panel must consume `tlda.pendingDecode` from chrome.storage.session and start the decode; worker should send `pill:busy` during a decode; Settings screen 13 writes `tlda.settings`.
+- Accepted limits (P1-09, schema is a contract): identical job text at two companies shares one `jobs` row (job_hash is text-only), so the second company's decode can raise a false `reposted_seen`; rare because posts name the company. Decodes use their own normalizeCompany(), not jobs.company_key. `job_sightings` PK (job_hash, url) drops a fresh posted_at on an already-seen URL (undercounts). Fix later by keying jobs on (hash, company_key) and sightings on (hash, url, posted_at): needs a migration.
+- Careers: not_found / no_board checks are not re-checked by the cron (SPEC: "while open"). ATS_BASE_URL_OVERRIDE layout for e2e mocks: `{override}/{provider}{real path}`. wrangler.toml [triggers] crons are still commented out; enable before deploy (Phase 3).
 - Deferred to Phase 2: cache-write tokens billed at base input rate (no cache_control used in Phase 1, so 0 today); PHASE-2 plans cacheWritePerMTok.
 - Contract changes:
   - 2026-12-07 · Added `packages/shared/src/text.ts` (`normalizeText`, `sha256Hex`, `resumeHash`), exported from the index. Additive only. Why: `ResumeInput.hash` is computed by the extension and recomputed by the Worker; one implementation removes the drift risk. API `normalizeJobText` and `lib/hash.ts` now re-export it.
