@@ -21,10 +21,11 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 | P1-09 | Job memory & repost detection | 3548539 | pass (qa-engineer); orchestrator: call-order doc, candidate cap 90 (D1 param limit), ORDER BY last_seen_at |
 | P1-10 | POST /v1/decode | ea27253 | pass (qa-engineer, adversarial) + follow-ups: stream closes right after done, atomic 60 s duplicate claim, locked stats reveal nothing, post-pipeline errors emit `error`, tag neutralizing tightened |
 | P1-17 | UI components + dev gallery | 00fdff2 | pass (qa-engineer); parity pass against docs/design/canvas (canvas wins over DESIGN.md where they differ, except 44px targets and icon+text signals) |
+| P1-11 | Tracker API & company stats | 99009fc | pass (qa-engineer); orchestrator: toasts can't move an application backwards (+test) |
 | P1-04 | Dev auth, JWT, /me | d8143ed | pass (qa-engineer, security review); orchestrator added requiredClaims exp+sub, removed unused miniflare |
 
 ## In progress
-- P1-11 · Tracker API & company stats (api-engineer)
+- P1-12 · Prompts, fixtures, eval (prompt-engineer). Real-API budget $1.00, tracked in apps/api/scripts/.eval-spend.json
 - P1-18 · Screens 1–6, 9, 12, 13 (extension-engineer), started alongside P1-11 against the SPEC routes
 
 ## Next up
@@ -62,6 +63,7 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 - No-resume decodes send no `match` event (shared DecodeEvent match is non-nullable; null would be a contract change).
 - DESIGN.md is stale where the canvas differs (ApplyToast buttons, stats caption/progress bar, day-21 follow-up wording, header Cancel). The canvas is the source; update DESIGN.md in Phase 3 polish.
 - Copy: the GhostRiskCard title "Is this job real?" comes from DESIGN.md and the canvas. It is a question, not a label; levels read Low/Medium/High ghost risk. Matthew's call if he wants zero "real" wording.
+- Follow-up answers: "Nothing yet" = POST status { status: applied, via: followup_card } (day 7 → 21, day 21 → no_response). P1-18 maps FollowUpCard's "nothing" to this.
 - Deferred to Phase 2: cache-write tokens billed at base input rate (no cache_control used in Phase 1, so 0 today); PHASE-2 plans cacheWritePerMTok.
 - Contract changes:
   - 2026-12-07 · Added `packages/shared/src/text.ts` (`normalizeText`, `sha256Hex`, `resumeHash`), exported from the index. Additive only. Why: `ResumeInput.hash` is computed by the extension and recomputed by the Worker; one implementation removes the drift risk. API `normalizeJobText` and `lib/hash.ts` now re-export it.
