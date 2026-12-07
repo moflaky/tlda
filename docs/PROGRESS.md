@@ -15,10 +15,11 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 | P1-06 | Model client | 7eeee37 | pass (qa-engineer); orchestrator narrowed 400→service_paused to low-credit bodies only, added exact-micros test |
 | P1-14 | Site adapters, page meta, cleaner | f728bd5, 4eb4ed7 | QA round 1 FAIL (javascript: applyUrl; cleaner could empty a post) → fixed → round 2 pass; orchestrator anchored LinkedIn host regex |
 | P1-07 | guardedModelCall, the gate | 73e6654 | pass (qa-engineer, adversarial); orchestrator: lost-spend logging instead of silent drop, lint blocks dynamic import + provider URL, tests for layer order, per-user rate limits, mid-day pass expiry |
+| P1-15 | Content script, pill, apply watcher, toast | 91568d3 | pass (qa-engineer) after builder fixed 2 mediums (debounce max-wait, contained errors) + sender validation; manual LinkedIn check pending |
 | P1-04 | Dev auth, JWT, /me | d8143ed | pass (qa-engineer, security review); orchestrator added requiredClaims exp+sub, removed unused miniflare |
 
 ## In progress
-- P1-15 · Content script: pill, apply watcher, toast (extension-engineer)
+- P1-16 · Resume upload & parsing (extension-engineer)
 - P1-08 · Careers-page check (data-engineer)
 
 ## Next up
@@ -29,7 +30,7 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 - [ ] Delete stray `G:	mp_dev.log` (wrangler startup output an agent wrote outside the repo; harmless).
 - [ ] Load `apps/extension/dist` unpacked in Chrome and confirm the side panel opens (after P1-13).
 - [ ] `npx wrangler login`: only if a card needs it. Local D1 doesn't, so probably not in Phase 1.
-- [ ] Manual check of the extension on a real LinkedIn post (P1-15 / P1-18).
+- [ ] Manual check of the extension on a real LinkedIn post (P1-15 / P1-18), batched for one session once P1-18 lands. P1-15 checklist: (1) pill appears on /jobs/view within ~1 s, click opens the side panel; (2) on /jobs/search clicking job cards updates the detected job within 1 s; (3) on a decoded job, Easy Apply shows the Applied? toast and the modal still works; (4) no toast on an undecoded job; (5) DevTools: only <style id="tlda-fonts"> outside <tlda-root>, LinkedIn layout unchanged, no font 404s; (6) Alt+Shift+D works on a job and on an article (check chrome://extensions/shortcuts). P1-14: confirm LinkedIn selectors and whether external Apply is an <a> with ?url= (careers check depends on it).
 
 ## Decisions
 - 2026-12-07 · Session runs in the Claude chat app against the repo on Matthew's PC (G:\Coding_Projects\tlda-repo), not Claude Code. Agent definitions in `.claude/agents/` still work as-is in Claude Code for later sessions.
@@ -48,6 +49,7 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 - Known POC nits (from QA, deferred): refresh claim happens before new-token insert (a throw logs the user out); no JWT_SECRET min-length check; crxjs adds web_accessible_resources to dist manifest (mention in Web Store notes).
 - Accepted risk (P1-07): quota is read, not reserved, so parallel requests can overshoot a user's daily quota by at most ~ratePerMinute calls per in-flight minute; the global spend breaker still caps cost. Revisit with a reservation if abuse shows up.
 - 2026-12-07 · Gate: if the spend write fails after a billed call, the user still gets the result and the gate logs `spend_record_failed` (counts only) for reconciliation.
+- P1-15 hand-offs for P1-18: panel must consume `tlda.pendingDecode` from chrome.storage.session and start the decode; worker should send `pill:busy` during a decode; Settings screen 13 writes `tlda.settings`.
 - Deferred to Phase 2: cache-write tokens billed at base input rate (no cache_control used in Phase 1, so 0 today); PHASE-2 plans cacheWritePerMTok.
 - Contract changes:
   - 2026-12-07 · Added `packages/shared/src/text.ts` (`normalizeText`, `sha256Hex`, `resumeHash`), exported from the index. Additive only. Why: `ResumeInput.hash` is computed by the extension and recomputed by the Worker; one implementation removes the drift risk. API `normalizeJobText` and `lib/hash.ts` now re-export it.
