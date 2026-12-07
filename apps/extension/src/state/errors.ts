@@ -15,6 +15,10 @@ export type ErrorUi =
 
 const TROUBLE = "tl;da is having trouble right now. Nothing was charged.";
 
+/** `duplicate` when this panel has no decode of its own streaming (not in the DESIGN table). */
+export const DUPLICATE_BANNER =
+  "You just decoded this job. Give it a minute, then try again — or open it from your tracker.";
+
 const MAP: Record<ErrorCode, ErrorUi> = {
   unauthorized: { kind: "signed_out" },
   account_flagged: { kind: "banner", message: "Your account is paused. Contact support." },

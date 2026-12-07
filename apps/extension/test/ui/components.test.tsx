@@ -103,8 +103,9 @@ describe("CompanyStatsCard", () => {
 
   it("below threshold: no numbers", () => {
     render(<CompanyStatsCard stats={fx.STATS_BELOW} company="Tailspin" />);
-    expect(screen.getByText(/Not enough tl;da data yet [(]2 reports[)][.]/)).toBeInTheDocument();
-    expect(screen.getByText("2 of 5 reports needed")).toBeInTheDocument();
+    expect(screen.getByText(/Not enough tl;da data yet[.]/)).toBeInTheDocument();
+    expect(screen.getByText("Mark when you apply")).toBeInTheDocument();
+    expect(screen.queryByText(/reports? needed|\d+ reports?/)).toBeNull();
     expect(screen.queryByRole("progressbar")).toBeNull();
   });
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ErrorCodeSchema } from "@tlda/shared";
 import { stepsFor, emptyView, applyDecodeEvent } from "../../src/state/decodeView";
-import { errorUi } from "../../src/state/errors";
+import { DUPLICATE_BANNER, errorUi } from "../../src/state/errors";
 import {
   FLAGS,
   GHOST_LOW,
@@ -166,12 +166,28 @@ describe("SSE → screen mapping", () => {
     });
   });
 
-  it("duplicate is ignored; unauthorized signs out", async () => {
-    let t = await ready();
+  it("duplicate with our own decode streaming is ignored and keeps its screen", async () => {
+    const t = await ready();
     await t.app.startDecode();
+    t.event(meta());
+    t.event(section("requirements", REQUIREMENTS));
     t.push({ type: "error", error: { code: "duplicate", message: "m" } });
     expect(t.state()).toMatchObject({ screen: "decoding", decoding: true });
-    t = await ready();
+    expect(t.state().decode!.requirements).toEqual(REQUIREMENTS);
+    expect(t.state().banner).toBeNull();
+    expect(t.cancel).not.toHaveBeenCalled();
+  });
+
+  it("duplicate with nothing of ours streaming returns to screen 4 with a banner", async () => {
+    const t = await ready();
+    await t.app.startDecode();
+    t.push({ type: "error", error: { code: "duplicate", message: "m" } });
+    expect(t.state()).toMatchObject({ screen: "job", decoding: false, decode: null });
+    expect(t.state().banner).toEqual({ code: "duplicate", message: DUPLICATE_BANNER });
+  });
+
+  it("unauthorized signs out", async () => {
+    const t = await ready();
     await t.app.startDecode();
     t.push({ type: "error", error: { code: "unauthorized", message: "m" } });
     expect(t.state()).toMatchObject({ screen: "welcome", auth: { signedIn: false } });

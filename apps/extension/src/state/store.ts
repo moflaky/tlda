@@ -31,7 +31,7 @@ import {
 } from "../resume";
 import type { FollowUpAnswer } from "../ui";
 import { applyDecodeEvent, emptyView, viewFromResult, type DecodeView } from "./decodeView";
-import { errorInfo, errorUi, type ErrorInfo } from "./errors";
+import { DUPLICATE_BANNER, errorInfo, errorUi, type ErrorInfo } from "./errors";
 import { answerToRequest, snoozeFollowUp, withoutSnoozed } from "./followups";
 import { filterQuery, matchesFilter, type TrackerFilter } from "./tracker";
 
@@ -224,8 +224,14 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
 
   /** A decode failed (before or during the stream). Screen 4 + banner, or screen 8 / 11. */
   function failDecode(info: ErrorInfo) {
-    const ui = errorUi(info.code);
-    if (ui.kind === "ignore") return; // double click: the first decode is still running
+    let ui = errorUi(info.code);
+    if (ui.kind === "ignore") {
+      // A double click while this panel's own decode is streaming (meta already arrived):
+      // leave it alone. Otherwise the first decode is not ours (panel reopened, another tab),
+      // so there is nothing to wait for: back to screen 4 with a banner.
+      if (get().decode?.id) return;
+      ui = { kind: "banner", message: DUPLICATE_BANNER };
+    }
     session?.cancel();
     session = null;
     set({ decoding: false, decode: null });

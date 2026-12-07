@@ -111,7 +111,7 @@ const stats = (over: Partial<CompanyStats>): CompanyStats => ({
 });
 export const STATS_NUMBERS = stats({});
 export const STATS_BELOW = stats({
-  applied: 2,
+  applied: 0, // the API withholds counts below CROWD.minReports
   heardBack: null,
   interviews: null,
   noResponse: null,

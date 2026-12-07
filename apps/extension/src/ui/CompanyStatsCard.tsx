@@ -1,4 +1,4 @@
-import { CROWD, type CompanyStats } from "@tlda/shared";
+import type { CompanyStats } from "@tlda/shared";
 import { Button } from "./Button";
 import { Card } from "./Card";
 import { cx } from "./cx";
@@ -50,7 +50,6 @@ export function CompanyStatsCard({
   const name = company ?? stats.companyName;
   const state = statsState(stats);
   const rate = stats.responseRate === null ? null : Math.round(stats.responseRate * 100);
-  const reports = Math.min(stats.applied, CROWD.minReports);
   return (
     <Card aria-labelledby="company-stats-title" className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
@@ -65,14 +64,11 @@ export function CompanyStatsCard({
       </div>
 
       {state === "below_threshold" ? (
-        <>
-          <p className="font-ui text-sm text-ink-2">
-            Not enough tl;da data yet ({stats.applied} report{stats.applied === 1 ? "" : "s"}).{" "}
-            <b className="text-ink">Mark when you apply</b> to help the next person.
-          </p>
-          <Bar pct={Math.round((reports / CROWD.minReports) * 100)} fill="bg-rule-strong" />
-          <p className="font-ui text-xs text-graphite">{`${reports} of ${CROWD.minReports} reports needed`}</p>
-        </>
+        // Counts below CROWD.minReports are withheld by the API, so none are shown here.
+        <p className="font-ui text-sm text-ink-2">
+          Not enough tl;da data yet. <b className="text-ink">Mark when you apply</b> to help the
+          next person.
+        </p>
       ) : (
         <>
           <div
