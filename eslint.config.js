@@ -49,4 +49,11 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // The prompt eval is a dev tool outside the request path (P1-12): it measures real model
+    // output and cost, so it must use the raw client. Only the import restriction is lifted,
+    // and only for this one file; the provider-URL literal rule still applies.
+    files: ["apps/api/scripts/eval.ts"],
+    rules: { "no-restricted-imports": "off" },
+  },
 );
