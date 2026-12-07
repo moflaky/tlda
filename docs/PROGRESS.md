@@ -10,10 +10,12 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 | P1-01 | Monorepo scaffold | 0cefa7b | pass (orchestrator re-ran install/typecheck/test/lint on Windows; contracts unchanged) |
 | P1-02 | Shared package tests | fe9db95, ee6ee2b (prettier) | pass (built by qa-engineer, so verified by orchestrator: 93 tests, 100% coverage of models.ts + ghost.ts) |
 | P1-03 | Worker skeleton | 395aa1b | pass (qa-engineer) |
+| P1-13 | Extension scaffold | 49c129d | pass (qa-engineer) |
+| P1-04 | Dev auth, JWT, /me | d8143ed | pass (qa-engineer, security review); orchestrator added requiredClaims exp+sub, removed unused miniflare |
 
 ## In progress
-- P1-13 · Extension scaffold: built, in QA. Its commit carries pnpm-lock.yaml for P1-02/03/13.
-- P1-04 · Dev auth, JWT, /me (api-engineer)
+- P1-14 · Site adapters, page meta, cleaner (extension-engineer)
+- P1-05 · Job input, hashing, normalizers (data-engineer)
 
 ## Next up
 - Then the API track (04 → 05 → 06 → 07 → 08/09 → 10 → 11 → 12) and the extension track (13 → 14 → 15 → 16 → 17 → 18), at most 2 agents at once on non-overlapping paths.
@@ -37,6 +39,9 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 - 2026-12-07 · `POST /v1/auth/refresh` body is `{ refreshToken }` → `AuthResponse` (SPEC left the shape implicit; extension and API both use it).
 - 2026-12-07 · Drizzle schema is hand-mirrored from 0001_init.sql (no drizzle-kit). Partial-index WHERE clauses aren't mirrored; the SQL file is the source of truth.
 - 2026-12-07 · Extension: placeholder icons in public/icons (need real art before Phase 3); postcss strips the Google Fonts @import from tokens.css so fonts are self-hosted. Shadow-DOM pill/toast (P1-15) must inject @font-face at document level.
+- 2026-12-07 · API tests use Hono app.request() against in-memory node:sqlite running the real 0001_init.sql (test/helpers/db.ts), vitest pool "forks". vitest-pool-workers/miniflare didn't work on this Windows setup. Root engines raised to Node >=22.
+- 2026-12-07 · Shared lockfile: each card commit includes any package.json whose deps are already in the lockfile, so every commit installs with --frozen-lockfile.
+- Known POC nits (from QA, deferred): refresh claim happens before new-token insert (a throw logs the user out); no JWT_SECRET min-length check; crxjs adds web_accessible_resources to dist manifest (mention in Web Store notes).
 - Contract changes: none yet.
 
 ## Spend (real API)
