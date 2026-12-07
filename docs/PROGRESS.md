@@ -23,17 +23,18 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 | P1-17 | UI components + dev gallery | 00fdff2 | pass (qa-engineer); parity pass against docs/design/canvas (canvas wins over DESIGN.md where they differ, except 44px targets and icon+text signals) |
 | P1-11 | Tracker API & company stats | 99009fc | pass (qa-engineer); orchestrator: toasts can't move an application backwards (+test) |
 | P1-04 | Dev auth, JWT, /me | d8143ed | pass (qa-engineer, security review); orchestrator added requiredClaims exp+sub, removed unused miniflare |
+| P1-12 | Prompts, fixtures, eval | 16a8980 | code done, mock eval passes; **real eval pending a real API key** (the builder caught that .dev.vars holds a placeholder) |
 
 ## In progress
-- P1-12 · Prompts, fixtures, eval (prompt-engineer). Real-API budget $1.00, tracked in apps/api/scripts/.eval-spend.json
-- P1-18 · Screens 1–6, 9, 12, 13 (extension-engineer), started alongside P1-11 against the SPEC routes
+- P1-18 · Screens 1–6, 9, 12, 13 (extension-engineer). QA pass; builder fixing M1 (Zod-validate API responses) and L1 (lazy-load the toast's React chunk) before commit
+- P1-19 · Local runbook, cost report, dev clock (api-engineer)
 
 ## Next up
-- API: 09 → 10 → 11 → 12. Extension: 16 → 17 → 18. Then 19 → 20. (08/09 both live in apps/api, so they run one after the other, not in parallel.), at most 2 agents at once on non-overlapping paths.
+- Commit P1-18 and P1-19 → P1-20 (E2E harness, qa-engineer) → exit-criteria check. Open: `GET /v1/demo` (SPEC §5) has no route yet; the Welcome "See an example" button shows its graceful unavailable state.
 
 ## Blockers for Matthew
-- [x] `apps/api/.dev.vars`: Anthropic key present (checked shape only, 2026-12-07).
-- [ ] Delete stray `G:	mp_dev.log` (wrangler startup output an agent wrote outside the repo; harmless).
+- [ ] `apps/api/.dev.vars`: paste a **real** `ANTHROPIC_API_KEY` (the current value is a placeholder; my earlier "present" check was wrong), then run `pnpm --filter api eval`. Worst case ~102k micros ($0.10) per run; capped at $1.00 total.
+- [ ] Delete stray `G:\tmp_dev.log` (wrangler startup output an agent wrote outside the repo; harmless).
 - [ ] Load `apps/extension/dist` unpacked in Chrome and confirm the side panel opens (after P1-13).
 - [ ] `npx wrangler login`: only if a card needs it. Local D1 doesn't, so probably not in Phase 1.
 - [ ] Manual check of the extension on a real LinkedIn post (P1-15 / P1-18), batched for one session once P1-18 lands. P1-15 checklist: (1) pill appears on /jobs/view within ~1 s, click opens the side panel; (2) on /jobs/search clicking job cards updates the detected job within 1 s; (3) on a decoded job, Easy Apply shows the Applied? toast and the modal still works; (4) no toast on an undecoded job; (5) DevTools: only <style id="tlda-fonts"> outside <tlda-root>, LinkedIn layout unchanged, no font 404s; (6) Alt+Shift+D works on a job and on an article (check chrome://extensions/shortcuts). P1-14: confirm LinkedIn selectors and whether external Apply is an <a> with ?url= (careers check depends on it).
