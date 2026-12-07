@@ -16,11 +16,12 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 | P1-14 | Site adapters, page meta, cleaner | f728bd5, 4eb4ed7 | QA round 1 FAIL (javascript: applyUrl; cleaner could empty a post) → fixed → round 2 pass; orchestrator anchored LinkedIn host regex |
 | P1-07 | guardedModelCall, the gate | 73e6654 | pass (qa-engineer, adversarial); orchestrator: lost-spend logging instead of silent drop, lint blocks dynamic import + provider URL, tests for layer order, per-user rate limits, mid-day pass expiry |
 | P1-15 | Content script, pill, apply watcher, toast | 91568d3 | pass (qa-engineer) after builder fixed 2 mediums (debounce max-wait, contained errors) + sender validation; manual LinkedIn check pending |
+| P1-16 | Resume upload & parsing | 978313d | pass (qa-engineer); pdf.js worker local, lazy-loaded; real Chrome upload untested until P1-18 |
 | P1-04 | Dev auth, JWT, /me | d8143ed | pass (qa-engineer, security review); orchestrator added requiredClaims exp+sub, removed unused miniflare |
 
 ## In progress
-- P1-16 · Resume upload & parsing (extension-engineer)
-- P1-08 · Careers-page check (data-engineer)
+- P1-08 · Careers-page check: built, QA PASS; builder applying follow-ups (board 404 in cron must not close jobs, cache invalidation, spoof-host + 5xx/timeout tests, bounded body). Was cut off by the 5-hour limit and resumed after Matthew's reset.
+- P1-17 · UI components + dev gallery (ui-engineer)
 
 ## Next up
 - API: 09 → 10 → 11 → 12. Extension: 16 → 17 → 18. Then 19 → 20. (08/09 both live in apps/api, so they run one after the other, not in parallel.), at most 2 agents at once on non-overlapping paths.
@@ -64,3 +65,4 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 |---|---|---|---|
 | 2026-12-07 13:40 ET (after P1-01 build) | 51% (resets 16:40 ET) | 20% (resets Sun) | Matthew |
 | 2026-12-07 ~14:30 ET (after P1-05/P1-14 build) | 70% | 30% | Matthew (continuing: reset available) |
+| 2026-12-07 ~16:00 ET | hit 5-hour cap (P1-08 fix agent cut off) | — | Matthew reset limits; resumed |
