@@ -1,0 +1,13 @@
+node_modules
+dist
+coverage
+.wrangler
+pnpm-lock.yaml
+packages/shared/src
+packages/ui/tokens.css
+apps/api/migrations
+apps/api/wrangler.toml
+apps/extension/manifest.json
+.mcp.json
+docs
+*.md
