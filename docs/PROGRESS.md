@@ -42,7 +42,8 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 - 2026-12-07 · API tests use Hono app.request() against in-memory node:sqlite running the real 0001_init.sql (test/helpers/db.ts), vitest pool "forks". vitest-pool-workers/miniflare didn't work on this Windows setup. Root engines raised to Node >=22.
 - 2026-12-07 · Shared lockfile: each card commit includes any package.json whose deps are already in the lockfile, so every commit installs with --frozen-lockfile.
 - Known POC nits (from QA, deferred): refresh claim happens before new-token insert (a throw logs the user out); no JWT_SECRET min-length check; crxjs adds web_accessible_resources to dist manifest (mention in Web Store notes).
-- Contract changes: none yet.
+- Contract changes:
+  - 2026-12-07 · Added `packages/shared/src/text.ts` (`normalizeText`, `sha256Hex`, `resumeHash`), exported from the index. Additive only. Why: `ResumeInput.hash` is computed by the extension and recomputed by the Worker; one implementation removes the drift risk. API `normalizeJobText` and `lib/hash.ts` now re-export it.
 
 ## Spend (real API)
 | Date | Card | Micros | Note |
@@ -53,3 +54,4 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 | When | 5-hour window | Weekly | Source |
 |---|---|---|---|
 | 2026-12-07 13:40 ET (after P1-01 build) | 51% (resets 16:40 ET) | 20% (resets Sun) | Matthew |
+| 2026-12-07 ~14:30 ET (after P1-05/P1-14 build) | 70% | 30% | Matthew (continuing: reset available) |
