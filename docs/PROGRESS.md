@@ -24,13 +24,14 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 | P1-11 | Tracker API & company stats | 99009fc | pass (qa-engineer); orchestrator: toasts can't move an application backwards (+test) |
 | P1-04 | Dev auth, JWT, /me | d8143ed | pass (qa-engineer, security review); orchestrator added requiredClaims exp+sub, removed unused miniflare |
 | P1-12 | Prompts, fixtures, eval | 16a8980 | code done, mock eval passes; **real eval pending a real API key** (the builder caught that .dev.vars holds a placeholder) |
+| P1-18 | Screens 1–6, 9, 12, 13 | 7225e89 | pass (qa-engineer) + follow-ups: API responses validated against shared schemas (clean error, no render throw); toast React chunk lazy-loaded on first toast; real-Chrome check pending (manual list) |
+| P1-19 | Local runbook, cost report, dev clock | 426a103 | pass (qa-engineer, ran the README on a scratch D1); orchestrator README fixes (cron port/404, FAKE_NOW precedence, cost:report scope); seed.sql fixed (D1 5-term compound SELECT limit) |
 
 ## In progress
-- P1-18 · Screens 1–6, 9, 12, 13 (extension-engineer). QA pass; builder fixing M1 (Zod-validate API responses) and L1 (lazy-load the toast's React chunk) before commit
-- P1-19 · Local runbook, cost report, dev clock (api-engineer)
+- P1-20 · E2E harness (qa-engineer builds; orchestrator verifies, since QA can't grade its own card)
 
 ## Next up
-- Commit P1-18 and P1-19 → P1-20 (E2E harness, qa-engineer) → exit-criteria check. Open: `GET /v1/demo` (SPEC §5) has no route yet; the Welcome "See an example" button shows its graceful unavailable state.
+- P1-20 → root `cost:report` alias (exit criterion names `pnpm cost:report`) → exit-criteria check.
 
 ## Blockers for Matthew
 - [ ] `apps/api/.dev.vars`: paste a **real** `ANTHROPIC_API_KEY` (the current value is a placeholder; my earlier "present" check was wrong), then run `pnpm --filter api eval`. Worst case ~102k micros ($0.10) per run; capped at $1.00 total.
@@ -66,6 +67,10 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 - Copy: the GhostRiskCard title "Is this job real?" comes from DESIGN.md and the canvas. It is a question, not a label; levels read Low/Medium/High ghost risk. Matthew's call if he wants zero "real" wording.
 - Follow-up answers: "Nothing yet" = POST status { status: applied, via: followup_card } (day 7 → 21, day 21 → no_response). P1-18 maps FollowUpCard's "nothing" to this.
 - Deferred to Phase 2: cache-write tokens billed at base input rate (no cache_control used in Phase 1, so 0 today); PHASE-2 plans cacheWritePerMTok.
+- `GET /v1/demo` is a Phase 2 route (SPEC §5 table). In Phase 1 the Welcome "See an example" button shows its graceful "isn't available yet" state.
+- Extension validates API responses with the shared Zod schemas without depending on `zod` itself; the `/decodes` page wrapper is a small hand-written parser over `DecodeSummarySchema.array()`.
+- Dev clock: `FAKE_NOW` / `CLOCK_OFFSET_DAYS`, honoured only when `ALLOW_DEV_AUTH === "true"` (wrangler.toml pins "false"). Faked time also ages JWTs, so a big jump may need a fresh dev sign-in.
+- Deferred: "toasts shown" isn't recorded (only the Yes answer is, as a status event); cost:report prints n/a. Needs an event in Phase 2.
 - Contract changes:
   - 2026-12-07 · Added `packages/shared/src/text.ts` (`normalizeText`, `sha256Hex`, `resumeHash`), exported from the index. Additive only. Why: `ResumeInput.hash` is computed by the extension and recomputed by the Worker; one implementation removes the drift risk. API `normalizeJobText` and `lib/hash.ts` now re-export it.
 
