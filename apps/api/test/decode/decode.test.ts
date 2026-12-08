@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { PLANS, costMicros } from "@tlda/shared";
 import { setClock } from "../../src/lib/clock";
 import { createTestDb } from "../helpers/db";
@@ -495,6 +495,30 @@ describe("POST /v1/decode", () => {
       expect(eventNames(evs)).toEqual(["meta", "error"]);
       expect(await usageCount()).toBe(0);
       expect(await spend()).toBeGreaterThan(0);
+    });
+
+    it("logs why it failed (code and schema paths), never the job or resume text", async () => {
+      const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      try {
+        const h = makeHarness(db);
+        h.model.fail.match = true;
+        const { accessToken } = await h.login();
+        const job = jobReq();
+        const resume = await resumeReq();
+        await readEvents(await h.decode(accessToken, { job, resume }));
+        const lines = spy.mock.calls.map((c) => c.map(String).join(" "));
+        const line = lines.find((l) => l.includes("decode_failed"));
+        expect(line).toBeDefined();
+        const log = JSON.parse(line!) as { code: string; detail?: string };
+        expect(log.code).toBe("model_error");
+        expect(log.detail).toMatch(/schema/);
+        for (const l of lines) {
+          expect(l).not.toContain(job.text.slice(0, 40));
+          expect(l).not.toContain(resume.text.slice(0, 40));
+        }
+      } finally {
+        spy.mockRestore();
+      }
     });
   });
 });

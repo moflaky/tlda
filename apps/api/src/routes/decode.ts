@@ -6,6 +6,7 @@ import { runDecodePipeline, type PipelineDeps } from "../decode/pipeline";
 import { createEventStream } from "../decode/sse";
 import { isDuplicate } from "../decode/store";
 import { guardedModelCall } from "../gate";
+import { ModelCallError } from "../model/client";
 import { checkJob, checkResume, jobHash } from "../jobs";
 import { now } from "../lib/clock";
 import { apiError, errorBody, HttpError } from "../lib/errors";
@@ -116,7 +117,17 @@ export function decodeRoutes(deps: DecodeDeps = {}) {
         background = o.r.background;
       } catch (e) {
         await release();
-        if (!(e instanceof HttpError)) console.error("decode failed", (e as Error)?.name);
+        // Codes and schema paths only: never job, resume or model text.
+        console.error(
+          JSON.stringify({
+            event: "decode_failed",
+            code: e instanceof HttpError ? e.code : "unexpected",
+            error: (e as Error)?.name ?? "unknown",
+            ...(e instanceof ModelCallError && e.detail
+              ? { detail: e.detail.replace(/received ['"][^'"]*['"]/g, "received …") }
+              : {}),
+          }),
+        );
         const body =
           e instanceof HttpError
             ? errorBody(e.code, e.message, e.resetsAt).error
