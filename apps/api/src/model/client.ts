@@ -52,12 +52,18 @@ export class ModelCallError extends HttpError {
   }
 }
 
-const zeroUsage = (): TokenUsage => ({ inputTokens: 0, cachedInputTokens: 0, outputTokens: 0 });
+const zeroUsage = (): TokenUsage => ({
+  inputTokens: 0,
+  cachedInputTokens: 0,
+  cacheWriteTokens: 0,
+  outputTokens: 0,
+});
 
 function add(a: TokenUsage, b: TokenUsage): TokenUsage {
   return {
     inputTokens: a.inputTokens + b.inputTokens,
     cachedInputTokens: a.cachedInputTokens + b.cachedInputTokens,
+    cacheWriteTokens: (a.cacheWriteTokens ?? 0) + (b.cacheWriteTokens ?? 0),
     outputTokens: a.outputTokens + b.outputTokens,
   };
 }
@@ -112,7 +118,9 @@ async function once(
         model: req.model,
         max_tokens: MAX_OUTPUT_TOKENS[req.kind],
         thinking: thinkingOff(req.model),
-        system: req.system,
+        // An array of text blocks so the stable prompt can carry a cache breakpoint. Below the
+        // model's minimum cacheable length the provider ignores it silently.
+        system: [{ type: "text", text: req.system, cache_control: { type: "ephemeral" } }],
         messages: [{ role: "user", content: user }],
       }),
     });
@@ -140,8 +148,9 @@ async function once(
   }
   const u = body.usage ?? {};
   const usage: TokenUsage = {
-    inputTokens: (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0),
+    inputTokens: u.input_tokens ?? 0,
     cachedInputTokens: u.cache_read_input_tokens ?? 0,
+    cacheWriteTokens: u.cache_creation_input_tokens ?? 0,
     outputTokens: u.output_tokens ?? 0,
   };
   const text = body.content?.find((b) => b.type === "text")?.text ?? "";

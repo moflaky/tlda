@@ -19,7 +19,9 @@ import { createServer, type Server } from "node:http";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import {
+  costMicros,
   JobAnalysisSchema,
+  type TokenUsage,
   ResumeMatchSchema,
   type JobAnalysis,
   type ResumeMatch,
@@ -109,7 +111,11 @@ function startMock(): Promise<{ url: string; server: Server }> {
     let raw = "";
     req.on("data", (c) => (raw += c));
     req.on("end", () => {
-      const body = JSON.parse(raw) as { system: string; messages: { content: string }[] };
+      const parsed = JSON.parse(raw) as {
+        system: { text: string }[];
+        messages: { content: string }[];
+      };
+      const body = { system: parsed.system.map((b) => b.text).join(" "), messages: parsed.messages };
       const user = body.messages[0]!.content;
       let out: unknown;
       if (body.system.startsWith("You decode job postings")) {
@@ -199,9 +205,12 @@ function startMock(): Promise<{ url: string; server: Server }> {
 interface CallLog {
   label: string;
   model: string;
-  inTok: number;
+  inTok: number; // all input: uncached + cache read + cache write
+  readTok: number;
+  writeTok: number;
   outTok: number;
   micros: number;
+  uncachedMicros: number; // what the same call would have cost with no caching
 }
 
 interface Row {
@@ -307,18 +316,30 @@ async function main(): Promise<number> {
       runMicros += r.costMicros;
       runCalls++;
       persist("in progress");
+      const u = r.usage;
+      const write = u.cacheWriteTokens ?? 0;
       log.push({
         label,
         model: r.model,
-        inTok: r.usage.inputTokens + r.usage.cachedInputTokens,
-        outTok: r.usage.outputTokens,
+        inTok: u.inputTokens + u.cachedInputTokens + write,
+        readTok: u.cachedInputTokens,
+        writeTok: write,
+        outTok: u.outputTokens,
         micros: r.costMicros,
+        uncachedMicros: costMicros(r.model, {
+          inputTokens: u.inputTokens + u.cachedInputTokens + write,
+          cachedInputTokens: 0,
+          outputTokens: u.outputTokens,
+        }),
       });
+      console.log(
+        `  ${label}: in ${u.inputTokens} + cache read ${u.cachedInputTokens} + cache write ${write}, out ${u.outputTokens}, ${r.costMicros} micros`,
+      );
       return r.data;
     } catch (e) {
       const x = e as {
         costMicros?: number;
-        usage?: { inputTokens: number; cachedInputTokens: number; outputTokens: number };
+        usage?: TokenUsage;
       };
       runMicros += x.costMicros ?? 0;
       runCalls++;
@@ -326,9 +347,14 @@ async function main(): Promise<number> {
       log.push({
         label,
         model: req.model,
-        inTok: x.usage ? x.usage.inputTokens + x.usage.cachedInputTokens : 0,
+        inTok: x.usage
+          ? x.usage.inputTokens + x.usage.cachedInputTokens + (x.usage.cacheWriteTokens ?? 0)
+          : 0,
+        readTok: x.usage?.cachedInputTokens ?? 0,
+        writeTok: x.usage?.cacheWriteTokens ?? 0,
         outTok: x.usage?.outputTokens ?? 0,
         micros: x.costMicros ?? 0,
+        uncachedMicros: x.costMicros ?? 0,
       });
       const detail = (e as { detail?: string }).detail;
       console.log(`  ! ${label} failed: ${(e as Error).message}${detail ? ` ${detail}` : ""}`);
@@ -472,6 +498,10 @@ async function main(): Promise<number> {
   const passCosts = mains.filter((r) => r.passA).map((r) => decodeCost(r, "pass/A"));
   console.log(
     `\nMedian cost per full decode (analysis + match): free tier ${median(freeCosts)} micros (${fmtUsd(median(freeCosts))}), pass tier ${median(passCosts)} micros (${fmtUsd(median(passCosts))})`,
+  );
+  const all = rows.flatMap((x) => x.log);
+  console.log(
+    `Prompt caching: ${sum(all, (l) => l.readTok)} tokens read from cache, ${sum(all, (l) => l.writeTok)} written; ${sum(all, (l) => l.micros)} micros actual vs ${sum(all, (l) => l.uncachedMicros)} micros uncached-equivalent`,
   );
   console.log(
     `This run: ${runCalls} calls, ${runMicros} micros (${fmtUsd(runMicros)})${real ? "" : " [mock: not counted against the budget]"}`,

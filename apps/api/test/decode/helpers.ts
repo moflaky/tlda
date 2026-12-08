@@ -88,8 +88,8 @@ export function mockModel(): ModelMock {
     fail: {},
     matchDelayMs: 0,
     fetch: vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
-      const body = JSON.parse(String(init?.body)) as { model: string; system: string };
-      const kind = body.system.includes("decode job postings") ? "analyze" : "match";
+      const body = JSON.parse(String(init?.body)) as { model: string; system: { text: string }[] };
+      const kind = body.system.map((b) => b.text).join(" ").includes("decode job postings") ? "analyze" : "match";
       m.calls.push({ kind, model: body.model, url: String(url) });
       if (kind === "analyze") return m.fail.analyze ? reply("not an analysis") : reply(ANALYSIS);
       if (m.matchDelayMs) await new Promise((r) => setTimeout(r, m.matchDelayMs));

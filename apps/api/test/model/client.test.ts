@@ -14,11 +14,16 @@ const req = {
   schema,
 };
 
-const reply = (text: string, input = 100, output = 20, cacheRead = 0) =>
+const reply = (text: string, input = 100, output = 20, cacheRead = 0, cacheWrite = 0) =>
   new Response(
     JSON.stringify({
       content: [{ type: "text", text }],
-      usage: { input_tokens: input, output_tokens: output, cache_read_input_tokens: cacheRead },
+      usage: {
+        input_tokens: input,
+        output_tokens: output,
+        cache_read_input_tokens: cacheRead,
+        cache_creation_input_tokens: cacheWrite,
+      },
     }),
     { status: 200 },
   );
@@ -34,10 +39,65 @@ describe("callModel", () => {
     const f = mk(() => reply('{"score":7}', 100, 20, 50));
     const r = await callModel(req, { env, fetch: f });
     expect(r.data).toEqual({ score: 7 });
-    expect(r.usage).toEqual({ inputTokens: 100, cachedInputTokens: 50, outputTokens: 20 });
+    expect(r.usage).toEqual({
+      inputTokens: 100,
+      cachedInputTokens: 50,
+      cacheWriteTokens: 0,
+      outputTokens: 20,
+    });
     expect(r.costMicros).toBe(costMicros(req.model, r.usage));
     expect(Number.isInteger(r.costMicros)).toBe(true);
     expect(r.model).toBe(req.model);
+  });
+
+  it("keeps cache writes out of inputTokens and prices each bucket separately", async () => {
+    const f = mk(() => reply('{"score":7}', 40, 20, 300, 1_000));
+    const r = await callModel(req, { env, fetch: f });
+    expect(r.usage).toEqual({
+      inputTokens: 40,
+      cachedInputTokens: 300,
+      cacheWriteTokens: 1_000,
+      outputTokens: 20,
+    });
+    // haiku micros per token: input 0.1, read 0.01, write 0.125, output 0.5
+    // 40*0.1 + 300*0.01 + 1000*0.125 + 20*0.5 = 4 + 3 + 125 + 10 = 142
+    expect(r.costMicros).toBe(142);
+    expect(Number.isInteger(r.costMicros)).toBe(true);
+  });
+
+  it("sums cache read and write across the retry", async () => {
+    const f = mk(
+      () => reply("not json", 40, 10, 0, 1_000),
+      () => reply('{"score":1}', 40, 10, 1_000, 0),
+    );
+    const r = await callModel(req, { env, fetch: f });
+    expect(r.usage).toEqual({
+      inputTokens: 80,
+      cachedInputTokens: 1_000,
+      cacheWriteTokens: 1_000,
+      outputTokens: 20,
+    });
+    expect(r.costMicros).toBe(costMicros(req.model, r.usage));
+  });
+
+  it("treats missing cache fields as zero", async () => {
+    const f = mk(
+      () =>
+        new Response(
+          JSON.stringify({
+            content: [{ type: "text", text: '{"score":1}' }],
+            usage: { input_tokens: 5, output_tokens: 2 },
+          }),
+          { status: 200 },
+        ),
+    );
+    const r = await callModel(req, { env, fetch: f });
+    expect(r.usage).toEqual({
+      inputTokens: 5,
+      cachedInputTokens: 0,
+      cacheWriteTokens: 0,
+      outputTokens: 2,
+    });
   });
 
   it("sends the right request", async () => {
@@ -51,7 +111,7 @@ describe("callModel", () => {
     expect(body).toMatchObject({
       model: "claude-haiku-5-5",
       max_tokens: MAX_OUTPUT_TOKENS.analyze_job,
-      system: "SYS",
+      system: [{ type: "text", text: "SYS", cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: "USER" }],
     });
     // Claude 5 models answer 400 "`temperature` is deprecated for this model".
@@ -85,7 +145,12 @@ describe("callModel", () => {
     const r = await callModel(req, { env, fetch: f });
     expect(f).toHaveBeenCalledTimes(2);
     expect(r.data).toEqual({ score: 5 });
-    expect(r.usage).toEqual({ inputTokens: 230, cachedInputTokens: 0, outputTokens: 45 });
+    expect(r.usage).toEqual({
+      inputTokens: 230,
+      cachedInputTokens: 0,
+      cacheWriteTokens: 0,
+      outputTokens: 45,
+    });
     expect(r.costMicros).toBe(costMicros(req.model, r.usage));
     const retryBody = JSON.parse(f.mock.calls[1]![1].body);
     expect(retryBody.messages[0].content).toContain("USER");
@@ -101,7 +166,12 @@ describe("callModel", () => {
     expect(f).toHaveBeenCalledTimes(2);
     expect(err).toBeInstanceOf(ModelCallError);
     expect(err.code).toBe("model_error");
-    expect(err.usage).toEqual({ inputTokens: 230, cachedInputTokens: 0, outputTokens: 45 });
+    expect(err.usage).toEqual({
+      inputTokens: 230,
+      cachedInputTokens: 0,
+      cacheWriteTokens: 0,
+      outputTokens: 45,
+    });
     expect(err.costMicros).toBe(costMicros(req.model, err.usage));
   });
 
