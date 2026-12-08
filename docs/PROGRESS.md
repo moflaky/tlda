@@ -29,7 +29,7 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 | P1-20 | E2E harness | 9b5c7cd, bc07b6f (root cost:report alias) | built by qa-engineer, so verified by orchestrator: clean `pnpm e2e` 11/11 headless (1.7 min), lint/typecheck green, .dev.vars never read, no internet. Bugs it found fixed: 865f16c (duplicate decode hang; no false count below the stats threshold), 5609537 (history `cached` flags match the stream) — re-run 11/11 after |
 
 ## In progress
-- Nothing. All 20 Phase 1 cards are committed.
+- Phase 2 started 2026-12-08 on branch `phase-2` (cut from `phase-1`, which is not merged to main). P2-08 (extension) and P2-06 (api) in parallel.
 
 ## Next up
 - Matthew's blockers below (real key → `pnpm --filter api eval`; manual Chrome/LinkedIn session). Then the Phase 1 exit criteria are fully green and Phase 2 can start.
