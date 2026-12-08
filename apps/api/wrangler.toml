@@ -23,8 +23,8 @@ PAID_DAILY_BUDGET_MICROS = "15000000"   # $15/day global kill switch
 ALLOW_DEV_AUTH = "false"                # set "true" in .dev.vars only
 
 # Cron jobs (3 of the 5 free Cron Triggers). Careers re-check runs from Phase 1; purge + report from Phase 2.
-# [triggers]
-# crons = ["0 8 * * *", "15 8 * * *", "20 * * * *"]   # purge, report, careers re-check (hourly batch)
+[triggers]
+crons = ["0 8 * * *", "15 8 * * *", "20 * * * *"]   # purge, report, careers re-check (hourly batch)
 
 # Secrets (never in this file): ANTHROPIC_API_KEY, JWT_SECRET, IP_HASH_SALT,
 # GOOGLE_CLIENT_ID, TURNSTILE_SECRET, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET,

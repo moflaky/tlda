@@ -82,7 +82,9 @@ describe("app", () => {
     const ctx = { waitUntil() {} };
     const { db, dispose } = createTestDb(); // the careers cron reads D1
     await runScheduled({ cron: "20 * * * *" }, testEnv(db), ctx);
+    await runScheduled({ cron: "0 8 * * *" }, testEnv(db), ctx); // purge
+    await runScheduled({ cron: "15 8 * * *" }, testEnv(db), ctx); // report: no URL, skips
+    await runScheduled({ cron: "* * * * *" }, testEnv(db), ctx); // unknown: warns
     await dispose();
-    await runScheduled({ cron: "0 8 * * *" }, {} as never, ctx);
   });
 });

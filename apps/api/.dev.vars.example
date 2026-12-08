@@ -5,3 +5,5 @@ ALLOW_DEV_AUTH=true
 # Lower budgets locally so you can watch the breaker trip:
 FREE_DAILY_BUDGET_MICROS=50000
 PAID_DAILY_BUDGET_MICROS=500000
+# Phase 2: Discord-compatible webhook for the daily report; leave empty to skip
+REPORT_WEBHOOK_URL=

@@ -5,6 +5,7 @@ import { nowIso } from "./lib/clock";
 import { applyDevClock } from "./lib/devClock";
 import { authRoutes } from "./routes/auth";
 import { runCareersCron } from "./careers";
+import { purge, report } from "./cron";
 import { meRoutes } from "./routes/me";
 import { decodeRoutes, type DecodeDeps } from "./routes/decode";
 import { trackerRoutes } from "./routes/tracker";
@@ -54,8 +55,11 @@ export async function runScheduled(
     case CRONS.careers:
       await runCareersCron(env);
       return;
-    case CRONS.purge: // Phase 2
-    case CRONS.report: // Phase 2
+    case CRONS.purge:
+      await purge(env);
+      return;
+    case CRONS.report:
+      await report(env);
       return;
     default:
       console.warn("unknown cron", event.cron);
