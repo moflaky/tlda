@@ -21,7 +21,12 @@ export interface ControllerDeps {
   debounceMs?: number;
   /** Called when the passively detected job changes (including to null). */
   onJobChange?: (job: JobInput | null) => void;
+  /** After the URL or title changes, keep re-reading the page this long (the pane renders late). */
+  settleMs?: number;
 }
+
+/** Busy pages mutate constantly; once a job is found, re-read only after URL/title change. */
+export const DETECT_SETTLE_MS = 3000;
 
 /** Swallow rejections (e.g. extension context invalidated) so nothing leaks into the page. */
 const safe = (p: Promise<unknown>): void => void p.catch(() => undefined);
@@ -38,13 +43,36 @@ export function startContent(deps: ControllerDeps): {
 } {
   const { doc, win, overlay, send } = deps;
   const getUrl = deps.getUrl ?? (() => win.location.href);
+  const settleMs = deps.settleMs ?? DETECT_SETTLE_MS;
   let job: JobInput | null = null;
   let busy = false;
   let alive = true;
+  /** Read once and on change, not on every DOM mutation (each read is an IPC round trip). */
+  let settings: Settings | null = null;
+  let fingerprint = "";
+  let fingerprintAt = 0;
 
-  async function refresh() {
-    const settings = await deps.getSettings();
+  /**
+   * DOM churn calls this about once a second on sites like LinkedIn. Full extraction runs only
+   * while nothing is detected yet, within `settleMs` of a URL/title change, or when forced.
+   */
+  function shouldDetect(force: boolean): boolean {
+    const fp = `${getUrl()}
+${doc.title}`;
+    const at = deps.now().getTime();
+    if (fp !== fingerprint) {
+      fingerprint = fp;
+      fingerprintAt = at;
+      return true;
+    }
+    return force || !job || at - fingerprintAt < settleMs;
+  }
+
+  async function refresh(force = false) {
+    if (!settings || force) settings = await deps.getSettings();
     if (!alive) return;
+    if (doc.visibilityState === "hidden" && !force) return; // background tab: re-read on return
+    if (!shouldDetect(force)) return;
     const next = detectJob(doc, getUrl(), deps.now());
     if (!sameJob(job, next)) {
       job = next;
@@ -89,20 +117,25 @@ export function startContent(deps: ControllerDeps): {
     () => applyButtonsFor(doc, getUrl()),
     () => safe(onApply()),
   );
-  const stopSettings = deps.onSettingsChange(() => safe(refresh()));
-  safe(refresh());
+  const stopSettings = deps.onSettingsChange(() => safe(refresh(true)));
+  const onVisible = () => {
+    if (doc.visibilityState === "visible") safe(refresh(true));
+  };
+  doc.addEventListener("visibilitychange", onVisible);
+  safe(refresh(true));
 
   return {
     current: () => job,
     setBusy(b) {
       busy = b;
-      safe(refresh());
+      safe(refresh(true));
     },
     stop() {
       alive = false;
       stopNav();
       stopApply();
       stopSettings();
+      doc.removeEventListener("visibilitychange", onVisible);
       overlay.destroy();
     },
   };
