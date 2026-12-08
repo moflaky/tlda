@@ -60,7 +60,11 @@ export function followActiveTab(
 export function chromeTabFollowDeps(): TabFollowDeps {
   return {
     async activeTabId() {
-      return (await chrome.tabs.query({ active: true, currentWindow: true }))[0]?.id;
+      const id = (await chrome.tabs.query({ active: true, currentWindow: true }))[0]?.id;
+      // Opened as a tab (dev gallery, e2e), the panel is itself the active tab: not a job page,
+      // so leave the detected job alone. In the real side panel getCurrent() is undefined.
+      const self = await chrome.tabs.getCurrent().catch(() => undefined);
+      return self && self.id === id ? undefined : id;
     },
     async getJob(tabId) {
       const job = (await chrome.tabs.sendMessage(tabId, { type: "job:get" })) as JobInput | null;
