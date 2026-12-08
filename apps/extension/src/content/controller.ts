@@ -19,6 +19,8 @@ export interface ControllerDeps {
   getSettings: () => Promise<Settings>;
   onSettingsChange: (cb: () => void) => () => void;
   debounceMs?: number;
+  /** Called when the passively detected job changes (including to null). */
+  onJobChange?: (job: JobInput | null) => void;
 }
 
 /** Swallow rejections (e.g. extension context invalidated) so nothing leaks into the page. */
@@ -44,7 +46,14 @@ export function startContent(deps: ControllerDeps): {
     const settings = await deps.getSettings();
     if (!alive) return;
     const next = detectJob(doc, getUrl(), deps.now());
-    if (!sameJob(job, next)) job = next;
+    if (!sameJob(job, next)) {
+      job = next;
+      try {
+        deps.onJobChange?.(job);
+      } catch {
+        /* never surface errors into the page */
+      }
+    }
     if (job && settings.showPill && !busy) {
       overlay.showPill(() => {
         safe(send({ type: "decode:request", job, open: true }));

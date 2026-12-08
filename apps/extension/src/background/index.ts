@@ -42,6 +42,8 @@ void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
 
 chrome.runtime.onMessage.addListener((msg: Message, sender, sendResponse) => {
   if (sender.id !== chrome.runtime.id) return false;
+  // Content -> panel broadcast; the worker has nothing to do with it.
+  if ((msg as { type: string }).type === "job:changed") return false;
   const tabId = sender.tab?.id;
   // Pill click: open the panel synchronously (user gesture), then record the request.
   if (msg.type === "decode:request" && msg.open && tabId !== undefined) {

@@ -7,7 +7,16 @@ import { DEV_STATE_NAMES } from "../../src/sidepanel/devStates";
 import { followUp, setup, summary, JOB } from "./helpers";
 
 vi.stubGlobal("chrome", {
-  runtime: { sendMessage: vi.fn(async () => ({ ok: true, data: null })) },
+  runtime: {
+    sendMessage: vi.fn(async () => ({ ok: true, data: null })),
+    onMessage: { addListener: vi.fn(), removeListener: vi.fn() },
+  },
+  tabs: {
+    query: vi.fn(async () => []),
+    sendMessage: vi.fn(async () => null),
+    onActivated: { addListener: vi.fn(), removeListener: vi.fn() },
+  },
+  windows: { onFocusChanged: { addListener: vi.fn(), removeListener: vi.fn() } },
   storage: { onChanged: { addListener: vi.fn(), removeListener: vi.fn() } },
 });
 afterEach(() => history.replaceState(null, "", "/"));

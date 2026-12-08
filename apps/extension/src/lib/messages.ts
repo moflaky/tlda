@@ -78,7 +78,17 @@ export interface ResponseMap {
 }
 
 /** Worker → content script. */
-export type ContentMessage = { type: "pill:busy"; busy: boolean };
+export type ContentMessage = { type: "pill:busy"; busy: boolean } | JobGet;
+
+/** Panel -> content script (chrome.tabs.sendMessage): "what job is on this page?" Replies JobInput | null. */
+export interface JobGet {
+  type: "job:get";
+}
+/** Content script -> panel (chrome.runtime.sendMessage): the detected job changed (null = none). */
+export interface JobChanged {
+  type: "job:changed";
+  job: JobInput | null;
+}
 
 export interface ApplyCheck {
   decodeId: string;

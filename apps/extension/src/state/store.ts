@@ -8,6 +8,7 @@ import type {
 } from "@tlda/shared";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { createDecodedStore } from "../background/decoded";
+import { jobKey } from "../lib/jobkey";
 import type { Kv } from "../lib/kv";
 import {
   PENDING_DECODE_KEY,
@@ -415,6 +416,25 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
         return;
       set({ screen: "job", history: [] });
       if (pending.job && get().settings.autoDecode && !get().alreadyDecodedId) {
+        await actions.startDecode();
+      }
+    },
+
+    /**
+     * Passive detection: the active tab's content script reported its job (or null) without a
+     * pill click. Same guards as consumePending, and it only touches the screen when the user is
+     * already on screen 4, so a result being read is never replaced.
+     */
+    async setDetectedJob(job: JobInput | null, tabId: number) {
+      const prev = get();
+      const keyOf = (j: JobInput | null) => (j ? `${jobKey(j.url)}|${j.title}|${j.company}` : "");
+      const changed = !prev.jobChecked || keyOf(prev.job) !== keyOf(job);
+      if (!changed && prev.tabId === tabId) return;
+      await lookupDecoded(job);
+      set({ job, jobChecked: true, tabId, ...(changed ? { banner: null } : {}) });
+      const s = get();
+      if (!s.auth.signedIn || s.decoding || s.screen !== "job") return;
+      if (changed && job && s.settings.autoDecode && !s.alreadyDecodedId) {
         await actions.startDecode();
       }
     },

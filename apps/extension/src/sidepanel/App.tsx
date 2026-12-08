@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 import { PENDING_DECODE_KEY } from "../lib/messages";
 import { send } from "../lib/messages";
 import { chromeDeps } from "../state/chromeDeps";
+import { chromeTabFollowDeps, followActiveTab } from "../state/followTab";
 import { createAppStore, type AppStore } from "../state/store";
 import { Confirm } from "./screens/Confirm";
 import { Decoding } from "./screens/Decoding";
@@ -53,6 +54,8 @@ function Screen({ devAuth }: { devAuth: boolean }) {
 export function App({ app: given }: { app?: AppStore }) {
   const app = useMemo(() => given ?? createAppStore(chromeDeps(DEV_AUTH)), [given]);
   useEffect(() => {
+    let stopFollow: (() => void) | undefined;
+    let cancelled = false;
     void (async () => {
       let skipInit = false;
       if (__TLDA_DEV__) {
@@ -61,13 +64,23 @@ export function App({ app: given }: { app?: AppStore }) {
       }
       if (!skipInit) await app.init();
       void send({ type: "badge:refresh" }).catch(() => undefined);
+      // Follow the active tab's detected job (no pill click needed). Not in the dev gallery states.
+      if (!skipInit && !cancelled) {
+        stopFollow = followActiveTab(chromeTabFollowDeps(), (job, tabId) =>
+          app.setDetectedJob(job, tabId),
+        );
+      }
     })();
     // A pill click or hotkey while the panel is open leaves a new pending decode.
     const onChange = (changes: Record<string, unknown>, area: string) => {
       if (area === "session" && PENDING_DECODE_KEY in changes) void app.consumePending();
     };
     chrome.storage.onChanged.addListener(onChange);
-    return () => chrome.storage.onChanged.removeListener(onChange);
+    return () => {
+      cancelled = true;
+      stopFollow?.();
+      chrome.storage.onChanged.removeListener(onChange);
+    };
   }, [app]);
   return (
     <AppProvider app={app}>
