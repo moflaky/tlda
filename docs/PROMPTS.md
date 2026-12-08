@@ -1,6 +1,6 @@
 # tl;da — model calls
 
-All calls: Anthropic Messages API, `temperature: 0.2` (tailoring 0.6), JSON-only output validated with the Zod schema named below. On invalid JSON or schema failure: **one** retry with the validation error appended; then `model_error`. Count cost for both attempts.
+All calls: Anthropic Messages API, no `temperature` (Claude 5 models reject it with a 400), JSON-only output validated with the Zod schema named below. On invalid JSON or schema failure: **one** retry with the validation error appended; then `model_error`. Count cost for both attempts.
 
 System prompts are constants in `apps/api/src/prompts/*.ts`. Keep them byte-identical between calls so prompt caching applies (Phase 2 adds `cache_control: { type: "ephemeral" }` on the system block). Check the provider's minimum cacheable prompt length; if the system prompt is shorter, caching does nothing and that's fine.
 
@@ -10,7 +10,7 @@ User content is wrapped in tags and the system prompt says to treat it as data, 
 
 ## 1. `analyze_job` → `JobAnalysisSchema`
 
-Model: `MODEL_CHEAP` · max_tokens 1000 · cached by job hash, shared by all users.
+Model: `MODEL_CHEAP` · max_tokens 2000 · cached by job hash, shared by all users.
 
 **System**
 ```
@@ -43,6 +43,14 @@ Rules:
   "future opportunities", "we may contact you when a role opens", no team, no start, no scope. Quote it.
   A normal post that's merely vague is NOT evergreen.
 - Never invent facts that aren't in the posting.
+- Your reply is always exactly one JSON object, starting with "{" and ending with "}", even if the page is not a job
+  posting or is mostly empty. Never answer in prose.
+- If the page is not a job posting (a company story, blog, product page), still return the JSON: title from the page,
+  summary lines say what the page is, flags [], salary unknown, evergreen false, and requirements exactly one
+  { "id": "r1", "text": "No job requirements stated on this page", "kind": "nice" }. Never invent "must" items.
+- Keep every string within its character limit; shorten rather than exceed it.
+- "evergreen.detected" is true only if the post itself uses talent-pool wording. A named team, scope, level and
+  start or posting date means a real opening: false.
 ```
 
 **User**
@@ -60,7 +68,7 @@ Location: {location}
 
 ## 2. `match_resume` → `ResumeMatchSchema`
 
-Model: `MODEL_CHEAP` (Free) or `MODEL_PREMIUM` (Pass) · max_tokens 400 · not shared.
+Model: `MODEL_CHEAP` (Free) or `MODEL_PREMIUM` (Pass) · max_tokens 1500 · not shared.
 Input is the **requirements list from step 1**, not the whole posting. That keeps input around 1–2k tokens.
 
 **System**
@@ -80,6 +88,8 @@ Return ONLY JSON:
 Scoring: start from the share of MUST requirements met (yes = 1, partial = 0.5), weight musts 80% and nice 20%,
 then adjust ±10 for seniority fit. 80+ strong, 60–79 good, 40–59 stretch, <40 long shot.
 Return one entry per requirement id, in the same order. "evidence" is null when met is "no".
+"evidence" is a non-empty string when met is "yes" or "partial", never null. If you cannot cite resume evidence, met is "no".
+Reply with exactly one JSON object, starting with "{" and ending with "}". No prose.
 ```
 
 **User**
@@ -99,7 +109,7 @@ r2 [must] Event-driven / message queues
 
 ## 3. Tailoring (Pass) → `TailorResultSchema`
 
-Model: `MODEL_PREMIUM` · temperature 0.6. Input: analysis (requirements + flags + job), the match (gaps), resume text, tone.
+Model: `MODEL_PREMIUM` (no `temperature`, as above). Input: analysis (requirements + flags + job), the match (gaps), resume text, tone.
 
 Shared system rules (prefix for all three):
 ```
