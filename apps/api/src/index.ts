@@ -7,6 +7,7 @@ import { authRoutes, type AuthDeps } from "./routes/auth";
 import { runCareersCron } from "./careers";
 import { purge, report } from "./cron";
 import { meRoutes } from "./routes/me";
+import { accountRoutes } from "./routes/account";
 import { decodeRoutes, type DecodeDeps } from "./routes/decode";
 import { trackerRoutes } from "./routes/tracker";
 import { demoRoutes } from "./routes/demo";
@@ -31,6 +32,7 @@ export function createApp(deps: AppDeps = {}) {
   app.route("/v1", authRoutes(deps.auth));
   app.route("/v1", meRoutes);
   app.route("/v1", decodeRoutes(deps.decode));
+  app.route("/v1", accountRoutes); // before trackerRoutes: /decodes/export.csv vs /decodes/:id
   app.route("/v1", trackerRoutes);
   app.route("/v1", demoRoutes);
   app.route("/v1", billingRoutes(deps.billing));
