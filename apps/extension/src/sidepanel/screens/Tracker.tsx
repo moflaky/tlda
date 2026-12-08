@@ -4,6 +4,7 @@ import { Button, Header, Skeleton, StatusMenu } from "../../ui";
 import { cx, FOCUS } from "../../ui/cx";
 import { FILTER_LABEL, groupRows, TRACKER_FILTERS } from "../../state/tracker";
 import { FollowUps } from "../parts/FollowUps";
+import { LockIcon } from "../../ui/icons";
 import { Label } from "../parts/Shell";
 import { useActions, useApp } from "../useApp";
 
@@ -77,7 +78,26 @@ export function Tracker() {
 
   return (
     <div className="mx-auto flex min-h-screen max-w-panel flex-col bg-paper">
-      <Header variant="back" title="Tracker" backLabel="Back" onBack={() => app.back()} />
+      <Header
+        variant="back"
+        title="Tracker"
+        backLabel="Back"
+        onBack={() => app.back()}
+        action={
+          // CSV export is a Pass feature. Free sees the lock and the offer; the Pass button arrives with P2-10.
+          plan === "pass" ? undefined : (
+            <Button
+              variant="ghost"
+              size="compact"
+              aria-label="Export, a Pass feature"
+              onClick={() => app.getPass("export")}
+            >
+              <LockIcon width={16} height={16} />
+              Export
+            </Button>
+          )
+        }
+      />
       <main className="flex flex-1 flex-col gap-4 p-5">
         <FollowUps />
         <input

@@ -45,15 +45,26 @@ export type Screen =
   | "results"
   | "tracker"
   | "settings"
-  | "pass" // screen 8 (placeholder)
-  | "paused"; // screen 11 (placeholder)
+  | "pass" // screen 8
+  | "paused"; // screen 11
 
 export const RESUME_SKIPPED_KEY = "tlda.resumeSkipped";
 
+/** Where a plain "Get the Pass" link came from; picks the one line under the headline. */
+export type PassEntry = "meter" | "upsell" | "export" | "stats";
+
 export interface Gate {
   code: string;
-  headline: "quota" | "tailor" | "paused";
+  /** `generic` is any "Get the Pass" link (no API error behind it). */
+  headline: "quota" | "tailor" | "paused" | "generic";
   resetsAt?: string;
+  from?: PassEntry;
+}
+
+/** The sharing toggle (PATCH /me). */
+export interface SharingState {
+  saving: boolean;
+  error: string | null;
 }
 
 export interface TrackerState {
@@ -99,6 +110,7 @@ export interface AppState {
   banner: { code: string; message: string } | null;
   gate: Gate | null;
   checkout: CheckoutState;
+  sharing: SharingState;
   decode: DecodeView | null;
   decoding: boolean;
   /** Last error of a status change, shown on results. */
@@ -118,6 +130,8 @@ export interface AppDeps {
   ): { cancel(): void };
   local: Kv;
   session: Kv;
+  /** chrome.storage.sync: the behavior toggles. */
+  sync: Kv;
   now: () => Date;
   /** Dev-only auth route is only offered when this is true. */
   devAuth: boolean;
@@ -163,6 +177,7 @@ export const initialState = (): AppState => ({
   banner: null,
   gate: null,
   checkout: { status: "idle", error: null },
+  sharing: { saving: false, error: null },
   decode: null,
   decoding: false,
   statusError: null,
@@ -218,6 +233,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
         signedOut();
         break;
       case "pass":
+        resetCheckout();
         set({
           gate: { code: info.code, headline: ui.headline, resetsAt: info.resetsAt },
           screen: "pass",
@@ -270,6 +286,34 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
     }
   }
 
+  /** A fresh attempt starts from idle; a purchase still in flight is left alone. */
+  function resetCheckout() {
+    const { status } = get().checkout;
+    if (status === "opening" || status === "waiting") return;
+    set({ checkout: { status: "idle", error: null } });
+  }
+
+  /**
+   * Give-to-get (SPEC 5.3): marking a job applied while sharing is on makes the user a
+   * contributor, which unlocks company stats on the free plan. Pick that up without a reload.
+   */
+  async function afterStatusChange(status: ApplicationStatus) {
+    if (status === "saved") return;
+    const user = get().me?.user;
+    if (!user || user.plan === "pass" || user.contributor) return;
+    await loadMe();
+    const s = get();
+    const view = s.decode;
+    if (!s.me?.user.contributor || !view?.id || view.example || !view.company_stats?.locked) return;
+    try {
+      const result = await deps.send({ type: "decodes:get", id: view.id });
+      const cur = get().decode;
+      if (cur?.id === view.id) set({ decode: { ...cur, company_stats: result.companyStats } });
+    } catch {
+      /* the next open of this decode shows the unlocked numbers */
+    }
+  }
+
   async function lookupDecoded(job: JobInput | null) {
     const rec = job ? await decoded.find(job.url) : null;
     set({ alreadyDecodedId: rec?.decodeId ?? null });
@@ -300,7 +344,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
     /** Start-up: auth state, local data, any decode the worker left for us. */
     async init() {
       const [settings, resume, skipped] = await Promise.all([
-        readSettings(deps.local),
+        readSettings(deps.sync, deps.local),
         getResume(deps.local),
         deps.local.get<boolean>(RESUME_SKIPPED_KEY),
       ]);
@@ -561,6 +605,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
         });
         applySummary(summary);
         await actions.loadFollowUps();
+        await afterStatusChange(status);
       } catch (e) {
         const info = handleError(e, { banner: false });
         set({ statusError: info.message });
@@ -628,6 +673,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
         });
         applySummary(summary);
         await actions.loadFollowUps();
+        await afterStatusChange(status);
       } catch (e) {
         const info = handleError(e, { banner: false });
         set({ tracker: { ...get().tracker, error: info.message } });
@@ -652,6 +698,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
           req: answerToRequest(answer),
         });
         applySummary(summary);
+        void afterStatusChange(summary.status);
       } catch (e) {
         handleError(e, { banner: false });
         await actions.loadFollowUps(); // the card was optimistic; bring it back if it is still due
@@ -670,10 +717,12 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
 
     /* ── settings, pass ── */
     async setSetting(patch: Partial<Settings>) {
-      set({ settings: await writeSettings(deps.local, patch) });
+      set({ settings: await writeSettings(deps.sync, patch, deps.local) });
     },
-    getPass() {
-      set({ gate: { code: "get_pass", headline: "quota" } });
+    /** Any "Get the Pass" link: usage meter, upsell card, export lock, locked stats card. */
+    getPass(from?: PassEntry) {
+      resetCheckout();
+      set({ gate: { code: "get_pass", headline: "generic", ...(from ? { from } : {}) } });
       navigate("pass");
     },
     /** "Get the Pass": checkout URL → new tab → poll /me every 3 s for up to 60 s. */
@@ -710,7 +759,35 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
       if (run === checkoutSeq) set({ checkout: { status: "timeout", error: null } });
     },
     openSettings() {
+      resetCheckout();
+      set({ sharing: { saving: false, error: null } });
       navigate("settings");
+    },
+
+    /** Sharing toggle: optimistic, PATCH /me, back to the old value if it fails. */
+    async setShareOutcomes(shareOutcomes: boolean) {
+      const me = get().me;
+      if (!me || get().sharing.saving) return;
+      set({
+        me: { ...me, user: { ...me.user, shareOutcomes } },
+        sharing: { saving: true, error: null },
+      });
+      try {
+        const next = await deps.send({ type: "me:update", shareOutcomes });
+        set({ me: next, sharing: { saving: false, error: null } });
+      } catch (e) {
+        handleError(e, { banner: false }); // an expired session goes back to sign-in
+        const cur = get().me;
+        set({
+          me: cur ? { ...cur, user: { ...cur.user, shareOutcomes: me.user.shareOutcomes } } : cur,
+          sharing: { saving: false, error: "Couldn't save that. Try again." },
+        });
+      }
+    },
+
+    /** "Change shortcut": chrome:// pages can't be linked from a page, only opened by the extension. */
+    openShortcuts() {
+      return deps.openTab("chrome://extensions/shortcuts");
     },
   };
 

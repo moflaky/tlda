@@ -10,6 +10,8 @@ import {
   type DecodeRequest,
   type ErrorCode,
   type SetStatusRequest,
+  type UpdateMeRequest,
+  UpdateMeRequestSchema,
 } from "@tlda/shared";
 import type { DecodeListPage } from "./lib/messages";
 import { parseDecodeStream } from "./sse";
@@ -161,6 +163,12 @@ export function createApiClient(opts: ApiClientOptions = {}) {
   return {
     request: json,
     me: () => json(MeResponseSchema, "/me"),
+    /** PATCH /me: the sharing toggle. Replies with the fresh MeResponse. */
+    updateMe: (req: UpdateMeRequest) =>
+      json(MeResponseSchema, "/me", {
+        method: "PATCH",
+        body: JSON.stringify(UpdateMeRequestSchema.parse(req)),
+      }),
     listDecodes: (qs: string) => json(DecodeListPageSchema, `/decodes${qs ? `?${qs}` : ""}`),
     getDecode: (id: string) => json(DecodeResultSchema, `/decodes/${encodeURIComponent(id)}`),
     followUps: () => json(FollowUpsSchema, "/followups"),

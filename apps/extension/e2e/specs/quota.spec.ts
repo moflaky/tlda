@@ -39,9 +39,9 @@ test("a free user's 6th decode of the day shows screen 8", async ({ api, launch 
   await expect(panel.getByText("5 of 5")).toBeVisible(); // the usage meter on screen 4
   await decodeButton(panel).click();
 
-  await expect(panel.getByRole("heading", { name: "That's today's free decodes" })).toBeVisible();
-  await expect(panel.getByText(/code: quota_exceeded · resetsAt: /)).toBeVisible();
-  await expect(panel.getByText(/Resets at .* your time\./)).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "That's today's 5 free decodes" })).toBeVisible();
+  await expect(panel.getByText(/Or wait: free decodes reset in /)).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Get the Pass" })).toBeVisible();
 });
 
 test("the free spend breaker (FREE_DAILY_BUDGET_MICROS=50000) shows screen 11; a Pass still decodes", async ({
@@ -68,7 +68,7 @@ test("the free spend breaker (FREE_DAILY_BUDGET_MICROS=50000) shows screen 11; a
   await sendJobToPanel(p2, panel, second.title);
   await decodeButton(panel).click();
   await expect(panel.getByRole("heading", { name: "Free decodes are busy today" })).toBeVisible();
-  await expect(panel.getByText(/code: free_paused/)).toBeVisible();
+  await expect(panel.getByText(/remaining free decodes? today/)).toBeVisible();
 
   const pass = await devLogin(api, "budget-pass@example.test", true);
   const job = numberedJob(23);

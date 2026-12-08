@@ -1,6 +1,6 @@
 // Content script entry (document_idle, supported job sites only).
 import { send, type ContentMessage, type JobChanged } from "../lib/messages";
-import { localKv } from "../lib/kv";
+import { localKv, syncKv } from "../lib/kv";
 import { readSettings, watchSettings } from "../lib/settings";
 import { startContent } from "./controller";
 import { createOverlay } from "./overlay";
@@ -13,7 +13,7 @@ const content = startContent({
   overlay,
   now: () => new Date(),
   send,
-  getSettings: () => readSettings(localKv),
+  getSettings: () => readSettings(syncKv, localKv),
   onSettingsChange: watchSettings,
   onJobChange: (job) => {
     const msg: JobChanged = { type: "job:changed", job };

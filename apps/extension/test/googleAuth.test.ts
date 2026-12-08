@@ -81,6 +81,32 @@ describe("Google sign-in flow (chrome.identity stubbed)", () => {
     expect(exchange).not.toHaveBeenCalled();
   });
 
+  it("signup_limit shows the server's decoded message", async () => {
+    const { signIn, exchange } = setup(
+      `${REDIRECT}#error=signup_limit&message=Too+many+new+accounts+from+this+network+today`,
+    );
+    await expect(signIn()).rejects.toMatchObject({
+      code: "signup_limit",
+      message: "Too many new accounts from this network today",
+    });
+    expect(exchange).not.toHaveBeenCalled();
+  });
+
+  it("signup_limit without a message falls back to the standard sentence", async () => {
+    const { signIn } = setup(`${REDIRECT}#error=signup_limit`);
+    await expect(signIn()).rejects.toMatchObject({
+      message: "Too many new accounts from this network today",
+    });
+  });
+
+  it("signup_limit message is plain text and capped near 120 chars", async () => {
+    const long = encodeURIComponent(`<b>Slow</b>\n${"x".repeat(300)}`);
+    const { signIn } = setup(`${REDIRECT}#error=signup_limit&message=${long}`);
+    const err = await signIn().catch((e) => e);
+    expect(err.message).not.toMatch(/[<>\n]/);
+    expect(err.message.length).toBeLessThanOrEqual(120);
+  });
+
   it("an exchange failure surfaces as-is", async () => {
     const { signIn, exchange } = setup(`${REDIRECT}#code=old`);
     exchange.mockRejectedValueOnce(

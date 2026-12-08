@@ -16,6 +16,7 @@ export interface RouterDeps {
   api: Pick<
     ApiClient,
     | "me"
+    | "updateMe"
     | "checkout"
     | "devSignIn"
     | "signOut"
@@ -75,6 +76,11 @@ export function createRouter({
         return refreshBadge();
       case "me:get": {
         const me = await api.me();
+        await setBadge(badgeText(me.followUpsDue));
+        return me;
+      }
+      case "me:update": {
+        const me = await api.updateMe({ shareOutcomes: msg.shareOutcomes });
         await setBadge(badgeText(me.followUpsDue));
         return me;
       }

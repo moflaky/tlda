@@ -39,6 +39,18 @@ describe("api client", () => {
     expect(bearer(call)).toBe("Bearer a1");
   });
 
+  it("updateMe PATCHes { shareOutcomes } with the bearer token and parses /me", async () => {
+    const { store } = memStore("a1", "r1");
+    const fetch = vi.fn(async () => json(200, meBody(0)));
+    const api = createApiClient({ baseUrl: "http://x/v1", store, fetch: fetch as never });
+    expect((await api.updateMe({ shareOutcomes: false })).user.id).toBe("u1");
+    const call = (fetch.mock.calls as unknown as unknown[][])[0]!;
+    expect(call[0]).toBe("http://x/v1/me");
+    expect((call[1] as RequestInit).method).toBe("PATCH");
+    expect(JSON.parse((call[1] as RequestInit).body as string)).toEqual({ shareOutcomes: false });
+    expect(bearer(call)).toBe("Bearer a1");
+  });
+
   it("checkout POSTs with the bearer token and returns the Stripe url", async () => {
     const { store } = memStore("a1", "r1");
     const fetch = vi.fn(async () => json(200, { url: "https://checkout.stripe.com/c/pay/cs_1" }));

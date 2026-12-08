@@ -41,6 +41,8 @@ export function listQueryString(query: DecodeListQuery): string {
 export type Message =
   | { type: "badge:refresh" }
   | { type: "me:get" }
+  /** Panel → worker: PATCH /me (the sharing toggle). Resolves to the fresh MeResponse. */
+  | { type: "me:update"; shareOutcomes: boolean }
   | { type: "auth:dev"; email: string; pass?: boolean }
   | { type: "auth:google" }
   | { type: "auth:signout" }
@@ -67,6 +69,7 @@ export type Message =
 export interface ResponseMap {
   "badge:refresh": MeResponse | null;
   "me:get": MeResponse;
+  "me:update": MeResponse;
   "auth:dev": AuthResponse;
   "auth:google": AuthResponse;
   "auth:signout": null;

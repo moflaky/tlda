@@ -46,6 +46,13 @@ const ME = {
   followUpsDue: 2,
 };
 
+const PASS_ME = {
+  ...ME,
+  user: { ...ME.user, plan: "pass" as const, passExpiresAt: "2027-01-17T00:00:00Z" },
+  usage: { ...ME.usage, used: 40, limit: 40 },
+  tailorUsage: { ...ME.usage, used: 0, limit: 15 },
+};
+
 const RESUME = {
   text: "Software Engineer II ...",
   hash: "0".repeat(64),
@@ -236,6 +243,22 @@ const STATES: Record<string, () => Partial<AppState>> = {
       screen: "pass",
       gate: { code: "quota_exceeded", headline: "quota", resetsAt: "2026-12-08T00:00:00Z" },
     }),
+  "pass-generic": () =>
+    base({ screen: "pass", gate: { code: "get_pass", headline: "generic", from: "export" } }),
+  "pass-success": () =>
+    base({
+      screen: "pass",
+      gate: { code: "get_pass", headline: "generic" },
+      checkout: { status: "paid", error: null },
+      me: PASS_ME,
+    }),
+  "pass-fair-use": () =>
+    base({
+      screen: "pass",
+      gate: { code: "quota_exceeded", headline: "quota", resetsAt: "2026-12-08T00:00:00Z" },
+      me: PASS_ME,
+    }),
+  "settings-pass": () => base({ screen: "settings", me: PASS_ME }),
   "pass-plan": () => base({ screen: "pass", gate: { code: "plan_required", headline: "tailor" } }),
   paused: () =>
     base({

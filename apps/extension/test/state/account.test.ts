@@ -146,7 +146,7 @@ describe("settings", () => {
     const t = setup();
     await t.app.init();
     await t.app.setSetting({ askApplied: false, showPill: false, autoDecode: true });
-    expect(await readSettings(t.local)).toEqual({
+    expect(await readSettings(t.sync)).toEqual({
       askApplied: false,
       showPill: false,
       autoDecode: true,

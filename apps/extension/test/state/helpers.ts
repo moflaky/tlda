@@ -58,6 +58,7 @@ export function setup(
 ) {
   const local = memoryKv();
   const session = memoryKv();
+  const sync = memoryKv();
   const calls: Message[] = [];
   let emit: (m: DecodePortOut) => void = () => undefined;
   const cancel = vi.fn();
@@ -85,6 +86,7 @@ export function setup(
     },
     local,
     session,
+    sync,
     now: () => new Date("2026-12-07T12:00:00Z"),
     devAuth: opts.devAuth ?? true,
     openTab: (url) => void opened.push(url),
@@ -97,6 +99,7 @@ export function setup(
     state,
     local,
     session,
+    sync,
     calls,
     cancel,
     started,

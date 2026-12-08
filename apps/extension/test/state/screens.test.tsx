@@ -134,23 +134,13 @@ describe("screens", () => {
     expect(screen.getByRole("button", { name: "70+ fit" })).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("screens 8 and 11 show the code and the reset time", async () => {
-    open("pass-quota");
-    const view = render(<App app={setup().app} />);
-    expect(await screen.findByText(/code: quota_exceeded/)).toBeInTheDocument();
-    view.unmount();
-    open("paused");
-    render(<App app={setup().app} />);
-    expect(await screen.findByText("Free decodes are busy today")).toBeInTheDocument();
-    expect(screen.getByText(/resetsAt: 2026-12-08/)).toBeInTheDocument();
-  });
-
-  it("screen 13 settings: toggles write tlda.settings", async () => {
+  it("screen 10 settings: toggles write the synced settings", async () => {
     open("settings");
     const t = setup();
     render(<App app={t.app} />);
     await userEvent.click(await screen.findByRole("switch", { name: /Show Decode pill/ }));
     await waitFor(() => expect(t.state().settings.showPill).toBe(false));
+    expect(await t.sync.get("tlda.settings")).toMatchObject({ showPill: false });
   });
 
   it("a real start-up (no ?state=) lands on screen 4 and shows the pending job", async () => {

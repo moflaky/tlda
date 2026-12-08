@@ -21,6 +21,8 @@ function fromArea(area: () => chrome.storage.StorageArea): Kv {
 
 export const localKv: Kv = fromArea(() => chrome.storage.local);
 export const sessionKv: Kv = fromArea(() => chrome.storage.session);
+/** Synced across the user's Chrome profiles: behavior toggles only (small, no personal data). */
+export const syncKv: Kv = fromArea(() => chrome.storage.sync);
 
 export function memoryKv(): Kv {
   const m = new Map<string, unknown>();

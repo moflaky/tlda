@@ -184,6 +184,29 @@ describe("router: panel reads and status writes", () => {
     });
   });
 
+  it("me:update PATCHes the sharing flag, refreshes the badge and returns the fresh /me", async () => {
+    const updateMe = vi.fn(async () => me(2));
+    const { handle, setBadge } = setup({ updateMe });
+    expect(await handle({ type: "me:update", shareOutcomes: false })).toEqual({
+      ok: true,
+      data: me(2),
+    });
+    expect(updateMe).toHaveBeenCalledWith({ shareOutcomes: false });
+    expect(setBadge).toHaveBeenCalledWith("2");
+  });
+
+  it("me:update failures come back as error replies", async () => {
+    const { handle } = setup({
+      updateMe: async () => {
+        throw new ApiError(400, "invalid_request", "Invalid request");
+      },
+    });
+    expect(await handle({ type: "me:update", shareOutcomes: true })).toMatchObject({
+      ok: false,
+      error: { code: "invalid_request" },
+    });
+  });
+
   it("demo:get goes through the unauthenticated demo call", async () => {
     const demo = vi.fn(async () => ({}));
     const { handle } = setup({ demo });

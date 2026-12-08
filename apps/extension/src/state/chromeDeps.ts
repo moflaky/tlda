@@ -1,5 +1,5 @@
 import { DECODE_PORT, send, type DecodePortIn, type DecodePortOut } from "../lib/messages";
-import { localKv, sessionKv } from "../lib/kv";
+import { localKv, sessionKv, syncKv } from "../lib/kv";
 import type { AppDeps } from "./store";
 
 /** Real dependencies for the side panel. Tests pass fakes to createAppStore instead. */
@@ -8,6 +8,7 @@ export function chromeDeps(devAuth: boolean): AppDeps {
     send,
     local: localKv,
     session: sessionKv,
+    sync: syncKv,
     now: () => new Date(),
     devAuth,
     openTab: (url) => chrome.tabs.create({ url }),

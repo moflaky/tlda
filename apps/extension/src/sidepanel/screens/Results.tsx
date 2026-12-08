@@ -19,6 +19,7 @@ import {
 import { CopyIcon } from "../../ui/icons";
 import type { DecodeView } from "../../state/decodeView";
 import { Banner } from "../parts/Shell";
+import { UnlockStatsSheet } from "../parts/UnlockStatsSheet";
 import { useActions, useApp } from "../useApp";
 
 function summaryText(v: DecodeView): string {
@@ -37,6 +38,7 @@ export function Results() {
   const me = useApp((s) => s.me);
   const statusError = useApp((s) => s.statusError);
   const [sheet, setSheet] = useState(false);
+  const [unlockSheet, setUnlockSheet] = useState(false);
   const [copied, setCopied] = useState(false);
   if (!v) return null;
 
@@ -76,7 +78,7 @@ export function Results() {
       <main className="flex flex-1 flex-col gap-4 p-5">
         {example ? (
           <Banner
-            message="Example decode. Sign in to decode real jobs."
+            message="Example decode. Sign in to decode your own jobs."
             onDismiss={() => app.back("welcome")}
           />
         ) : null}
@@ -107,12 +109,15 @@ export function Results() {
           <Skeleton lines={3} />
         )}
 
+        {unlockSheet && v.company_stats?.locked ? (
+          <UnlockStatsSheet onClose={() => setUnlockSheet(false)} />
+        ) : null}
         {v.company_stats ? (
           <CompanyStatsCard
             stats={v.company_stats}
             company={company ?? undefined}
-            onHowItWorks={() => setSheet(true)}
-            onGetPass={() => app.getPass()}
+            onHowItWorks={() => setUnlockSheet(true)}
+            onGetPass={() => app.getPass("stats")}
           />
         ) : !v.done ? (
           <Skeleton lines={2} />
@@ -142,7 +147,7 @@ export function Results() {
         {v.salary ? <SalaryCard salary={v.salary} /> : <Skeleton lines={2} />}
 
         {/* Pass holders get the Tailor entry in Phase 2 (screen 7); nothing to show yet. */}
-        {!example && !pass ? <UpsellCard gap={firstGap} onAction={() => app.getPass()} /> : null}
+        {!example && !pass ? <UpsellCard gap={firstGap} onAction={() => app.getPass("upsell")} /> : null}
       </main>
       {example ? null : (
         <footer className="sticky bottom-0 flex items-center gap-3 border-t border-rule bg-card p-4">

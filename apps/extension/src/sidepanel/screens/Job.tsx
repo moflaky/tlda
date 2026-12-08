@@ -42,7 +42,7 @@ export function Job() {
                 ? `Pass · ${daysLeft(me.user.passExpiresAt, new Date()) ?? 0} days left · ${me.usage.used} of ${me.usage.limit} today`
                 : undefined
             }
-            {...(pass ? {} : { onGetPass: () => app.getPass() })}
+            {...(pass ? {} : { onGetPass: () => app.getPass("meter") })}
           />
         ) : undefined
       }
