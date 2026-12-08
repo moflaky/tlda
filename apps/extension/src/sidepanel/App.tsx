@@ -11,6 +11,7 @@ import { Job } from "./screens/Job";
 import { ResumeScreen } from "./screens/Resume";
 import { Results } from "./screens/Results";
 import { Settings } from "./screens/Settings";
+import { Tailor } from "./screens/Tailor";
 import { Tracker } from "./screens/Tracker";
 import { Welcome } from "./screens/Welcome";
 import { AppProvider, useApp } from "./useApp";
@@ -41,6 +42,8 @@ function Screen({ devAuth }: { devAuth: boolean }) {
       return <Decoding />;
     case "results":
       return <Results />;
+    case "tailor":
+      return <Tailor />;
     case "tracker":
       return <Tracker />;
     case "settings":

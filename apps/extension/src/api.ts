@@ -5,11 +5,14 @@ import {
   DecodeSummarySchema,
   FollowUpSchema,
   MeResponseSchema,
+  TailorRequestSchema,
+  TailorResultSchema,
   type AuthResponse,
   type DecodeEvent,
   type DecodeRequest,
   type ErrorCode,
   type SetStatusRequest,
+  type TailorRequest,
   type UpdateMeRequest,
   UpdateMeRequestSchema,
 } from "@tlda/shared";
@@ -174,6 +177,12 @@ export function createApiClient(opts: ApiClientOptions = {}) {
     followUps: () => json(FollowUpsSchema, "/followups"),
     /** POST /billing/checkout: a Stripe Checkout URL for the Job Hunt Pass. */
     checkout: () => json(CheckoutResponseSchema, "/billing/checkout", { method: "POST" }),
+    /** POST /decodes/:id/tailor (Pass). `regenerate: false` returns the saved result without a charge. */
+    tailor: (decodeId: string, req: TailorRequest) =>
+      json(TailorResultSchema, `/decodes/${encodeURIComponent(decodeId)}/tailor`, {
+        method: "POST",
+        body: JSON.stringify(TailorRequestSchema.parse(req)),
+      }),
     demo: () => json(DecodeResultSchema, "/demo", {}, false),
     /** Where launchWebAuthFlow opens: the Worker-hosted sign-in page (Turnstile + Google). */
     authStartUrl: (redirectUri: string) =>

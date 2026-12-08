@@ -55,16 +55,19 @@ export interface ErrorInfo {
   code: string;
   message: string;
   resetsAt?: string;
+  /** HTTP status when the error came from the API (tells the two `invalid_request` causes apart). */
+  status?: number;
 }
 
 /** Normalizes ApiError, worker `send` rejections and anything else. */
 export function errorInfo(e: unknown): ErrorInfo {
   if (e && typeof e === "object") {
-    const o = e as { code?: unknown; message?: unknown; resetsAt?: unknown };
+    const o = e as { code?: unknown; message?: unknown; resetsAt?: unknown; status?: unknown };
     return {
       code: typeof o.code === "string" ? o.code : "unknown",
       message: typeof o.message === "string" ? o.message : "Unknown error",
       ...(typeof o.resetsAt === "string" ? { resetsAt: o.resetsAt } : {}),
+      ...(typeof o.status === "number" ? { status: o.status } : {}),
     };
   }
   return { code: "unknown", message: String(e) };

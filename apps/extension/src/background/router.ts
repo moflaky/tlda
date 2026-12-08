@@ -28,6 +28,7 @@ export interface RouterDeps {
     | "getDecode"
     | "followUps"
     | "demo"
+    | "tailor"
   >;
   /** chrome.identity web-auth flow + /auth/exchange (see googleAuth.ts). Stores the session. */
   googleSignIn: () => Promise<AuthResponse>;
@@ -118,6 +119,8 @@ export function createRouter({
         return api.followUps();
       case "demo:get":
         return api.demo();
+      case "tailor:run":
+        return api.tailor(msg.decodeId, msg.req);
       case "billing:checkout":
         return api.checkout();
       case "status:set": {
@@ -164,7 +167,10 @@ export function createRouter({
       return { ok: true, data: await run(msg, sender) };
     } catch (e) {
       if (e instanceof ApiError) {
-        return { ok: false, error: { code: e.code, message: e.message, resetsAt: e.resetsAt } };
+        return {
+          ok: false,
+          error: { code: e.code, message: e.message, resetsAt: e.resetsAt, status: e.status },
+        };
       }
       return {
         ok: false,

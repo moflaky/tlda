@@ -146,8 +146,13 @@ export function Results() {
         {v.flags ? <FlagsCard flags={v.flags} /> : <Skeleton lines={3} />}
         {v.salary ? <SalaryCard salary={v.salary} /> : <Skeleton lines={2} />}
 
-        {/* Pass holders get the Tailor entry in Phase 2 (screen 7); nothing to show yet. */}
-        {!example && !pass ? <UpsellCard gap={firstGap} onAction={() => app.getPass("upsell")} /> : null}
+        {/* Free: the Pass upsell (screen 8). Pass: the same card opens Tailor (screen 7). */}
+        {!example ? (
+          <UpsellCard
+            gap={firstGap}
+            onAction={() => (pass ? void app.openTailor() : app.getPass("upsell"))}
+          />
+        ) : null}
       </main>
       {example ? null : (
         <footer className="sticky bottom-0 flex items-center gap-3 border-t border-rule bg-card p-4">

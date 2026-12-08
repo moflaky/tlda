@@ -1,10 +1,12 @@
-import type {
-  ApplicationStatus,
-  DecodeRequest,
-  DecodeSummary,
-  FollowUp,
-  JobInput,
-  MeResponse,
+import {
+  LIMITS,
+  resumeHash,
+  type ApplicationStatus,
+  type DecodeRequest,
+  type DecodeSummary,
+  type FollowUp,
+  type JobInput,
+  type MeResponse,
 } from "@tlda/shared";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { createDecodedStore } from "../background/decoded";
@@ -34,6 +36,17 @@ import type { FollowUpAnswer } from "../ui";
 import { applyDecodeEvent, emptyView, viewFromResult, type DecodeView } from "./decodeView";
 import { DUPLICATE_BANNER, errorInfo, errorUi, type ErrorInfo } from "./errors";
 import { answerToRequest, SNOOZE_KEY, snoozeFollowUp, withoutSnoozed } from "./followups";
+import {
+  emptyEntry,
+  initialTailor,
+  replaceBullet,
+  tailorError,
+  tailorKey,
+  type TailorEntry,
+  type TailorKind,
+  type TailorState,
+  type TailorTone,
+} from "./tailor";
 import { filterQuery, matchesFilter, type TrackerFilter } from "./tracker";
 
 export type Screen =
@@ -43,6 +56,7 @@ export type Screen =
   | "job"
   | "decoding"
   | "results"
+  | "tailor" // screen 7
   | "tracker"
   | "settings"
   | "pass" // screen 8
@@ -127,6 +141,7 @@ export interface AppState {
   recent: DecodeSummary[];
   followUps: FollowUp[];
   tracker: TrackerState;
+  tailor: TailorState;
 }
 
 export interface AppDeps {
@@ -196,6 +211,7 @@ export const initialState = (): AppState => ({
   recent: [],
   followUps: [],
   tracker: initialTracker(),
+  tailor: initialTailor(),
 });
 
 export const RESUME_ERROR_COPY = "Couldn't read that file. Try a PDF or paste the text.";
@@ -233,6 +249,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
       decoding: false,
       decode: null,
       followUps: [],
+      tailor: initialTailor(),
     });
   }
 
@@ -683,6 +700,146 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
         const info = handleError(e, { banner: false });
         set({ statusError: info.message });
       }
+    },
+
+    /* ── screen 7 ── */
+    /**
+     * "Tailor my resume" (Pass). Free users go to the Pass screen; no resume goes to the resume
+     * step. A different decode than last time starts clean; the same one keeps its tabs.
+     */
+    async openTailor() {
+      const s = get();
+      const view = s.decode;
+      if (!view?.id || view.example) return;
+      if (s.me?.user.plan !== "pass") return actions.getPass("upsell");
+      if (!s.resume) return actions.openResume(true);
+      const cur = s.tailor;
+      set({
+        tailor:
+          cur.decodeId === view.id
+            ? { ...cur, toast: false }
+            : { ...initialTailor(), decodeId: view.id },
+      });
+      navigate("tailor");
+      await actions.loadTailor();
+    },
+
+    setTailorKind(kind: TailorKind) {
+      set({ tailor: { ...get().tailor, kind } });
+      void actions.loadTailor();
+    },
+
+    setTailorTone(tone: TailorTone) {
+      set({ tailor: { ...get().tailor, tone } });
+      void actions.loadTailor();
+    },
+
+    /**
+     * Loads the saved result for the open kind + tone (no charge), or generates one. With
+     * `regenerate` it always generates; `index` replaces only that bullet.
+     */
+    async loadTailor(opts: { regenerate?: boolean; index?: number } = {}) {
+      const s = get();
+      const { decodeId, kind, tone } = s.tailor;
+      const resume = s.resume;
+      if (!decodeId || !resume) return;
+      const key = tailorKey(kind, tone);
+      const entry = s.tailor.entries[key] ?? emptyEntry();
+      if (resume.text.length > LIMITS.resumeMaxChars) {
+        // The API would answer 413; the request schema would not even let us send it.
+        return set({
+          tailor: {
+            ...s.tailor,
+            entries: { ...s.tailor.entries, [key]: { ...entry, error: { kind: "resume_long" } } },
+          },
+        });
+      }
+      if (entry.loading || entry.regenerating !== null) return;
+      if (entry.result && !opts.regenerate) return;
+      const regenerate = opts.regenerate === true && entry.result !== null;
+      const patch = (e: Partial<TailorEntry>) => {
+        const t = get().tailor;
+        if (t.decodeId !== decodeId) return null;
+        const next = { ...(t.entries[key] ?? emptyEntry()), ...e };
+        set({ tailor: { ...t, entries: { ...t.entries, [key]: next } } });
+        return next;
+      };
+      patch(
+        regenerate
+          ? { regenerating: opts.index ?? "all", error: null }
+          : { loading: true, error: null },
+      );
+      try {
+        const fresh = await deps.send({
+          type: "tailor:run",
+          decodeId,
+          req: {
+            kind,
+            tone,
+            // Recomputed from the stored text (as the server does), so a stale stored hash can't cause a 400.
+            resume: { text: resume.text, hash: await resumeHash(resume.text) },
+            regenerate,
+          },
+        });
+        const old = get().tailor.entries[key]?.result ?? null;
+        let result = fresh;
+        let error: TailorEntry["error"] = null;
+        if (
+          regenerate &&
+          opts.index !== undefined &&
+          old?.kind === "bullets" &&
+          fresh.kind === "bullets"
+        ) {
+          const merged = replaceBullet(old, fresh, opts.index);
+          if (merged) result = merged;
+          else {
+            result = old;
+            error = {
+              kind: "failed",
+              message: "Couldn't rewrite that one again. Your bullets are unchanged.",
+            };
+          }
+        }
+        patch({ result, loading: false, regenerating: null, error });
+        if (kind === "cover_letter" && regenerate) {
+          const t = get().tailor;
+          const { [key]: _dropped, ...drafts } = t.drafts;
+          set({ tailor: { ...t, drafts } });
+        }
+        void loadMe(); // the day's tailor count moved
+      } catch (e) {
+        const info = errorInfo(e);
+        const shown = tailorError(info);
+        if (shown === null) handleError(e, { banner: false });
+        patch({ loading: false, regenerating: null, error: shown });
+      }
+    },
+
+    /** The cover letter textarea is editable; Copy sends the edited text. */
+    setLetterDraft(text: string) {
+      const t = get().tailor;
+      set({ tailor: { ...t, drafts: { ...t.drafts, [tailorKey(t.kind, t.tone)]: text } } });
+    },
+
+    /**
+     * Something tailored was copied: ask "Applied?" (the panel's copy_toast path) unless the user
+     * turned the question off or the job is already past "saved".
+     */
+    tailorCopied() {
+      const s = get();
+      if (!s.settings.askApplied || !s.decode || s.decode.example || s.decode.status !== "saved")
+        return;
+      set({ tailor: { ...s.tailor, toast: true } });
+    },
+
+    dismissTailorToast() {
+      const t = get().tailor;
+      if (t.toast) set({ tailor: { ...t, toast: false } });
+    },
+
+    /** "Yes, I applied" on the toast. The toast shows its own "Saved" state, then dismisses itself. */
+    confirmTailorApplied() {
+      return actions.setStatus("applied", "copy_toast");
     },
 
     /* ── screen 9 ── */

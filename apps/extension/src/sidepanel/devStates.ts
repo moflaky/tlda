@@ -4,8 +4,15 @@
  * network, no sign-in) so every screen state can be looked at. Loaded behind `__TLDA_DEV__`, so
  * production builds contain none of this.
  */
-import type { DecodeSummary, JobInput } from "@tlda/shared";
+import type { DecodeSummary, JobInput, TailorResult } from "@tlda/shared";
 import { emptyView, type DecodeView } from "../state/decodeView";
+import {
+  emptyEntry,
+  initialTailor,
+  tailorKey,
+  type TailorEntry,
+  type TailorState,
+} from "../state/tailor";
 import { initialState, type AppState, type AppStore } from "../state/store";
 import {
   FLAGS,
@@ -110,6 +117,64 @@ const base = (over: Partial<AppState>): Partial<AppState> => ({
   resume: RESUME,
   ...over,
 });
+
+const TAILOR_BULLETS: TailorResult = {
+  kind: "bullets",
+  bullets: [
+    {
+      original: "Built order-tracking services in C# on Azure Functions.",
+      rewritten:
+        "Built order-tracking services in C# on Azure Functions, serving [X] requests a day for a team of [TEAM].",
+      highlights: ["order-tracking", "Azure Functions"],
+    },
+    {
+      original: "Moved a legacy batch job onto a queue.",
+      rewritten: "Moved a legacy batch job onto a message queue, cutting run time by [N]%.",
+      highlights: ["message queue"],
+    },
+  ],
+};
+const TAILOR_LETTER: TailorResult = {
+  kind: "cover_letter",
+  letter: [
+    "Dear Acme Logistics team,",
+    "I build shipment-tracking services on Azure Functions and SQL Server, which is the core of this role.",
+    "The gap I would close first is Kafka: I have run queues in production and would ramp up quickly.",
+    "Thank you for reading.",
+  ].join("\n\n"),
+};
+const TAILOR_QS: TailorResult = {
+  kind: "interview_qs",
+  questions: [
+    {
+      question: "Tell us about a service you moved onto a queue.",
+      why: "The post asks for event-driven experience.",
+    },
+    {
+      question: "How have you handled an on-call week?",
+      why: "The post mentions an on-call rotation.",
+    },
+  ],
+};
+
+/** A screen 7 state: Pass, resume saved, one entry for the open kind + tone. */
+const tailorState = (
+  kind: TailorState["kind"],
+  entry: Partial<TailorEntry>,
+  extra: Partial<TailorState> = {},
+): Partial<AppState> =>
+  base({
+    screen: "tailor",
+    me: PASS_ME,
+    decode: full(),
+    tailor: {
+      ...initialTailor(),
+      decodeId: "d1",
+      kind,
+      entries: { [tailorKey(kind, "direct")]: { ...emptyEntry(), ...entry } },
+      ...extra,
+    },
+  });
 
 const STATES: Record<string, () => Partial<AppState>> = {
   welcome: () => ({ ready: true, screen: "welcome" }),
@@ -258,6 +323,25 @@ const STATES: Record<string, () => Partial<AppState>> = {
       gate: { code: "quota_exceeded", headline: "quota", resetsAt: "2026-12-08T00:00:00Z" },
       me: PASS_ME,
     }),
+  tailor: () => tailorState("bullets", { result: TAILOR_BULLETS }),
+  "tailor-loading": () => tailorState("bullets", { loading: true }),
+  "tailor-regenerating": () => tailorState("bullets", { result: TAILOR_BULLETS, regenerating: 0 }),
+  "tailor-empty": () => tailorState("bullets", { result: { kind: "bullets", bullets: [] } }),
+  "tailor-letter": () => tailorState("cover_letter", { result: TAILOR_LETTER }),
+  "tailor-questions": () => tailorState("interview_qs", { result: TAILOR_QS }),
+  "tailor-quota": () =>
+    tailorState("bullets", {
+      result: TAILOR_BULLETS,
+      error: { kind: "quota", resetsAt: "2026-12-08T00:00:00Z" },
+    }),
+  "tailor-busy": () => tailorState("bullets", { error: { kind: "busy" } }),
+  "tailor-error": () =>
+    tailorState("bullets", {
+      error: { kind: "failed", message: "tl;da is having trouble right now. Nothing was charged." },
+    }),
+  "tailor-resume-off": () => tailorState("bullets", { error: { kind: "resume" } }),
+  "tailor-resume-long": () => tailorState("bullets", { error: { kind: "resume_long" } }),
+  "tailor-toast": () => tailorState("bullets", { result: TAILOR_BULLETS }, { toast: true }),
   "settings-pass": () => base({ screen: "settings", me: PASS_ME }),
   "pass-plan": () => base({ screen: "pass", gate: { code: "plan_required", headline: "tailor" } }),
   paused: () =>

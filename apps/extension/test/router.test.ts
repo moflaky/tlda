@@ -221,7 +221,7 @@ describe("router: panel reads and status writes", () => {
     const { handle } = setup({ demo });
     expect(await handle({ type: "demo:get" })).toEqual({
       ok: false,
-      error: { code: "model_error", message: "bad shape", resetsAt: undefined },
+      error: { code: "model_error", message: "bad shape", resetsAt: undefined, status: 200 },
     });
   });
 });

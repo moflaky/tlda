@@ -10,6 +10,8 @@ import type {
   JobInput,
   MeResponse,
   SetStatusRequest,
+  TailorRequest,
+  TailorResult,
 } from "@tlda/shared";
 
 /** Filters for GET /decodes (SPEC §7). `cursor` continues a previous page. */
@@ -57,6 +59,8 @@ export type Message =
   | { type: "followups:get" }
   | { type: "status:set"; decodeId: string; req: SetStatusRequest }
   | { type: "demo:get" }
+  /** Panel → worker: POST /decodes/:id/tailor (Pass). Without `regenerate` the saved result comes back. */
+  | { type: "tailor:run"; decodeId: string; req: TailorRequest }
   /** Panel → worker: start a Pass purchase. Resolves to the Stripe Checkout URL. */
   | { type: "billing:checkout" }
   /** Content → worker: user clicked Apply on `url`. Was it decoded in the last 24 h? */
@@ -85,6 +89,7 @@ export interface ResponseMap {
   "followups:get": FollowUp[];
   "status:set": DecodeSummary;
   "demo:get": DecodeResult;
+  "tailor:run": TailorResult;
   "billing:checkout": { url: string };
   "apply:check": ApplyCheck | null;
   "apply:confirm": DecodeSummary;
@@ -121,7 +126,7 @@ export interface PendingDecode {
 
 export type Reply<T> =
   | { ok: true; data: T }
-  | { ok: false; error: { code: string; message: string; resetsAt?: string } };
+  | { ok: false; error: { code: string; message: string; resetsAt?: string; status?: number } };
 
 export async function send<M extends Message>(msg: M): Promise<ResponseMap[M["type"]]> {
   const reply = (await chrome.runtime.sendMessage(msg)) as Reply<ResponseMap[M["type"]]>;
