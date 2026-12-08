@@ -2,6 +2,8 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { DecodeResultSchema } from "@tlda/shared";
+import demoJson from "../../../api/src/demo/demoDecode.json";
 import { App } from "../../src/sidepanel/App";
 import { DEV_STATE_NAMES } from "../../src/sidepanel/devStates";
 import { followUp, setup, summary, JOB } from "./helpers";
@@ -20,6 +22,9 @@ vi.stubGlobal("chrome", {
   storage: { onChanged: { addListener: vi.fn(), removeListener: vi.fn() } },
 });
 afterEach(() => history.replaceState(null, "", "/"));
+
+// The real file GET /v1/demo serves, so the panel is proven against the actual example.
+const exampleResult = () => DecodeResultSchema.parse(demoJson);
 
 const open = (name?: string) => history.replaceState(null, "", name ? `/?state=${name}` : "/");
 
@@ -154,5 +159,23 @@ describe("screens", () => {
     await t.leavePending(JOB);
     render(<App app={t.app} />);
     expect(await screen.findByText(JOB.title)).toBeInTheDocument();
+  });
+
+  it("screen 11 opens the example decode (screen 6, read-only)", async () => {
+    open("paused");
+    const t = setup({ "demo:get": () => exampleResult() });
+    render(<App app={t.app} />);
+    await userEvent.click(await screen.findByRole("button", { name: "See an example decode" }));
+    expect(await screen.findByText(/Example decode/)).toBeInTheDocument();
+    expect(t.state()).toMatchObject({ screen: "results", decode: { example: true } });
+  });
+
+  it("screen 1 opens the example decode signed out", async () => {
+    open("welcome");
+    const t = setup({ "demo:get": () => exampleResult() });
+    render(<App app={t.app} />);
+    await userEvent.click(await screen.findByRole("button", { name: "See an example decode" }));
+    expect(await screen.findByText(/Example decode/)).toBeInTheDocument();
+    expect(t.state().auth.signedIn).toBe(false);
   });
 });

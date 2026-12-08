@@ -9,6 +9,7 @@ import { purge, report } from "./cron";
 import { meRoutes } from "./routes/me";
 import { decodeRoutes, type DecodeDeps } from "./routes/decode";
 import { trackerRoutes } from "./routes/tracker";
+import { demoRoutes } from "./routes/demo";
 
 export interface AppDeps {
   decode?: DecodeDeps;
@@ -28,6 +29,7 @@ export function createApp(deps: AppDeps = {}) {
   app.route("/v1", meRoutes);
   app.route("/v1", decodeRoutes(deps.decode));
   app.route("/v1", trackerRoutes);
+  app.route("/v1", demoRoutes);
 
   app.notFound((c) => apiError(c, "not_found", "Not found", 404));
   app.onError((err, c) => {

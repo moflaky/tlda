@@ -19,6 +19,7 @@ const HEADLINE = {
 export function Gate({ kind }: { kind: "pass" | "paused" }) {
   const app = useActions();
   const gate = useApp((s) => s.gate);
+  const error = useApp((s) => s.auth.error);
   const reset = resetText(gate?.resetsAt);
   const headline =
     kind === "paused"
@@ -44,6 +45,22 @@ export function Gate({ kind }: { kind: "pass" | "paused" }) {
             ? "The full Pass screen and checkout arrive in Phase 2."
             : "Pass holders aren't affected. Your remaining free decodes are kept."}
         </p>
+        {kind === "paused" ? (
+          <section aria-label="While you wait" className="flex flex-col gap-2">
+            <h3 className="font-ui text-sm font-bold text-ink">While you wait</h3>
+            <Button variant="secondary" onClick={() => app.go("tracker")}>
+              Your history
+            </Button>
+            <Button variant="secondary" onClick={() => void app.showExample()}>
+              See an example decode
+            </Button>
+            {error ? (
+              <p role="alert" className="font-ui text-sm text-flag-ink">
+                {error}
+              </p>
+            ) : null}
+          </section>
+        ) : null}
         <Button variant="secondary" onClick={() => app.back()}>
           Close
         </Button>
