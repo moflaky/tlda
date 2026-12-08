@@ -129,6 +129,10 @@ export const GREENHOUSE_THIRD: FixtureJob = {
   paragraphs: paragraphs("Cedar Hollow Software", "support engineer", 6),
 };
 
+function daysAgo(n: number): string {
+  return new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+}
+
 /** JSON-LD page on a host with no dedicated adapter (stands in for "any other job site"). */
 export const JSONLD_JOB: FixtureJob = {
   key: "jsonld",
@@ -138,7 +142,9 @@ export const JSONLD_JOB: FixtureJob = {
   company: "Ridgeline Home Services",
   location: "Columbus, OH",
   paragraphs: paragraphs("Ridgeline Home Services", "data analyst", 7),
-  datePosted: "2026-12-01",
+  // Relative, not a fixed date: "posted recently" (a ghost reason this spec asserts) only
+  // applies under 7 days, so a fixed date broke the run once the calendar passed it.
+  datePosted: daysAgo(2),
 };
 
 /** Company with five shared outcomes in the dev seed: numbers show for a Pass user. */
