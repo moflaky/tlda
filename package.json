@@ -13,7 +13,8 @@
     "format": "prettier --write .",
     "e2e": "pnpm --filter extension e2e",
     "e2e:live": "pnpm --filter extension e2e:live",
-    "cost:report": "pnpm --filter api cost:report"
+    "cost:report": "pnpm --filter api cost:report",
+    "perf:memory": "pnpm --filter extension perf:memory"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

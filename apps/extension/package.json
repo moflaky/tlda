@@ -11,7 +11,8 @@
     "test": "vitest run",
     "fixtures:resume": "node --experimental-strip-types scripts/make-resume-fixtures.ts",
     "e2e": "playwright test -c e2e/playwright.config.ts",
-    "e2e:live": "node e2e/live.mjs"
+    "e2e:live": "node e2e/live.mjs",
+    "perf:memory": "node e2e/perf/memory.mjs"
   },
   "devDependencies": {
     "@crxjs/vite-plugin": "2.0.0-beta.33",
