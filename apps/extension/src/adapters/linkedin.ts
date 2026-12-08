@@ -30,14 +30,144 @@ const APPLY_SEL =
 const isEasyApplyEl = (el: Element): boolean =>
   /easy apply/i.test(`${el.getAttribute("aria-label") ?? ""} ${el.textContent ?? ""}`);
 
+/*
+ * Structural fallback for the 2026 jobs UI, whose class names are generated and unusable. It
+ * anchors on text and attributes that are part of the page's meaning: the "About the job" heading,
+ * /company/ and /jobs/view/ links, data-testid hooks and the " | LinkedIn" document title.
+ */
+const FOLLOWING = 4; // Node.DOCUMENT_POSITION_FOLLOWING
+const PRECEDING = 2; // Node.DOCUMENT_POSITION_PRECEDING
+const norm = (s: string | null | undefined): string => (s ?? "").replace(/\s+/g, " ").trim();
+const follows = (a: Node, b: Node): boolean => !!(a.compareDocumentPosition(b) & FOLLOWING);
+const precedes = (a: Node, b: Node): boolean => !!(a.compareDocumentPosition(b) & PRECEDING);
+
+function aboutHeading(doc: Document): Element | null {
+  return (
+    [...doc.querySelectorAll("h2")].find((h) => norm(h.textContent) === "About the job") ?? null
+  );
+}
+
+/** Closest ancestor of the "About the job" heading that also holds a company link. */
+type TopCard = { card: Element; heading: Element } | null;
+function topCard(doc: Document): { card: Element; heading: Element } | null {
+  const heading = aboutHeading(doc);
+  if (!heading) return null;
+  for (let el = heading.parentElement; el; el = el.parentElement) {
+    if (el.querySelector('a[href*="/company/"]')) return { card: el, heading };
+  }
+  return null;
+}
+
+/** Elements of the top card that come before the description heading. */
+function beforeHeading<T extends Element>(card: Element, heading: Element, sel: string): T[] {
+  return [...card.querySelectorAll<T>(sel)].filter((el) => follows(el, heading));
+}
+
+const STRUCT_APPLY = "a[href], button, [role='button']";
+const isApplyLike = (el: Element): boolean =>
+  /^(easy )?apply\b/i.test(norm(el.getAttribute("aria-label"))) ||
+  /^(easy apply|apply( now)?)$/i.test(norm(el.textContent)) ||
+  /\/safety\/go\//.test(el.getAttribute("href") ?? "");
+
+function structuralApplyButtons(doc: Document): HTMLElement[] {
+  const tc = topCard(doc);
+  if (!tc) return [];
+  return beforeHeading<HTMLElement>(tc.card, tc.heading, STRUCT_APPLY).filter(
+    (el) => isApplyLike(el) && !el.closest("li, .job-card-container, [data-job-id]"),
+  );
+}
+
+function currentJobId(url: string): string | undefined {
+  try {
+    const u = new URL(url);
+    return (
+      u.searchParams.get("currentJobId") ?? /\/jobs\/view\/(?:[^/]*-)?(\d+)/.exec(u.pathname)?.[1]
+    );
+  } catch {
+    return undefined;
+  }
+}
+
+function structuralTitle(doc: Document, tc: TopCard, url: string) {
+  const id = currentJobId(url);
+  if (tc && id) {
+    const link = beforeHeading<HTMLAnchorElement>(
+      tc.card,
+      tc.heading,
+      `a[href*="/jobs/view/${id}"]`,
+    ).find((a) => norm(a.textContent));
+    if (link) return norm(link.textContent);
+  }
+  const parts = norm(doc.title)
+    .replace(/^\(\d+\)\s*/, "")
+    .split(" | ")
+    .map((p) => p.trim());
+  return parts.length >= 3 && /^LinkedIn$/i.test(parts[parts.length - 1]!) && parts[0]
+    ? parts[0]
+    : undefined;
+}
+
+function structuralCompany(tc: TopCard): string | undefined {
+  if (!tc) return undefined;
+  for (const a of beforeHeading(tc.card, tc.heading, 'a[href*="/company/"]')) {
+    const t = norm(a.textContent);
+    if (t) return t;
+  }
+  return undefined;
+}
+
+const META_RE = /\bago\b|applicants?\b|clicked apply/i;
+/** Innermost element of the top card whose text looks like "Place · Reposted 1 week ago · N people clicked apply". */
+function structuralMeta(tc: TopCard): string | undefined {
+  if (!tc) return undefined;
+  const match = (el: Element) => {
+    const t = norm(el.textContent);
+    return t.includes("·") && META_RE.test(t);
+  };
+  const hit = beforeHeading(tc.card, tc.heading, "*").find(
+    (el) => match(el) && ![...el.children].some(match),
+  );
+  return hit ? norm(hit.textContent) : undefined;
+}
+
+function structuralDescription(tc: TopCard, doc: Document): string | undefined {
+  const heading = tc?.heading ?? aboutHeading(doc);
+  if (!heading) return undefined;
+  const box = [...doc.querySelectorAll('[data-testid="expandable-text-box"]')].find((b) =>
+    precedes(b, heading),
+  );
+  if (!box) return undefined;
+  const copy = box.cloneNode(true) as Element;
+  copy.querySelectorAll('[data-testid="expandable-text-button"]').forEach((b) => b.remove());
+  return (
+    htmlToText(copy)
+      .replace(/\s*(…|\.\.\.)\s*(more)?\s*$/i, "")
+      .trim() || undefined
+  );
+}
+
 function applyButtons(doc: Document): HTMLElement[] {
   // Scope to the detail pane so the list's "Easy Apply" badges are not picked up.
   const scope =
     firstEl(doc, ".jobs-search__job-details--container|.job-view-layout|.jobs-details|main") ??
     doc.body;
-  return [...scope.querySelectorAll<HTMLElement>(APPLY_SEL)].filter(
+  const legacy = [...scope.querySelectorAll<HTMLElement>(APPLY_SEL)].filter(
     (el) => !el.closest("li.jobs-search-results__list-item, .job-card-container"),
   );
+  if (legacy.length) return legacy;
+  try {
+    return structuralApplyButtons(doc);
+  } catch {
+    return [];
+  }
+}
+
+function attempt<T>(fn: () => T): T | undefined {
+  try {
+    return fn() ?? undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** LinkedIn external apply links wrap the destination: .../externalApply/123?url=<encoded>. */
@@ -63,7 +193,9 @@ export const linkedin: Adapter = {
     const url = ctx.url ?? doc.URL;
     const descEl = firstEl(doc, DESCRIPTION);
     const primary = firstEl(doc, PRIMARY);
-    const primaryText = (primary?.textContent ?? "").replace(/\s+/g, " ");
+    // Each structural lookup is independent and can never throw.
+    const tc = attempt(() => topCard(doc)) ?? null;
+    const primaryText = norm(primary?.textContent ?? attempt(() => structuralMeta(tc)) ?? "");
 
     // "Location · Reposted 2 weeks ago · Over 100 applicants" (separators are middots)
     const segments = primaryText
@@ -87,12 +219,12 @@ export const linkedin: Adapter = {
     return buildJob({
       url,
       source: "linkedin",
-      title: textOf(doc, TITLE),
-      company: textOf(doc, COMPANY),
+      title: textOf(doc, TITLE) ?? attempt(() => structuralTitle(doc, tc, url)),
+      company: textOf(doc, COMPANY) ?? attempt(() => structuralCompany(tc)),
       location:
         location ??
         textOf(doc, ".topcard__flavor--bullet|.job-details-jobs-unified-top-card__bullet"),
-      text: descEl ? htmlToText(descEl) : undefined,
+      text: descEl ? htmlToText(descEl) : attempt(() => structuralDescription(tc, doc)),
       meta: {
         postedAt: ageSeg ? resolveRelativeDate(ageSeg, ctx.now) : undefined,
         repostedLabel: ageSeg ? /reposted/i.test(ageSeg) || undefined : undefined,
