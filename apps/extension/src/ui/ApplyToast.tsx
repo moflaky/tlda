@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Button } from "./Button";
+import { Button, IconButton } from "./Button";
+import { CloseIcon } from "./icons";
 
 export const TOAST_AUTO_DISMISS_MS = 8000;
 
@@ -67,9 +68,16 @@ export function ApplyToast({
         >
           ;
         </span>
-        <p className="m-0 font-display text-md font-semibold">
+        <p className="m-0 flex-1 font-display text-md font-semibold">
           {phase === "ask" ? `Applied to ${company}?` : "Saved to your tracker ✓"}
         </p>
+        <IconButton
+          aria-label="Close"
+          className="-my-3 -mr-3 flex-none text-rule-strong hover:bg-ink-2 hover:text-card"
+          onClick={onDismiss}
+        >
+          <CloseIcon width={16} height={16} />
+        </IconButton>
       </div>
       {phase === "ask" ? (
         <>
@@ -83,6 +91,9 @@ export function ApplyToast({
               className="flex-1"
               onClick={() => {
                 onYes();
+                // The focused button unmounts without a blur event, so unpause here or the
+                // "Saved" card would never auto-dismiss.
+                setPaused(false);
                 setPhase("saved");
               }}
             >

@@ -194,6 +194,33 @@ describe("StatusMenu", () => {
 });
 
 describe("ApplyToast", () => {
+  it("closes from the × in both phases", async () => {
+    const onDismiss = vi.fn();
+    render(<ApplyToast company="Acme" onYes={() => 0} onDismiss={onDismiss} />);
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    await userEvent.click(screen.getByRole("button", { name: "Yes, I applied" }));
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(onDismiss).toHaveBeenCalledTimes(2);
+  });
+
+  it("the Saved card still auto-dismisses after Yes is clicked (focus inside the toast)", () => {
+    vi.useFakeTimers();
+    try {
+      const onDismiss = vi.fn();
+      render(<ApplyToast company="Acme" onYes={() => 0} onDismiss={onDismiss} />);
+      const yes = screen.getByRole("button", { name: "Yes, I applied" });
+      act(() => {
+        yes.focus();
+        yes.click();
+      });
+      expect(screen.getByText("Saved to your tracker ✓")).toBeInTheDocument();
+      act(() => void vi.advanceTimersByTime(8000));
+      expect(onDismiss).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("asks, then confirms on Yes (with the first-time line)", async () => {
     const onYes = vi.fn();
     render(<ApplyToast company="Acme" firstTime onYes={onYes} onDismiss={() => 0} />);
@@ -236,7 +263,11 @@ describe("ApplyToast", () => {
     expect(root).toBeTruthy();
     expect(root.querySelector("style[data-tlda-ui]")).toBeTruthy();
     const buttons = within(root as unknown as HTMLElement).getAllByRole("button");
-    expect(buttons.map((b) => b.textContent)).toEqual(["Yes, I applied", "Not yet"]);
+    expect(buttons.map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual([
+      "Close",
+      "Yes, I applied",
+      "Not yet",
+    ]);
     expect(screen.queryByText("Yes, I applied")).toBeNull(); // not in the light DOM
   });
 });
@@ -481,7 +512,7 @@ describe("keyboard and focus on every interactive element", () => {
     const html = renderToStaticMarkup(
       <ApplyToast company="Acme" onYes={() => 0} onDismiss={() => 0} />,
     );
-    expect((html.match(new RegExp(FOCUS_CLASS, "g")) ?? []).length).toBe(2);
+    expect((html.match(new RegExp(FOCUS_CLASS, "g")) ?? []).length).toBe(3);
   });
 
   it("honors reduced motion: spinners only animate under motion-safe", () => {
