@@ -41,9 +41,14 @@ export interface Launched {
 
 const isLoopback = (h: string) => h === "127.0.0.1" || h === "localhost";
 
+/** Stripe's hosted Checkout and what it loads (the real-checkout spec only). */
+const STRIPE_HOST = /(^|\.)(stripe\.com|stripe\.network|hcaptcha\.com)$/;
+
 export async function launchExtension(opts: {
   apiPort: number;
   mockPort: number;
+  /** Let Stripe's hosted pages through the offline guard. Off by default: no spec but the purchase one needs it. */
+  allowStripe?: boolean;
 }): Promise<Launched> {
   if (!fs.existsSync(path.join(DIST_DIR, "manifest.json"))) {
     throw new Error(`Extension not built: ${DIST_DIR}/manifest.json is missing (run pnpm e2e).`);
@@ -66,6 +71,7 @@ export async function launchExtension(opts: {
     (url) =>
       /^https?:$/.test(url.protocol) &&
       !isLoopback(url.hostname) &&
+      !(opts.allowStripe && STRIPE_HOST.test(url.hostname)) &&
       !(PAGE_HOSTS as readonly string[]).includes(url.hostname),
     (route) => route.abort("blockedbyclient"),
   );

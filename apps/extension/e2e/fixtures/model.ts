@@ -8,22 +8,59 @@ export interface Usage {
   output_tokens: number;
 }
 
-export type Kind = "analyze" | "match";
+export type Kind = "analyze" | "match" | "tailor";
 
 /** Free tests keep costs tiny; the breaker flow asks for a heavy analysis (see mock.ts). */
 export const USAGE: Record<Kind, Usage> = {
   analyze: { input_tokens: 1500, output_tokens: 400 },
   match: { input_tokens: 900, output_tokens: 200 },
+  tailor: { input_tokens: 1800, output_tokens: 500 },
 };
 
 /** 120k output tokens on haiku = 60,000 micros: above FREE_DAILY_BUDGET_MICROS=50000 in one call. */
 export const HEAVY_USAGE: Record<Kind, Usage> = {
+  tailor: USAGE.tailor,
   analyze: { input_tokens: 1500, output_tokens: 120_000 },
   match: USAGE.match,
 };
 
 export function kindOf(system: string): Kind {
+  if (system.includes("tailor their application")) return "tailor";
   return system.includes("decode job postings") ? "analyze" : "match";
+}
+
+/**
+ * Tailoring reply (P2-05 prompts). Bullet `original`s are verbatim lines of the e2e resume
+ * (support/panel.ts RESUME_TEXT) so the API's anchoring keeps them, and `rewritten` adds no
+ * number the resume lacks, so the invented-number guard keeps them too.
+ */
+export function tailorFor(system: string) {
+  if (system.includes('"kind":"cover_letter"')) {
+    return { kind: "cover_letter", letter: "Hello, I would like to apply for this role." };
+  }
+  if (system.includes('"kind":"interview_qs"')) {
+    return {
+      kind: "interview_qs",
+      questions: [
+        { question: "How do you run a service on call?", why: "The post mentions on call." },
+      ],
+    };
+  }
+  return {
+    kind: "bullets",
+    bullets: [
+      {
+        original: "Led a team of five engineers.",
+        rewritten: "Led a team of five engineers who ran the services other teams depend on.",
+        highlights: ["services other teams depend on"],
+      },
+      {
+        original: "7 years of experience building web platforms.",
+        rewritten: "7 years of experience building and running web platforms in production.",
+        highlights: ["running web platforms"],
+      },
+    ],
+  };
 }
 
 function field(user: string, name: string): string {

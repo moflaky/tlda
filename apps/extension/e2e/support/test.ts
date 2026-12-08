@@ -5,6 +5,9 @@ import { ApiInstance, type ApiVars } from "./api";
 import { launchExtension, type Launched } from "./browser";
 import { ARTIFACTS_DIR } from "./paths";
 
+/** What `launch` needs from an API: a port to point the extension at, and a log for failures. */
+export type ApiLike = Pick<ApiInstance, "port" | "dir" | "output">;
+
 interface WorkerFixtures {
   mockPort: number;
   /** Shared Worker instance (default vars, fresh seeded DB). Use a dedicated user per spec. */
@@ -15,7 +18,7 @@ interface WorkerFixtures {
 
 interface TestFixtures {
   /** Launch Chromium with the extension, wired to `api`. Closed (with artifacts on failure) after the test. */
-  launch: (api: ApiInstance) => Promise<Launched>;
+  launch: (api: ApiLike, opts?: { allowStripe?: boolean }) => Promise<Launched>;
 }
 
 const slug = (s: string) =>
@@ -27,7 +30,7 @@ const slug = (s: string) =>
 async function saveFailureArtifacts(
   testInfo: TestInfo,
   launched: Launched[],
-  apis: ApiInstance[],
+  apis: ApiLike[],
 ): Promise<void> {
   const base = `${slug(testInfo.titlePath.join(" "))}`;
   fs.mkdirSync(ARTIFACTS_DIR, { recursive: true });
@@ -93,9 +96,9 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
 
   launch: async ({ mockPort }, use, testInfo) => {
     const launched: Launched[] = [];
-    const apis: ApiInstance[] = [];
-    await use(async (api) => {
-      const l = await launchExtension({ apiPort: api.port, mockPort });
+    const apis: ApiLike[] = [];
+    await use(async (api, opts) => {
+      const l = await launchExtension({ apiPort: api.port, mockPort, ...opts });
       await l.context.tracing.start({ screenshots: true, snapshots: true, sources: false });
       launched.push(l);
       apis.push(api);

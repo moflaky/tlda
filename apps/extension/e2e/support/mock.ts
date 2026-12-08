@@ -17,6 +17,7 @@ import {
   kindOf,
   MATCH,
   messageBody,
+  tailorFor,
   USAGE,
   type Kind,
 } from "../fixtures/model";
@@ -37,7 +38,7 @@ export interface MockServer {
 }
 
 /** Latency per model call so the decoding screen (5) is observable before results (6). */
-const DELAY_MS: Record<Kind, number> = { analyze: 900, match: 400 };
+const DELAY_MS: Record<Kind, number> = { analyze: 900, match: 400, tailor: 400 };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -77,7 +78,12 @@ export async function startMockServer(port: number): Promise<MockServer> {
         calls.push({ key, kind, model: body.model });
         await sleep(DELAY_MS[kind]);
         const usage = (key.startsWith(HEAVY_KEY_PREFIX) ? HEAVY_USAGE : USAGE)[kind];
-        const data = kind === "analyze" ? analysisFor(body.messages[0]?.content ?? "") : MATCH;
+        const data =
+          kind === "analyze"
+            ? analysisFor(body.messages[0]?.content ?? "")
+            : kind === "tailor"
+              ? tailorFor(system)
+              : MATCH;
         return json(res, 200, messageBody(data, usage));
       }
 
