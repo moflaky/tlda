@@ -97,6 +97,7 @@ const decodeResult = {
 // [name, schema, valid, invalid]
 const cases: Array<[string, ZodType, unknown, unknown]> = [
   ["JobSource", S.JobSourceSchema, "lever", "monster"],
+  ["UpdateMeRequest", S.UpdateMeRequestSchema, { shareOutcomes: false }, { shareOutcomes: "no" }],
   [
     "JobPageMeta",
     S.JobPageMetaSchema,

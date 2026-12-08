@@ -13,6 +13,7 @@ import { exchangeGoogleCode, googleAuthorizeUrl, verifyGoogleIdToken } from "../
 import { validateRedirectUri } from "../auth/redirect";
 import { newNonce, signState, verifyState } from "../auth/state";
 import { renderMessagePage, renderStartPage, startPageCsp } from "../auth/startPage";
+import { SIGNUP_LIMIT_MESSAGE, claimSignupSlot, ipHash, releaseSignupSlot } from "../auth/signupLimit";
 import { verifyTurnstile } from "../auth/turnstile";
 
 const DevAuthSchema = z.object({ email: z.string().email(), pass: z.boolean().optional() });
@@ -26,32 +27,44 @@ export interface AuthDeps {
 
 const USER_COLS = "id, email, pass_expires_at, share_outcomes, flagged, created_at";
 
-/** Existing user by google_sub, else by email (links an earlier account), else a new row. */
-async function upsertGoogleUser(
+/** Existing user by google_sub, else by email (links an earlier account). Never inserts. */
+async function findGoogleUser(
   db: D1Database,
   g: { sub: string; email: string },
-): Promise<{ user: UserRow; created: boolean }> {
+): Promise<UserRow | null> {
   const find = (col: "google_sub" | "email", v: string) =>
     db.prepare(`SELECT ${USER_COLS} FROM users WHERE ${col} = ?`).bind(v).first<UserRow>();
   const bySub = await find("google_sub", g.sub);
-  if (bySub) return { user: bySub, created: false };
+  if (bySub) return bySub;
   const byEmail = await find("email", g.email);
   if (byEmail) {
     await db
       .prepare("UPDATE users SET google_sub = ? WHERE id = ? AND google_sub IS NULL")
       .bind(g.sub, byEmail.id)
       .run();
-    return { user: byEmail, created: false };
+    return byEmail;
   }
+  return null;
+}
+
+async function insertGoogleUser(
+  db: D1Database,
+  g: { sub: string; email: string },
+  ipHashValue: string,
+): Promise<{ user: UserRow; created: boolean }> {
   const at = now();
-  await db
+  const r = await db
     .prepare(
-      `INSERT INTO users (id, google_sub, email, created_at) VALUES (?, ?, ?, ?)
+      `INSERT INTO users (id, google_sub, email, signup_ip_hash, created_at) VALUES (?, ?, ?, ?, ?)
        ON CONFLICT(email) DO NOTHING`,
     )
-    .bind(ulid(at), g.sub, g.email, at.toISOString())
+    .bind(ulid(at), g.sub, g.email, ipHashValue, at.toISOString())
     .run();
-  return { user: (await find("email", g.email))!, created: true };
+  const user = (await db
+    .prepare(`SELECT ${USER_COLS} FROM users WHERE email = ?`)
+    .bind(g.email)
+    .first<UserRow>())!;
+  return { user, created: r.meta.changes === 1 };
 }
 
 function html(
@@ -217,8 +230,20 @@ export function authRoutes(deps: AuthDeps = {}) {
     } catch {
       return back(c, state.redirectUri, { error: "sign_in_failed" });
     }
-    // P2-02 hooks in here: sign-up IP limit when `created`.
-    const { user } = await upsertGoogleUser(c.env.DB, identity);
+    let user = await findGoogleUser(c.env.DB, identity);
+    if (!user) {
+      // New account: check and take a sign-up slot for this network before creating anything.
+      const hash = await ipHash(c.req.header("CF-Connecting-IP"), c.env.IP_HASH_SALT);
+      if (!(await claimSignupSlot(c.env.DB, hash))) {
+        return back(c, state.redirectUri, {
+          error: "signup_limit",
+          message: SIGNUP_LIMIT_MESSAGE,
+        });
+      }
+      const res = await insertGoogleUser(c.env.DB, identity, hash);
+      if (!res.created) await releaseSignupSlot(c.env.DB, hash); // lost a race to the same email
+      user = res.user;
+    }
     if (user.flagged === 1) return back(c, state.redirectUri, { error: "account_flagged" });
     return back(c, state.redirectUri, { code: await issueAuthCode(c.env.DB, user.id) });
   });

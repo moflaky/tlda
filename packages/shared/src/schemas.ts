@@ -328,6 +328,9 @@ export const MeResponseSchema = z.object({
 });
 export type MeResponse = z.infer<typeof MeResponseSchema>;
 
+export const UpdateMeRequestSchema = z.object({ shareOutcomes: z.boolean() });
+export type UpdateMeRequest = z.infer<typeof UpdateMeRequestSchema>;
+
 export const AuthResponseSchema = z.object({
   accessToken: z.string(),
   refreshToken: z.string(),

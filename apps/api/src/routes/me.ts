@@ -1,9 +1,10 @@
-import { Hono } from "hono";
-import { PLANS, type MeResponse, type Usage } from "@tlda/shared";
-import type { AuthedEnv } from "../env";
-import { requireUser } from "../auth/middleware";
+import { Hono, type Context } from "hono";
+import { PLANS, UpdateMeRequestSchema, type MeResponse, type Usage } from "@tlda/shared";
+import type { AuthedEnv, UserRow } from "../env";
+import { getUserById, requireUser } from "../auth/middleware";
 import { toUser } from "../auth/session";
 import { now, nowIso } from "../lib/clock";
+import { apiError } from "../lib/errors";
 import { planOf } from "../lib/plan";
 import { dayKey, nextUtcMidnight } from "../lib/time";
 
@@ -24,8 +25,7 @@ export async function usageFor(
 
 export const meRoutes = new Hono<AuthedEnv>();
 
-meRoutes.get("/me", requireUser, async (c) => {
-  const row = c.var.user;
+async function meBody(c: Context<AuthedEnv>, row: UserRow): Promise<MeResponse> {
   const at = now();
   const plan = planOf(row, at);
   const cfg = PLANS[plan];
@@ -34,7 +34,7 @@ meRoutes.get("/me", requireUser, async (c) => {
   )
     .bind(row.id, nowIso())
     .first<{ n: number }>();
-  const body: MeResponse = {
+  return {
     user: await toUser(c.env.DB, row, at),
     usage: await usageFor(c.env.DB, row.id, "decode", cfg.decodesPerDay, at),
     tailorUsage:
@@ -43,5 +43,16 @@ meRoutes.get("/me", requireUser, async (c) => {
         : null,
     followUpsDue: due?.n ?? 0,
   };
-  return c.json(body);
+}
+
+meRoutes.get("/me", requireUser, async (c) => c.json(await meBody(c, c.var.user)));
+
+meRoutes.patch("/me", requireUser, async (c) => {
+  const body = UpdateMeRequestSchema.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return apiError(c, "invalid_request", "Invalid request", 400);
+  await c.env.DB.prepare("UPDATE users SET share_outcomes = ? WHERE id = ?")
+    .bind(body.data.shareOutcomes ? 1 : 0, c.var.user.id)
+    .run();
+  const row = (await getUserById(c.env.DB, c.var.user.id))!;
+  return c.json(await meBody(c, row));
 });

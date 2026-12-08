@@ -85,7 +85,7 @@ afterAll(() => dispose());
 beforeEach(async () => {
   setClock(T0);
   mock = makeMock();
-  for (const t of ["auth_codes", "refresh_tokens", "users"])
+  for (const t of ["auth_codes", "refresh_tokens", "signups_ip", "users"])
     await db.prepare(`DELETE FROM ${t}`).run();
 });
 afterEach(() => setClock());

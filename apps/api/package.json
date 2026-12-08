@@ -14,7 +14,8 @@
     "db:seed": "wrangler d1 execute tlda --local --file scripts/seed.sql",
     "eval": "tsx scripts/eval.ts",
     "stripe:setup": "tsx scripts/stripe-setup.ts",
-    "cost:report": "tsx scripts/cost-report.ts"
+    "cost:report": "tsx scripts/cost-report.ts",
+    "user:flag": "tsx scripts/userFlag.ts"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261205.1",
