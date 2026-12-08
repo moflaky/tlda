@@ -17,3 +17,10 @@ EXTENSION_ID=
 # Cloudflare Turnstile official TEST keys (always pass). Always-fail secret: 2x0000000000000000000000000000000AA
 TURNSTILE_SITE_KEY=1x00000000000000000000AA
 TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+
+# Phase 2: Stripe, TEST MODE keys only locally (dashboard.stripe.com/test/apikeys).
+STRIPE_SECRET_KEY=
+STRIPE_PUBLISHABLE_KEY=
+# Printed by `stripe listen --forward-to localhost:8787/v1/webhooks/stripe` (starts with whsec_).
+STRIPE_WEBHOOK_SECRET=
+# STRIPE_PRICE_PASS is a plain var in wrangler.toml, not here.

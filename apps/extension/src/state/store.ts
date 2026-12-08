@@ -98,6 +98,7 @@ export interface AppState {
   alreadyDecodedId: string | null;
   banner: { code: string; message: string } | null;
   gate: Gate | null;
+  checkout: CheckoutState;
   decode: DecodeView | null;
   decoding: boolean;
   /** Last error of a status change, shown on results. */
@@ -120,7 +121,19 @@ export interface AppDeps {
   now: () => Date;
   /** Dev-only auth route is only offered when this is true. */
   devAuth: boolean;
+  /** Opens a URL in a new browser tab (Stripe Checkout). */
+  openTab(url: string): void | Promise<unknown>;
+  /** Waits `ms`; injected so tests do not wait three seconds per poll. */
+  sleep(ms: number): Promise<void>;
 }
+
+/** Buying the Pass: open Checkout, then poll /me until the plan flips (SPEC: 3 s, up to 60 s). */
+export interface CheckoutState {
+  status: "idle" | "opening" | "waiting" | "paid" | "timeout" | "error";
+  error: string | null;
+}
+export const CHECKOUT_POLL_MS = 3_000;
+export const CHECKOUT_POLL_MAX_MS = 60_000;
 
 const initialTracker = (): TrackerState => ({
   filter: "all",
@@ -149,6 +162,7 @@ export const initialState = (): AppState => ({
   alreadyDecodedId: null,
   banner: null,
   gate: null,
+  checkout: { status: "idle", error: null },
   decode: null,
   decoding: false,
   statusError: null,
@@ -165,6 +179,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
   const decoded = createDecodedStore(deps.local, () => deps.now().getTime());
   let session: { id: number; cancel(): void } | null = null;
   let sessionSeq = 0;
+  let checkoutSeq = 0;
 
   /* ───────── helpers ───────── */
 
@@ -660,6 +675,39 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
     getPass() {
       set({ gate: { code: "get_pass", headline: "quota" } });
       navigate("pass");
+    },
+    /** "Get the Pass": checkout URL → new tab → poll /me every 3 s for up to 60 s. */
+    async startCheckout() {
+      if (get().checkout.status === "opening") return;
+      const run = ++checkoutSeq;
+      // A Pass holder buying again: "paid" means the expiry moved, not just plan === "pass".
+      const before = get().me?.user.passExpiresAt ?? null;
+      set({ checkout: { status: "opening", error: null } });
+      try {
+        const { url } = await deps.send({ type: "billing:checkout" });
+        await deps.openTab(url);
+      } catch (e) {
+        handleError(e, { banner: false }); // signed-out sends the user to sign in
+        set({
+          checkout: { status: "error", error: "Couldn't open checkout. Try again in a moment." },
+        });
+        return;
+      }
+      set({ checkout: { status: "waiting", error: null } });
+      for (let waited = 0; waited < CHECKOUT_POLL_MAX_MS; waited += CHECKOUT_POLL_MS) {
+        await deps.sleep(CHECKOUT_POLL_MS);
+        if (run !== checkoutSeq) return; // a newer attempt took over
+        try {
+          const me = await deps.send({ type: "me:get" });
+          if (me.user.plan === "pass" && me.user.passExpiresAt !== before) {
+            set({ me, checkout: { status: "paid", error: null } });
+            return;
+          }
+        } catch {
+          /* transient: keep polling until the window closes */
+        }
+      }
+      if (run === checkoutSeq) set({ checkout: { status: "timeout", error: null } });
     },
     openSettings() {
       navigate("settings");

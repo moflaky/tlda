@@ -13,6 +13,7 @@
     "db:reset": "node scripts/db-reset.mjs",
     "db:seed": "wrangler d1 execute tlda --local --file scripts/seed.sql",
     "eval": "tsx scripts/eval.ts",
+    "stripe:setup": "tsx scripts/stripe-setup.ts",
     "cost:report": "tsx scripts/cost-report.ts"
   },
   "devDependencies": {
@@ -27,6 +28,7 @@
     "drizzle-orm": "0.45.4",
     "hono": "4.13.23",
     "jose": "6.3.0",
+    "stripe": "^23.2.0",
     "zod": "4.6.7"
   }
 }

@@ -16,6 +16,7 @@ export interface RouterDeps {
   api: Pick<
     ApiClient,
     | "me"
+    | "checkout"
     | "devSignIn"
     | "signOut"
     | "isSignedIn"
@@ -102,6 +103,8 @@ export function createRouter({
         return api.followUps();
       case "demo:get":
         return api.demo();
+      case "billing:checkout":
+        return api.checkout();
       case "status:set": {
         const summary = await api.setStatus(msg.decodeId, msg.req);
         await refreshBadge().catch(() => undefined); // follow-ups were (re)scheduled

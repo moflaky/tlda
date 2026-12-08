@@ -51,6 +51,8 @@ export type Message =
   | { type: "followups:get" }
   | { type: "status:set"; decodeId: string; req: SetStatusRequest }
   | { type: "demo:get" }
+  /** Panel → worker: start a Pass purchase. Resolves to the Stripe Checkout URL. */
+  | { type: "billing:checkout" }
   /** Content → worker: user clicked Apply on `url`. Was it decoded in the last 24 h? */
   | { type: "apply:check"; url: string }
   /** Content → worker: user tapped Yes on the toast. PATCHes the tracker to `applied`. */
@@ -74,6 +76,7 @@ export interface ResponseMap {
   "followups:get": FollowUp[];
   "status:set": DecodeSummary;
   "demo:get": DecodeResult;
+  "billing:checkout": { url: string };
   "apply:check": ApplyCheck | null;
   "apply:confirm": DecodeSummary;
   "decode:request": null;

@@ -10,10 +10,12 @@ import { meRoutes } from "./routes/me";
 import { decodeRoutes, type DecodeDeps } from "./routes/decode";
 import { trackerRoutes } from "./routes/tracker";
 import { demoRoutes } from "./routes/demo";
+import { billingRoutes, type BillingDeps } from "./routes/billing";
 
 export interface AppDeps {
   decode?: DecodeDeps;
   auth?: AuthDeps;
+  billing?: BillingDeps;
 }
 
 export function createApp(deps: AppDeps = {}) {
@@ -31,6 +33,7 @@ export function createApp(deps: AppDeps = {}) {
   app.route("/v1", decodeRoutes(deps.decode));
   app.route("/v1", trackerRoutes);
   app.route("/v1", demoRoutes);
+  app.route("/v1", billingRoutes(deps.billing));
 
   app.notFound((c) => apiError(c, "not_found", "Not found", 404));
   app.onError((err, c) => {

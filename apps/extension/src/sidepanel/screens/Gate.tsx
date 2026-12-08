@@ -15,6 +15,46 @@ const HEADLINE = {
   paused: "Free decodes are busy today",
 } as const;
 
+/** Purchase action + waiting/success states. P2-04 replaces the surrounding screen. */
+function PassCheckout() {
+  const app = useActions();
+  const checkout = useApp((s) => s.checkout);
+  const until = useApp((s) => s.me?.user.passExpiresAt ?? null);
+  const busy = checkout.status === "opening" || checkout.status === "waiting";
+  if (checkout.status === "paid") {
+    const date = until
+      ? new Date(until).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+      : null;
+    return (
+      <p role="status" className="font-ui text-sm font-semibold text-match">
+        {date ? `You're in until ${date}.` : "You're in."}
+      </p>
+    );
+  }
+  return (
+    <section aria-label="Job Hunt Pass" className="flex flex-col gap-2">
+      <Button variant="highlight" disabled={busy} onClick={() => void app.startCheckout()}>
+        {checkout.status === "opening" ? "Opening checkout…" : "Get the Pass"}
+      </Button>
+      {checkout.status === "waiting" ? (
+        <p role="status" className="font-ui text-sm text-ink-2">
+          Waiting for payment…
+        </p>
+      ) : null}
+      {checkout.status === "timeout" ? (
+        <p role="status" className="font-ui text-sm text-ink-2">
+          Still waiting? If you paid, reopen tl;da in a minute and your Pass will show up.
+        </p>
+      ) : null}
+      {checkout.status === "error" && checkout.error ? (
+        <p role="alert" className="font-ui text-sm text-flag-ink">
+          {checkout.error}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
 /** Screens 8 and 11: placeholders that show the API code and when it resets. */
 export function Gate({ kind }: { kind: "pass" | "paused" }) {
   const app = useActions();
@@ -42,9 +82,10 @@ export function Gate({ kind }: { kind: "pass" | "paused" }) {
         </p>
         <p className="font-ui text-sm text-ink-2">
           {kind === "pass"
-            ? "The full Pass screen and checkout arrive in Phase 2."
+            ? "The full Pass screen arrives in P2-04. Checkout works now."
             : "Pass holders aren't affected. Your remaining free decodes are kept."}
         </p>
+        {kind === "pass" ? <PassCheckout /> : null}
         {kind === "paused" ? (
           <section aria-label="While you wait" className="flex flex-col gap-2">
             <h3 className="font-ui text-sm font-bold text-ink">While you wait</h3>

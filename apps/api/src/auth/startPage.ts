@@ -1,6 +1,6 @@
 import { TOKENS_ROOT_CSS } from "./tokens.generated";
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export interface StartPageInput {
   siteKey: string;
@@ -40,7 +40,7 @@ button:focus-visible,.btn:focus-visible{outline:none;box-shadow:var(--tl-focus)}
 small{color:var(--tl-graphite);font-size:var(--tl-text-xs)}
 `;
 
-function shell(title: string, nonce: string, body: string, extraHead = ""): string {
+export function shell(title: string, nonce: string, body: string, extraHead = ""): string {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer"><title>${esc(title)}</title>

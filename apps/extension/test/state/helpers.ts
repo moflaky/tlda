@@ -62,6 +62,8 @@ export function setup(
   let emit: (m: DecodePortOut) => void = () => undefined;
   const cancel = vi.fn();
   const started = vi.fn();
+  const opened: string[] = [];
+  const slept: number[] = [];
   const defaults: Partial<Record<Message["type"], Handler>> = {
     "auth:status": () => ({ signedIn: true }),
     "me:get": () => ME,
@@ -85,6 +87,8 @@ export function setup(
     session,
     now: () => new Date("2026-12-07T12:00:00Z"),
     devAuth: opts.devAuth ?? true,
+    openTab: (url) => void opened.push(url),
+    sleep: async (ms) => void slept.push(ms),
   };
   const app = createAppStore(deps);
   const state = () => app.store.getState();
@@ -96,6 +100,8 @@ export function setup(
     calls,
     cancel,
     started,
+    opened,
+    slept,
     push: (m: DecodePortOut) => emit(m),
     event: (ev: DecodeEvent) => emit({ type: "event", event: ev }),
     leavePending: (job: JobInput | null = JOB, tabId = 7) =>

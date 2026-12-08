@@ -175,6 +175,15 @@ describe("router: panel reads and status writes", () => {
     expect(setBadge).toHaveBeenCalledWith("2");
   });
 
+  it("billing:checkout asks the API for a Checkout url", async () => {
+    const checkout = vi.fn(async () => ({ url: "https://checkout.stripe.com/x" }));
+    const { handle } = setup({ checkout });
+    expect(await handle({ type: "billing:checkout" })).toEqual({
+      ok: true,
+      data: { url: "https://checkout.stripe.com/x" },
+    });
+  });
+
   it("demo:get goes through the unauthenticated demo call", async () => {
     const demo = vi.fn(async () => ({}));
     const { handle } = setup({ demo });

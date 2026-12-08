@@ -10,6 +10,8 @@ export function chromeDeps(devAuth: boolean): AppDeps {
     session: sessionKv,
     now: () => new Date(),
     devAuth,
+    openTab: (url) => chrome.tabs.create({ url }),
+    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     startDecode(request, tabId, onMessage) {
       const port = chrome.runtime.connect({ name: DECODE_PORT });
       port.onMessage.addListener((m: DecodePortOut) => onMessage(m));

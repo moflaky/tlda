@@ -21,6 +21,9 @@ MODEL_PREMIUM = "claude-sonnet-5-5"
 FREE_DAILY_BUDGET_MICROS = "2000000"    # $2/day for all free users combined
 PAID_DAILY_BUDGET_MICROS = "15000000"   # $15/day global kill switch
 ALLOW_DEV_AUTH = "false"                # set "true" in .dev.vars only
+# Stripe TEST-MODE price for the Job Hunt Pass (not a secret; made by `pnpm --filter api stripe:setup`).
+# Swap for the live price id at deploy (P2-11).
+STRIPE_PRICE_PASS = "price_1UkHPZGzxmTrHEvFVPMKmXMF"   # TEST MODE
 
 # Cron jobs (3 of the 5 free Cron Triggers). Careers re-check runs from Phase 1; purge + report from Phase 2.
 [triggers]
@@ -28,4 +31,4 @@ crons = ["0 8 * * *", "15 8 * * *", "20 * * * *"]   # purge, report, careers re-
 
 # Secrets (never in this file): ANTHROPIC_API_KEY, JWT_SECRET, IP_HASH_SALT,
 # GOOGLE_CLIENT_ID, TURNSTILE_SECRET, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET,
-# STRIPE_PRICE_PASS, REPORT_WEBHOOK_URL
+# REPORT_WEBHOOK_URL (STRIPE_PRICE_PASS is a plain var above)

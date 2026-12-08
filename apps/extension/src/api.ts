@@ -50,6 +50,17 @@ export const DecodeListPageSchema: Parser<DecodeListPage> = {
 };
 const FollowUpsSchema = FollowUpSchema.array();
 
+/** POST /billing/checkout → { url }. Small enough to live here rather than in shared. */
+export const CheckoutResponseSchema: Parser<{ url: string }> = {
+  safeParse(input) {
+    const url = (input as { url?: unknown } | null)?.url;
+    // Only Stripe's hosted checkout: the panel opens this URL in a new tab.
+    return typeof url === "string" && url.startsWith("https://checkout.stripe.com/")
+      ? { success: true, data: { url } }
+      : { success: false };
+  },
+};
+
 export interface ApiClientOptions {
   baseUrl?: string;
   store?: TokenStore;
@@ -153,6 +164,8 @@ export function createApiClient(opts: ApiClientOptions = {}) {
     listDecodes: (qs: string) => json(DecodeListPageSchema, `/decodes${qs ? `?${qs}` : ""}`),
     getDecode: (id: string) => json(DecodeResultSchema, `/decodes/${encodeURIComponent(id)}`),
     followUps: () => json(FollowUpsSchema, "/followups"),
+    /** POST /billing/checkout: a Stripe Checkout URL for the Job Hunt Pass. */
+    checkout: () => json(CheckoutResponseSchema, "/billing/checkout", { method: "POST" }),
     demo: () => json(DecodeResultSchema, "/demo", {}, false),
     /** Where launchWebAuthFlow opens: the Worker-hosted sign-in page (Turnstile + Google). */
     authStartUrl: (redirectUri: string) =>

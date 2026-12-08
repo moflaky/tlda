@@ -39,6 +39,21 @@ describe("api client", () => {
     expect(bearer(call)).toBe("Bearer a1");
   });
 
+  it("checkout POSTs with the bearer token and returns the Stripe url", async () => {
+    const { store } = memStore("a1", "r1");
+    const fetch = vi.fn(async () => json(200, { url: "https://checkout.stripe.com/c/pay/cs_1" }));
+    const api = createApiClient({ baseUrl: "http://x/v1", store, fetch: fetch as never });
+    expect(await api.checkout()).toEqual({ url: "https://checkout.stripe.com/c/pay/cs_1" });
+    const call = (fetch.mock.calls as unknown as unknown[][])[0]!;
+    expect(call[0]).toBe("http://x/v1/billing/checkout");
+    expect((call[1] as RequestInit).method).toBe("POST");
+    expect(bearer(call)).toBe("Bearer a1");
+    fetch.mockResolvedValueOnce(json(200, { url: "javascript:alert(1)" }));
+    await expect(api.checkout()).rejects.toBeInstanceOf(ApiError);
+    fetch.mockResolvedValueOnce(json(200, { url: "https://evil.example/checkout.stripe.com/" }));
+    await expect(api.checkout()).rejects.toBeInstanceOf(ApiError);
+  });
+
   it("on 401 refreshes once, stores the new tokens, and retries", async () => {
     const { s, store } = memStore("old", "r1");
     const fetch = vi.fn(async (url: string, init?: RequestInit) => {
