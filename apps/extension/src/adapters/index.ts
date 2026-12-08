@@ -1,15 +1,28 @@
 import type { JobInput } from "@tlda/shared";
+import { ashby } from "./ashby";
 import { greenhouse } from "./greenhouse";
+import { indeed } from "./indeed";
 import { jsonld } from "./jsonld";
+import { lever } from "./lever";
 import { linkedin } from "./linkedin";
 import { readability } from "./readability";
 import type { Adapter, ExtractContext } from "./types";
+import { workday } from "./workday";
 
 export type { Adapter, ExtractContext } from "./types";
 export { clean } from "./clean";
 
 /** Order matters: site adapters first, jsonld next, readability matches everything. */
-export const ADAPTERS: readonly Adapter[] = [linkedin, greenhouse, jsonld, readability];
+export const ADAPTERS: readonly Adapter[] = [
+  linkedin,
+  greenhouse,
+  indeed,
+  lever,
+  ashby,
+  workday,
+  jsonld,
+  readability,
+];
 
 export function pickAdapter(url: string): Adapter {
   return ADAPTERS.find((a) => a.matches(url)) ?? readability;
