@@ -30,8 +30,8 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 
 ## In progress
 - Phase 2 started 2026-12-08 on branch `phase-2` (cut from `phase-1`, which is not merged to main).
-  - Done (QA pass): P2-06 crons (306fa01), P2-08 adapters, live-DOM checked (b029b64), P2-09 caching (98ad2ec; only analyze_job caches, match prompt < 512 tokens; ~0.5% saving), P2-07 demo (99292ce), P2-01 Google sign-in + Turnstile against mocked Google (13df6f7; live check needs Google OAuth client).
-  - Next: P2-03 Stripe Pass (needs Matthew's Stripe test key + `stripe login`), then P2-02, P2-04, P2-05, P2-10, P2-12, P2-11 deploy.
+  - Done (QA pass): P2-06 crons (306fa01), P2-08 adapters, live-DOM checked (b029b64), P2-09 caching (98ad2ec; only analyze_job caches, match prompt < 512 tokens; ~0.5% saving), P2-07 demo (99292ce), P2-01 Google sign-in + Turnstile against mocked Google (13df6f7; live check needs Google OAuth client), P2-03 Stripe Pass (b54e243; test mode, refund idempotent), P2-02 sign-up IP limits + `user:flag` + PATCH /v1/me (fe7147b).
+  - In progress: P2-04 plan screens 8, 10, 11. Next: P2-05, P2-10, P2-12, then P2-11 deploy (needs Matthew's go-ahead).
   - Local dev: build the extension with `pnpm --filter extension build:dev` (or `dev`); the plain `build` has no dev sign-in.
 
 ## Next up
