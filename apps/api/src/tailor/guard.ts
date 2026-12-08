@@ -58,3 +58,57 @@ export function pruneHighlights(result: TailorResult): TailorResult {
     }),
   };
 }
+
+/* ───────────── requirement ids ───────────── */
+
+// A parenthesised or bracketed group made only of lowercase ids and separators:
+// "(r2)", "[r1, r3]", "(r1 or r2)", "(r1–r3)", "(r1/r4)", "(r1; r2)". Upper case "(R2)" is real content
+// (Cloudflare R2) and is kept. Bare ids are not stripped; the prompt rule covers those.
+const GROUP = String.raw`[(\[][ \t]*r\d{1,2}(?:[ \t]*(?:[,/;–-]|\band\b|\bor\b)[ \t]*r\d{1,2})*[ \t]*[)\]]`;
+const GROUP_AT_LINE_START = new RegExp(String.raw`(^|\n)[ \t]*${GROUP}[ \t]*`, "g");
+const GROUP_INLINE = new RegExp(String.raw`[ \t]*${GROUP}`, "g");
+
+/**
+ * Removes requirement-id groups. Whitespace is tidied only at the removal site: the space before the
+ * group goes with it (so "gap (r2)." becomes "gap."); a group opening a line takes its trailing space.
+ */
+export function stripIdsFromText(text: string): string {
+  return text.replace(GROUP_AT_LINE_START, "$1").replace(GROUP_INLINE, "");
+}
+
+/** Counts id groups in the text (the eval counts survivors after stripping). */
+export function countRequirementIds(text: string): number {
+  return text.match(new RegExp(GROUP, "g"))?.length ?? 0;
+}
+
+/**
+ * Strips requirement-id groups from every model-written text field of every kind. A bullet's `original`
+ * is left alone: it is resume text and must stay verbatim for anchoring. A bullet or question whose text
+ * becomes empty is dropped; a letter that would become empty is kept as the model wrote it.
+ */
+export function stripRequirementIds(result: TailorResult): TailorResult {
+  switch (result.kind) {
+    case "bullets":
+      return {
+        kind: "bullets",
+        bullets: result.bullets
+          .map((b) => ({
+            original: b.original,
+            rewritten: stripIdsFromText(b.rewritten),
+            highlights: b.highlights.map(stripIdsFromText).filter((h) => h.trim().length > 0),
+          }))
+          .filter((b) => b.rewritten.trim().length > 0),
+      };
+    case "cover_letter": {
+      const letter = stripIdsFromText(result.letter);
+      return { kind: "cover_letter", letter: letter.trim().length > 0 ? letter : result.letter };
+    }
+    case "interview_qs":
+      return {
+        kind: "interview_qs",
+        questions: result.questions
+          .map((q) => ({ question: stripIdsFromText(q.question), why: stripIdsFromText(q.why) }))
+          .filter((q) => q.question.trim().length > 0),
+      };
+  }
+}

@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { TailorResult } from "@tlda/shared";
-import { extractNumbers, guardTailorResult, numbersNotInResume, pruneHighlights } from "../../src/tailor/guard";
+import {
+  countRequirementIds,
+  extractNumbers,
+  guardTailorResult,
+  numbersNotInResume,
+  pruneHighlights,
+  stripIdsFromText,
+  stripRequirementIds,
+} from "../../src/tailor/guard";
 
 const RESUME = "Cut p95 latency 40% across 12 services. Saved $1,200 per month. Led 3 engineers in 2021.";
 
@@ -73,5 +81,90 @@ describe("pruneHighlights", () => {
   it("passes other kinds through", () => {
     const q: TailorResult = { kind: "interview_qs", questions: [] };
     expect(pruneHighlights(q)).toBe(q);
+  });
+});
+
+describe("stripIdsFromText / stripRequirementIds", () => {
+  const s = stripIdsFromText;
+  it("removes parenthesised and bracketed groups of lowercase ids with the space before them", () => {
+    expect(s("Covers the must (r2) well.")).toBe("Covers the must well.");
+    expect(s("Covers it [r1, r3].")).toBe("Covers it.");
+    expect(s("Gap (r2)?")).toBe("Gap?");
+    expect(s("A (r1/r4), B (r1 and r2), C (r1 or r2), D (r1–r3), E (r1-r3), F (r1; r2).")).toBe(
+      "A, B, C, D, E, F.",
+    );
+  });
+  it("a group opening a line takes its trailing space; paragraph breaks stay", () => {
+    expect(s("(r1) Opens here.\n\n[r2] And here (r3).")).toBe("Opens here.\n\nAnd here.");
+  });
+  it("tidies only at the removal site, never elsewhere in the field", () => {
+    expect(s("odd  spacing , kept (r2) as is  ")).toBe("odd  spacing , kept as is  ");
+    expect(s("  odd  spacing , kept ")).toBe("  odd  spacing , kept ");
+  });
+  it("keeps upper case, bare and mixed content (QA probes)", () => {
+    for (const t of [
+      "Stored in object storage (R2) at the edge.",
+      "Q1 r2 results were up.",
+      "path/r2/x",
+      "mail me@r2.com",
+      "Use r2, r3 and r4.",
+      "HR1 form",
+      "r2d2 and R2-D2",
+      "(r2 plans)",
+      "(see r2 and the docs)",
+      "[r1, foo]",
+      "(r123)",
+      "(R1)",
+    ])
+      expect(s(t)).toBe(t);
+  });
+  it("only parenthesised forms change when mixed with the probes", () => {
+    expect(s("Use r2, r3 and r4 (r2) on path/r2/x for Cloudflare (R2).")).toBe(
+      "Use r2, r3 and r4 on path/r2/x for Cloudflare (R2).",
+    );
+  });
+  it("counts id groups only", () => {
+    expect(countRequirementIds("(r1) and r2, [r3, r4] HR1 (R5)")).toBe(2);
+  });
+  it("strips every text field of every kind but never a bullet's original", () => {
+    const b = stripRequirementIds({
+      kind: "bullets",
+      bullets: [{ original: "Met (r2) target", rewritten: "Did it (r2)", highlights: ["queues (r1)", "(r3)"] }],
+    });
+    expect(b).toEqual({
+      kind: "bullets",
+      bullets: [{ original: "Met (r2) target", rewritten: "Did it", highlights: ["queues"] }],
+    });
+    expect(stripRequirementIds({ kind: "cover_letter", letter: "Hi (r1).\n\nBye (r2)." })).toEqual({
+      kind: "cover_letter",
+      letter: "Hi.\n\nBye.",
+    });
+    expect(
+      stripRequirementIds({ kind: "interview_qs", questions: [{ question: "Why (r5)?", why: "Probes (r4)." }] }),
+    ).toEqual({ kind: "interview_qs", questions: [{ question: "Why?", why: "Probes." }] });
+  });
+  it("drops a bullet or question that becomes empty, and keeps a letter that would", () => {
+    expect(
+      stripRequirementIds({
+        kind: "bullets",
+        bullets: [
+          { original: "a", rewritten: "(r1)", highlights: [] },
+          { original: "b", rewritten: "Kept", highlights: [] },
+        ],
+      }),
+    ).toEqual({ kind: "bullets", bullets: [{ original: "b", rewritten: "Kept", highlights: [] }] });
+    expect(
+      stripRequirementIds({
+        kind: "interview_qs",
+        questions: [
+          { question: "[r2]", why: "x" },
+          { question: "Real?", why: "(r1)" },
+        ],
+      }),
+    ).toEqual({ kind: "interview_qs", questions: [{ question: "Real?", why: "" }] });
+    expect(stripRequirementIds({ kind: "cover_letter", letter: "(r1)" })).toEqual({
+      kind: "cover_letter",
+      letter: "(r1)",
+    });
   });
 });

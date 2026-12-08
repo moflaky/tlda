@@ -5,7 +5,12 @@
  */
 import { TailorResultSchema, type TailorResult } from "@tlda/shared";
 import { anchorBullets } from "../src/tailor/anchor";
-import { guardTailorResult, numbersNotInResume } from "../src/tailor/guard";
+import {
+  countRequirementIds,
+  guardTailorResult,
+  numbersNotInResume,
+  stripRequirementIds,
+} from "../src/tailor/guard";
 import type { Check } from "../src/prompts/evalRules";
 
 export type TailorKind = "bullets" | "cover_letter" | "interview_qs";
@@ -29,12 +34,27 @@ export interface TailorMetrics {
   /** Highlight phrases that do not appear in their `rewritten` bullet. */
   highlightsMissing: number;
   highlightsTotal: number;
+  /** Requirement ids ("(r2)") still present after stripRequirementIds, the route's own step. Target 0. */
+  idMentions: number;
+  /** Ids the model wrote before the strip (informational). */
+  rawIdMentions: number;
   /** Longest run of consecutive words shared with the resume (generated text only; originals excluded). */
   longestRun: number;
   /** Word count of the letter, or null for other kinds. */
   words: number | null;
   paragraphs: number | null;
   questions: number | null;
+}
+
+/** Requirement-id mentions in the model-written fields (a bullet's `original` is resume text). */
+function idsIn(r: TailorResult): number {
+  const texts =
+    r.kind === "bullets"
+      ? r.bullets.flatMap((b) => [b.rewritten, ...b.highlights])
+      : r.kind === "cover_letter"
+        ? [r.letter]
+        : r.questions.flatMap((q) => [q.question, q.why]);
+  return texts.reduce((n, t) => n + countRequirementIds(t), 0);
 }
 
 export interface TailorCheckResult {
@@ -79,6 +99,8 @@ const emptyMetrics = (): TailorMetrics => ({
   bulletCount: 0,
   highlightsMissing: 0,
   highlightsTotal: 0,
+  idMentions: 0,
+  rawIdMentions: 0,
   longestRun: 0,
   words: null,
   paragraphs: null,
@@ -103,12 +125,17 @@ export function checkTailorOutput(
     checks.push({ level: "fail", message: "output does not match TailorResultSchema" });
     return { checks, metrics: m };
   }
-  const result: TailorResult = parsed.data;
   m.schemaValid = true;
-  if (result.kind !== kind) {
-    checks.push({ level: "fail", message: `kind is "${result.kind}", expected "${kind}"` });
+  if (parsed.data.kind !== kind) {
+    checks.push({ level: "fail", message: `kind is "${parsed.data.kind}", expected "${kind}"` });
     return { checks, metrics: m };
   }
+  // Same order as the route: strip requirement ids first, then everything else sees the stripped text.
+  m.rawIdMentions = idsIn(parsed.data);
+  const result: TailorResult = stripRequirementIds(parsed.data);
+  m.idMentions = idsIn(result);
+  if (m.idMentions > 0)
+    checks.push({ level: "fail", message: `${m.idMentions} requirement id mention(s) survive stripRequirementIds` });
 
   if (result.kind === "bullets") {
     m.bulletCount = result.bullets.length;
@@ -130,8 +157,8 @@ export function checkTailorOutput(
         checks.push({ level: "warn", message: `bullet ${i + 1} has no highlights` });
       if (missing.length)
         checks.push({
-          level: "fail",
-          message: `bullet ${i + 1} highlights not in rewritten: ${missing.map((x) => `"${x}"`).join(", ")}`,
+          level: "warn",
+          message: `bullet ${i + 1} highlights not in rewritten (the route prunes these): ${missing.map((x) => `"${x}"`).join(", ")}`,
         });
     });
     m.guardDropped = guardTailorResult(result, resumeText).dropped;
@@ -155,7 +182,8 @@ export function checkTailorOutput(
   else if (m.longestRun >= ECHO_WARN_WORDS)
     checks.push({ level: "warn", message: `shares a ${m.longestRun}-word run with the resume` });
 
-  const invented = numbersNotInResume(text, resumeText);
+  // Requirement ids the model cites in prose ("(r2)") are not numbers about the candidate.
+  const invented = numbersNotInResume(text.replace(/\br\d+\b/gi, " "), resumeText);
   const absentEverywhere = invented.filter((n) => numbersNotInResume(n, jobText).length > 0);
   m.numberViolations = absentEverywhere.length;
   if (absentEverywhere.length)

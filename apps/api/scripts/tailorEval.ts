@@ -4,7 +4,7 @@
  * Pure except load/save of the recorded file.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import type { Check } from "../src/prompts/evalRules";
+import { worstCaseCallMicros, type Check } from "../src/prompts/evalRules";
 import { buildTailorUser, tailorSystem } from "../src/tailor/prompts";
 import { TAILOR_CASES, TAILOR_KINDS, TONE_VARIATION } from "../test/fixtures/tailor";
 import { checkTailorOutput, type TailorKind, type TailorMetrics } from "./tailorChecks";
@@ -50,8 +50,72 @@ export function loadRecorded(path: string): Recorded[] {
   if (!existsSync(path)) throw new Error(`no recorded outputs at ${path}; run a real or --mock tailoring eval first`);
   return JSON.parse(readFileSync(path, "utf8")) as Recorded[];
 }
-export const saveRecorded = (path: string, r: Recorded[]) =>
-  writeFileSync(path, JSON.stringify(r, null, 2) + "\n");
+/** Fresh entries replace same-id entries; earlier entries not in `fresh` are kept, in their original order. */
+export function mergeRecorded(existing: Recorded[], fresh: Recorded[]): Recorded[] {
+  const byId = new Map(fresh.map((r) => [r.id, r]));
+  const kept = existing.map((e) => byId.get(e.id) ?? e);
+  const have = new Set(existing.map((e) => e.id));
+  return [...kept, ...fresh.filter((r) => !have.has(r.id))];
+}
+
+/** Writes `r` into the file, merging by id with whatever is already recorded. */
+export function saveRecorded(path: string, r: Recorded[]): Recorded[] {
+  const merged = mergeRecorded(existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as Recorded[]) : [], r);
+  writeFileSync(path, JSON.stringify(merged, null, 2) + "\n");
+  return merged;
+}
+
+/**
+ * Keeps jobs matching any comma-separated token. A token is a full id ("backend-payments-direct/bullets")
+ * or shorthand "<part of case id>/<kind>[/<tone>]" ("payments/bullets"); the part after the case must match
+ * exactly, so "payments/bullets" does not select "payments/bullets/warm". Throws on a token that matches nothing.
+ */
+export function filterTailorJobs(jobs: TailorJob[], only: string | null): TailorJob[] {
+  if (!only) return jobs;
+  const tokens = only
+    .split(",")
+    .map((t) => t.trim())
+    .filter(Boolean);
+  const matches = (j: TailorJob, t: string) => {
+    if (j.id === t) return true;
+    const i = t.indexOf("/");
+    if (i < 0) return false;
+    return j.caseId.includes(t.slice(0, i)) && j.id === `${j.caseId}/${t.slice(i + 1)}`;
+  };
+  for (const t of tokens)
+    if (!jobs.some((j) => matches(j, t))) throw new Error(`--only: no tailoring case matches "${t}"`);
+  return jobs.filter((j) => tokens.some((t) => matches(j, t)));
+}
+
+export interface TailorEstimate {
+  /** Every call at max output tokens, one attempt each. */
+  once: number;
+  /** Same, with one retry per call: the bound the per-call guard uses. */
+  withRetry: number;
+}
+export function estimateTailor(jobs: TailorJob[], model: string): TailorEstimate {
+  const sumOf = (retry: boolean) =>
+    jobs.reduce((n, j) => n + worstCaseCallMicros(model, j.kind, j.system + j.user, retry), 0);
+  return { once: sumOf(false), withRetry: sumOf(true) };
+}
+
+/**
+ * Pre-flight decision. The lifetime cap uses the doubled (retry) worst case, like the per-call guard.
+ * The per-run cap is compared with the single-attempt bound only: the per-call guard enforces the run
+ * cap dynamically against actual spend (aborting before any call whose doubled worst case no longer
+ * fits), so doubling here would refuse runs the guard would complete. Returns a refusal or null.
+ */
+export function preflightRefusal(
+  e: TailorEstimate,
+  ledgerMicros: number,
+  lifetimeCap: number,
+  runBudget: number,
+): string | null {
+  if (ledgerMicros + e.withRetry > lifetimeCap)
+    return `worst case with retries ${e.withRetry} plus ledger ${ledgerMicros} exceeds the lifetime cap ${lifetimeCap}`;
+  if (e.once > runBudget) return `worst case ${e.once} exceeds the run cap ${runBudget}`;
+  return null;
+}
 
 export interface TailorRow {
   job: TailorJob;
@@ -108,6 +172,7 @@ export function summarizeTailor(rows: TailorRow[]): string[] {
   return [
     `Number violations before guarding: ${nums} (target 0); bullets guardTailorResult would drop: ${dropped}/${bulletTotal}`,
     `Non-verbatim originals anchorBullets would drop: ${nonV}/${bulletTotal} (${bulletTotal ? ((nonV / bulletTotal) * 100).toFixed(1) : "0.0"}%)`,
+    `Requirement ids written by the model: ${ms.reduce((s, x) => s + x.m.rawIdMentions, 0)}; surviving the route's strip: ${ms.reduce((s, x) => s + x.m.idMentions, 0)} (target 0)`,
     `Highlights missing from rewritten: ${hlMiss}/${hlTotal}`,
     `Longest shared resume run in letters/interview text: ${runs.length ? Math.max(...runs) : 0} words`,
     `Letter word counts: ${letters.length ? letters.join(", ") : "-"} (max 250)`,

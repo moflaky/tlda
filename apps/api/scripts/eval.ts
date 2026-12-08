@@ -1,7 +1,7 @@
 /**
  * Prompt eval (P1-12, tailoring added in P2-05).
  * Run: pnpm --filter api eval [--mock | --dry-run | --budget-micros N | --only ID]
- *      pnpm --filter api eval --tailor [--dry | --mock | --budget-micros N | --recorded PATH]
+ *      pnpm --filter api eval --tailor [--dry | --mock | --budget-micros N | --recorded PATH | --only ID,ID]
  *
  * --tailor evaluates the Pass tailoring prompts (bullets, cover letter, interview questions) with the
  * shipped tailorSystem / buildTailorUser and the shipped guard and anchor code. --dry runs the same
@@ -47,6 +47,9 @@ import {
 } from "../src/prompts/evalRules";
 import {
   buildTailorJobs,
+  estimateTailor,
+  filterTailorJobs,
+  preflightRefusal,
   evaluateTailor,
   formatTailorTable,
   loadRecorded,
@@ -294,7 +297,7 @@ async function main(): Promise<number> {
 
   if (args.tailor && args.dry) return runTailorDry(args.recorded ?? RECORDED_DEFAULT);
 
-  const tailorJobs = args.tailor ? buildTailorJobs() : [];
+  const tailorJobs = args.tailor ? filterTailorJobs(buildTailorJobs(), args.only) : [];
   const fixtures: JobFixture[] = args.tailor ? [] : JOB_FIXTURES.filter((f) => !args.only || f.id === args.only);
   if (!args.tailor && fixtures.length === 0) throw new Error(`No fixture matches --only ${args.only}`);
   const withClean = fixtures.flatMap((f) => (f.expect.injection ? [f, cleanCopy(f)] : [f]));
@@ -323,23 +326,21 @@ async function main(): Promise<number> {
   }
   const ledger = readLedger();
   if (args.tailor) {
-    const once = tailorJobs.reduce(
-      (n, j) => n + worstCaseCallMicros(premium, j.kind, j.system + j.user, false),
-      0,
-    );
-    console.log(`Tailoring: ${tailorJobs.length} calls on ${premium}. Models: ${premium}`);
+    const est = estimateTailor(tailorJobs, premium);
+    console.log(`Tailoring: ${tailorJobs.length} calls on ${premium}: ${tailorJobs.map((j) => j.id).join(", ")}`);
     console.log(
-      `Worst-case estimate (max output tokens, no retry): ${once} micros (${fmtUsd(once)}); with one retry per call: ${once * 2}`,
+      `Worst-case estimate: ${est.once} micros (${fmtUsd(est.once)}) one attempt each at max output tokens; ${est.withRetry} micros with one retry per call`,
     );
     console.log(
       `Run cap ${args.budget} micros; lifetime spent ${ledger.totalMicros} of ${SESSION_CAP_MICROS} micros.`,
     );
     if (args.dryRun) return 0;
     const usesRealApi = !args.mock && (process.env.MODEL_BASE_URL || DEFAULT_MODEL_BASE_URL) === DEFAULT_MODEL_BASE_URL;
-    if (usesRealApi && (ledger.totalMicros + once > SESSION_CAP_MICROS || once > args.budget)) {
-      console.error(
-        `Refusing to start: estimate ${once} micros plus ledger ${ledger.totalMicros} exceeds the cap (lifetime ${SESSION_CAP_MICROS}, run ${args.budget}).`,
-      );
+    const refusal = usesRealApi
+      ? preflightRefusal(est, ledger.totalMicros, SESSION_CAP_MICROS, args.budget)
+      : null;
+    if (refusal) {
+      console.error(`Refusing to start: ${refusal}.`);
       return 3;
     }
   } else {
@@ -494,8 +495,8 @@ async function main(): Promise<number> {
     if (real) console.log(`Lifetime real spend: ${readLedger().totalMicros} of ${SESSION_CAP_MICROS} micros`);
     const target = args.recorded ?? (real ? RECORDED_DEFAULT : null);
     if (target && recorded.length > 0) {
-      saveRecorded(target, recorded);
-      console.log(`Recorded ${recorded.length} outputs for --dry.`);
+      const merged = saveRecorded(target, recorded);
+      console.log(`Recorded ${recorded.length} new outputs (${merged.length} total in the file) for --dry.`);
     }
     const failures = printTailorChecks(rows);
     persist(abortedT ? `aborted: ${abortedT}` : failures ? "tailor: failed rules" : "tailor: ok");

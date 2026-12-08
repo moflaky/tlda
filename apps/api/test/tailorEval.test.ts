@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   checkTailorOutput,
@@ -9,9 +10,14 @@ import {
 } from "../scripts/tailorChecks";
 import {
   buildTailorJobs,
+  estimateTailor,
   evaluateTailor,
+  filterTailorJobs,
   formatTailorTable,
+  mergeRecorded,
   mockTailorOutput,
+  preflightRefusal,
+  saveRecorded,
   summarizeTailor,
   type Recorded,
 } from "../scripts/tailorEval";
@@ -64,10 +70,11 @@ describe("checkTailorOutput: bullets", () => {
     expect(r.metrics.nonVerbatim).toBe(1);
     expect(fails(r)).toBe(1);
   });
-  it("flags highlights that do not appear in rewritten", () => {
+  it("warns (not fails) on highlights absent from rewritten, since the route prunes them", () => {
     const r = checkTailorOutput("bullets", bullets([{ highlights: ["Go", "Terraform"] }]), RESUME, JOB);
     expect(r.metrics).toMatchObject({ highlightsMissing: 1, highlightsTotal: 2 });
-    expect(fails(r)).toBe(1);
+    expect(fails(r)).toBe(0);
+    expect(r.checks.some((c) => c.level === "warn" && c.message.includes("Terraform"))).toBe(true);
   });
   it("rejects more than 6 bullets and empty results", () => {
     expect(fails(checkTailorOutput("bullets", bullets(Array.from({ length: 7 }, () => ({}))), RESUME, JOB))).toBe(1);
@@ -111,6 +118,16 @@ describe("checkTailorOutput: cover letter and interview", () => {
     const r = checkTailorOutput("cover_letter", letter("a\n\nI have the 5+ years\n\nb"), RESUME, JOB);
     expect(fails(r)).toBe(0);
     expect(r.checks.some((c) => c.level === "warn")).toBe(true);
+  });
+  it("ignores requirement ids cited in prose such as (r2)", () => {
+    const r = checkTailorOutput(
+      "interview_qs",
+      { kind: "interview_qs", questions: [{ question: "Tell us about queues.", why: "Covers the must (r2) and gap r5." }] },
+      RESUME,
+      JOB,
+    );
+    expect(r.metrics.numberViolations).toBe(0);
+    expect(fails(r)).toBe(0);
   });
   it("checks interview question counts", () => {
     const q = (n: number) => ({
@@ -156,5 +173,48 @@ describe("tailoring eval cases", () => {
       expect(m.schemaValid, j.id).toBe(true);
       expect(m.numberViolations, j.id).toBe(0);
     }
+  });
+});
+
+describe("--only filter, recorded merge and preflight", () => {
+  const jobs = buildTailorJobs();
+  it("accepts full ids and shorthand, matching the part after the case exactly", () => {
+    const got = filterTailorJobs(jobs, "payments/bullets,staff/interview_qs,payments/bullets/warm").map((j) => j.id);
+    expect(got).toEqual([
+      "backend-payments-direct/bullets",
+      "backend-staff-formal/interview_qs",
+      "backend-payments-direct/bullets/warm",
+    ]);
+    expect(filterTailorJobs(jobs, "backend-payments-direct/cover_letter")).toHaveLength(1);
+    expect(filterTailorJobs(jobs, null)).toHaveLength(10);
+  });
+  it("rejects a token that matches nothing", () => {
+    expect(() => filterTailorJobs(jobs, "payments/nope")).toThrow(/no tailoring case/);
+    expect(() => filterTailorJobs(jobs, "bullets")).toThrow();
+  });
+  const rec = (id: string, micros: number): Recorded => ({ id, output: {}, micros, inTok: 1, outTok: 1 });
+  it("mergeRecorded replaces by id, keeps earlier entries and order, appends new ones", () => {
+    const merged = mergeRecorded([rec("a", 1), rec("b", 1)], [rec("b", 2), rec("c", 3)]);
+    expect(merged.map((r) => [r.id, r.micros])).toEqual([["a", 1], ["b", 2], ["c", 3]]);
+  });
+  it("saveRecorded merges into an existing file", () => {
+    const dir = mkdtempSync(join(tmpdir(), "tailor-rec-"));
+    const p = join(dir, "r.json");
+    try {
+      saveRecorded(p, [rec("a", 1)]);
+      const merged = saveRecorded(p, [rec("b", 2)]);
+      expect(merged.map((r) => r.id)).toEqual(["a", "b"]);
+      expect((JSON.parse(readFileSync(p, "utf8")) as Recorded[]).map((r) => r.id)).toEqual(["a", "b"]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+  it("preflight uses the doubled worst case for the lifetime cap and single attempts for the run cap", () => {
+    const e = estimateTailor(jobs, "claude-sonnet-5-5");
+    expect(e.withRetry).toBe(e.once * 2);
+    expect(preflightRefusal(e, 0, 1_000_000, e.once)).toBeNull();
+    expect(preflightRefusal(e, 0, 1_000_000, e.once - 1)).toMatch(/run cap/);
+    expect(preflightRefusal(e, 1_000_000 - e.withRetry + 1, 1_000_000, 10 * e.once)).toMatch(/lifetime cap/);
+    expect(preflightRefusal(e, 1_000_000 - e.withRetry, 1_000_000, 10 * e.once)).toBeNull();
   });
 });

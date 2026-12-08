@@ -26,16 +26,17 @@
       "bullets": [
         {
           "original": "Build client marketing sites and dashboards in React, TypeScript and Tailwind CSS.",
-          "rewritten": "Build client marketing sites and dashboards in React and TypeScript with Tailwind CSS, with 2 years of professional experience shipping production frontend work.",
+          "rewritten": "Build client marketing sites and dashboards in React and TypeScript, with Tailwind CSS for clean, maintainable styling.",
           "highlights": [
-            "React and TypeScript"
+            "React",
+            "TypeScript"
           ]
         },
         {
           "original": "Built landing pages in HTML, CSS and vanilla JavaScript.",
-          "rewritten": "Built landing pages in solid HTML and CSS (plus vanilla JavaScript) and helped migrate a WordPress theme to Next.js during my internship at Orchard Row Media.",
+          "rewritten": "Built landing pages with solid HTML and CSS fundamentals (plus vanilla JavaScript), and now apply that same foundation in everyday React work.",
           "highlights": [
-            "HTML and CSS"
+            "solid HTML and CSS"
           ]
         },
         {
@@ -46,15 +47,15 @@
           ]
         },
         {
-          "original": "Published Palette Pal, a color-contrast checker on npm, 300 weekly downloads.",
-          "rewritten": "Built and published Palette Pal, an accessibility-focused color-contrast checker on npm with 300 weekly downloads.",
+          "original": "Palette Pal: color-contrast checker published on npm, 300 weekly downloads.",
+          "rewritten": "Built and published Palette Pal, an accessibility-focused color-contrast checker on npm with 300 weekly downloads, a personal project that comes from caring about accessible design.",
           "highlights": [
             "accessibility"
           ]
         },
         {
           "original": "Moved a 40-component library to Storybook; cut design/dev handoff questions by about half.",
-          "rewritten": "Moved a 40-component library to Storybook, building design-system habits and cutting design/dev handoff questions by about half.",
+          "rewritten": "Moved a 40-component library to Storybook (a design-system approach) and cut design/dev handoff questions by about half.",
           "highlights": [
             "Storybook",
             "design system"
@@ -62,17 +63,17 @@
         },
         {
           "original": "Wrote Jest and Testing Library tests for form flows; added a Playwright smoke suite.",
-          "rewritten": "Wrote Jest and Testing Library tests for form flows and added a Playwright smoke suite for end-to-end coverage.",
+          "rewritten": "Wrote Jest and Testing Library tests for form flows and added a Playwright end-to-end smoke suite.",
           "highlights": [
             "Playwright",
-            "end-to-end tests"
+            "end-to-end"
           ]
         }
       ]
     },
-    "micros": 17772,
-    "inTok": 2121,
-    "outTok": 1353
+    "micros": 8798,
+    "inTok": 1029,
+    "outTok": 674
   },
   {
     "id": "frontend-junior-warm/cover_letter",
@@ -83,5 +84,304 @@
     "micros": 6864,
     "inTok": 982,
     "outTok": 490
+  },
+  {
+    "id": "backend-payments-direct/bullets",
+    "output": {
+      "kind": "bullets",
+      "bullets": [
+        {
+          "original": "Designed an event-driven pipeline on Kafka and RabbitMQ that processes 40M events/day with exactly-once handling for billing events.",
+          "rewritten": "Designed an event-driven system on Kafka and RabbitMQ processing 40M events/day, with exactly-once handling for billing events.",
+          "highlights": [
+            "event-driven",
+            "Kafka",
+            "RabbitMQ"
+          ]
+        },
+        {
+          "original": "Led a 4-person team rebuilding the shipment-tracking API in Go; p99 latency dropped from 900 ms to 180 ms.",
+          "rewritten": "Led a 4-person team rebuilding a production backend API in Go, cutting p99 latency from 900 ms to 180 ms.",
+          "highlights": [
+            "backend",
+            "Go",
+            "production"
+          ]
+        },
+        {
+          "original": "Introduced contract tests and a blue/green deploy process on AWS (ECS, Terraform); deploy failures fell by 60%.",
+          "rewritten": "Introduced contract tests and blue/green deploys for services running in production on AWS (ECS), managed with Terraform infrastructure as code; deploy failures fell by 60%.",
+          "highlights": [
+            "production",
+            "AWS",
+            "Terraform",
+            "infrastructure as code"
+          ]
+        },
+        {
+          "original": "Built C# (.NET 6) microservices for invoicing, backed by PostgreSQL and Redis.",
+          "rewritten": "Built C# (.NET 6) backend microservices for invoicing, backed by PostgreSQL and Redis.",
+          "highlights": [
+            "C#",
+            "backend",
+            "PostgreSQL"
+          ]
+        },
+        {
+          "original": "Migrated a nightly batch reconciliation job to a queue-based design using Azure Service Bus.",
+          "rewritten": "Migrated a nightly batch reconciliation job to an event-driven, queue-based design on Azure Service Bus.",
+          "highlights": [
+            "event-driven",
+            "queue"
+          ]
+        },
+        {
+          "original": "Mentored 3 engineers; ran the quarterly incident review.",
+          "rewritten": "Mentored 3 junior engineers [CONFIRM: junior?]; ran the quarterly incident review.",
+          "highlights": [
+            "Mentored",
+            "junior engineers"
+          ]
+        }
+      ]
+    },
+    "micros": 9808,
+    "inTok": 1184,
+    "outTok": 744
+  },
+  {
+    "id": "backend-payments-direct/interview_qs",
+    "output": {
+      "kind": "interview_qs",
+      "questions": [
+        {
+          "question": "Walk me through the Kafka and RabbitMQ pipeline at Brightwell Freight. How did you get exactly-once handling for billing events, and what failure modes did you design for?",
+          "why": "Event-driven systems and message queues are a must (r2). The resume claims 40M events/day with exactly-once handling, so expect a deep dive on idempotency, ordering, retries and dead-letter handling."
+        },
+        {
+          "question": "You've built invoicing and billing services, but not in a payments or banking company. How would you ramp up on things like settlement, reconciliation, and regulatory requirements like PCI DSS?",
+          "why": "Payments experience is a nice-to-have (r5) and the listed gap. The resume shows billing events and invoicing, so this is a chance to connect that work to payments concepts and show a concrete learning plan."
+        },
+        {
+          "question": "Tell me about a PostgreSQL performance or data-integrity problem you've dealt with. How do you approach indexing, transactions and schema changes on a table that's live under load?",
+          "why": "Strong SQL and PostgreSQL is a must (r3). The resume has PostgreSQL at Lumen Ledger, but little detail on depth, so expect questions on query tuning, locking and zero-downtime migrations. Prepare a specific example with [X] numbers."
+        },
+        {
+          "question": "Describe how you run a service in production on AWS. What does your deploy, monitoring and on-call setup look like, and tell me about a real incident you handled.",
+          "why": "Production AWS operations is a must (r4). You have ECS, blue/green deploys, Terraform and incident review leadership at Brightwell, so be ready with a specific incident, your role, and what changed afterward."
+        },
+        {
+          "question": "The Brightwell rebuild cut p99 from 900 ms to 180 ms. What did you measure, what were the main bottlenecks, and which changes mattered most?",
+          "why": "This is a headline result for the senior-level, Go-based backend requirement (r1). Interviewers will probe whether you drove the diagnosis and design, and what your team of 4 contributed versus you."
+        },
+        {
+          "question": "This role is described as needing people who 'wear many hats'. What would you expect to own here, and where would you push back or ask for clearer scope?",
+          "why": "The 'wear many hats' flag suggests broad or unclear scope, and 'we are a family' can signal blurred boundaries. This tests how you set expectations and prioritize, and gives you room to ask about team size, on-call load, and what the role is accountable for."
+        }
+      ]
+    },
+    "micros": 10646,
+    "inTok": 1138,
+    "outTok": 837
+  },
+  {
+    "id": "backend-staff-formal/bullets",
+    "output": {
+      "kind": "bullets",
+      "bullets": [
+        {
+          "original": "Introduced contract tests and a blue/green deploy process on AWS (ECS, Terraform); deploy failures fell by 60%.",
+          "rewritten": "Introduced contract tests and a blue/green deployment process on AWS (ECS) with infrastructure provisioned in Terraform, improving developer productivity and release reliability: deploy failures fell by 60%.",
+          "highlights": [
+            "AWS",
+            "Terraform",
+            "developer productivity",
+            "60%"
+          ]
+        },
+        {
+          "original": "Led a 4-person team rebuilding the shipment-tracking API in Go; p99 latency dropped from 900 ms to 180 ms.",
+          "rewritten": "Led a 4-person team in a technical rebuild of the shipment-tracking API in Go, delivering a measurable improvement in production performance: p99 latency fell from 900 ms to 180 ms. [N] dependent teams or consumers coordinated across the effort.",
+          "highlights": [
+            "Led",
+            "technical",
+            "measurable",
+            "production",
+            "cross-team"
+          ]
+        },
+        {
+          "original": "Designed an event-driven pipeline on Kafka and RabbitMQ that processes 40M events/day with exactly-once handling for billing events.",
+          "rewritten": "Designed and operated a production event-driven pipeline on Kafka and RabbitMQ processing 40M events per day, with exactly-once handling for billing events, serving [N] consuming teams across the organisation.",
+          "highlights": [
+            "production",
+            "designed",
+            "cross-team"
+          ]
+        },
+        {
+          "original": "Mentored 3 engineers; ran the quarterly incident review.",
+          "rewritten": "Mentored 3 engineers and ran the quarterly incident review, a cross-team forum that supported written post-incident analysis and shared technical learning across [TEAM].",
+          "highlights": [
+            "cross-team",
+            "written",
+            "mentored"
+          ]
+        },
+        {
+          "original": "Wrote the team's first observability setup (Prometheus, Grafana, OpenTelemetry).",
+          "rewritten": "Authored the team's first observability platform (Prometheus, Grafana, OpenTelemetry), giving engineers shared tooling to diagnose production issues; [X]% reduction in time to detect or resolve incidents.",
+          "highlights": [
+            "platform",
+            "production",
+            "developer productivity"
+          ]
+        },
+        {
+          "original": "Migrated a nightly batch reconciliation job to a queue-based design using Azure Service Bus.",
+          "rewritten": "Migrated a nightly batch reconciliation job to a queue-based design on Azure Service Bus, improving infrastructure reliability on a cloud platform; [X] reduction in processing time or operational effort.",
+          "highlights": [
+            "infrastructure",
+            "cloud"
+          ]
+        }
+      ]
+    },
+    "micros": 10844,
+    "inTok": 1147,
+    "outTok": 855
+  },
+  {
+    "id": "backend-staff-formal/interview_qs",
+    "output": {
+      "kind": "interview_qs",
+      "questions": [
+        {
+          "question": "This Staff role asks for 9+ years of engineering experience, and your resume reflects 8 years. How do you see the depth and scope of your work compensating for that difference, and what would you point to as evidence of staff-level impact?",
+          "why": "Addresses the experience gap (r1) directly. The interviewer will want the candidate to frame scope and influence rather than tenure."
+        },
+        {
+          "question": "Describe a piece of technical work you led that spanned multiple teams. How did you align stakeholders, resolve disagreements, and measure whether it succeeded?",
+          "why": "The role requires 3+ years leading cross-team work (r2). The resume shows leading a 4-person team and running quarterly incident reviews, but cross-team scope is not explicit, so this probes for it."
+        },
+        {
+          "question": "Walk us through the blue/green deploy process and Terraform setup you introduced on AWS at Brightwell Freight Systems. What were the design trade-offs, and how did you arrive at the 60% reduction in deploy failures?",
+          "why": "Tests production Terraform and AWS depth (r3) and the measurable-improvement requirement (r4), using the strongest relevant evidence in the resume."
+        },
+        {
+          "question": "Your resume lists Kubernetes at a basic level, and your deployment experience centres on ECS. This role expects production Kubernetes. Where have you operated it, and how would you close the gap in your first six months?",
+          "why": "Addresses the flagged Kubernetes gap (r3). The interviewer needs a candid account of actual exposure and a credible ramp-up plan."
+        },
+        {
+          "question": "Tell us about a change you made that improved developer productivity, such as faster deploys, fewer failures, or better tooling. How did you measure the effect on other engineers, and what would you quantify today, for example [X% reduction in lead time] or [N hours saved per engineer]?",
+          "why": "Probes r4. The resume has strong service-level metrics but no explicit developer-productivity figures, so the candidate should be ready with specific, defensible numbers."
+        },
+        {
+          "question": "You have not worked with Argo CD or Flux. How do you approach learning a GitOps tool, and how would you evaluate it against the deployment practices you have used so far? Please also describe a design document or written proposal you authored that influenced a technical decision.",
+          "why": "Covers the nice-to-have GitOps gap (r6) and the written-communication requirement (r5). A concrete writing sample or example is expected."
+        }
+      ]
+    },
+    "micros": 10332,
+    "inTok": 1101,
+    "outTok": 813
+  },
+  {
+    "id": "frontend-junior-warm/interview_qs",
+    "output": {
+      "kind": "interview_qs",
+      "questions": [
+        {
+          "question": "Tell us about a React and TypeScript project at Harbor & Pine Studio you're proud of. What did you build, and what trade-offs did you make along the way?",
+          "why": "Covers the core must (1+ years of React and TypeScript). Your two years of client sites and dashboards give you plenty to draw on; pick one story with a clear decision and outcome."
+        },
+        {
+          "question": "You audited three client apps for WCAG 2.1 AA and fixed keyboard and screen-reader issues. Walk us through how you found those problems and how you decided what to fix first.",
+          "why": "Accessibility is a must, and this is your strongest proof point. Be ready with a concrete example, like a specific fix and the tools you used (and how many issues, if you remember: [N])."
+        },
+        {
+          "question": "Describe how you work with teammates on code in Git. How do you give and receive code review feedback, and can you share a time a review changed your approach?",
+          "why": "Tests the must-have on Git and team code review. Your resume shows Git as a skill but doesn't detail review habits, so prepare a real example of a pull request conversation, including how big your team was ([TEAM])."
+        },
+        {
+          "question": "You moved a 40-component library to Storybook and cut handoff questions by about half. How did you approach the migration, and how did you know it was working?",
+          "why": "Storybook and design systems are a nice-to-have where you have direct experience. Explain how you got buy-in, how you documented components, and how you measured the drop in questions."
+        },
+        {
+          "question": "You added a Playwright smoke suite and wrote Jest and Testing Library tests for form flows. What did you choose to cover, and how do you decide what's worth testing end to end versus at the unit level?",
+          "why": "Touches the nice-to-have on Playwright or Cypress. Being honest that it was a smoke suite, and explaining your reasoning for its scope, shows good judgment."
+        },
+        {
+          "question": "Kestrel builds products for learners, and some of our users may be children. You haven't worked in education before, so how would you approach designing and building interfaces for that audience?",
+          "why": "Addresses the gap (no education or children's products experience) head-on. Lean on your accessibility work, your Palette Pal contrast checker, and your design-school background, and show curiosity about things like readable type, large touch targets, and clear feedback."
+        }
+      ]
+    },
+    "micros": 9586,
+    "inTok": 983,
+    "outTok": 762
+  },
+  {
+    "id": "backend-payments-direct/bullets/warm",
+    "output": {
+      "kind": "bullets",
+      "bullets": [
+        {
+          "original": "Designed an event-driven pipeline on Kafka and RabbitMQ that processes 40M events/day with exactly-once handling for billing events.",
+          "rewritten": "Designed an event-driven system on Kafka and RabbitMQ that processes 40M events/day, with exactly-once handling for billing events.",
+          "highlights": [
+            "event-driven system",
+            "Kafka and RabbitMQ",
+            "billing events"
+          ]
+        },
+        {
+          "original": "Led a 4-person team rebuilding the shipment-tracking API in Go; p99 latency dropped from 900 ms to 180 ms.",
+          "rewritten": "Led a 4-person backend team rebuilding the shipment-tracking API in Go, cutting p99 latency from 900 ms to 180 ms.",
+          "highlights": [
+            "backend",
+            "Go"
+          ]
+        },
+        {
+          "original": "Introduced contract tests and a blue/green deploy process on AWS (ECS, Terraform); deploy failures fell by 60%.",
+          "rewritten": "Introduced contract tests and a blue/green deploy process for services running in production on AWS (ECS, Terraform), reducing deploy failures by 60%.",
+          "highlights": [
+            "running in production",
+            "AWS",
+            "Terraform"
+          ]
+        },
+        {
+          "original": "Built C# (.NET 6) microservices for invoicing, backed by PostgreSQL and Redis.",
+          "rewritten": "Built C# (.NET 6) backend microservices for invoicing, backed by PostgreSQL and Redis.",
+          "highlights": [
+            "C#",
+            "backend",
+            "PostgreSQL"
+          ]
+        },
+        {
+          "original": "Migrated a nightly batch reconciliation job to a queue-based design using Azure Service Bus.",
+          "rewritten": "Migrated a nightly batch reconciliation job to an event-driven, queue-based design using Azure Service Bus.",
+          "highlights": [
+            "event-driven",
+            "queue-based"
+          ]
+        },
+        {
+          "original": "Mentored 3 engineers; ran the quarterly incident review.",
+          "rewritten": "Mentored 3 engineers and ran the quarterly incident review, building a habit of learning from production issues.",
+          "highlights": [
+            "Mentored",
+            "engineers",
+            "production"
+          ]
+        }
+      ]
+    },
+    "micros": 10308,
+    "inTok": 1184,
+    "outTok": 794
   }
 ]
