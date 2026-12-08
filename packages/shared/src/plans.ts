@@ -65,9 +65,9 @@ export const LIMITS = {
 export const MAX_OUTPUT_TOKENS = {
   analyze_job: 2_000,
   match_resume: 1_500,
-  bullets: 700,
-  cover_letter: 900,
-  interview_qs: 500,
+  bullets: 1_400,
+  cover_letter: 1_200,
+  interview_qs: 1_000,
 } as const;
 export type CallKind = keyof typeof MAX_OUTPUT_TOKENS;
 

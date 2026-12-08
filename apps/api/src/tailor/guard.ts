@@ -43,3 +43,18 @@ export function guardTailorResult(result: TailorResult, resumeText: string): Gua
     dropped: result.bullets.length - kept.length,
   };
 }
+
+/**
+ * Drops every highlight phrase that does not appear (case-insensitive) in its own bullet's
+ * `rewritten` text. The model sometimes lists phrases it did not use. Other kinds pass through.
+ */
+export function pruneHighlights(result: TailorResult): TailorResult {
+  if (result.kind !== "bullets") return result;
+  return {
+    kind: "bullets",
+    bullets: result.bullets.map((b) => {
+      const hay = b.rewritten.toLowerCase();
+      return { ...b, highlights: b.highlights.filter((h) => hay.includes(h.trim().toLowerCase())) };
+    }),
+  };
+}

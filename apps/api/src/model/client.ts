@@ -26,6 +26,8 @@ export interface ModelResult<T> {
   usage: TokenUsage;
   costMicros: number;
   model: string;
+  /** Provider stop_reason of the final attempt (e.g. "end_turn", "max_tokens"). */
+  stopReason: string | null;
 }
 
 export interface ModelClientDeps {
@@ -47,6 +49,8 @@ export class ModelCallError extends HttpError {
     readonly model: string,
     /** Why the output was rejected (schema paths and Zod messages only, no model text). */
     readonly detail?: string,
+    /** Provider stop_reason of the last attempt, when known. */
+    readonly stopReason: string | null = null,
   ) {
     super("model_error", message, 502);
   }
@@ -72,6 +76,7 @@ const paused = () =>
   new HttpError("service_paused", "The analysis service is temporarily unavailable.", 503);
 
 interface ProviderResponse {
+  stop_reason?: string | null;
   content?: { type: string; text?: string }[];
   usage?: {
     input_tokens?: number;
@@ -98,11 +103,19 @@ export function thinkingOff(model: string): { type: "disabled" | "between_tools"
   return { type: model.startsWith("claude-sonnet-5-5") ? "between_tools" : "disabled" };
 }
 
+interface Attempt {
+  text: string;
+  usage: TokenUsage;
+  stopReason: string | null;
+}
+
+export const TRUNCATED_DETAIL = "truncated (max_tokens)";
+
 async function once(
   req: ModelRequest<unknown>,
   user: string,
   deps: ModelClientDeps,
-): Promise<{ text: string; usage: TokenUsage }> {
+): Promise<Attempt> {
   const base = (deps.env.MODEL_BASE_URL || DEFAULT_MODEL_BASE_URL).replace(/\/+$/, "");
   const doFetch = deps.fetch ?? fetch;
   let res: Response;
@@ -154,7 +167,7 @@ async function once(
     outputTokens: u.output_tokens ?? 0,
   };
   const text = body.content?.find((b) => b.type === "text")?.text ?? "";
-  return { text, usage };
+  return { text, usage, stopReason: body.stop_reason ?? null };
 }
 
 function parse<T>(
@@ -185,9 +198,23 @@ export async function callModel<T>(
   usage = add(usage, first.usage);
   let p = parse(first.text, req.schema);
 
+  const truncated = (a: Attempt) =>
+    new ModelCallError(
+      "The model returned invalid output.",
+      usage,
+      costMicros(req.model, usage),
+      req.model,
+      TRUNCATED_DETAIL,
+      a.stopReason,
+    );
+  // A max_tokens stop means the cap cut the reply off. A same-cap retry would repeat that and
+  // double the bill, so fail now (the spend of this attempt is still recorded by the gate).
+  if (!p.ok && first.stopReason === "max_tokens") throw truncated(first);
+
+  let last = first;
   if (!p.ok) {
     const retryUser = `${req.user}\n\nYour previous reply was rejected: ${p.error}\nReply again with only the corrected JSON object.`;
-    let second: { text: string; usage: TokenUsage };
+    let second: Attempt;
     try {
       second = await once(req, retryUser, deps);
     } catch (e) {
@@ -203,6 +230,8 @@ export async function callModel<T>(
     }
     usage = add(usage, second.usage);
     p = parse(second.text, req.schema);
+    last = second;
+    if (!p.ok && second.stopReason === "max_tokens") throw truncated(second);
     if (!p.ok) {
       throw new ModelCallError(
         "The model returned invalid output.",
@@ -210,9 +239,16 @@ export async function callModel<T>(
         costMicros(req.model, usage),
         req.model,
         p.error.replace(/^Response was not valid JSON: .*/s, "Response was not valid JSON"),
+        second.stopReason,
       );
     }
   }
 
-  return { data: p.data, usage, costMicros: costMicros(req.model, usage), model: req.model };
+  return {
+    data: p.data,
+    usage,
+    costMicros: costMicros(req.model, usage),
+    model: req.model,
+    stopReason: last.stopReason,
+  };
 }

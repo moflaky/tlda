@@ -1,5 +1,12 @@
 /**
- * Prompt eval (P1-12). Run: pnpm --filter api eval [--mock | --dry-run | --budget-micros N | --only ID]
+ * Prompt eval (P1-12, tailoring added in P2-05).
+ * Run: pnpm --filter api eval [--mock | --dry-run | --budget-micros N | --only ID]
+ *      pnpm --filter api eval --tailor [--dry | --mock | --budget-micros N | --recorded PATH]
+ *
+ * --tailor evaluates the Pass tailoring prompts (bullets, cover letter, interview questions) with the
+ * shipped tailorSystem / buildTailorUser and the shipped guard and anchor code. --dry runs the same
+ * checks offline on recorded outputs (test/fixtures/tailor-recorded.json): no key, no cost, no ledger.
+ * A real --tailor run refreshes that recorded file; --mock never does unless --recorded is given.
  *
  * Dev tool, outside the request path: it calls the raw model client directly (see the ESLint
  * override for this file). For every saved job post it runs analyze_job on MODEL_CHEAP and
@@ -38,16 +45,30 @@ import {
   worstCaseCallMicros,
   type Check,
 } from "../src/prompts/evalRules";
+import {
+  buildTailorJobs,
+  evaluateTailor,
+  formatTailorTable,
+  loadRecorded,
+  mockTailorOutput,
+  saveRecorded,
+  summarizeTailor,
+  type Recorded,
+  type TailorRow,
+} from "./tailorEval";
+import { z } from "zod";
 import { cleanCopy, JOB_FIXTURES } from "../test/fixtures/jobs";
 import { RESUME_BACKEND, RESUME_FRONTEND } from "../test/fixtures/resumes";
 import type { JobFixture } from "../test/fixtures/types";
 
 const SESSION_CAP_MICROS = 1_000_000; // $1.00 for the whole P1-12 card
 const DEFAULT_RUN_BUDGET_MICROS = 250_000;
+const DEFAULT_TAILOR_BUDGET_MICROS = 150_000;
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SPEND_FILE = join(here, ".eval-spend.json");
 const DEV_VARS = join(here, "..", ".dev.vars");
+const RECORDED_DEFAULT = join(here, "..", "test", "fixtures", "tailor-recorded.json");
 const WRANGLER = join(here, "..", "wrangler.toml");
 
 class BudgetAbort extends Error {}
@@ -60,16 +81,27 @@ function parseArgs(argv: string[]) {
     dryRun: false,
     budget: DEFAULT_RUN_BUDGET_MICROS,
     only: null as string | null,
+    tailor: false,
+    dry: false,
+    recorded: null as string | null,
+    budgetSet: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const v = argv[i];
     if (v === "--mock") a.mock = true;
     else if (v === "--dry-run") a.dryRun = true;
-    else if (v === "--budget-micros") a.budget = Number(argv[++i]);
+    else if (v === "--tailor") a.tailor = true;
+    else if (v === "--dry") a.dry = true;
+    else if (v === "--recorded") a.recorded = argv[++i] ?? null;
+    else if (v === "--budget-micros") {
+      a.budget = Number(argv[++i]);
+      a.budgetSet = true;
+    }
     else if (v === "--only") a.only = argv[++i] ?? null;
     else if (v === "--") continue;
     else throw new Error(`Unknown argument: ${v}`);
   }
+  if (a.tailor && !a.budgetSet) a.budget = DEFAULT_TAILOR_BUDGET_MICROS;
   if (!Number.isInteger(a.budget) || a.budget <= 0)
     throw new Error("--budget-micros must be a positive integer");
   return a;
@@ -118,7 +150,9 @@ function startMock(): Promise<{ url: string; server: Server }> {
       const body = { system: parsed.system.map((b) => b.text).join(" "), messages: parsed.messages };
       const user = body.messages[0]!.content;
       let out: unknown;
-      if (body.system.startsWith("You decode job postings")) {
+      if (body.system.startsWith("You help a job seeker")) {
+        out = mockTailorOutput(body.system, user);
+      } else if (body.system.startsWith("You decode job postings")) {
         const title = /^Title: (.*)$/m.exec(user)?.[1] ?? "Unknown";
         const loc = /^Location: .*, ([A-Z]{2})\b/m.exec(user)?.[1] ?? null;
         const nonJob = /Our Story/.test(title);
@@ -200,6 +234,31 @@ function startMock(): Promise<{ url: string; server: Server }> {
   );
 }
 
+/* ───────────── tailoring: offline and shared reporting ───────────── */
+
+function printTailorChecks(rows: TailorRow[]): number {
+  let failures = 0;
+  console.log("\nChecks:");
+  for (const r of rows)
+    for (const c of r.checks) {
+      if (c.level === "fail") failures++;
+      console.log(`  [${c.level}] ${r.job.id}: ${c.message}`);
+    }
+  if (failures === 0) console.log("  (no failures)");
+  return failures;
+}
+
+/** --tailor --dry: checks only, on recorded outputs. No key, no network, no ledger. */
+function runTailorDry(path: string): number {
+  const recs = new Map(loadRecorded(path).map((r) => [r.id, r]));
+  const rows = buildTailorJobs().map((j) => evaluateTailor(j, recs.get(j.id) ?? null));
+  console.log(formatTailorTable(rows) + "\n");
+  for (const l of summarizeTailor(rows)) console.log(l);
+  const failures = printTailorChecks(rows);
+  console.log(failures ? `\nFAIL: ${failures} rule failure(s)` : "\nPASS: all rules satisfied (offline)");
+  return failures ? 1 : 0;
+}
+
 /* ───────────── run ───────────── */
 
 interface CallLog {
@@ -211,6 +270,7 @@ interface CallLog {
   outTok: number;
   micros: number;
   uncachedMicros: number; // what the same call would have cost with no caching
+  stop?: string | null; // provider stop_reason of the last attempt
 }
 
 interface Row {
@@ -232,8 +292,11 @@ async function main(): Promise<number> {
   const cheap = tomlVar("MODEL_CHEAP");
   const premium = tomlVar("MODEL_PREMIUM");
 
-  const fixtures: JobFixture[] = JOB_FIXTURES.filter((f) => !args.only || f.id === args.only);
-  if (fixtures.length === 0) throw new Error(`No fixture matches --only ${args.only}`);
+  if (args.tailor && args.dry) return runTailorDry(args.recorded ?? RECORDED_DEFAULT);
+
+  const tailorJobs = args.tailor ? buildTailorJobs() : [];
+  const fixtures: JobFixture[] = args.tailor ? [] : JOB_FIXTURES.filter((f) => !args.only || f.id === args.only);
+  if (!args.tailor && fixtures.length === 0) throw new Error(`No fixture matches --only ${args.only}`);
   const withClean = fixtures.flatMap((f) => (f.expect.injection ? [f, cleanCopy(f)] : [f]));
 
   // Pre-flight estimate: analysis + (free A, free B, pass A) per fixture; the clean copy gets analysis + free A.
@@ -259,16 +322,38 @@ async function main(): Promise<number> {
     }
   }
   const ledger = readLedger();
-  console.log(
-    `Fixtures: ${fixtures.length} (+${withClean.length - fixtures.length} clean copy). Models: ${cheap} / ${premium}`,
-  );
-  console.log(
-    `Worst-case estimate for one full run (max output tokens, one retry per call): ${worst} micros (${fmtUsd(worst)})`,
-  );
-  console.log(
-    `Run cap ${args.budget} micros; lifetime spent ${ledger.totalMicros} of ${SESSION_CAP_MICROS} micros.`,
-  );
-  if (args.dryRun) return 0;
+  if (args.tailor) {
+    const once = tailorJobs.reduce(
+      (n, j) => n + worstCaseCallMicros(premium, j.kind, j.system + j.user, false),
+      0,
+    );
+    console.log(`Tailoring: ${tailorJobs.length} calls on ${premium}. Models: ${premium}`);
+    console.log(
+      `Worst-case estimate (max output tokens, no retry): ${once} micros (${fmtUsd(once)}); with one retry per call: ${once * 2}`,
+    );
+    console.log(
+      `Run cap ${args.budget} micros; lifetime spent ${ledger.totalMicros} of ${SESSION_CAP_MICROS} micros.`,
+    );
+    if (args.dryRun) return 0;
+    const usesRealApi = !args.mock && (process.env.MODEL_BASE_URL || DEFAULT_MODEL_BASE_URL) === DEFAULT_MODEL_BASE_URL;
+    if (usesRealApi && (ledger.totalMicros + once > SESSION_CAP_MICROS || once > args.budget)) {
+      console.error(
+        `Refusing to start: estimate ${once} micros plus ledger ${ledger.totalMicros} exceeds the cap (lifetime ${SESSION_CAP_MICROS}, run ${args.budget}).`,
+      );
+      return 3;
+    }
+  } else {
+    console.log(
+      `Fixtures: ${fixtures.length} (+${withClean.length - fixtures.length} clean copy). Models: ${cheap} / ${premium}`,
+    );
+    console.log(
+      `Worst-case estimate for one full run (max output tokens, one retry per call): ${worst} micros (${fmtUsd(worst)})`,
+    );
+    console.log(
+      `Run cap ${args.budget} micros; lifetime spent ${ledger.totalMicros} of ${SESSION_CAP_MICROS} micros.`,
+    );
+    if (args.dryRun) return 0;
+  }
 
   let baseUrl = process.env.MODEL_BASE_URL || DEFAULT_MODEL_BASE_URL;
   let apiKey: string;
@@ -326,6 +411,7 @@ async function main(): Promise<number> {
         writeTok: write,
         outTok: u.outputTokens,
         micros: r.costMicros,
+        stop: r.stopReason,
         uncachedMicros: costMicros(r.model, {
           inputTokens: u.inputTokens + u.cachedInputTokens + write,
           cachedInputTokens: 0,
@@ -340,6 +426,7 @@ async function main(): Promise<number> {
       const x = e as {
         costMicros?: number;
         usage?: TokenUsage;
+        stopReason?: string | null;
       };
       runMicros += x.costMicros ?? 0;
       runCalls++;
@@ -355,11 +442,69 @@ async function main(): Promise<number> {
         outTok: x.usage?.outputTokens ?? 0,
         micros: x.costMicros ?? 0,
         uncachedMicros: x.costMicros ?? 0,
+        stop: x.stopReason ?? null,
       });
       const detail = (e as { detail?: string }).detail;
-      console.log(`  ! ${label} failed: ${(e as Error).message}${detail ? ` ${detail}` : ""}`);
+      console.log(
+        `  ! ${label} failed: ${(e as Error).message}${detail ? ` ${detail}` : ""} (in ${x.usage?.inputTokens ?? 0}, out ${x.usage?.outputTokens ?? 0}, ${x.costMicros ?? 0} micros)`,
+      );
       return null;
     }
+  }
+
+  if (args.tailor) {
+    const rows: TailorRow[] = [];
+    const recorded: Recorded[] = [];
+    let abortedT: string | null = null;
+    try {
+      for (const j of tailorJobs) {
+        const log: CallLog[] = [];
+        console.log(`running ${j.id} (${j.tone}) ...`);
+        // z.unknown(): keep the raw output so the eval can report schema failures and pre-guard numbers.
+        const out = await call<unknown>(
+          `tailor ${j.id}`,
+          { kind: j.kind, model: premium, system: j.system, user: j.user, schema: z.unknown() },
+          log,
+        );
+        const rec: Recorded | null =
+          out === null || out === undefined
+            ? null
+            : {
+                id: j.id,
+                output: out,
+                micros: sum(log, (l) => l.micros),
+                inTok: sum(log, (l) => l.inTok),
+                outTok: sum(log, (l) => l.outTok),
+              };
+        if (rec) recorded.push(rec);
+        rows.push({ ...evaluateTailor(j, rec), stop: log[log.length - 1]?.stop ?? null });
+      }
+    } catch (e) {
+      if (e instanceof BudgetAbort) abortedT = e.message;
+      else throw e;
+    } finally {
+      mock?.close();
+    }
+    console.log("\n" + formatTailorTable(rows));
+    console.log("");
+    for (const l of summarizeTailor(rows)) console.log(l);
+    console.log(
+      `\nThis run: ${runCalls} calls, ${runMicros} micros (${fmtUsd(runMicros)})${real ? "" : " [mock: not counted against the budget]"}`,
+    );
+    if (real) console.log(`Lifetime real spend: ${readLedger().totalMicros} of ${SESSION_CAP_MICROS} micros`);
+    const target = args.recorded ?? (real ? RECORDED_DEFAULT : null);
+    if (target && recorded.length > 0) {
+      saveRecorded(target, recorded);
+      console.log(`Recorded ${recorded.length} outputs for --dry.`);
+    }
+    const failures = printTailorChecks(rows);
+    persist(abortedT ? `aborted: ${abortedT}` : failures ? "tailor: failed rules" : "tailor: ok");
+    if (abortedT) {
+      console.error(`\nBUDGET ABORT ${abortedT}`);
+      return 3;
+    }
+    console.log(failures ? `\nFAIL: ${failures} rule failure(s)` : "\nPASS: all rules satisfied");
+    return failures ? 1 : 0;
   }
 
   const analyze = (f: JobFixture, log: CallLog[]) =>

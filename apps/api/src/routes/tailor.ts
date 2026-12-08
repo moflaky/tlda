@@ -9,7 +9,7 @@ import { apiError, HttpError } from "../lib/errors";
 import { ulid } from "../lib/ids";
 import { planOf } from "../lib/plan";
 import { anchorBullets } from "../tailor/anchor";
-import { guardTailorResult } from "../tailor/guard";
+import { guardTailorResult, pruneHighlights } from "../tailor/guard";
 import { buildTailorUser, tailorSystem } from "../tailor/prompts";
 import { getRecentTailor, loadDecodeInputs, saveTailor } from "../tailor/store";
 
@@ -82,7 +82,7 @@ export function tailorRoutes(deps: TailorDeps = {}) {
                 message: `kind must be "${req.kind}"`,
               }),
             });
-            const guarded = guardTailorResult(r.data, req.resume.text);
+            const guarded = guardTailorResult(pruneHighlights(r.data), req.resume.text);
             let shown: TailorResult = guarded.result;
             let stored: object = guarded.result;
             let notVerbatim = 0;

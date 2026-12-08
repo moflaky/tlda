@@ -14,9 +14,17 @@ const req = {
   schema,
 };
 
-const reply = (text: string, input = 100, output = 20, cacheRead = 0, cacheWrite = 0) =>
+const reply = (
+  text: string,
+  input = 100,
+  output = 20,
+  cacheRead = 0,
+  cacheWrite = 0,
+  stopReason = "end_turn",
+) =>
   new Response(
     JSON.stringify({
+      stop_reason: stopReason,
       content: [{ type: "text", text }],
       usage: {
         input_tokens: input,
@@ -33,6 +41,41 @@ const mk = (...rs: (() => Response)[]) => {
   rs.forEach((r) => f.mockImplementationOnce(async () => r()));
   return f;
 };
+
+describe("callModel truncation", () => {
+  it("does not retry on max_tokens and bills the one attempt", async () => {
+    const f = mk(
+      () => reply('{"score":', 100, 700, 0, 0, "max_tokens"),
+      () => reply('{"score":1}'),
+    );
+    const err = await callModel(req, { env, fetch: f }).catch((e) => e);
+    expect(err).toBeInstanceOf(ModelCallError);
+    expect(f).toHaveBeenCalledTimes(1);
+    expect(err.detail).toBe("truncated (max_tokens)");
+    expect(err.stopReason).toBe("max_tokens");
+    expect(err.usage.outputTokens).toBe(700);
+    expect(err.costMicros).toBe(costMicros(req.model, err.usage));
+    expect(err.costMicros).toBeGreaterThan(0);
+  });
+
+  it("fails without a further retry when the retry itself truncates", async () => {
+    const f = mk(
+      () => reply("not json"),
+      () => reply('{"score"', 100, 700, 0, 0, "max_tokens"),
+    );
+    const err = await callModel(req, { env, fetch: f }).catch((e) => e);
+    expect(f).toHaveBeenCalledTimes(2);
+    expect(err.detail).toBe("truncated (max_tokens)");
+    expect(err.usage.outputTokens).toBe(720);
+  });
+
+  it("still retries once for ordinary invalid JSON and reports stopReason", async () => {
+    const f = mk(() => reply("nope"), () => reply('{"score":2}'));
+    const r = await callModel(req, { env, fetch: f });
+    expect(f).toHaveBeenCalledTimes(2);
+    expect(r.stopReason).toBe("end_turn");
+  });
+});
 
 describe("callModel", () => {
   it("succeeds and prices usage", async () => {

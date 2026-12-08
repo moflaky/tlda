@@ -1,0 +1,87 @@
+[
+  {
+    "id": "backend-payments-direct/cover_letter",
+    "output": {
+      "kind": "cover_letter",
+      "letter": "Dear Hiring Team,\n\nI'm applying for the Senior Backend Engineer role on your Payments Platform team. I have 8 years of backend work in C# and Go. At Brightwell Freight Systems I designed a Kafka and RabbitMQ pipeline that handles 40M events/day, with exactly-once handling for billing events. I run services in production on AWS (ECS, Terraform), and I use PostgreSQL daily, including the C# invoicing services I built at Lumen Ledger.\n\nThe gap you should know about: I haven't worked at a payments company or bank. My closest experience is billing and invoicing. I built the exactly-once billing event handling at Brightwell and the invoicing microservices at Lumen Ledger, and I wrote SQL reports for finance users early in my career. I haven't worked inside card networks, settlement, or payment regulation, and I'd expect to learn those domain rules quickly from your team while contributing on the engineering side from the start.\n\nI also lead and mentor: I led a 4-person rebuild of our tracking API, cut p99 latency from 900 ms to 180 ms, mentored 3 engineers, and ran our quarterly incident reviews. I'd like to know how your team divides ownership, since the posting mentions wearing many hats. I'd welcome a conversation about where I'd be most useful.\n\nDana Okonkwo-Reyes"
+    },
+    "micros": 7144,
+    "inTok": 1137,
+    "outTok": 487
+  },
+  {
+    "id": "backend-staff-formal/cover_letter",
+    "output": {
+      "kind": "cover_letter",
+      "letter": "Dear Hiring Team,\n\nI am writing to apply for the Staff Platform Engineer position at Tidewater Labs. I bring eight years of backend and infrastructure experience, most recently as Senior Software Engineer at Brightwell Freight Systems, where I led a four-person team in rebuilding the shipment-tracking API in Go, reducing p99 latency from 900 ms to 180 ms. I also introduced contract tests and a blue/green deployment process on AWS using ECS and Terraform, which reduced deploy failures by 60%. I mentored three engineers and ran the quarterly incident review.\n\nI will be direct about where my experience falls short of your posting. My tenure is eight years against your nine-year guideline, and my Kubernetes experience is at a foundational level; my production orchestration work has been on ECS rather than Kubernetes. I have not used Argo CD or Flux. I regard the Kubernetes gap as the most significant, and I would approach it deliberately: my Docker, Terraform and observability background (Prometheus, Grafana, OpenTelemetry) gives me a sound base, and I would expect to reach production proficiency quickly under guidance from your platform team.\n\nWhat I can offer is a record of measurable delivery improvements, leadership across engineers and incident practice, and a habit of documenting design decisions clearly in writing. I would welcome the opportunity to discuss how this experience could support Tidewater Labs' platform goals.\n\nSincerely,\nDana Okonkwo-Reyes"
+    },
+    "micros": 7500,
+    "inTok": 1100,
+    "outTok": 530
+  },
+  {
+    "id": "frontend-junior-warm/bullets",
+    "output": {
+      "kind": "bullets",
+      "bullets": [
+        {
+          "original": "Build client marketing sites and dashboards in React, TypeScript and Tailwind CSS.",
+          "rewritten": "Build client marketing sites and dashboards in React and TypeScript with Tailwind CSS, with 2 years of professional experience shipping production frontend work.",
+          "highlights": [
+            "React and TypeScript"
+          ]
+        },
+        {
+          "original": "Built landing pages in HTML, CSS and vanilla JavaScript.",
+          "rewritten": "Built landing pages in solid HTML and CSS (plus vanilla JavaScript) and helped migrate a WordPress theme to Next.js during my internship at Orchard Row Media.",
+          "highlights": [
+            "HTML and CSS"
+          ]
+        },
+        {
+          "original": "Fixed keyboard and screen-reader issues across 3 client apps (WCAG 2.1 AA audits).",
+          "rewritten": "Care deeply about accessibility: fixed keyboard and screen-reader issues across 3 client apps as part of WCAG 2.1 AA audits.",
+          "highlights": [
+            "accessibility"
+          ]
+        },
+        {
+          "original": "Published Palette Pal, a color-contrast checker on npm, 300 weekly downloads.",
+          "rewritten": "Built and published Palette Pal, an accessibility-focused color-contrast checker on npm with 300 weekly downloads.",
+          "highlights": [
+            "accessibility"
+          ]
+        },
+        {
+          "original": "Moved a 40-component library to Storybook; cut design/dev handoff questions by about half.",
+          "rewritten": "Moved a 40-component library to Storybook, building design-system habits and cutting design/dev handoff questions by about half.",
+          "highlights": [
+            "Storybook",
+            "design system"
+          ]
+        },
+        {
+          "original": "Wrote Jest and Testing Library tests for form flows; added a Playwright smoke suite.",
+          "rewritten": "Wrote Jest and Testing Library tests for form flows and added a Playwright smoke suite for end-to-end coverage.",
+          "highlights": [
+            "Playwright",
+            "end-to-end tests"
+          ]
+        }
+      ]
+    },
+    "micros": 17772,
+    "inTok": 2121,
+    "outTok": 1353
+  },
+  {
+    "id": "frontend-junior-warm/cover_letter",
+    "output": {
+      "kind": "cover_letter",
+      "letter": "Dear Kestrel Learning team,\n\nI'm excited to apply for the Junior Frontend Engineer role. For the past two years at Harbor & Pine Studio, I've built client sites and dashboards in React, TypeScript and Tailwind CSS, on top of a solid HTML and CSS foundation from my internship at Orchard Row Media. I work in Git with a team day to day, and I care a great deal about accessibility: I fixed keyboard and screen-reader issues across three client apps through WCAG 2.1 AA audits, and I published Palette Pal, a color-contrast checker on npm.\n\nThe nice-to-haves on your list are also familiar ground. I moved a 40-component library into Storybook, which cut design/dev handoff questions by about half, and I added a Playwright smoke suite alongside Jest and Testing Library tests for form flows.\n\nTo be upfront, I haven't yet worked on education or children's products, and that's the main gap in my background. What I can offer is a habit of building inclusive, clear interfaces and a design-school eye for how people actually use them, which I think carries over well to learners of any age. I'd be glad to learn your domain quickly and ask plenty of questions along the way.\n\nThank you for your time and consideration. I'd love to talk about how I could contribute to Kestrel Learning.\n\nWarmly,\nMarcus Lindqvist-Abara"
+    },
+    "micros": 6864,
+    "inTok": 982,
+    "outTok": 490
+  }
+]

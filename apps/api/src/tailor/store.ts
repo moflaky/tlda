@@ -51,9 +51,10 @@ export async function getRecentTailor(
     .prepare(
       `SELECT output_json FROM tailors
        WHERE decode_id = ? AND user_id = ? AND kind = ? AND tone = ? AND created_at > ?
+         AND json_extract(output_json, '$.resumeHash') = ?
        ORDER BY created_at DESC, id DESC LIMIT 1`,
     )
-    .bind(decodeId, userId, kind, tone, new Date(at.getTime() - DAY_MS).toISOString())
+    .bind(decodeId, userId, kind, tone, new Date(at.getTime() - DAY_MS).toISOString(), resume.hash)
     .first<{ output_json: string }>();
   if (!row) return null;
   const json = safeJson(row.output_json);

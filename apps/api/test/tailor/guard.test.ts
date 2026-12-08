@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TailorResult } from "@tlda/shared";
-import { extractNumbers, guardTailorResult, numbersNotInResume } from "../../src/tailor/guard";
+import { extractNumbers, guardTailorResult, numbersNotInResume, pruneHighlights } from "../../src/tailor/guard";
 
 const RESUME = "Cut p95 latency 40% across 12 services. Saved $1,200 per month. Led 3 engineers in 2021.";
 
@@ -55,5 +55,23 @@ describe("guardTailorResult", () => {
   it("passes other kinds through untouched", () => {
     const letter: TailorResult = { kind: "cover_letter", letter: "I cut costs 99%." };
     expect(guardTailorResult(letter, RESUME)).toEqual({ result: letter, dropped: 0 });
+  });
+});
+
+describe("pruneHighlights", () => {
+  it("keeps only highlights present in rewritten, case-insensitively", () => {
+    const r: TailorResult = {
+      kind: "bullets",
+      bullets: [
+        { original: "a", rewritten: "Built Event-Driven pipelines in Go", highlights: ["event-driven", "Kafka", "Go"] },
+      ],
+    };
+    const out = pruneHighlights(r);
+    if (out.kind !== "bullets") throw new Error();
+    expect(out.bullets[0]!.highlights).toEqual(["event-driven", "Go"]);
+  });
+  it("passes other kinds through", () => {
+    const q: TailorResult = { kind: "interview_qs", questions: [] };
+    expect(pruneHighlights(q)).toBe(q);
   });
 });
