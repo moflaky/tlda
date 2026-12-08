@@ -9,6 +9,7 @@ import { purge, report } from "./cron";
 import { meRoutes } from "./routes/me";
 import { accountRoutes } from "./routes/account";
 import { decodeRoutes, type DecodeDeps } from "./routes/decode";
+import { tailorRoutes } from "./routes/tailor";
 import { trackerRoutes } from "./routes/tracker";
 import { demoRoutes } from "./routes/demo";
 import { billingRoutes, type BillingDeps } from "./routes/billing";
@@ -32,6 +33,7 @@ export function createApp(deps: AppDeps = {}) {
   app.route("/v1", authRoutes(deps.auth));
   app.route("/v1", meRoutes);
   app.route("/v1", decodeRoutes(deps.decode));
+  app.route("/v1", tailorRoutes(deps.decode?.modelFetch ? { modelFetch: deps.decode.modelFetch } : {}));
   app.route("/v1", accountRoutes); // before trackerRoutes: /decodes/export.csv vs /decodes/:id
   app.route("/v1", trackerRoutes);
   app.route("/v1", demoRoutes);
