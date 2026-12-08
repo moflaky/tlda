@@ -10,6 +10,17 @@
 
 ---
 
+### P3-00 · Scan-first result (founder request, 2026-12-08)
+**Why:** the product is "too long; didn't apply". People open it because a post is too much to read, so the side panel can't be a wall of text either. The goal: the most decision-relevant info for the least reading.
+**Build:** a product-design pass on screens 4–6 before any other polish.
+- **Verdict strip at the top:** fit score, ghost level, salary signal and a one-line "worth applying?" verdict, readable in about 3 seconds without scrolling.
+- **Collapsed sections:** every section below it (requirements, flags, salary, company stats, ghost reasons) starts collapsed to one line that carries the gist, e.g. "Requirements: 4 of 6 met · gap: Kubernetes" or "Flags: 2 to watch". Tap to expand.
+- **Word budgets:** section headlines ≤ 6 words, bullets ≤ 12 words, verdict ≤ 15 words. Tighten the prompts (PROMPTS.md) to match. Shorter output also cuts output-token cost; re-run the eval after.
+- **Copy pass:** shorten every label and helper line in DESIGN.md; drop text that repeats what an icon or number already says.
+- **Mockups first:** canvas mockups go to the founder before building.
+
+**Done when:** the founder signs off on mockups. Above the fold, the result screen shows score, ghost level, salary and verdict in ≤ 40 words. The eval still passes with the shorter outputs. Word counts per section are listed in the PR.
+
 ### P3-01 · Motion & feel
 **Build:** Skeleton pulse, section fade-in as SSE sections arrive, score ring animating from 0 to its value (600 ms ease-out), screen transitions (150 ms slide), pill enter/leave. All disabled under `prefers-reduced-motion`. Optimistic UI for history delete and "Applied".
 **Done when:** no layout shift during streaming (sections reserve height); reduced-motion verified.
