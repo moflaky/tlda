@@ -30,8 +30,9 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 
 ## In progress
 - Phase 2 started 2026-12-08 on branch `phase-2` (cut from `phase-1`, which is not merged to main).
-  - Done (QA pass): P2-06 crons (306fa01), P2-08 adapters, live-DOM checked (b029b64), P2-09 caching (98ad2ec; only analyze_job caches, match prompt < 512 tokens; ~0.5% saving), P2-07 demo (99292ce), P2-01 Google sign-in + Turnstile against mocked Google (13df6f7; live check needs Google OAuth client), P2-03 Stripe Pass (b54e243; test mode, refund idempotent), P2-02 sign-up IP limits + `user:flag` + PATCH /v1/me (fe7147b).
-  - In progress: P2-04 plan screens 8, 10, 11. Next: P2-05, P2-10, P2-12, then P2-11 deploy (needs Matthew's go-ahead).
+  - Done (QA pass): P2-06 crons (306fa01), P2-08 adapters, live-DOM checked (b029b64), P2-09 caching (98ad2ec; only analyze_job caches, match prompt < 512 tokens; ~0.5% saving), P2-07 demo (99292ce), P2-01 Google sign-in + Turnstile against mocked Google (13df6f7; live check needs Google OAuth client), P2-03 Stripe Pass (b54e243; test mode, refund idempotent), P2-02 sign-up IP limits + `user:flag` + PATCH /v1/me (fe7147b). P2-04 plan screens 8/10/11 + synced settings (01b5294). P2-10 account delete, Pass CSV export, sign-out (API bc21790, extension 849818c). P2-05 tailoring: route dfe082b (no resume text in D1: bullet originals stored as offsets, cache keyed by resume hash), truncation fix 7f81495 (contract: MAX_OUTPUT_TOKENS bullets 1400 / interview_qs 1000 / cover_letter 1200; no retry on max_tokens), screen 7 9f37940, requirement-id strip 189d434. Tailoring eval: all 10 cases pass offline; real spend to date 530,918 of 1,000,000 micros.
+  - In progress: P2-12 e2e (Pass purchase via Stripe test checkout + tailoring). Then P2-11 deploy (needs Matthew's go-ahead).
+  - Open for Matthew: keep or reword the delete-confirm line "A Pass isn't refunded automatically."; Google OAuth client for live sign-in; Clear history has no route yet (disabled).
   - Local dev: build the extension with `pnpm --filter extension build:dev` (or `dev`); the plain `build` has no dev sign-in.
 
 ## Next up
