@@ -23,7 +23,7 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 | P1-17 | UI components + dev gallery | 00fdff2 | pass (qa-engineer); parity pass against docs/design/canvas (canvas wins over DESIGN.md where they differ, except 44px targets and icon+text signals) |
 | P1-11 | Tracker API & company stats | 99009fc | pass (qa-engineer); orchestrator: toasts can't move an application backwards (+test) |
 | P1-04 | Dev auth, JWT, /me | d8143ed | pass (qa-engineer, security review); orchestrator added requiredClaims exp+sub, removed unused miniflare |
-| P1-12 | Prompts, fixtures, eval | 16a8980 | code done, mock eval passes; **real eval pending a real API key** (the builder caught that .dev.vars holds a placeholder) |
+| P1-12 | Prompts, fixtures, eval | 16a8980, 847cc29, 296ce01 | real eval PASS on Claude 5 (8/8 fixtures; median decode $0.0010 free / $0.0090 pass) after fixing the client for Claude 5 (no temperature, thinking off, larger output caps) and tightening the prompts |
 | P1-18 | Screens 1–6, 9, 12, 13 | 7225e89 | pass (qa-engineer) + follow-ups: API responses validated against shared schemas (clean error, no render throw); toast React chunk lazy-loaded on first toast; real-Chrome check pending (manual list) |
 | P1-19 | Local runbook, cost report, dev clock | 426a103 | pass (qa-engineer, ran the README on a scratch D1); orchestrator README fixes (cron port/404, FAKE_NOW precedence, cost:report scope); seed.sql fixed (D1 5-term compound SELECT limit) |
 | P1-20 | E2E harness | 9b5c7cd, bc07b6f (root cost:report alias) | built by qa-engineer, so verified by orchestrator: clean `pnpm e2e` 11/11 headless (1.7 min), lint/typecheck green, .dev.vars never read, no internet. Bugs it found fixed: 865f16c (duplicate decode hang; no false count below the stats threshold), 5609537 (history `cached` flags match the stream) — re-run 11/11 after |
@@ -45,10 +45,11 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 | Stats "Not enough data yet" below 5, numbers at 5+ | PASS (e2e) |
 | 6th free decode → screen 8; FREE_DAILY_BUDGET_MICROS=50000 → screen 11 | PASS (e2e) |
 | `pnpm cost:report` from local D1 | PASS (QA hand-computed fixture; root alias) |
-| Prompt eval passes; `pnpm e2e` headless | eval PENDING (needs a real key; mock eval passes); e2e PASS |
+| Prompt eval passes; `pnpm e2e` headless | PASS (real eval 2026-12-08); e2e PASS (02bd360 made a fixture date relative) |
 
 ## Blockers for Matthew
-- [ ] `apps/api/.dev.vars`: paste a **real** `ANTHROPIC_API_KEY` (the current value is a placeholder; my earlier "present" check was wrong), then run `pnpm --filter api eval`. Worst case ~102k micros ($0.10) per run; capped at $1.00 total.
+- [x] Real `ANTHROPIC_API_KEY` in `apps/api/.dev.vars`; real eval passes (2026-12-08).
+- [ ] `.github/modernize/` (git-ignored, created by another tool) makes `pnpm lint` fail locally; delete it or ignore it in eslint/prettier if it's meant to stay.
 - [ ] Delete stray `G:\tmp_dev.log` (wrangler startup output an agent wrote outside the repo; harmless).
 - [ ] Load `apps/extension/dist` unpacked in Chrome (`pnpm --filter extension build`), follow README "Run Phase 1 locally", and confirm the side panel opens and a dev sign-in works.
 - [ ] `npx wrangler login`: only if a card needs it. Local D1 doesn't, so probably not in Phase 1.
@@ -88,13 +89,16 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 - E2E (P1-20): job pages are served by intercepting the real hostnames in the browser context (no certs); the API is reached at the shipped `localhost:8787` origin via `--host-resolver-rules`, so the extension is tested exactly as built. Each Worker instance gets a generated config under e2e/.state, so apps/api/.dev.vars is never read. `pnpm e2e:live` needs `E2E_ANTHROPIC_API_KEY` in the environment.
 - Company stats below the threshold show no count or progress bar (deviates from the canvas): the API withholds counts there, so any number would be false.
 - History `cached.analysis` is derived (free decode, or an earlier decode of the same job within the cache TTL); it can read false if that earlier decode was deleted. Exact needs a migration with stored flags.
+- Claude 5 models: no `temperature` (400), thinking turned off per model (`thinkingOff()` in model/client.ts: Haiku `disabled`, Sonnet 5.5 `between_tools`, since `disabled` is a 400 there). Default thinking counted against max_tokens and truncated JSON.
 - Contract changes:
+  - 2026-12-08 · `MAX_OUTPUT_TOKENS` analyze_job 1000 → 2000, match_resume 400 → 1500 (Claude 5 replies truncated at the old caps). Worst case per Haiku call ~$0.001; docs/PROMPTS.md updated.
   - 2026-12-07 · Added `packages/shared/src/text.ts` (`normalizeText`, `sha256Hex`, `resumeHash`), exported from the index. Additive only. Why: `ResumeInput.hash` is computed by the extension and recomputed by the Worker; one implementation removes the drift risk. API `normalizeJobText` and `lib/hash.ts` now re-export it.
 
 ## Spend (real API)
 | Date | Card | Micros | Note |
 |---|---|---|---|
 | — | — | 0 | Budget for the session: 1,000,000 ($1.00) |
+| 2026-12-08 | P1-12 eval + Claude 5 fixes | 280,384 | lifetime ledger in apps/api/scripts/.eval-spend.json ($0.28 of $1.00) |
 
 ## Usage log
 | When | 5-hour window | Weekly | Source |
