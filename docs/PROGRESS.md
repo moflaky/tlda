@@ -29,7 +29,10 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 | P1-20 | E2E harness | 9b5c7cd, bc07b6f (root cost:report alias) | built by qa-engineer, so verified by orchestrator: clean `pnpm e2e` 11/11 headless (1.7 min), lint/typecheck green, .dev.vars never read, no internet. Bugs it found fixed: 865f16c (duplicate decode hang; no false count below the stats threshold), 5609537 (history `cached` flags match the stream) — re-run 11/11 after |
 
 ## In progress
-- Phase 2 started 2026-12-08 on branch `phase-2` (cut from `phase-1`, which is not merged to main). P2-08 (extension) and P2-06 (api) in parallel.
+- Phase 2 started 2026-12-08 on branch `phase-2` (cut from `phase-1`, which is not merged to main).
+  - Done (QA pass): P2-06 crons (306fa01), P2-08 adapters, live-DOM checked (b029b64), P2-09 caching (98ad2ec; only analyze_job caches, match prompt < 512 tokens; ~0.5% saving), P2-07 demo (99292ce), P2-01 Google sign-in + Turnstile against mocked Google (13df6f7; live check needs Google OAuth client).
+  - Next: P2-03 Stripe Pass (needs Matthew's Stripe test key + `stripe login`), then P2-02, P2-04, P2-05, P2-10, P2-12, P2-11 deploy.
+  - Local dev: build the extension with `pnpm --filter extension build:dev` (or `dev`); the plain `build` has no dev sign-in.
 
 ## Next up
 - Matthew's blockers below (real key → `pnpm --filter api eval`; manual Chrome/LinkedIn session). Then the Phase 1 exit criteria are fully green and Phase 2 can start.
