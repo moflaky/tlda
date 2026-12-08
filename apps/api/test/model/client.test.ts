@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { costMicros, MAX_OUTPUT_TOKENS } from "@tlda/shared";
-import { callModel, ModelCallError } from "../../src/model/client";
+import { callModel, thinkingOff, ModelCallError } from "../../src/model/client";
 import { HttpError } from "../../src/lib/errors";
 
 const schema = z.object({ score: z.number() });
@@ -12,7 +12,6 @@ const req = {
   system: "SYS",
   user: "USER",
   schema,
-  temperature: 0.2,
 };
 
 const reply = (text: string, input = 100, output = 20, cacheRead = 0) =>
@@ -52,10 +51,19 @@ describe("callModel", () => {
     expect(body).toMatchObject({
       model: "claude-haiku-5-5",
       max_tokens: MAX_OUTPUT_TOKENS.analyze_job,
-      temperature: 0.2,
       system: "SYS",
       messages: [{ role: "user", content: "USER" }],
     });
+    // Claude 5 models answer 400 "`temperature` is deprecated for this model".
+    expect(body).not.toHaveProperty("temperature");
+    // Thinking tokens count against max_tokens; with thinking on, the JSON was truncated.
+    expect(body.thinking).toEqual({ type: "disabled" });
+  });
+
+  it("turns thinking off the way each model accepts", () => {
+    expect(thinkingOff("claude-haiku-5-5")).toEqual({ type: "disabled" });
+    // Sonnet 5.5 answers 400 to {type:"disabled"}.
+    expect(thinkingOff("claude-sonnet-5-5")).toEqual({ type: "between_tools" });
   });
 
   it("defaults the base URL", async () => {

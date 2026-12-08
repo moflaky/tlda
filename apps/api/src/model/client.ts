@@ -19,7 +19,6 @@ export interface ModelRequest<T> {
   system: string;
   user: string;
   schema: z.ZodType<T>;
-  temperature: number;
 }
 
 export interface ModelResult<T> {
@@ -46,6 +45,8 @@ export class ModelCallError extends HttpError {
     readonly usage: TokenUsage,
     readonly costMicros: number,
     readonly model: string,
+    /** Why the output was rejected (schema paths and Zod messages only, no model text). */
+    readonly detail?: string,
   ) {
     super("model_error", message, 502);
   }
@@ -80,6 +81,17 @@ function stripFences(text: string): string {
   return (m ? m[1]! : t).trim();
 }
 
+/**
+ * Thinking off for every call. Claude 5 models think by default, and thinking tokens count
+ * against max_tokens and bill as output: with our tight caps they truncated the JSON. These
+ * calls are extraction, not reasoning. Sonnet 5.5 rejects {type:"disabled"} (400) and turns
+ * thinking off with {type:"between_tools"} instead; Haiku 5.5 accepts "disabled" at its default
+ * effort.
+ */
+export function thinkingOff(model: string): { type: "disabled" | "between_tools" } {
+  return { type: model.startsWith("claude-sonnet-5-5") ? "between_tools" : "disabled" };
+}
+
 async function once(
   req: ModelRequest<unknown>,
   user: string,
@@ -99,7 +111,7 @@ async function once(
       body: JSON.stringify({
         model: req.model,
         max_tokens: MAX_OUTPUT_TOKENS[req.kind],
-        temperature: req.temperature,
+        thinking: thinkingOff(req.model),
         system: req.system,
         messages: [{ role: "user", content: user }],
       }),
@@ -117,7 +129,8 @@ async function once(
       const detail = await res.text().catch(() => "");
       if (/credit|balance|billing/i.test(detail)) throw paused();
     }
-    throw new HttpError("model_error", "The model request failed.", 502);
+    // The status is safe to surface (no provider body, which could echo request content).
+    throw new HttpError("model_error", `The model request failed (HTTP ${res.status}).`, 502);
   }
   let body: ProviderResponse;
   try {
@@ -187,6 +200,7 @@ export async function callModel<T>(
         usage,
         costMicros(req.model, usage),
         req.model,
+        p.error.replace(/^Response was not valid JSON: .*/s, "Response was not valid JSON"),
       );
     }
   }

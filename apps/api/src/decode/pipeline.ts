@@ -27,16 +27,8 @@ import type { GatedCall } from "../gate";
 import { careersCheck, type Fetcher } from "../careers";
 import { countReposts, normalizeCompany, rememberJob } from "../jobs";
 import { now, nowIso } from "../lib/clock";
-import {
-  ANALYZE_JOB_SYSTEM,
-  ANALYZE_JOB_TEMPERATURE,
-  buildAnalyzeJobUser,
-} from "../prompts/analyzeJob";
-import {
-  buildMatchResumeUser,
-  MATCH_RESUME_SYSTEM,
-  MATCH_RESUME_TEMPERATURE,
-} from "../prompts/matchResume";
+import { ANALYZE_JOB_SYSTEM, buildAnalyzeJobUser } from "../prompts/analyzeJob";
+import { buildMatchResumeUser, MATCH_RESUME_SYSTEM } from "../prompts/matchResume";
 import { getCompanyStats } from "../stats/companyStats";
 import {
   enforceHistoryCap,
@@ -172,7 +164,6 @@ export async function runDecodePipeline(
       system: ANALYZE_JOB_SYSTEM,
       user: buildAnalyzeJobUser(job),
       schema: JobAnalysisSchema,
-      temperature: ANALYZE_JOB_TEMPERATURE,
     });
     realCalls++;
     costMicros += r.costMicros;
@@ -220,7 +211,6 @@ export async function runDecodePipeline(
           resumeText: resume.text,
         }),
         schema: ResumeMatchSchema,
-        temperature: MATCH_RESUME_TEMPERATURE,
       });
       realCalls++;
       costMicros += r.costMicros;

@@ -25,16 +25,8 @@ import {
   type ResumeMatch,
 } from "@tlda/shared";
 import { callModel, DEFAULT_MODEL_BASE_URL, type ModelRequest } from "../src/model/client";
-import {
-  ANALYZE_JOB_SYSTEM,
-  ANALYZE_JOB_TEMPERATURE,
-  buildAnalyzeJobUser,
-} from "../src/prompts/analyzeJob";
-import {
-  buildMatchResumeUser,
-  MATCH_RESUME_SYSTEM,
-  MATCH_RESUME_TEMPERATURE,
-} from "../src/prompts/matchResume";
+import { ANALYZE_JOB_SYSTEM, buildAnalyzeJobUser } from "../src/prompts/analyzeJob";
+import { buildMatchResumeUser, MATCH_RESUME_SYSTEM } from "../src/prompts/matchResume";
 import {
   checkAnalysis,
   checkInjectionScore,
@@ -338,7 +330,8 @@ async function main(): Promise<number> {
         outTok: x.usage?.outputTokens ?? 0,
         micros: x.costMicros ?? 0,
       });
-      console.log(`  ! ${label} failed: ${(e as Error).message}`);
+      const detail = (e as { detail?: string }).detail;
+      console.log(`  ! ${label} failed: ${(e as Error).message}${detail ? ` ${detail}` : ""}`);
       return null;
     }
   }
@@ -352,7 +345,6 @@ async function main(): Promise<number> {
         system: ANALYZE_JOB_SYSTEM,
         user: buildAnalyzeJobUser(f.job),
         schema: JobAnalysisSchema,
-        temperature: ANALYZE_JOB_TEMPERATURE,
       },
       log,
     );
@@ -375,7 +367,6 @@ async function main(): Promise<number> {
           resumeText,
         }),
         schema: ResumeMatchSchema,
-        temperature: MATCH_RESUME_TEMPERATURE,
       },
       log,
     );

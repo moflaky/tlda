@@ -248,10 +248,10 @@ describe("eval rules", () => {
     expect(median([])).toBe(0);
     expect(median([5, 1, 3])).toBe(3);
     expect(median([1, 2, 3, 4])).toBe(3);
-    // 3500 chars ~ 1000 input tokens; haiku: 1000*0.1 + 1000*0.5 = 600, doubled for a retry.
-    expect(worstCaseCallMicros("claude-haiku-5-5", "analyze_job", "x".repeat(3500))).toBe(1200);
+    // 3500 chars ~ 1000 input tokens; haiku: 1000*0.1 + 2000*0.5 = 1100, doubled for a retry.
+    expect(worstCaseCallMicros("claude-haiku-5-5", "analyze_job", "x".repeat(3500))).toBe(2200);
     expect(worstCaseCallMicros("claude-haiku-5-5", "analyze_job", "x".repeat(3500), false)).toBe(
-      600,
+      1100,
     );
   });
 });

@@ -63,8 +63,8 @@ export const LIMITS = {
 
 /** max_tokens per call type. */
 export const MAX_OUTPUT_TOKENS = {
-  analyze_job: 1_000,
-  match_resume: 400,
+  analyze_job: 2_000,
+  match_resume: 1_500,
   bullets: 700,
   cover_letter: 900,
   interview_qs: 500,

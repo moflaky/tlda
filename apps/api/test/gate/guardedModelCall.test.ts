@@ -16,7 +16,6 @@ const req = {
   system: "S",
   user: "U",
   schema,
-  temperature: 0,
 };
 const USAGE = { inputTokens: 1000, cachedInputTokens: 0, outputTokens: 200 };
 const COST = costMicros(MODEL, USAGE);
