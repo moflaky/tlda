@@ -67,10 +67,13 @@ export async function startMockServer(port: number): Promise<MockServer> {
         const key = String(req.headers["x-api-key"] ?? "");
         const body = JSON.parse(await readBody(req)) as {
           model: string;
-          system: string;
+          /** A string, or text blocks with cache_control (P2-09). */
+          system: string | { type: string; text: string }[];
           messages: { content: string }[];
         };
-        const kind = kindOf(body.system);
+        const system =
+          typeof body.system === "string" ? body.system : body.system.map((b) => b.text).join(" ");
+        const kind = kindOf(system);
         calls.push({ key, kind, model: body.model });
         await sleep(DELAY_MS[kind]);
         const usage = (key.startsWith(HEAVY_KEY_PREFIX) ? HEAVY_USAGE : USAGE)[kind];
