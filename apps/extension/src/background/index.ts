@@ -9,12 +9,18 @@ import {
 import { sessionKv, localKv } from "../lib/kv";
 import { createDecodedStore } from "./decoded";
 import { createDecodeSession } from "./decodePort";
+import { createGoogleSignIn } from "./googleAuth";
 import { createHotkeyHandler } from "./hotkey";
 import { createRouter } from "./router";
 
 const decoded = createDecodedStore(localKv, () => Date.now());
 const handle = createRouter({
   api,
+  googleSignIn: createGoogleSignIn({
+    identity: chrome.identity,
+    startUrl: api.authStartUrl,
+    exchange: api.exchangeCode,
+  }),
   setBadge: (text) => chrome.action.setBadgeText({ text }),
   decoded,
   session: sessionKv,

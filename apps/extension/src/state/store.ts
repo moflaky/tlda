@@ -262,6 +262,23 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
 
   /* ───────── actions ───────── */
 
+  /** Shared tail of every sign-in route: spinner, error line, then onboarding or the job screen. */
+  async function completeSignIn(run: () => Promise<unknown>) {
+    set({ auth: { ...get().auth, signingIn: true, error: null } });
+    try {
+      await run();
+    } catch (e) {
+      const info = errorInfo(e);
+      set({ auth: { signedIn: false, signingIn: false, error: info.message } });
+      return;
+    }
+    set({ auth: { signedIn: true, signingIn: false, error: null } });
+    // Onboarding: add a resume unless one exists or was skipped before.
+    const { resume, resumeSkipped } = get();
+    set({ screen: resume || resumeSkipped ? "job" : "resume", history: [] });
+    await Promise.all([loadMe(), actions.loadFollowUps(), actions.consumePending()]);
+  }
+
   const actions = {
     store,
 
@@ -292,19 +309,12 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
     /* ── screen 1 ── */
     async signIn(email: string, pass: boolean) {
       if (!deps.devAuth) return;
-      set({ auth: { ...get().auth, signingIn: true, error: null } });
-      try {
-        await deps.send({ type: "auth:dev", email, pass });
-      } catch (e) {
-        const info = errorInfo(e);
-        set({ auth: { signedIn: false, signingIn: false, error: info.message } });
-        return;
-      }
-      set({ auth: { signedIn: true, signingIn: false, error: null } });
-      // Onboarding: add a resume unless one exists or was skipped before.
-      const { resume, resumeSkipped } = get();
-      set({ screen: resume || resumeSkipped ? "job" : "resume", history: [] });
-      await Promise.all([loadMe(), actions.loadFollowUps(), actions.consumePending()]);
+      await completeSignIn(() => deps.send({ type: "auth:dev", email, pass }));
+    },
+
+    /** Screen 1 "Continue with Google": the worker runs launchWebAuthFlow and /auth/exchange. */
+    async signInWithGoogle() {
+      await completeSignIn(() => deps.send({ type: "auth:google" }));
     },
 
     async showExample() {

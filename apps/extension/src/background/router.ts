@@ -1,3 +1,4 @@
+import type { AuthResponse } from "@tlda/shared";
 import type { ApiClient } from "../api";
 import { ApiError } from "../api";
 import {
@@ -24,6 +25,8 @@ export interface RouterDeps {
     | "followUps"
     | "demo"
   >;
+  /** chrome.identity web-auth flow + /auth/exchange (see googleAuth.ts). Stores the session. */
+  googleSignIn: () => Promise<AuthResponse>;
   setBadge: (text: string) => Promise<void> | void;
   decoded: DecodedStore;
   /** storage.session: hands a requested decode to the side panel. */
@@ -41,7 +44,14 @@ export function badgeText(followUpsDue: number): string {
   return followUpsDue > 0 ? String(Math.min(followUpsDue, 99)) : "";
 }
 
-export function createRouter({ api, setBadge, decoded, session, extensionId }: RouterDeps) {
+export function createRouter({
+  api,
+  googleSignIn,
+  setBadge,
+  decoded,
+  session,
+  extensionId,
+}: RouterDeps) {
   async function refreshBadge() {
     if (!(await api.isSignedIn())) {
       await setBadge("");
@@ -69,6 +79,11 @@ export function createRouter({ api, setBadge, decoded, session, extensionId }: R
       }
       case "auth:dev": {
         const auth = await api.devSignIn(msg.email, msg.pass);
+        await refreshBadge().catch(() => undefined);
+        return auth;
+      }
+      case "auth:google": {
+        const auth = await googleSignIn();
         await refreshBadge().catch(() => undefined);
         return auth;
       }

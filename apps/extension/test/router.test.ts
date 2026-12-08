@@ -8,12 +8,17 @@ import { PENDING_DECODE_KEY } from "../src/lib/messages";
 const EXT = "ext-id";
 const me = (n: number) => ({ followUpsDue: n }) as never;
 
-function setup(api: object = {}, clock = { t: 1_000_000 }) {
+function setup(
+  api: object = {},
+  clock = { t: 1_000_000 },
+  googleSignIn: () => Promise<unknown> = async () => ({}),
+) {
   const session = memoryKv();
   const decoded = createDecodedStore(memoryKv(), () => clock.t);
   const setBadge = vi.fn();
   const raw = createRouter({
     api: api as never,
+    googleSignIn: googleSignIn as never,
     setBadge,
     decoded,
     session,
@@ -47,6 +52,24 @@ describe("router", () => {
     expect(await bad.handle({ type: "me:get" })).toMatchObject({
       ok: false,
       error: { message: "boom" },
+    });
+  });
+
+  it("auth:google runs the sign-in flow in the worker and refreshes the badge", async () => {
+    const auth = { accessToken: "a" };
+    const out = setup(
+      { me: async () => me(2), isSignedIn: async () => true },
+      undefined,
+      async () => auth,
+    );
+    expect(await out.handle({ type: "auth:google" })).toEqual({ ok: true, data: auth });
+    expect(out.setBadge).toHaveBeenCalledWith("2");
+    const bad = setup({}, undefined, async () => {
+      throw Object.assign(new Error("Sign-in was cancelled."), { code: "cancelled" });
+    });
+    expect(await bad.handle({ type: "auth:google" })).toMatchObject({
+      ok: false,
+      error: { message: "Sign-in was cancelled." },
     });
   });
 

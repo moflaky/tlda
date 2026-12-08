@@ -40,6 +40,33 @@ describe("sign-in (screen 1)", () => {
     expect(t.calls.some((c) => c.type === "auth:dev")).toBe(false);
   });
 
+  it("Continue with Google signs in through the worker and goes to the resume step", async () => {
+    const t = setup(
+      { "auth:status": () => ({ signedIn: false }), "auth:google": () => ({}) },
+      { devAuth: false },
+    );
+    await t.app.init();
+    await t.app.signInWithGoogle();
+    expect(t.calls.some((c) => c.type === "auth:google")).toBe(true);
+    expect(t.state()).toMatchObject({
+      screen: "resume",
+      auth: { signedIn: true, signingIn: false },
+    });
+  });
+
+  it("a cancelled Google sign-in leaves screen 1 with the message", async () => {
+    const t = setup({
+      "auth:status": () => ({ signedIn: false }),
+      "auth:google": () => {
+        throw Object.assign(new Error("Sign-in was cancelled."), { code: "cancelled" });
+      },
+    });
+    await t.app.init();
+    await t.app.signInWithGoogle();
+    expect(t.state().screen).toBe("welcome");
+    expect(t.state().auth).toMatchObject({ signedIn: false, error: "Sign-in was cancelled." });
+  });
+
   it("the example decode opens screen 6 read-only", async () => {
     const result = {
       id: "demo",

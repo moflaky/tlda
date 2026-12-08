@@ -154,6 +154,20 @@ export function createApiClient(opts: ApiClientOptions = {}) {
     getDecode: (id: string) => json(DecodeResultSchema, `/decodes/${encodeURIComponent(id)}`),
     followUps: () => json(FollowUpsSchema, "/followups"),
     demo: () => json(DecodeResultSchema, "/demo", {}, false),
+    /** Where launchWebAuthFlow opens: the Worker-hosted sign-in page (Turnstile + Google). */
+    authStartUrl: (redirectUri: string) =>
+      `${baseUrl}/auth/start?redirect_uri=${encodeURIComponent(redirectUri)}`,
+    /** POST /auth/exchange: trade the one-time code from the sign-in redirect for a session. */
+    async exchangeCode(code: string): Promise<AuthResponse> {
+      const auth = await json(
+        AuthResponseSchema,
+        "/auth/exchange",
+        { method: "POST", body: JSON.stringify({ code }) },
+        false,
+      );
+      await store.set(auth);
+      return auth;
+    },
     async devSignIn(email: string, pass?: boolean): Promise<AuthResponse> {
       const auth = await json(
         AuthResponseSchema,

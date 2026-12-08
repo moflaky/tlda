@@ -16,12 +16,13 @@ import { Welcome } from "./screens/Welcome";
 import { AppProvider, useApp } from "./useApp";
 
 /**
- * Phase 1 signs in through POST /auth/dev, so it is on by default. Set VITE_DEV_AUTH=false for a
- * build that must not offer it (Phase 2 replaces it with Google sign-in).
+ * "Continue (dev)" (POST /auth/dev) is offered only in development builds (`pnpm dev`), and
+ * VITE_DEV_AUTH=false turns it off there too. Production builds never include it.
  */
 export const DEV_AUTH =
+  __TLDA_DEV__ &&
   (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_DEV_AUTH !==
-  "false";
+    "false";
 
 function Screen({ devAuth }: { devAuth: boolean }) {
   const screen = useApp((s) => s.screen);

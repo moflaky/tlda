@@ -9,6 +9,7 @@
     "dev": "wrangler dev",
     "dev:cron": "wrangler dev --test-scheduled",
     "db:migrate": "wrangler d1 migrations apply tlda --local",
+    "gen:tokens": "node scripts/gen-tokens.mjs",
     "db:reset": "node scripts/db-reset.mjs",
     "db:seed": "wrangler d1 execute tlda --local --file scripts/seed.sql",
     "eval": "tsx scripts/eval.ts",

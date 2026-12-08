@@ -99,6 +99,8 @@ Stop it with Ctrl+C in that terminal. Use `pnpm --filter api dev --port 8788` fo
 pnpm --filter extension dev      # vite build --watch -> apps/extension/dist (leave it running)
 ```
 
+For a one-off build without watching, use `pnpm --filter extension build:dev`. The plain `build` is the production build: it has no "Continue (dev)" sign-in and needs Google keys.
+
 1. Open `chrome://extensions`, turn on Developer mode, choose Load unpacked, select `apps/extension/dist`.
 2. After a rebuild, click the reload icon on the extension card, then reopen the side panel.
 3. Open a Greenhouse or LinkedIn job page and click the tl;da toolbar icon (or press Alt+Shift+D) to open the side panel.

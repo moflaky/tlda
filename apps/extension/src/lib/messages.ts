@@ -42,6 +42,7 @@ export type Message =
   | { type: "badge:refresh" }
   | { type: "me:get" }
   | { type: "auth:dev"; email: string; pass?: boolean }
+  | { type: "auth:google" }
   | { type: "auth:signout" }
   | { type: "auth:status" }
   /** Panel → worker: tracker and result reads/writes. The worker owns token refresh. */
@@ -65,6 +66,7 @@ export interface ResponseMap {
   "badge:refresh": MeResponse | null;
   "me:get": MeResponse;
   "auth:dev": AuthResponse;
+  "auth:google": AuthResponse;
   "auth:signout": null;
   "auth:status": { signedIn: boolean };
   "decodes:list": DecodeListPage;

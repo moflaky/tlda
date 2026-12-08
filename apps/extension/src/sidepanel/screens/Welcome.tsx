@@ -8,7 +8,7 @@ const LINES: Array<[string, string, string]> = [
   ["03", "Red flags", " and a salary signal, in plain English"],
 ];
 
-/** Screen 1. Phase 1 signs in with POST /auth/dev (dev builds with ALLOW_DEV_AUTH only). */
+/** Screen 1. Google sign-in via the Worker-hosted page; "Continue (dev)" (POST /auth/dev) only in dev builds. */
 export function Welcome({ devAuth }: { devAuth: boolean }) {
   const app = useActions();
   const { signingIn, error } = useApp((s) => s.auth);
@@ -45,7 +45,10 @@ export function Welcome({ devAuth }: { devAuth: boolean }) {
             </li>
           ))}
         </ol>
-        {devAuth ? (
+        <Button size="hero" loading={signingIn} onClick={() => void app.signInWithGoogle()}>
+          {signingIn ? "Signing in…" : "Continue with Google"}
+        </Button>
+        {__TLDA_DEV__ && devAuth ? (
           <form
             className="flex flex-col gap-3"
             onSubmit={(e) => {
@@ -72,15 +75,11 @@ export function Welcome({ devAuth }: { devAuth: boolean }) {
               />
               Sign in with a Pass
             </label>
-            <Button type="submit" size="hero" loading={signingIn}>
+            <Button type="submit" variant="secondary" size="lg" loading={signingIn}>
               {signingIn ? "Signing in…" : "Continue (dev)"}
             </Button>
           </form>
-        ) : (
-          <Button size="hero" disabled>
-            Continue with Google
-          </Button>
-        )}
+        ) : null}
         {error ? (
           <p role="alert" className="font-ui text-sm text-flag-ink">
             {error}

@@ -3,7 +3,7 @@ import type { Env } from "./env";
 import { apiError } from "./lib/errors";
 import { nowIso } from "./lib/clock";
 import { applyDevClock } from "./lib/devClock";
-import { authRoutes } from "./routes/auth";
+import { authRoutes, type AuthDeps } from "./routes/auth";
 import { runCareersCron } from "./careers";
 import { purge, report } from "./cron";
 import { meRoutes } from "./routes/me";
@@ -13,6 +13,7 @@ import { demoRoutes } from "./routes/demo";
 
 export interface AppDeps {
   decode?: DecodeDeps;
+  auth?: AuthDeps;
 }
 
 export function createApp(deps: AppDeps = {}) {
@@ -25,7 +26,7 @@ export function createApp(deps: AppDeps = {}) {
 
   app.get("/v1/health", (c) => c.json({ ok: true, time: nowIso() }));
 
-  app.route("/v1", authRoutes);
+  app.route("/v1", authRoutes(deps.auth));
   app.route("/v1", meRoutes);
   app.route("/v1", decodeRoutes(deps.decode));
   app.route("/v1", trackerRoutes);

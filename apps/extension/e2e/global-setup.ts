@@ -18,8 +18,9 @@ export default async function globalSetup() {
   fs.rmSync(ARTIFACTS_DIR, { recursive: true, force: true });
   fs.mkdirSync(STATE_DIR, { recursive: true });
 
+  // Development mode: the e2e specs sign in with "Continue (dev)", which production builds omit.
   if (process.env.E2E_SKIP_BUILD !== "1") {
-    const build = spawnSync("pnpm", ["exec", "vite", "build"], {
+    const build = spawnSync("pnpm", ["exec", "vite", "build", "--mode", "development"], {
       cwd: EXT_DIR,
       stdio: "inherit",
       shell: true,
