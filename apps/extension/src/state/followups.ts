@@ -4,7 +4,7 @@ import type { Kv } from "../lib/kv";
 import type { SetStatusRequest } from "@tlda/shared";
 
 export const SNOOZE_DAYS = 3;
-const SNOOZE_KEY = "tlda.snoozedFollowUps";
+export const SNOOZE_KEY = "tlda.snoozedFollowUps";
 const DAY_MS = 86_400_000;
 
 /** What a follow-up answer sends to POST /decodes/:id/status. "Nothing yet" keeps `applied`; the server schedules day 21 or closes it. */

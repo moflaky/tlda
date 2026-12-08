@@ -205,7 +205,35 @@ export function createApiClient(opts: ApiClientOptions = {}) {
         method: "POST",
         body: JSON.stringify(req),
       }),
-    signOut: () => store.clear(),
+    /**
+     * Sign out: revoke the refresh token on the server (best effort, a failure or being offline
+     * must not trap the user in), then clear the tokens locally.
+     */
+    async signOut(): Promise<void> {
+      try {
+        const refreshToken = await store.getRefresh();
+        if (refreshToken) {
+          await send(
+            "/auth/logout",
+            { method: "POST", body: JSON.stringify({ refreshToken }) },
+            false,
+          );
+        }
+      } catch {
+        /* sign out locally regardless */
+      } finally {
+        await store.clear();
+      }
+    },
+    /** DELETE /me → 204. Tokens are cleared only once the server confirmed the deletion. */
+    async deleteAccount(): Promise<void> {
+      await send("/me", { method: "DELETE" }, true);
+      await store.clear();
+    },
+    /** GET /decodes/export.csv (Pass only; free gets 403 plan_required). */
+    async exportCsv(): Promise<string> {
+      return (await send("/decodes/export.csv", { headers: { Accept: "text/csv" } }, true)).text();
+    },
     isSignedIn: async () => (await store.getRefresh()) !== null,
     /** POST /decode as SSE. Errors before the stream starts throw ApiError. */
     async *decode(req: DecodeRequest, signal?: AbortSignal): AsyncGenerator<DecodeEvent> {

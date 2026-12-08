@@ -197,12 +197,11 @@ describe("screen 10: Settings and Account", () => {
     expect(t.opened).toEqual(["chrome://extensions/shortcuts"]);
   });
 
-  it("privacy actions are disabled with a note until their routes exist", async () => {
+  it("Clear history is disabled with a note; delete needs a confirm", async () => {
     open("settings");
     render(<App app={setup().app} />);
-    expect(await screen.findByRole("button", { name: "Delete account and all data" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Clear history" })).toBeDisabled();
-    expect(screen.getByText(/aren.t available yet/)).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Clear history" })).toBeDisabled();
+    expect(screen.getByText(/isn.t available yet/)).toBeInTheDocument();
   });
 
   it("resume card and sign out", async () => {
@@ -230,7 +229,7 @@ describe("tracker export lock", () => {
     render(<App app={t.app} />);
     await screen.findByRole("button", { name: "Export, a Pass feature" });
     t.app.store.setState({ me: PASS_ME });
-    await waitFor(() => expect(screen.queryByRole("button", { name: /^Export/ })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("button", { name: /Export, a Pass/ })).toBeNull());
     expect(screen.queryByText(/Free plan keeps 50 jobs/)).toBeNull();
   });
 

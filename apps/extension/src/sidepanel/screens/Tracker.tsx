@@ -63,6 +63,7 @@ export function Tracker() {
   const t = useApp((s) => s.tracker);
   const followUps = useApp((s) => s.followUps);
   const plan = useApp((s) => s.me?.user.plan);
+  const { exporting, exportError } = useApp((s) => s.account);
   const [q, setQ] = useState(t.q);
 
   // Debounced search.
@@ -84,8 +85,18 @@ export function Tracker() {
         backLabel="Back"
         onBack={() => app.back()}
         action={
-          // CSV export is a Pass feature. Free sees the lock and the offer; the Pass button arrives with P2-10.
-          plan === "pass" ? undefined : (
+          // CSV export is a Pass feature. Free sees the lock and the offer.
+          plan === "pass" ? (
+            <Button
+              variant="ghost"
+              size="compact"
+              aria-label="Export CSV"
+              loading={exporting}
+              onClick={() => void app.exportCsv()}
+            >
+              Export
+            </Button>
+          ) : (
             <Button
               variant="ghost"
               size="compact"
@@ -99,6 +110,11 @@ export function Tracker() {
         }
       />
       <main className="flex flex-1 flex-col gap-4 p-5">
+        {exportError ? (
+          <p role="alert" className="font-ui text-sm text-flag-ink">
+            {exportError}
+          </p>
+        ) : null}
         <FollowUps />
         <input
           type="search"

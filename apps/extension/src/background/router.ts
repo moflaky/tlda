@@ -20,6 +20,8 @@ export interface RouterDeps {
     | "checkout"
     | "devSignIn"
     | "signOut"
+    | "deleteAccount"
+    | "exportCsv"
     | "isSignedIn"
     | "setStatus"
     | "listDecodes"
@@ -98,6 +100,13 @@ export function createRouter({
         await api.signOut();
         await setBadge("");
         return null;
+      case "account:delete":
+        await api.deleteAccount();
+        await decoded.clear();
+        await setBadge("");
+        return null;
+      case "decodes:export":
+        return { csv: await api.exportCsv() };
       case "auth:status":
         return { signedIn: await api.isSignedIn() };
       case "decodes:list": {

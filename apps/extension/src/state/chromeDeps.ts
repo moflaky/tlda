@@ -12,6 +12,17 @@ export function chromeDeps(devAuth: boolean): AppDeps {
     now: () => new Date(),
     devAuth,
     openTab: (url) => chrome.tabs.create({ url }),
+    saveFile(name, text, type) {
+      // Blob + object URL + <a download>: works in the panel without the `downloads` permission.
+      const url = URL.createObjectURL(new Blob([text], { type }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    },
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     startDecode(request, tabId, onMessage) {
       const port = chrome.runtime.connect({ name: DECODE_PORT });

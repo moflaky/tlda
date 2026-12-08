@@ -33,7 +33,7 @@ import {
 import type { FollowUpAnswer } from "../ui";
 import { applyDecodeEvent, emptyView, viewFromResult, type DecodeView } from "./decodeView";
 import { DUPLICATE_BANNER, errorInfo, errorUi, type ErrorInfo } from "./errors";
-import { answerToRequest, snoozeFollowUp, withoutSnoozed } from "./followups";
+import { answerToRequest, SNOOZE_KEY, snoozeFollowUp, withoutSnoozed } from "./followups";
 import { filterQuery, matchesFilter, type TrackerFilter } from "./tracker";
 
 export type Screen =
@@ -65,6 +65,14 @@ export interface Gate {
 export interface SharingState {
   saving: boolean;
   error: string | null;
+}
+
+/** Privacy card actions (P2-10): delete account, and the Tracker's CSV export. */
+export interface AccountState {
+  deleting: boolean;
+  deleteError: string | null;
+  exporting: boolean;
+  exportError: string | null;
 }
 
 export interface TrackerState {
@@ -111,6 +119,7 @@ export interface AppState {
   gate: Gate | null;
   checkout: CheckoutState;
   sharing: SharingState;
+  account: AccountState;
   decode: DecodeView | null;
   decoding: boolean;
   /** Last error of a status change, shown on results. */
@@ -137,6 +146,8 @@ export interface AppDeps {
   devAuth: boolean;
   /** Opens a URL in a new browser tab (Stripe Checkout). */
   openTab(url: string): void | Promise<unknown>;
+  /** Saves text as a file download (Blob + object URL + <a download>; no `downloads` permission). */
+  saveFile(name: string, text: string, type: string): void;
   /** Waits `ms`; injected so tests do not wait three seconds per poll. */
   sleep(ms: number): Promise<void>;
 }
@@ -178,6 +189,7 @@ export const initialState = (): AppState => ({
   gate: null,
   checkout: { status: "idle", error: null },
   sharing: { saving: false, error: null },
+  account: { deleting: false, deleteError: null, exporting: false, exportError: null },
   decode: null,
   decoding: false,
   statusError: null,
@@ -384,6 +396,67 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
         navigate("results");
       } catch {
         set({ auth: { ...get().auth, error: "The example decode isn't available yet." } });
+      }
+    },
+
+    /**
+     * Delete account and all data: server rows first; only on success are the local tokens,
+     * caches and the resume (it is "all data", and it lives in this browser) removed.
+     */
+    async deleteAccount() {
+      if (get().account.deleting) return;
+      set({ account: { ...get().account, deleting: true, deleteError: null } });
+      try {
+        await deps.send({ type: "account:delete" });
+      } catch (e) {
+        if (errorUi(errorInfo(e).code).kind === "signed_out") {
+          handleError(e, { banner: false });
+          set({ account: { ...get().account, deleting: false } });
+          return;
+        }
+        set({
+          account: {
+            ...get().account,
+            deleting: false,
+            deleteError: "Couldn't delete your account. Nothing was removed. Try again.",
+          },
+        });
+        return;
+      }
+      await Promise.all([
+        clearResume(deps.local),
+        deps.local.remove(RESUME_SKIPPED_KEY),
+        deps.local.remove(SNOOZE_KEY),
+        deps.session.remove(PENDING_DECODE_KEY),
+      ]).catch(() => undefined);
+      signedOut();
+      set({
+        account: { deleting: false, deleteError: null, exporting: false, exportError: null },
+        resume: null,
+        resumeSkipped: false,
+        recent: [],
+        job: null,
+        alreadyDecodedId: null,
+        tracker: initialTracker(),
+      });
+    },
+
+    /** Pass-only CSV export of the tracker, saved from the panel. */
+    async exportCsv() {
+      if (get().account.exporting) return;
+      set({ account: { ...get().account, exporting: true, exportError: null } });
+      try {
+        const { csv } = await deps.send({ type: "decodes:export" });
+        deps.saveFile("tlda-applications.csv", csv, "text/csv;charset=utf-8");
+        set({ account: { ...get().account, exporting: false } });
+      } catch (e) {
+        set({ account: { ...get().account, exporting: false } });
+        if (errorInfo(e).code === "plan_required") {
+          actions.getPass("export");
+          return;
+        }
+        handleError(e, { banner: false });
+        set({ account: { ...get().account, exportError: "Couldn't export. Try again." } });
       }
     },
 
@@ -760,7 +833,10 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
     },
     openSettings() {
       resetCheckout();
-      set({ sharing: { saving: false, error: null } });
+      set({
+        sharing: { saving: false, error: null },
+        account: { ...get().account, deleteError: null },
+      });
       navigate("settings");
     },
 

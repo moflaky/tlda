@@ -47,6 +47,10 @@ export type Message =
   | { type: "auth:google" }
   | { type: "auth:signout" }
   | { type: "auth:status" }
+  /** Panel → worker: DELETE /me. Tokens and the badge are cleared on success. */
+  | { type: "account:delete" }
+  /** Panel → worker: Pass CSV export. Resolves to the CSV text. */
+  | { type: "decodes:export" }
   /** Panel → worker: tracker and result reads/writes. The worker owns token refresh. */
   | { type: "decodes:list"; query: DecodeListQuery }
   | { type: "decodes:get"; id: string }
@@ -74,6 +78,8 @@ export interface ResponseMap {
   "auth:google": AuthResponse;
   "auth:signout": null;
   "auth:status": { signedIn: boolean };
+  "account:delete": null;
+  "decodes:export": { csv: string };
   "decodes:list": DecodeListPage;
   "decodes:get": DecodeResult;
   "followups:get": FollowUp[];

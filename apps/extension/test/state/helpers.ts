@@ -64,6 +64,7 @@ export function setup(
   const cancel = vi.fn();
   const started = vi.fn();
   const opened: string[] = [];
+  const saved: { name: string; text: string; type: string }[] = [];
   const slept: number[] = [];
   const defaults: Partial<Record<Message["type"], Handler>> = {
     "auth:status": () => ({ signedIn: true }),
@@ -90,6 +91,7 @@ export function setup(
     now: () => new Date("2026-12-07T12:00:00Z"),
     devAuth: opts.devAuth ?? true,
     openTab: (url) => void opened.push(url),
+    saveFile: (name, text, type) => void saved.push({ name, text, type }),
     sleep: async (ms) => void slept.push(ms),
   };
   const app = createAppStore(deps);
@@ -104,6 +106,7 @@ export function setup(
     cancel,
     started,
     opened,
+    saved,
     slept,
     push: (m: DecodePortOut) => emit(m),
     event: (ev: DecodeEvent) => emit({ type: "event", event: ev }),

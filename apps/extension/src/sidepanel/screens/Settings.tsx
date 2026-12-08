@@ -1,4 +1,5 @@
 import { PASS, PLANS } from "@tlda/shared";
+import { useEffect, useRef, useState } from "react";
 import { Button, Card, Header, PlanBadge, UsageMeter } from "../../ui";
 import { daysLeft } from "../parts/brand";
 import { CheckoutButton } from "../parts/PassCheckout";
@@ -61,6 +62,83 @@ function AccountCard() {
         )
       ) : null}
     </Card>
+  );
+}
+
+/**
+ * Delete account: a two-step confirm. Step two states what goes and that it can't be undone;
+ * the local resume goes with it because the button says "all data".
+ */
+function DeleteAccount() {
+  const app = useActions();
+  const { deleting, deleteError } = useApp((s) => s.account);
+  const pass = useApp((s) => s.me?.user.plan === "pass");
+  const [confirming, setConfirming] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  // Focus follows the swap: Cancel (the safe default) on open, the trigger on cancel.
+  const moved = useRef(false);
+  useEffect(() => {
+    if (!moved.current) return;
+    root.current
+      ?.querySelector<HTMLButtonElement>(confirming ? "[data-cancel]" : "[data-trigger]")
+      ?.focus();
+  }, [confirming]);
+  const toggle = (next: boolean) => {
+    moved.current = true;
+    setConfirming(next);
+  };
+  return (
+    <div ref={root} className="flex flex-col gap-2">
+      {confirming ? (
+        <div
+          role="group"
+          aria-labelledby="delete-title"
+          className="flex flex-col gap-2 rounded-control border border-flag-ink p-3"
+        >
+          <p id="delete-title" className="font-ui text-sm font-semibold text-ink">
+            Delete your account?
+          </p>
+          <p className="font-ui text-sm text-ink-2">
+            This removes your tracker and history from our servers, and the resume saved in this
+            browser. It can&rsquo;t be undone.
+            {pass ? " A Pass isn’t refunded automatically." : ""}
+          </p>
+          <div className="flex gap-2">
+            <Button
+              variant="primary"
+              size="compact"
+              loading={deleting}
+              onClick={() => void app.deleteAccount()}
+            >
+              Delete everything
+            </Button>
+            <Button
+              variant="ghost"
+              size="compact"
+              disabled={deleting}
+              data-cancel=""
+              onClick={() => toggle(false)}
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <Button
+          variant="secondary"
+          size="compact"
+          data-trigger=""
+          onClick={() => toggle(true)}
+        >
+          Delete account and all data
+        </Button>
+      )}
+      {deleteError ? (
+        <p role="alert" className="font-ui text-sm text-flag-ink">
+          {deleteError}
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -143,16 +221,14 @@ export function Settings() {
           <p className="font-ui text-xs text-graphite">
             Your resume stays in this browser and is never stored on our servers.
           </p>
-          {/* Both need API routes that arrive with account actions (P2-10). */}
+          {/* No bulk-clear route exists yet; deleting the account removes the history. */}
           <Button variant="secondary" size="compact" disabled>
             Clear history
           </Button>
-          <Button variant="secondary" size="compact" disabled>
-            Delete account and all data
-          </Button>
           <p className="font-ui text-xs text-graphite">
-            Clearing history and deleting your account aren&rsquo;t available yet.
+            Clearing history on its own isn&rsquo;t available yet. Deleting your account removes it.
           </p>
+          <DeleteAccount />
         </Card>
 
         <Button variant="secondary" onClick={() => void app.signOut()}>

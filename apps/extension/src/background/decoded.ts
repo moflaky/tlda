@@ -37,6 +37,11 @@ export function createDecodedStore(kv: Kv, now: () => number) {
     async markNoteSeen(): Promise<void> {
       await kv.set(NOTE_KEY, true);
     },
+    /** Account deletion: forget every decode and the shared-note flag. */
+    async clear(): Promise<void> {
+      await kv.remove(KEY);
+      await kv.remove(NOTE_KEY);
+    },
   };
 }
 export type DecodedStore = ReturnType<typeof createDecodedStore>;
