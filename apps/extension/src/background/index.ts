@@ -7,11 +7,31 @@ import {
   type Message,
 } from "../lib/messages";
 import { sessionKv, localKv } from "../lib/kv";
+import { createContentEnsurer } from "./ensureContent";
 import { createDecodedStore } from "./decoded";
 import { createDecodeSession } from "./decodePort";
 import { createGoogleSignIn } from "./googleAuth";
 import { createHotkeyHandler } from "./hotkey";
 import { createRouter } from "./router";
+
+const contentScript = chrome.runtime.getManifest().content_scripts?.[0];
+const content = createContentEnsurer({
+  matches: contentScript?.matches ?? [],
+  files: contentScript?.js ?? [],
+  ping: (tabId) =>
+    chrome.tabs.sendMessage(tabId, { type: "job:get" } satisfies ContentMessage).then(
+      () => true,
+      () => false,
+    ),
+  inject: async (tabId, files) => {
+    await chrome.scripting.executeScript({ target: { tabId }, files });
+  },
+});
+// Client-side navigation (LinkedIn feed -> jobs) changes the URL without loading the manifest's
+// content script. The URL is visible here because it matches a host permission.
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if (changeInfo.url || changeInfo.status === "complete") void content.ensure(tabId, tab.url);
+});
 
 const decoded = createDecodedStore(localKv, () => Date.now());
 const handle = createRouter({
@@ -26,12 +46,19 @@ const handle = createRouter({
   session: sessionKv,
   local: localKv,
   extensionId: chrome.runtime.id,
+  ensureContent: async (tabId) => {
+    const tab = await chrome.tabs.get(tabId);
+    return content.ensure(tabId, tab.url);
+  },
 });
 
 const onHotkey = createHotkeyHandler({
   activeTabId: async () => (await chrome.tabs.query({ active: true, currentWindow: true }))[0]?.id,
   openPanel: (tabId) => chrome.sidePanel.open({ tabId }),
   inject: async (tabId) => {
+    // The pill and apply watcher too, when the page was reached by client-side navigation.
+    const tab = await chrome.tabs.get(tabId).catch(() => undefined);
+    await content.ensure(tabId, tab?.url);
     await chrome.scripting.executeScript({ target: { tabId }, files: ["inject.js"] });
   },
 });

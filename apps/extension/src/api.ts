@@ -239,6 +239,10 @@ export function createApiClient(opts: ApiClientOptions = {}) {
         throw e;
       }
     },
+    /** DELETE /decodes → 204: every decode of the signed-in user, with its status events and tailors. */
+    async clearDecodes(): Promise<void> {
+      await send("/decodes", { method: "DELETE" }, true);
+    },
     /**
      * Sign out: revoke the refresh token on the server (best effort, a failure or being offline
      * must not trap the user in), then clear the tokens locally.

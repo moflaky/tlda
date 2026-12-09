@@ -111,7 +111,7 @@ test("Stripe test checkout -> success page -> webhook sets pass_expires_at -> pa
 
   // Stripe redirects to the API's own success page.
   await checkout.waitForURL(/\/v1\/billing\/success/, { timeout: 90_000 });
-  await expect(checkout.getByText("You're all set.")).toBeVisible();
+  await expect(checkout.getByRole("heading", { name: "You're all set" })).toBeVisible();
   await testInfo.attach("success-page", {
     body: await checkout.screenshot(),
     contentType: "image/png",

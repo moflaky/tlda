@@ -124,18 +124,88 @@ function DeleteAccount() {
           </div>
         </div>
       ) : (
-        <Button
-          variant="secondary"
-          size="compact"
-          data-trigger=""
-          onClick={() => toggle(true)}
-        >
+        <Button variant="secondary" size="compact" data-trigger="" onClick={() => toggle(true)}>
           Delete account and all data
         </Button>
       )}
       {deleteError ? (
         <p role="alert" className="font-ui text-sm text-flag-ink">
           {deleteError}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Clear history: an inline two-step confirm that names how many decodes go. Cancel is focused
+ * first (the safe default); focus returns to the trigger on cancel and after success.
+ */
+function ClearHistory() {
+  const app = useActions();
+  const { step, count, clearing, error, done } = useApp((s) => s.clearHistory);
+  const confirming = step === "confirm";
+  const root = useRef<HTMLDivElement>(null);
+  const moved = useRef(false);
+  useEffect(() => {
+    if (!moved.current) return;
+    root.current
+      ?.querySelector<HTMLButtonElement>(confirming ? "[data-cancel]" : "[data-trigger]")
+      ?.focus();
+  }, [confirming]);
+  const what = count === null ? "all your decodes" : `${count} decode${count === 1 ? "" : "s"}`;
+  return (
+    <div ref={root} className="flex flex-col gap-2">
+      {confirming ? (
+        <div
+          role="group"
+          aria-labelledby="clear-title"
+          className="flex flex-col gap-2 rounded-control border border-flag-ink p-3"
+        >
+          <p id="clear-title" className="font-ui text-sm text-ink-2">
+            {`Delete ${count === null ? "all your decodes" : `all ${what}`} and their tracker history? This can't be undone.`}
+          </p>
+          <div className="flex gap-2">
+            <Button
+              variant="primary"
+              size="compact"
+              loading={clearing}
+              onClick={() => void app.clearAllHistory()}
+            >
+              Delete all
+            </Button>
+            <Button
+              variant="ghost"
+              size="compact"
+              disabled={clearing}
+              data-cancel=""
+              onClick={() => app.cancelClearHistory()}
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <Button
+          variant="secondary"
+          size="compact"
+          data-trigger=""
+          onClick={() => {
+            moved.current = true;
+            void app.askClearHistory();
+          }}
+        >
+          Clear history
+        </Button>
+      )}
+      {error ? (
+        <p role="alert" className="font-ui text-sm text-flag-ink">
+          {error}
+        </p>
+      ) : null}
+      {done && !confirming ? (
+        <p role="status" className="font-ui text-sm text-ink-2">
+          History cleared.
         </p>
       ) : null}
     </div>
@@ -221,13 +291,7 @@ export function Settings() {
           <p className="font-ui text-xs text-graphite">
             Your resume stays in this browser and is never stored on our servers.
           </p>
-          {/* No bulk-clear route exists yet; deleting the account removes the history. */}
-          <Button variant="secondary" size="compact" disabled>
-            Clear history
-          </Button>
-          <p className="font-ui text-xs text-graphite">
-            Clearing history on its own isn&rsquo;t available yet. Deleting your account removes it.
-          </p>
+          <ClearHistory />
           <DeleteAccount />
         </Card>
 

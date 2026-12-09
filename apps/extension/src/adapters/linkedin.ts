@@ -98,22 +98,29 @@ function structuralTitle(doc: Document, tc: TopCard, url: string) {
     ).find((a) => norm(a.textContent));
     if (link) return norm(link.textContent);
   }
+  return titleParts(doc)?.title;
+}
+
+/** "(3) Software Engineer | Acme | LinkedIn" -> { title, company }. */
+function titleParts(doc: Document): { title: string; company: string } | undefined {
   const parts = norm(doc.title)
     .replace(/^\(\d+\)\s*/, "")
     .split(" | ")
     .map((p) => p.trim());
-  return parts.length >= 3 && /^LinkedIn$/i.test(parts[parts.length - 1]!) && parts[0]
-    ? parts[0]
-    : undefined;
+  if (parts.length < 3 || !/^LinkedIn$/i.test(parts[parts.length - 1]!)) return undefined;
+  const company = parts[parts.length - 2]!;
+  const title = parts.slice(0, -2).join(" | ");
+  return title && company ? { title, company } : undefined;
 }
 
-function structuralCompany(tc: TopCard): string | undefined {
-  if (!tc) return undefined;
-  for (const a of beforeHeading(tc.card, tc.heading, 'a[href*="/company/"]')) {
-    const t = norm(a.textContent);
-    if (t) return t;
+function structuralCompany(tc: TopCard, doc: Document): string | undefined {
+  if (tc) {
+    for (const a of beforeHeading(tc.card, tc.heading, 'a[href*="/company/"]')) {
+      const t = norm(a.textContent);
+      if (t) return t;
+    }
   }
-  return undefined;
+  return titleParts(doc)?.company; // the 2026 page may have no /company/ link in the main document
 }
 
 const META_RE = /\bago\b|applicants?\b|clicked apply/i;
@@ -220,7 +227,7 @@ export const linkedin: Adapter = {
       url,
       source: "linkedin",
       title: textOf(doc, TITLE) ?? attempt(() => structuralTitle(doc, tc, url)),
-      company: textOf(doc, COMPANY) ?? attempt(() => structuralCompany(tc)),
+      company: textOf(doc, COMPANY) ?? attempt(() => structuralCompany(tc, doc)),
       location:
         location ??
         textOf(doc, ".topcard__flavor--bullet|.job-details-jobs-unified-top-card__bullet"),

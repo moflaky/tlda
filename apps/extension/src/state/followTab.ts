@@ -1,4 +1,5 @@
 import type { JobInput } from "@tlda/shared";
+import { send } from "../lib/messages";
 
 /** The chrome.* surface the panel needs to follow the active tab. Injected so it is testable. */
 export interface TabFollowDeps {
@@ -67,8 +68,17 @@ export function chromeTabFollowDeps(): TabFollowDeps {
       return self && self.id === id ? undefined : id;
     },
     async getJob(tabId) {
-      const job = (await chrome.tabs.sendMessage(tabId, { type: "job:get" })) as JobInput | null;
-      return job ?? null;
+      const ask = async () =>
+        ((await chrome.tabs.sendMessage(tabId, { type: "job:get" })) as JobInput | null) ?? null;
+      try {
+        return await ask();
+      } catch (e) {
+        // No content script answered: the page may have been reached by client-side navigation.
+        // The worker injects it on supported pages; the script then pushes `job:changed` itself.
+        const injected = await send({ type: "content:ensure", tabId }).catch(() => false);
+        if (!injected) throw e;
+        return ask().catch(() => null);
+      }
     },
     onTabChange(cb) {
       chrome.tabs.onActivated.addListener(cb);

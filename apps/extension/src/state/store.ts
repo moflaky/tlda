@@ -109,6 +109,25 @@ export interface AccountState {
   exportError: string | null;
 }
 
+/** Settings > Privacy > Clear history: an inline confirm, then DELETE /decodes. */
+export interface ClearHistoryState {
+  step: "idle" | "confirm";
+  /** Decodes that would go; null while counting or when the count could not be read. */
+  count: number | null;
+  clearing: boolean;
+  error: string | null;
+  /** Shown as "History cleared." until the next attempt. */
+  done: boolean;
+}
+
+export const initialClearHistory = (): ClearHistoryState => ({
+  step: "idle",
+  count: null,
+  clearing: false,
+  error: null,
+  done: false,
+});
+
 export interface TrackerState {
   filter: TrackerFilter;
   q: string;
@@ -160,6 +179,7 @@ export interface AppState {
   checkout: CheckoutState;
   sharing: SharingState;
   account: AccountState;
+  clearHistory: ClearHistoryState;
   decode: DecodeView | null;
   decoding: boolean;
   /** Last error of a status change, shown on results. */
@@ -234,6 +254,7 @@ export const initialState = (): AppState => ({
   checkout: { status: "idle", error: null },
   sharing: { saving: false, error: null },
   account: { deleting: false, deleteError: null, exporting: false, exportError: null },
+  clearHistory: initialClearHistory(),
   decode: null,
   decoding: false,
   statusError: null,
@@ -307,6 +328,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
       decode: null,
       followUps: [],
       tailor: initialTailor(),
+      clearHistory: initialClearHistory(),
     });
   }
 
@@ -523,6 +545,72 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
         job: null,
         alreadyDecodedId: null,
         tracker: initialTracker(),
+      });
+    },
+
+    /** "Clear history": counts the decodes for the confirm line, then waits for the user. */
+    async askClearHistory() {
+      if (get().clearHistory.clearing) return;
+      set({ clearHistory: { ...initialClearHistory(), step: "confirm" } });
+      let count = 0;
+      let cursor: string | undefined;
+      try {
+        for (let i = 0; i < 20; i++) {
+          const page = await call({
+            type: "decodes:list",
+            query: cursor ? { cursor } : {},
+          });
+          count += page.items.length;
+          if (!page.nextCursor) break;
+          cursor = page.nextCursor;
+          if (i === 19) count = -1; // more than we are willing to page through
+        }
+      } catch {
+        count = -1; // the confirm still works; it just cannot name a number
+      }
+      const cur = get().clearHistory;
+      if (cur.step === "confirm")
+        set({ clearHistory: { ...cur, count: count < 0 ? null : count } });
+    },
+
+    cancelClearHistory() {
+      if (get().clearHistory.clearing) return;
+      set({ clearHistory: initialClearHistory() });
+    },
+
+    /** DELETE /decodes through the worker (it clears the local cache and badge), then the panel's copies. */
+    async clearAllHistory() {
+      const cur = get().clearHistory;
+      if (cur.clearing) return;
+      set({ clearHistory: { ...cur, clearing: true, error: null } });
+      try {
+        await call({ type: "decodes:clear" });
+      } catch (e) {
+        if (errorUi(errorInfo(e).code).kind === "signed_out") {
+          handleError(e, { banner: false });
+          return;
+        }
+        set({
+          clearHistory: {
+            ...get().clearHistory,
+            clearing: false,
+            error: "Couldn't clear your history. Nothing was removed. Try again.",
+          },
+        });
+        return;
+      }
+      cancelDeleteTimer();
+      const userId = get().me?.user.id;
+      if (userId) await forgetPendingDeletes(deps.local, userId).catch(() => undefined);
+      set({
+        clearHistory: { ...initialClearHistory(), done: true },
+        recent: [],
+        followUps: [],
+        tracker: initialTracker(),
+        pendingDelete: null,
+        alreadyDecodedId: null,
+        ...(get().decoding ? {} : { decode: null }),
+        me: get().me ? { ...get().me!, followUpsDue: 0 } : get().me,
       });
     },
 
@@ -1037,7 +1125,8 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
       } catch (e) {
         const info = handleError(e, { banner: false });
         const cur = get().tracker;
-        if (cur.items.some((i) => i.id === id)) return set({ tracker: { ...cur, error: info.message } });
+        if (cur.items.some((i) => i.id === id))
+          return set({ tracker: { ...cur, error: info.message } });
         const items = [...cur.items];
         items.splice(Math.min(pending.index, items.length), 0, pending.item);
         set({ tracker: { ...cur, items, error: info.message } });
@@ -1222,14 +1311,20 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
       decode: prevDecode ? { ...prevDecode, status, statusUpdatedAt: at } : s.decode,
       tracker: {
         ...s.tracker,
-        items: s.tracker.items.map((i) => (i.id === id ? { ...i, status, statusUpdatedAt: at } : i)),
+        items: s.tracker.items.map((i) =>
+          i.id === id ? { ...i, status, statusUpdatedAt: at } : i,
+        ),
       },
     });
     return () => {
       const cur = get();
       const decode =
         prevDecode && cur.decode?.id === id && cur.decode.statusUpdatedAt === at
-          ? { ...cur.decode, status: prevDecode.status, statusUpdatedAt: prevDecode.statusUpdatedAt }
+          ? {
+              ...cur.decode,
+              status: prevDecode.status,
+              statusUpdatedAt: prevDecode.statusUpdatedAt,
+            }
           : cur.decode;
       const items = cur.tracker.items.map((i) =>
         prevItem && i.id === id && i.statusUpdatedAt === at

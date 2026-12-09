@@ -23,6 +23,7 @@ export interface RouterDeps {
     | "signOut"
     | "deleteAccount"
     | "deleteDecode"
+    | "clearDecodes"
     | "exportCsv"
     | "isSignedIn"
     | "setStatus"
@@ -42,6 +43,8 @@ export interface RouterDeps {
   local?: Kv;
   /** chrome.runtime.id: messages from any other sender are rejected. */
   extensionId: string;
+  /** Injects the content script into a supported tab that has none. True when one is running. */
+  ensureContent?: (tabId: number) => Promise<boolean>;
 }
 
 export interface Sender {
@@ -61,6 +64,7 @@ export function createRouter({
   session,
   local,
   extensionId,
+  ensureContent,
 }: RouterDeps) {
   async function refreshBadge() {
     if (!(await api.isSignedIn())) {
@@ -129,6 +133,13 @@ export function createRouter({
         await decoded.forget(msg.id);
         await refreshBadge().catch(() => undefined); // its follow-ups went with it
         return null;
+      case "decodes:clear":
+        await api.clearDecodes();
+        await decoded.clear();
+        await setBadge("");
+        return null;
+      case "content:ensure":
+        return ensureContent ? ensureContent(msg.tabId) : false;
       case "followups:get":
         return api.followUps();
       case "demo:get":

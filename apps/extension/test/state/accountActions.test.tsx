@@ -7,7 +7,7 @@ import { PENDING_DECODE_KEY } from "../../src/lib/messages";
 import { RESUME_KEY } from "../../src/resume";
 import { SNOOZE_KEY } from "../../src/state/followups";
 import { RESUME_SKIPPED_KEY } from "../../src/state/store";
-import { ME, setup } from "./helpers";
+import { ME, setup, summary } from "./helpers";
 
 vi.stubGlobal("chrome", {
   runtime: {
@@ -101,7 +101,9 @@ describe("screens", () => {
     open("settings");
     const t = setup({ "account:delete": () => null });
     render(<App app={t.app} />);
-    await userEvent.click(await screen.findByRole("button", { name: "Delete account and all data" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Delete account and all data" }),
+    );
     expect(screen.getByText(/can.t be undone/)).toBeInTheDocument();
     expect(t.calls.some((c) => c.type === "account:delete")).toBe(false);
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -114,7 +116,9 @@ describe("screens", () => {
   it("settings: focus moves to Cancel on open and back to the trigger on cancel", async () => {
     open("settings");
     render(<App app={setup().app} />);
-    await userEvent.click(await screen.findByRole("button", { name: "Delete account and all data" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Delete account and all data" }),
+    );
     expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.getByRole("button", { name: "Delete account and all data" })).toHaveFocus();
@@ -124,15 +128,58 @@ describe("screens", () => {
     open("settings");
     const t = setup({ "account:delete": fail("network") });
     render(<App app={t.app} />);
-    await userEvent.click(await screen.findByRole("button", { name: "Delete account and all data" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Delete account and all data" }),
+    );
     await userEvent.click(screen.getByRole("button", { name: "Delete everything" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/Couldn.t delete/);
   });
 
-  it("settings: Clear history stays disabled with its note", async () => {
+  it("settings: Clear history confirms inline with the count, then clears and says so", async () => {
     open("settings");
-    render(<App app={setup().app} />);
-    expect(await screen.findByRole("button", { name: "Clear history" })).toBeDisabled();
+    const clear = vi.fn(() => null);
+    const t = setup({
+      "decodes:list": () => ({
+        items: [summary({ id: "a" }), summary({ id: "b" })],
+        nextCursor: null,
+      }),
+      "decodes:clear": clear,
+    });
+    render(<App app={t.app} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Clear history" }));
+    expect(
+      await screen.findByText(
+        "Delete all 2 decodes and their tracker history? This can't be undone.",
+      ),
+    ).toBeInTheDocument();
+    expect(clear).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
+    await userEvent.click(screen.getByRole("button", { name: "Delete all" }));
+    expect(await screen.findByText("History cleared.")).toBeInTheDocument();
+    expect(clear).toHaveBeenCalledTimes(1);
+    expect(t.state().recent).toEqual([]);
+    expect(screen.queryByText(/isn.t available yet/)).toBeNull();
+  });
+
+  it("settings: Cancel on Clear history sends nothing and returns focus", async () => {
+    open("settings");
+    const t = setup({ "decodes:clear": () => null });
+    render(<App app={t.app} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Clear history" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    expect(t.calls.some((c) => c.type === "decodes:clear")).toBe(false);
+    expect(screen.getByRole("button", { name: "Clear history" })).toHaveFocus();
+  });
+
+  it("settings: a failed clear shows an inline alert and keeps the confirm open", async () => {
+    open("settings");
+    const t = setup({ "decodes:clear": fail("network") });
+    render(<App app={t.app} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Clear history" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Delete all" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Couldn.t clear/);
+    expect(screen.queryByText("History cleared.")).toBeNull();
+    expect(screen.getByRole("button", { name: "Delete all" })).toBeInTheDocument();
   });
 
   it("tracker: Pass sees a working Export button", async () => {

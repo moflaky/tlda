@@ -109,11 +109,44 @@ describe("router: account actions", () => {
   it("account:delete deletes, forgets decodes and clears the badge", async () => {
     const deleteAccount = vi.fn(async () => undefined);
     const t = make({ deleteAccount });
-    await t.decoded.record("https://a.example/jobs/1", { decodeId: "d", title: "T", company: null });
+    await t.decoded.record("https://a.example/jobs/1", {
+      decodeId: "d",
+      title: "T",
+      company: null,
+    });
     expect(await t.handle({ type: "account:delete" }, sender)).toEqual({ ok: true, data: null });
     expect(deleteAccount).toHaveBeenCalled();
     expect(await t.decoded.find("https://a.example/jobs/1")).toBeNull();
     expect(t.setBadge).toHaveBeenCalledWith("");
+  });
+
+  it("decodes:clear deletes server-side, forgets cached decodes and clears the badge", async () => {
+    const clearDecodes = vi.fn(async () => undefined);
+    const t = make({ clearDecodes });
+    await t.decoded.record("https://a.example/jobs/1", {
+      decodeId: "d",
+      title: "T",
+      company: null,
+    });
+    expect(await t.handle({ type: "decodes:clear" }, sender)).toEqual({ ok: true, data: null });
+    expect(clearDecodes).toHaveBeenCalled();
+    expect(await t.decoded.find("https://a.example/jobs/1")).toBeNull();
+    expect(t.setBadge).toHaveBeenCalledWith("");
+  });
+
+  it("decodes:clear failure keeps the local cache", async () => {
+    const t = make({
+      clearDecodes: async () => {
+        throw new ApiError(500, "model_error", "boom");
+      },
+    });
+    await t.decoded.record("https://a.example/jobs/1", {
+      decodeId: "d",
+      title: "T",
+      company: null,
+    });
+    expect(await t.handle({ type: "decodes:clear" }, sender)).toMatchObject({ ok: false });
+    expect(await t.decoded.find("https://a.example/jobs/1")).not.toBeNull();
   });
 
   it("account:delete failure leaves local state and returns the error", async () => {
@@ -122,7 +155,11 @@ describe("router: account actions", () => {
         throw new ApiError(500, "model_error", "boom");
       },
     });
-    await t.decoded.record("https://a.example/jobs/1", { decodeId: "d", title: "T", company: null });
+    await t.decoded.record("https://a.example/jobs/1", {
+      decodeId: "d",
+      title: "T",
+      company: null,
+    });
     expect(await t.handle({ type: "account:delete" }, sender)).toMatchObject({ ok: false });
     expect(await t.decoded.find("https://a.example/jobs/1")).not.toBeNull();
     expect(t.setBadge).not.toHaveBeenCalled();
@@ -151,5 +188,19 @@ describe("router: account actions", () => {
     await t.handle({ type: "auth:signout" }, sender);
     expect(signOut).toHaveBeenCalled();
     expect(t.setBadge).toHaveBeenCalledWith("");
+  });
+});
+
+describe("api: clearDecodes", () => {
+  it("sends DELETE /decodes with the bearer and no body", async () => {
+    const { store } = memStore("a1", "r1");
+    const fetch = vi.fn(async () => new Response(null, { status: 204 }));
+    const api = createApiClient({ baseUrl: "http://x/v1", store, fetch: fetch as never });
+    await api.clearDecodes();
+    const [url, init] = call(fetch) as [string, RequestInit];
+    expect(url).toBe("http://x/v1/decodes");
+    expect(init.method).toBe("DELETE");
+    expect(init.body).toBeUndefined();
+    expect(new Headers(init.headers).get("Authorization")).toBe("Bearer a1");
   });
 });

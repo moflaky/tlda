@@ -71,6 +71,10 @@ const CATALOG = new Map(ALL_PAGE_JOBS.map((j) => [keyOf(j.host, j.path), j]));
 
 /** The page for `https://{host}{path}` or null. Numbered jobs are generated on demand. */
 export function findPage(host: string, pathWithSearch: string): string | null {
+  // A LinkedIn page the manifest does not match: the starting point of a client-side navigation.
+  if (host === "www.linkedin.com" && /^\/feed\/?$/.test(pathWithSearch)) {
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>(1) Feed | LinkedIn</title></head><body><main id="root"><h1>Feed</h1></main></body></html>`;
+  }
   const known = CATALOG.get(keyOf(host, pathWithSearch));
   if (known) return renderJob(known);
   const m = /^\/quotaworks(\d+)\/jobs\/\d+$/.exec(pathWithSearch);
