@@ -1,5 +1,6 @@
 import type { MountedToast } from "./toast";
 import { injectFonts } from "./fonts";
+import { MOTION_MS, prefersReducedMotion } from "../lib/motion";
 import { OVERLAY_CSS } from "./overlay.css";
 
 export const HOST_TAG = "tlda-root";
@@ -37,6 +38,11 @@ export function createOverlay(doc: Document): Overlay {
   /** Bumped on every show/hide so a toast whose chunk is still loading can be abandoned. */
   let toastGen = 0;
   let loading = false;
+  /** Pending leave animations, finished early (and cleared) by show/destroy. */
+  let pillLeave: ReturnType<typeof setTimeout> | undefined;
+  const toastLeaves = new Map<ReturnType<typeof setTimeout>, () => void>();
+  /** Checked at the moment of use, so an OS change mid-session is honoured. */
+  const still = () => prefersReducedMotion(doc.defaultView ?? undefined);
 
   function ensure(): HTMLElement {
     if (host) return host;
@@ -59,12 +65,29 @@ export function createOverlay(doc: Document): Overlay {
     return e;
   };
 
-  function hideToast() {
+  /** `animate`: let the toast fade out first (a dismissal). Replacing or destroying it skips that. */
+  function hideToast(animate = false) {
     toastGen++;
     loading = false;
     clearTimeout(timer);
-    toast?.unmount();
+    const leaving = toast;
     toast = null;
+    if (!leaving) return;
+    if (!animate || still()) return leaving.unmount();
+    leaving.leave();
+    const t = setTimeout(() => {
+      toastLeaves.delete(t);
+      leaving.unmount();
+    }, MOTION_MS.pillOut);
+    toastLeaves.set(t, () => leaving.unmount());
+  }
+
+  function finishLeaves() {
+    for (const [t, done] of toastLeaves) {
+      clearTimeout(t);
+      done();
+    }
+    toastLeaves.clear();
   }
 
   return {
@@ -82,19 +105,33 @@ export function createOverlay(doc: Document): Overlay {
         pill.append(tile, el("span", undefined, "Decode"));
         stack.appendChild(pill);
       }
+      clearTimeout(pillLeave);
+      pill.classList.remove("tl-pop-out");
       pill.hidden = false;
       pill.onclick = onClick;
     },
     hidePill() {
-      if (pill) pill.hidden = true;
+      const p = pill;
+      if (!p || p.hidden) return;
+      clearTimeout(pillLeave);
+      if (still()) {
+        p.hidden = true;
+        return;
+      }
+      p.classList.add("tl-pop-out");
+      pillLeave = setTimeout(() => {
+        p.classList.remove("tl-pop-out");
+        p.hidden = true;
+      }, MOTION_MS.pillOut);
     },
     showToast({ company, firstTime, onYes, onDismiss }) {
       ensure();
+      finishLeaves();
       hideToast();
       const gen = toastGen;
       loading = true;
       const dismiss = () => {
-        hideToast();
+        hideToast(true);
         onDismiss?.();
       };
       void import("./toast").then(({ mountToast }) => {
@@ -114,10 +151,12 @@ export function createOverlay(doc: Document): Overlay {
         loading = false;
       });
     },
-    hideToast,
+    hideToast: () => hideToast(true),
     isToastOpen: () => toast !== null || loading,
     destroy() {
+      clearTimeout(pillLeave);
       hideToast();
+      finishLeaves();
       host?.remove();
       host = null;
       pill = null;

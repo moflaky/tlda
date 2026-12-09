@@ -56,6 +56,8 @@ export type Message =
   /** Panel → worker: tracker and result reads/writes. The worker owns token refresh. */
   | { type: "decodes:list"; query: DecodeListQuery }
   | { type: "decodes:get"; id: string }
+  /** Panel → worker: DELETE /decodes/:id (history delete). */
+  | { type: "decodes:delete"; id: string }
   | { type: "followups:get" }
   | { type: "status:set"; decodeId: string; req: SetStatusRequest }
   | { type: "demo:get" }
@@ -86,6 +88,7 @@ export interface ResponseMap {
   "decodes:export": { csv: string };
   "decodes:list": DecodeListPage;
   "decodes:get": DecodeResult;
+  "decodes:delete": null;
   "followups:get": FollowUp[];
   "status:set": DecodeSummary;
   "demo:get": DecodeResult;

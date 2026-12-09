@@ -26,6 +26,8 @@ export interface ToastProps {
 
 export interface MountedToast {
   unmount(): void;
+  /** Starts the fade-out; the caller unmounts once it has run (see overlay.ts). */
+  leave(): void;
   readonly autoDismissMs: number;
 }
 
@@ -49,8 +51,11 @@ export function mountToast(root: ShadowRoot, props: ToastProps): MountedToast {
       }}
     />,
   );
+  // mountInShadow appends its container to the root last; it is what gets animated.
+  const container = root.lastElementChild;
   return {
     unmount: () => m.unmount(),
+    leave: () => container?.classList.add("tl-pop-out"),
     autoDismissMs: TOAST_AUTO_DISMISS_MS,
   };
 }

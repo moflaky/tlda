@@ -687,6 +687,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
       const view = get().decode;
       if (!view?.id || view.example) return;
       set({ statusError: null });
+      const undo = showStatus(view.id, status); // optimistic: the new status shows at once
       try {
         const summary = await deps.send({
           type: "status:set",
@@ -697,6 +698,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
         await actions.loadFollowUps();
         await afterStatusChange(status);
       } catch (e) {
+        undo();
         const info = handleError(e, { banner: false });
         set({ statusError: info.message });
       }
@@ -895,6 +897,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
 
     /** Status chip on a tracker row. */
     async setItemStatus(id: string, status: ApplicationStatus) {
+      const undo = showStatus(id, status);
       try {
         const summary = await deps.send({
           type: "status:set",
@@ -905,8 +908,32 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
         await actions.loadFollowUps();
         await afterStatusChange(status);
       } catch (e) {
+        undo();
         const info = handleError(e, { banner: false });
         set({ tracker: { ...get().tracker, error: info.message } });
+      }
+    },
+
+    /**
+     * History delete. Optimistic: the row leaves the list at once; if the request fails it goes
+     * back where it was, with the error shown above the list.
+     */
+    async deleteItem(id: string) {
+      const before = get().tracker;
+      const index = before.items.findIndex((i) => i.id === id);
+      if (index === -1) return;
+      const item = before.items[index]!;
+      set({ tracker: { ...before, items: before.items.filter((i) => i.id !== id), error: null } });
+      try {
+        await deps.send({ type: "decodes:delete", id });
+        await actions.loadFollowUps();
+      } catch (e) {
+        const info = handleError(e, { banner: false });
+        const cur = get().tracker;
+        if (cur.items.some((i) => i.id === id)) return set({ tracker: { ...cur, error: info.message } });
+        const items = [...cur.items];
+        items.splice(Math.min(index, items.length), 0, item);
+        set({ tracker: { ...cur, items, error: info.message } });
       }
     },
 
@@ -1032,6 +1059,38 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
     set({ decoding: false, screen: s.screen === "decoding" ? "results" : s.screen });
     if (s.decode?.id) set({ alreadyDecodedId: s.decode.id });
     void refreshBadge();
+  }
+
+  /**
+   * Optimistic status: shows `status` on the open result and in the tracker list right away and
+   * returns an undo. The undo puts the old values back only if nothing newer replaced them
+   * meanwhile (a second tap, or the server's answer).
+   */
+  function showStatus(id: string, status: ApplicationStatus): () => void {
+    const at = deps.now().toISOString();
+    const s = get();
+    const prevDecode = s.decode?.id === id ? s.decode : null;
+    const prevItem = s.tracker.items.find((i) => i.id === id) ?? null;
+    set({
+      decode: prevDecode ? { ...prevDecode, status, statusUpdatedAt: at } : s.decode,
+      tracker: {
+        ...s.tracker,
+        items: s.tracker.items.map((i) => (i.id === id ? { ...i, status, statusUpdatedAt: at } : i)),
+      },
+    });
+    return () => {
+      const cur = get();
+      const decode =
+        prevDecode && cur.decode?.id === id && cur.decode.statusUpdatedAt === at
+          ? { ...cur.decode, status: prevDecode.status, statusUpdatedAt: prevDecode.statusUpdatedAt }
+          : cur.decode;
+      const items = cur.tracker.items.map((i) =>
+        prevItem && i.id === id && i.statusUpdatedAt === at
+          ? { ...i, status: prevItem.status, statusUpdatedAt: prevItem.statusUpdatedAt }
+          : i,
+      );
+      set({ decode, tracker: { ...cur.tracker, items } });
+    };
   }
 
   /** Merges a server summary into results and the tracker list. */

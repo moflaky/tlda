@@ -219,6 +219,15 @@ export function createApiClient(opts: ApiClientOptions = {}) {
         method: "POST",
         body: JSON.stringify(req),
       }),
+    /** DELETE /decodes/:id → 204 (SPEC §7). 404 means it is already gone, which is what the caller wanted. */
+    async deleteDecode(decodeId: string): Promise<void> {
+      try {
+        await send(`/decodes/${encodeURIComponent(decodeId)}`, { method: "DELETE" }, true);
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 404) return;
+        throw e;
+      }
+    },
     /**
      * Sign out: revoke the refresh token on the server (best effort, a failure or being offline
      * must not trap the user in), then clear the tokens locally.

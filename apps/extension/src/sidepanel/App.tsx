@@ -1,9 +1,10 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { PENDING_DECODE_KEY } from "../lib/messages";
 import { send } from "../lib/messages";
+import { isBack } from "../lib/motion";
 import { chromeDeps } from "../state/chromeDeps";
 import { chromeTabFollowDeps, followActiveTab } from "../state/followTab";
-import { createAppStore, type AppStore } from "../state/store";
+import { createAppStore, type AppState, type AppStore } from "../state/store";
 import { Confirm } from "./screens/Confirm";
 import { Decoding } from "./screens/Decoding";
 import { Gate } from "./screens/Gate";
@@ -25,10 +26,42 @@ export const DEV_AUTH =
   (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_DEV_AUTH !==
     "false";
 
+/**
+ * Each screen change remounts the screen under a keyed wrapper that slides it in (CSS only, 150 ms,
+ * off under reduced motion). The first screen after load does not animate.
+ */
 function Screen({ devAuth }: { devAuth: boolean }) {
   const screen = useApp((s) => s.screen);
+  const history = useApp((s) => s.history);
   const ready = useApp((s) => s.ready);
+  const cur = useRef<{
+    screen: string;
+    history: readonly string[];
+    animate: boolean;
+    dir: "fwd" | "back";
+  } | null>(null);
+  if (ready && cur.current?.screen !== screen) {
+    const prev = cur.current;
+    // Decided once per screen instance, so a re-render mid-slide never cuts the animation short.
+    cur.current = {
+      screen,
+      history,
+      animate: prev !== null,
+      dir: prev && isBack(prev, { screen, history }) ? "back" : "fwd",
+    };
+  } else if (cur.current) {
+    cur.current.history = history;
+  }
   if (!ready) return null;
+  const c = cur.current!;
+  return (
+    <div key={screen} className={c.animate ? "tl-screen-in" : undefined} data-dir={c.animate ? c.dir : undefined}>
+      <ScreenBody screen={screen} devAuth={devAuth} />
+    </div>
+  );
+}
+
+function ScreenBody({ screen, devAuth }: { screen: AppState["screen"]; devAuth: boolean }) {
   switch (screen) {
     case "welcome":
       return <Welcome devAuth={devAuth} />;

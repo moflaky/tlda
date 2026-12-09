@@ -1,4 +1,5 @@
 import tokens from "@tlda/ui/tokens.css?inline";
+import motion from "../motion.css?inline";
 
 /**
  * Everything the pill and toast need lives in the shadow root. Tokens come from the shared
@@ -6,9 +7,12 @@ import tokens from "@tlda/ui/tokens.css?inline";
  * bundled and declared at document level, see fonts.ts).
  */
 const tokenCss = tokens.replace(/@import[^;]*;/g, "").replace(/:root/g, ":host");
+/** Durations, easing and keyframes (src/motion.css). Its own reduced-motion query comes with it. */
+const motionCss = motion.replace(/:root/g, ":host");
 
 export const OVERLAY_CSS = `
 ${tokenCss}
+${motionCss}
 :host {
   all: initial;
   position: fixed;
@@ -64,7 +68,10 @@ button:focus-visible { outline: 3px solid var(--tl-match); outline-offset: 2px; 
 
 /* The toast container (mounted by mountInShadow) sits above the pill. */
 :host > div:not(.stack) { order: -1; pointer-events: auto; }
+/* Enter: the pill and the toast container fade and rise 8px; leave (class added by overlay.ts) is the reverse. */
 @media (prefers-reduced-motion: no-preference) {
-  .pill { transition: opacity 120ms; }
+  .pill:not([hidden]):not(.tl-pop-out), :host > div:not(.stack):not(.tl-pop-out) {
+    animation: tl-pop-in var(--tl-dur-pill-in) var(--tl-ease-out) backwards;
+  }
 }
 `;

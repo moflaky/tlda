@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { ArrivalTracker } from "../../lib/motion";
 import type { DecodeView } from "../../state/decodeView";
 import { ghostCell, isBadCombo, salaryCell, verdictDetail } from "../../state/resultView";
 import { Button, Chip, ScoreRing } from "../../ui";
@@ -42,6 +43,15 @@ export function VerdictStrip({ view, status, onAddResume }: VerdictStripProps) {
   const matchPending = view.hasResume && !view.match && !view.done;
   const detail = verdictDetail(view);
   const bad = isBadCombo(view);
+  // Pieces that arrive while this is on screen fade in (the ring draws its arc); cache hits do not.
+  const [arrivals] = useState(() => new ArrivalTracker());
+  arrivals.beginPass();
+  // A cache hit (analysis or match) arrives in a burst and shows as it is: no fade, no ring draw.
+  const ringIn = arrivals.track("ring", view.match !== null) && view.cached?.match !== true;
+  const ghostIn = arrivals.track("ghost", ghost !== null) && view.cached?.analysis !== true;
+  const salaryIn = arrivals.track("salary", salary !== null) && view.cached?.analysis !== true;
+  const verdictIn = arrivals.track("verdict", view.match !== null) && view.cached?.match !== true;
+  const delay = (key: string, on: boolean) => (on ? { animationDelay: `${arrivals.delay(key)}ms` } : undefined);
 
   return (
     <section
@@ -50,19 +60,23 @@ export function VerdictStrip({ view, status, onAddResume }: VerdictStripProps) {
     >
       <div className="grid grid-cols-3 border-b border-rule">
         <Cell label="Fit">
-          <ScoreRing
-            size={64}
-            score={view.match?.score ?? null}
-            placeholder={view.hasResume ? "··" : "—"}
-            nullLabel={view.hasResume ? "Fit score pending" : "No fit score. Add a resume"}
-          />
+          <div className={cx("flex", ringIn && "tl-ring-in")}>
+            <ScoreRing
+              size={64}
+              score={view.match?.score ?? null}
+              placeholder={view.hasResume ? "··" : "—"}
+              nullLabel={view.hasResume ? "Fit score pending" : "No fit score. Add a resume"}
+            />
+          </div>
         </Cell>
         <Cell label="Ghost risk">
           {ghost ? (
-            <Chip tone={ghost.tone}>
-              {ghost.label === "Checking…" ? null : GHOST_ICON[view.ghost?.level ?? "unknown"]}
-              {ghost.label}
-            </Chip>
+            <span className={cx("inline-flex max-w-full", ghostIn && "tl-arrive")} style={delay("ghost", ghostIn)}>
+              <Chip tone={ghost.tone}>
+                {ghost.label === "Checking…" ? null : GHOST_ICON[view.ghost?.level ?? "unknown"]}
+                {ghost.label}
+              </Chip>
+            </span>
           ) : (
             <Bar className="h-6 w-8" />
           )}
@@ -70,9 +84,11 @@ export function VerdictStrip({ view, status, onAddResume }: VerdictStripProps) {
         <Cell label={salary?.caption ?? "Salary"}>
           {salary ? (
             <span
+              style={delay("salary", salaryIn)}
               className={cx(
                 "break-words font-display text-md font-bold",
                 salary.value === "Not listed" ? "text-graphite" : "text-ink",
+                salaryIn && "tl-arrive",
               )}
             >
               {salary.value}
@@ -109,7 +125,10 @@ export function VerdictStrip({ view, status, onAddResume }: VerdictStripProps) {
           </p>
           <div className="col-start-1 row-start-1 flex min-w-0 flex-col justify-center">
             {view.match ? (
-              <p className="min-w-0 font-display text-md font-semibold text-ink">
+              <p
+                style={delay("verdict", verdictIn)}
+                className={cx("min-w-0 font-display text-md font-semibold text-ink", verdictIn && "tl-arrive")}
+              >
                 <span className="hl-mark">{view.match.verdict}</span>
                 {detail ? ` ${detail}` : null}
               </p>

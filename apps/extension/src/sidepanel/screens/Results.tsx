@@ -16,7 +16,7 @@ function ProgressLine({ text, index, total }: { text: string; index: number; tot
   return (
     <div className="flex min-h-touch flex-col justify-center gap-1">
       <div role="status" className="flex items-center gap-2 font-ui text-sm font-semibold text-ink">
-        <span aria-hidden="true" className="flex gap-1">
+        <span aria-hidden="true" className="flex gap-1 max-[359px]:hidden">
           {Array.from({ length: total }, (_, i) => (
             <i
               key={i}
@@ -24,7 +24,7 @@ function ProgressLine({ text, index, total }: { text: string; index: number; tot
             />
           ))}
         </span>
-        {text}
+        <span className="min-w-0 truncate">{text}</span>
       </div>
       <p className="font-ui text-xs text-graphite">About 5–8 seconds. Keep browsing.</p>
     </div>

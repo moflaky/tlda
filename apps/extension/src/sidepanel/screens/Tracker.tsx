@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import type { DecodeSummary } from "@tlda/shared";
-import { Button, Header, Skeleton, StatusMenu } from "../../ui";
+import { Button, Header, IconButton, Skeleton, StatusMenu } from "../../ui";
 import { cx, FOCUS } from "../../ui/cx";
 import { FILTER_LABEL, groupRows, TRACKER_FILTERS } from "../../state/tracker";
 import { FollowUps } from "../parts/FollowUps";
 import { LockIcon } from "../../ui/icons";
 import { Label } from "../parts/Shell";
+import { TrashIcon } from "../parts/TrashIcon";
 import { useActions, useApp } from "../useApp";
 
 function GhostDot({ level }: { level: DecodeSummary["ghostLevel"] }) {
@@ -53,6 +54,13 @@ function Row({ item }: { item: DecodeSummary }) {
         updatedAt={item.statusUpdatedAt}
         onChange={(st) => void app.setItemStatus(item.id, st)}
       />
+      <IconButton
+        aria-label={`Delete ${item.title}`}
+        className="-mr-2 flex-none text-graphite"
+        onClick={() => void app.deleteItem(item.id)}
+      >
+        <TrashIcon />
+      </IconButton>
     </li>
   );
 }

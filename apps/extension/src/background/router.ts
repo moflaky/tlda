@@ -21,6 +21,7 @@ export interface RouterDeps {
     | "devSignIn"
     | "signOut"
     | "deleteAccount"
+    | "deleteDecode"
     | "exportCsv"
     | "isSignedIn"
     | "setStatus"
@@ -115,6 +116,11 @@ export function createRouter({
       }
       case "decodes:get":
         return api.getDecode(msg.id);
+      case "decodes:delete":
+        await api.deleteDecode(msg.id);
+        await decoded.forget(msg.id);
+        await refreshBadge().catch(() => undefined); // its follow-ups went with it
+        return null;
       case "followups:get":
         return api.followUps();
       case "demo:get":

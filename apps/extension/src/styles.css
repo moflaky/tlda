@@ -1,4 +1,5 @@
 @import "@tlda/ui/tokens.css";
+@import "./motion.css";
 
 @font-face {
   font-family: "Inter";
