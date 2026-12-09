@@ -299,7 +299,7 @@ describe("tracker delete with undo", () => {
   it("a list reload during the window does not bring the row back", async () => {
     const t = await opened();
     await t.app.deleteItem("b");
-    await t.app.loadTracker({ filter: "all" });
+    await t.app.loadTracker({ stage: "all" });
     expect(ids(t)).toEqual(["a", "c"]);
   });
 

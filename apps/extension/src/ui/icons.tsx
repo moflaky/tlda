@@ -113,3 +113,44 @@ export function SpinnerIcon(p: IconProps) {
     </Svg>
   );
 }
+
+export const DownloadIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M10 3v9M6 8.5l4 4 4-4M4 16h12" />
+  </Svg>
+);
+export const SearchIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="9" cy="9" r="5" />
+    <path d="M17 17l-3.5-3.5" />
+  </Svg>
+);
+export const FilterIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M3 5h14M6 10h8M8.5 15h3" />
+  </Svg>
+);
+export const MoreIcon = (p: IconProps) => (
+  <Svg fill="currentColor" stroke="none" {...p}>
+    <circle cx="10" cy="4" r="1.7" />
+    <circle cx="10" cy="10" r="1.7" />
+    <circle cx="10" cy="16" r="1.7" />
+  </Svg>
+);
+export const MonitorIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="2" y="3" width="16" height="11" rx="2" />
+    <path d="M7 18h6M10 14v4" />
+  </Svg>
+);
+export const SunIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="10" cy="10" r="3.2" />
+    <path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4" />
+  </Svg>
+);
+export const MoonIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M16.5 12A7 7 0 0 1 8 3.5 7 7 0 1 0 16.5 12z" />
+  </Svg>
+);

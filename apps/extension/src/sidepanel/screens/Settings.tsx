@@ -4,6 +4,7 @@ import { Button, Card, Header, PlanBadge, UsageMeter } from "../../ui";
 import { daysLeft } from "../parts/brand";
 import { CheckoutButton } from "../parts/PassCheckout";
 import { Toggle } from "../parts/Shell";
+import { ThemeSetting } from "../parts/ThemeSetting";
 import { longDate } from "../parts/time";
 import { useActions, useApp } from "../useApp";
 
@@ -284,6 +285,11 @@ export function Settings() {
               Change shortcut
             </Button>
           </div>
+        </Card>
+
+        <Card className="flex flex-col gap-3" aria-labelledby="appearance-title">
+          <CardTitle id="appearance-title">Appearance</CardTitle>
+          <ThemeSetting />
         </Card>
 
         <Card className="flex flex-col gap-2" aria-labelledby="privacy-title">

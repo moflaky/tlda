@@ -28,7 +28,7 @@ export function GoogleG() {
 }
 
 /**
- * Google's neutral ("light") sign-in button: white fill, 1px neutral outline, 18px G with a 10px
+ * Google's neutral sign-in button (light, or Google's dark variant in dark mode): 1px outline, 18px G with a 10px
  * gap, Roboto Medium 14/20. 44px tall so it also meets our touch target.
  */
 export function GoogleButton({
@@ -45,7 +45,7 @@ export function GoogleButton({
       aria-busy={loading || undefined}
       onClick={onClick}
       className={cx(
-        "font-google flex min-h-touch w-full items-center justify-center gap-3 rounded-control border border-rule-strong bg-card px-3 text-ink disabled:cursor-default disabled:opacity-60",
+        "font-google flex min-h-touch w-full items-center justify-center gap-3 rounded-control border border-[var(--brand-google-btn-border)] bg-[var(--brand-google-btn-bg)] px-3 text-[var(--brand-google-btn-text)] disabled:cursor-default disabled:opacity-60",
         FOCUS,
       )}
     >

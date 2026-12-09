@@ -43,7 +43,7 @@ function ToneChips() {
               "inline-flex min-h-touch flex-1 items-center justify-center rounded-chip border px-3 font-ui text-sm font-semibold",
               FOCUS,
               on
-                ? "border-highlight bg-highlight text-ink"
+                ? "border-highlight bg-highlight text-on-highlight"
                 : "border-rule-strong bg-card text-ink-2 hover:bg-paper",
             )}
           >

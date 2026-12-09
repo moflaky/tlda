@@ -114,7 +114,7 @@ describe("screens", () => {
     expect(await screen.findByText("Thanks. That helps others.")).toBeInTheDocument();
   });
 
-  it("screen 9: filter chips query the API; the ghost dot has a label", async () => {
+  it("screen 9: the Filter menu queries the API; the ghost signal has a label", async () => {
     open("tracker");
     const t = setup({
       "decodes:list": () => ({
@@ -124,14 +124,17 @@ describe("screens", () => {
     });
     t.app.store.setState({ followUps: [] });
     render(<App app={t.app} />);
-    await userEvent.click(await screen.findByRole("button", { name: "70+ fit" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Filter" }));
+    await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "70+ fit" }));
     await waitFor(() =>
       expect(t.calls.filter((c) => c.type === "decodes:list").at(-1)).toMatchObject({
         query: { minScore: 70 },
       }),
     );
     expect(await screen.findByRole("img", { name: "High ghost risk" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "70+ fit" })).toHaveAttribute("aria-pressed", "true");
+    // The active filter is a removable tag and the Filter button counts it.
+    expect(screen.getByRole("button", { name: "Remove filter 70+ fit" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Filter, 1 on" })).toBeInTheDocument();
   });
 
   it("screen 10 settings: toggles write the synced settings", async () => {

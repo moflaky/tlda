@@ -7,7 +7,7 @@ const TONE: Record<ChipTone, string> = {
   plain: "border-rule bg-card text-ink",
   outline: "border-rule-strong bg-card text-ink-2",
   ink: "border-ink bg-ink text-card",
-  highlight: "border-highlight bg-highlight text-ink",
+  highlight: "border-highlight bg-highlight text-on-highlight",
   match: "border-match-soft bg-match-soft text-match-ink",
   flag: "border-flag-soft bg-flag-soft text-flag-ink",
   graphite: "border-rule-strong bg-skeleton text-graphite",

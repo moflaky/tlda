@@ -109,12 +109,12 @@ describe("gist builders", () => {
     });
   });
 
-  it("flags: '{n} to watch', counting warn and high only", () => {
+  it("flags: '{n} to watch' counts warn and high only; with none it is a plain row", () => {
     expect(gistFor("flags", full()).text).toMatch(/^\d to watch$/);
     const positive = [{ phrase: "p", meaning: "m", severity: "positive" as const }];
     expect(gistFor("flags", full({ flags: positive }))).toMatchObject({
       text: "None to watch",
-      expandable: true,
+      expandable: false,
     });
   });
 

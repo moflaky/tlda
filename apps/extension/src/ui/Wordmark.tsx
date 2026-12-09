@@ -11,7 +11,7 @@ export function Wordmark({ className }: { className?: string }) {
       <span aria-hidden="true">tl;</span>
       <span
         aria-hidden="true"
-        style={{ backgroundImage: "linear-gradient(transparent 58%, var(--tl-highlight) 58%)" }}
+        style={{ backgroundImage: "linear-gradient(transparent 58%, var(--tl-marker) 58%)" }}
       >
         da
       </span>

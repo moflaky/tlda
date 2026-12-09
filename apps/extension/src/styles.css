@@ -73,6 +73,22 @@
   --brand-google-blue: #4285f4;
   --brand-google-yellow: #fbbc05;
   --brand-google-green: #34a853;
+  /* The sign-in button: neutral light by default, Google's own dark variant in dark mode. */
+  --brand-google-btn-bg: var(--tl-card);
+  --brand-google-btn-border: var(--tl-rule-strong);
+  --brand-google-btn-text: var(--tl-ink);
+}
+[data-theme="dark"] {
+  --brand-google-btn-bg: #131314;
+  --brand-google-btn-border: #8e918f;
+  --brand-google-btn-text: #e3e3e3;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --brand-google-btn-bg: #131314;
+    --brand-google-btn-border: #8e918f;
+    --brand-google-btn-text: #e3e3e3;
+  }
 }
 
 @tailwind base;
@@ -98,9 +114,9 @@
     font-size: 14px;
     line-height: 20px;
   }
-  /* The highlighter under a key phrase. */
+  /* The highlighter under a key phrase: --tl-marker is translucent in dark so the text stays readable. */
   .hl-mark {
-    background: linear-gradient(transparent 58%, var(--tl-highlight) 58%);
+    background: linear-gradient(transparent 58%, var(--tl-marker) 58%);
   }
 }
 

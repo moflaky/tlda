@@ -20,12 +20,16 @@ const preset = {
       skeleton: v("skeleton"),
       highlight: v("highlight"),
       "highlight-soft": v("highlight-soft"),
+      marker: v("marker"),
+      "on-highlight": v("on-highlight"),
       match: v("match"),
       "match-ink": v("match-ink"),
       "match-soft": v("match-soft"),
       flag: v("flag"),
       "flag-ink": v("flag-ink"),
       "flag-soft": v("flag-soft"),
+      warn: v("warn"),
+      good: v("good"),
     },
     fontFamily: {
       display: v("font-display"),
@@ -63,6 +67,7 @@ const preset = {
     boxShadow: {
       none: "none",
       pill: v("shadow-pill"),
+      menu: v("shadow-menu"),
       focus: v("focus"),
     },
     extend: {

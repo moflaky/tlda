@@ -9,7 +9,7 @@ export function Highlighted({ text, phrases }: { text: string; phrases: readonly
     <>
       {splitHighlights(text, phrases).map((seg, i) =>
         seg.marked ? (
-          <mark key={i} className="rounded-control bg-highlight px-1 text-ink">
+          <mark key={i} className="rounded-control bg-marker px-1 text-ink">
             {seg.text}
           </mark>
         ) : (

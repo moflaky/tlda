@@ -341,6 +341,26 @@ describe("other users' decodes are 404", () => {
 });
 
 describe("GET /decodes", () => {
+  it("summaries carry the stored analysis location (null when absent)", async () => {
+    const a = await h.login("a@example.com");
+    const withLoc = await seedDecode(a.user.id, { title: "Has Location" });
+    const noLoc = await seedDecode(a.user.id, { title: "No Location" });
+    await db
+      .prepare(
+        "UPDATE decodes SET analysis_json = json_set(analysis_json, '$.job.location', json('null')) WHERE id = ?",
+      )
+      .bind(noLoc)
+      .run();
+    const items = z
+      .object({ items: z.array(DecodeSummarySchema) })
+      .parse(await (await get("/decodes", a)).json()).items;
+    expect(items.find((i) => i.id === withLoc)?.location).toBe("Remote (US)");
+    expect(items.find((i) => i.id === noLoc)?.location).toBeNull();
+    // Old clients' payloads (no location key) still parse.
+    const { location: _l, ...legacy } = items[0]!;
+    expect(DecodeSummarySchema.safeParse(legacy).success).toBe(true);
+  });
+
   it("filters by status, ghost, minScore and q, only the user's own", async () => {
     const a = await h.login("a@example.com");
     const b = await h.login("b@example.com");

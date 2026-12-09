@@ -30,7 +30,7 @@ export function Pill({ onClick, label = "Decode", hidden }: PillProps) {
     >
       <span
         aria-hidden="true"
-        className="inline-flex size-5 items-center justify-center rounded-control bg-highlight font-display text-sm font-bold text-ink"
+        className="inline-flex size-5 items-center justify-center rounded-control bg-highlight font-display text-sm font-bold text-on-highlight"
       >
         ;
       </span>

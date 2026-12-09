@@ -48,7 +48,15 @@ import {
   type TailorTone,
 } from "./tailor";
 import { forgetPendingDeletes, pendingDeletesFor, trackPendingDelete } from "./pendingDeletes";
-import { filterQuery, matchesFilter, type TrackerFilter } from "./tracker";
+import {
+  countStages,
+  filterQuery,
+  matchesFilters,
+  shiftCounts,
+  type ExtraFilter,
+  type Stage,
+  type StageCounts,
+} from "./tracker";
 
 export type Screen =
   | "welcome"
@@ -129,8 +137,13 @@ export const initialClearHistory = (): ClearHistoryState => ({
 });
 
 export interface TrackerState {
-  filter: TrackerFilter;
+  /** Pipeline stage (All / Saved / Applied / Interview). */
+  stage: Stage;
+  /** Extra filters from the Filter menu: Waiting, High ghost risk, 70+ fit. */
+  extras: ExtraFilter[];
   q: string;
+  /** Pipeline numbers over the whole tracker, whatever is filtered. Null until first loaded. */
+  counts: StageCounts | null;
   items: DecodeSummary[];
   nextCursor: string | null;
   /** First page in flight. */
@@ -222,8 +235,10 @@ export const CHECKOUT_POLL_MS = 3_000;
 export const CHECKOUT_POLL_MAX_MS = 60_000;
 
 const initialTracker = (): TrackerState => ({
-  filter: "all",
+  stage: "all",
+  extras: [],
   q: "",
+  counts: null,
   items: [],
   nextCursor: null,
   loading: false,
@@ -1005,10 +1020,10 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
     /* ── screen 9 ── */
     async openTracker() {
       navigate("tracker");
-      await Promise.all([actions.loadTracker(), actions.loadFollowUps()]);
+      await Promise.all([actions.loadTracker(), actions.loadCounts(), actions.loadFollowUps()]);
     },
 
-    async loadTracker(patch: { filter?: TrackerFilter; q?: string } = {}) {
+    async loadTracker(patch: { stage?: Stage; extras?: ExtraFilter[]; q?: string } = {}) {
       const t = { ...get().tracker, ...patch };
       set({
         tracker: {
@@ -1021,13 +1036,50 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
         },
       });
       try {
-        const page = await fetchPage(t.filter, t.q, undefined);
-        if (!isCurrent(t.filter, t.q)) return;
+        const page = await fetchPage(t, undefined);
+        if (!isCurrent(t)) return;
         set({ tracker: { ...get().tracker, ...page, loading: false, loaded: true } });
       } catch (e) {
-        if (!isCurrent(t.filter, t.q)) return;
+        if (!isCurrent(t)) return;
         const info = handleError(e, { banner: false });
         set({ tracker: { ...get().tracker, loading: false, loaded: true, error: info.message } });
+      }
+    },
+
+    /**
+     * The pipeline numbers: one unfiltered pass over the tracker (status only, so no extra fields
+     * are kept). Capped at 10 pages; a failure leaves the numbers as they were.
+     */
+    async loadCounts() {
+      try {
+        const all: DecodeSummary[] = [];
+        let cursor: string | undefined;
+        for (let n = 0; n < 10; n++) {
+          const page: DecodeListPage = await call({
+            type: "decodes:list",
+            query: cursor ? { cursor } : {},
+          });
+          all.push(...page.items);
+          if (!page.nextCursor) break;
+          cursor = page.nextCursor;
+        }
+        const waiting = get().pendingDelete?.item.id;
+        set({
+          tracker: { ...get().tracker, counts: countStages(all.filter((i) => i.id !== waiting)) },
+        });
+      } catch {
+        /* the list itself reports errors; the numbers just stay */
+      }
+    },
+
+    /** "Open job post" in a row menu: the decode knows its own URL; the tab opens on the user's tap. */
+    async openJobPost(id: string) {
+      try {
+        const { jobUrl } = await call({ type: "decodes:get", id });
+        if (/^https?:\/\//i.test(jobUrl)) await deps.openTab(jobUrl);
+      } catch (e) {
+        const info = handleError(e, { banner: false });
+        set({ tracker: { ...get().tracker, error: info.message } });
       }
     },
 
@@ -1036,8 +1088,8 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
       if (!t.nextCursor || t.loading || t.loadingMore) return;
       set({ tracker: { ...t, loadingMore: true } });
       try {
-        const page = await fetchPage(t.filter, t.q, t.nextCursor);
-        if (!isCurrent(t.filter, t.q)) return;
+        const page = await fetchPage(t, t.nextCursor);
+        if (!isCurrent(t)) return;
         const cur = get().tracker;
         set({
           tracker: {
@@ -1086,7 +1138,12 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
       void actions.flushDelete(); // a second delete replaces the first: that one goes out now
       const cur = get().tracker;
       set({
-        tracker: { ...cur, items: cur.items.filter((i) => i.id !== id), error: null },
+        tracker: {
+          ...cur,
+          items: cur.items.filter((i) => i.id !== id),
+          counts: cur.counts && shiftCounts(cur.counts, item.status, null),
+          error: null,
+        },
         pendingDelete: { userId, item, index },
       });
       void trackPendingDelete(deps.local, userId, id, true);
@@ -1107,7 +1164,14 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
       if (!items.some((i) => i.id === pending.item.id)) {
         items.splice(Math.min(pending.index, items.length), 0, pending.item);
       }
-      set({ tracker: { ...cur, items }, pendingDelete: null });
+      set({
+        tracker: {
+          ...cur,
+          items,
+          counts: cur.counts && shiftCounts(cur.counts, null, pending.item.status),
+        },
+        pendingDelete: null,
+      });
       void trackPendingDelete(deps.local, pending.userId, pending.item.id, false);
     },
 
@@ -1129,7 +1193,14 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
           return set({ tracker: { ...cur, error: info.message } });
         const items = [...cur.items];
         items.splice(Math.min(pending.index, items.length), 0, pending.item);
-        set({ tracker: { ...cur, items, error: info.message } });
+        set({
+          tracker: {
+            ...cur,
+            items,
+            counts: cur.counts && shiftCounts(cur.counts, null, pending.item.status),
+            error: info.message,
+          },
+        });
       }
     },
 
@@ -1307,6 +1378,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
     const s = get();
     const prevDecode = s.decode?.id === id ? s.decode : null;
     const prevItem = s.tracker.items.find((i) => i.id === id) ?? null;
+    const before = prevItem?.status ?? null;
     set({
       decode: prevDecode ? { ...prevDecode, status, statusUpdatedAt: at } : s.decode,
       tracker: {
@@ -1314,6 +1386,10 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
         items: s.tracker.items.map((i) =>
           i.id === id ? { ...i, status, statusUpdatedAt: at } : i,
         ),
+        counts:
+          s.tracker.counts && before
+            ? shiftCounts(s.tracker.counts, before, status)
+            : s.tracker.counts,
       },
     });
     return () => {
@@ -1331,7 +1407,12 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
           ? { ...i, status: prevItem.status, statusUpdatedAt: prevItem.statusUpdatedAt }
           : i,
       );
-      set({ decode, tracker: { ...cur.tracker, items } });
+      const reverted = items.some((i, n) => i !== cur.tracker.items[n]);
+      const counts =
+        reverted && cur.tracker.counts && before
+          ? shiftCounts(cur.tracker.counts, status, before)
+          : cur.tracker.counts;
+      set({ decode, tracker: { ...cur.tracker, items, counts } });
     };
   }
 
@@ -1347,24 +1428,31 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
     set({ decode, tracker: { ...s.tracker, items } });
   }
 
-  async function fetchPage(filter: TrackerFilter, q: string, cursor: string | undefined) {
+  type Query = Pick<TrackerState, "stage" | "extras" | "q">;
+  async function fetchPage(f: Query, cursor: string | undefined) {
     const page: DecodeListPage = await call({
       type: "decodes:list",
-      query: { ...filterQuery(filter), ...(q.trim() ? { q } : {}), ...(cursor ? { cursor } : {}) },
+      query: {
+        ...filterQuery(f.stage, f.extras),
+        ...(f.q.trim() ? { q: f.q } : {}),
+        ...(cursor ? { cursor } : {}),
+      },
     });
     const now = deps.now();
     return {
       // A row waiting out its undo window is still on the server: keep it out of the list.
       items: page.items.filter(
-        (i) => matchesFilter(filter, i, now) && i.id !== get().pendingDelete?.item.id,
+        (i) => matchesFilters(f.extras, i, now) && i.id !== get().pendingDelete?.item.id,
       ),
       nextCursor: page.nextCursor,
     };
   }
 
   /** A newer filter or search may have replaced the request this response belongs to. */
-  const isCurrent = (filter: TrackerFilter, q: string) =>
-    get().tracker.filter === filter && get().tracker.q === q;
+  const isCurrent = (f: Query) => {
+    const cur = get().tracker;
+    return cur.stage === f.stage && cur.q === f.q && cur.extras.join() === f.extras.join();
+  };
 
   // Leaving the tracker ends the undo window (the toast would otherwise sit over another screen’s footer).
   store.subscribe((s, prev) => {

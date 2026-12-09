@@ -20,7 +20,7 @@ export type HeaderProps =
   | {
       variant: "back";
       /** Centered title, e.g. "Senior Backend Engineer · Acme" or "Tracker". */
-      title: string;
+      title: ReactNode;
       onBack: () => void;
       /** aria-label for the back button. Defaults to "Back" ("Back to job" on results). */
       backLabel?: string;

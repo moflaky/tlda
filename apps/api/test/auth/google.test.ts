@@ -5,8 +5,8 @@ import { createApp } from "../../src/index";
 import { setClock } from "../../src/lib/clock";
 import { sha256Hex } from "../../src/lib/hash";
 import { createTestDb, testEnv } from "../helpers/db";
-import { TOKENS_ROOT_CSS } from "../../src/auth/tokens.generated";
-import { extractRoot } from "../../scripts/gen-tokens.mjs";
+import { TOKENS_DARK_CSS, TOKENS_ROOT_CSS } from "../../src/auth/tokens.generated";
+import { extractDark, extractRoot } from "../../scripts/gen-tokens.mjs";
 import { readFileSync } from "node:fs";
 
 const T0 = "2026-12-07T10:00:00.000Z";
@@ -158,7 +158,7 @@ describe("start page", () => {
     expect(body).toContain('viewBox="0 0 48 48"'); // the real multicolour G
     expect(body).not.toContain('class="g"'); // no yellow G circle
     // Raw hex only as custom-property definitions (token values, Google brand colours); never inline.
-    const rest = body.replace(TOKENS_ROOT_CSS, "").replace(/--[\w-]+:#[0-9a-fA-F]{3,8}/g, "");
+    const rest = body.replace(TOKENS_ROOT_CSS, "").replace(TOKENS_DARK_CSS, "").replace(/--[\w-]+:#[0-9a-fA-F]{3,8}/g, "");
     expect(rest).not.toMatch(/#[0-9a-fA-F]{3,8}\b(?![^<]*<\/title>)/);
     expect(body).not.toMatch(/\sstyle="/); // inline style attributes would be blocked by the CSP
     const csp = res.headers.get("content-security-policy")!;
@@ -209,6 +209,8 @@ describe("start page", () => {
       "utf8",
     );
     expect(TOKENS_ROOT_CSS).toBe(extractRoot(css));
+    expect(TOKENS_DARK_CSS).toBe(extractDark(css));
+    expect(TOKENS_DARK_CSS).toContain("--tl-paper: #141518");
   });
 
   it("is a 503 page when Google or Turnstile is not configured", async () => {

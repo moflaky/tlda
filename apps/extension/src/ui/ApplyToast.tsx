@@ -63,7 +63,7 @@ export function ApplyToast({
       <div className="flex items-center gap-3">
         <span
           aria-hidden="true"
-          className="inline-flex size-5 flex-none items-center justify-center rounded-control bg-highlight font-display text-md font-bold text-ink"
+          className="inline-flex size-5 flex-none items-center justify-center rounded-control bg-highlight font-display text-md font-bold text-on-highlight"
         >
           ;
         </span>

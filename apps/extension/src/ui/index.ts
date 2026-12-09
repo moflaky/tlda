@@ -23,3 +23,4 @@ export * from "./StepList";
 export * from "./UpsellCard";
 export * from "./UsageMeter";
 export * from "./Wordmark";
+export * from "./PopMenu";

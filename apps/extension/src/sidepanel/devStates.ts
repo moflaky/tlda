@@ -14,12 +14,8 @@ import {
   type TailorState,
 } from "../state/tailor";
 import { DUPLICATE_BANNER, errorUi } from "../state/errors";
-import {
-  initialState,
-  SESSION_ENDED_NOTICE,
-  type AppState,
-  type AppStore,
-} from "../state/store";
+import { countStages } from "../state/tracker";
+import { initialState, SESSION_ENDED_NOTICE, type AppState, type AppStore } from "../state/store";
 import {
   FLAGS,
   FOLLOW_UPS,
@@ -113,6 +109,99 @@ const row = (i: number, over: Partial<DecodeSummary> = {}): DecodeSummary => ({
   createdAt: "2026-12-04T12:00:00Z",
   ...over,
 });
+
+/** A tracker state: counts always come from the full list, whatever the view shows. */
+const trackerOf = (
+  items: DecodeSummary[],
+  over: Partial<AppState["tracker"]> = {},
+  all: DecodeSummary[] = items,
+): AppState["tracker"] => ({
+  ...initialState().tracker,
+  loaded: true,
+  items,
+  counts: countStages(all),
+  ...over,
+});
+
+/** The mockup's list: a follow-up nudge, ghost signals, every score tone, no-resume dash. */
+const TRACKER_ROWS: DecodeSummary[] = [
+  row(10, {
+    id: "tr1",
+    title: "Software Engineer 2 (Full Stack)",
+    company: "Datadog",
+    location: "New York, NY",
+    score: 72,
+    status: "applied",
+    statusUpdatedAt: "2026-11-28T12:00:00Z",
+  }),
+  row(11, {
+    id: "tr2",
+    title: "Senior C#/.NET Engineer",
+    company: "Rokt",
+    score: 78,
+    status: "applied",
+    ghostLevel: "medium",
+    statusUpdatedAt: "2026-12-07T12:00:00Z",
+  }),
+  row(12, {
+    id: "tr3",
+    title: "Software Engineer – Agentic AI",
+    company: "Glocomms",
+    location: "San Francisco County, CA",
+    score: 81,
+    status: "saved",
+    statusUpdatedAt: "2026-12-08T12:00:00Z",
+  }),
+  row(13, {
+    id: "tr4",
+    title: "Staff Engineer – AI Engineering",
+    company: "GE Vernova",
+    score: 54,
+    status: "interviewing",
+    statusUpdatedAt: "2026-12-05T12:00:00Z",
+  }),
+  row(14, {
+    id: "tr5",
+    title: "Software Development Engineer II",
+    company: "Amazon",
+    score: null,
+    status: "withdrawn",
+    ghostLevel: "high",
+    statusUpdatedAt: "2026-12-03T12:00:00Z",
+  }),
+  row(15, {
+    id: "tr6",
+    title: "Backend Engineer, Payments",
+    company: "Stripe",
+    score: 66,
+    status: "offer",
+    statusUpdatedAt: "2026-12-02T12:00:00Z",
+  }),
+  row(16, {
+    id: "tr7",
+    title: "Platform Engineer",
+    company: "Fabrikam",
+    score: 40,
+    status: "rejected",
+    statusUpdatedAt: "2026-12-01T12:00:00Z",
+  }),
+  row(17, {
+    id: "tr8",
+    title: "Integrations Engineer",
+    company: "Northwind",
+    score: 70,
+    status: "no_response",
+    statusUpdatedAt: "2026-11-20T12:00:00Z",
+  }),
+];
+const TRACKER_DUE = [
+  {
+    ...FOLLOW_UPS[0]!,
+    decodeId: "tr1",
+    title: "Software Engineer 2 (Full Stack)",
+    company: "Datadog",
+  },
+];
 
 const base = (over: Partial<AppState>): Partial<AppState> => ({
   ready: true,
@@ -268,6 +357,14 @@ const STATES: Record<string, () => Partial<AppState>> = {
       followUps: [...FOLLOW_UPS, { ...FOLLOW_UPS[0]!, decodeId: "d9", company: LONG_COMPANY }],
     }),
   "results-no-flags": () => base({ screen: "results", decode: full({ flags: [] }) }),
+  // Only good news: "None to watch" is a plain row, like "None found. Nice.".
+  "results-none-to-watch": () =>
+    base({
+      screen: "results",
+      decode: full({
+        flags: [{ phrase: "Remote-first", meaning: "The team works remotely by default.", severity: "positive" }],
+      }),
+    }),
   "results-15-requirements": () =>
     base({
       screen: "results",
@@ -306,8 +403,10 @@ const STATES: Record<string, () => Partial<AppState>> = {
         ],
       }),
     }),
-  "results-salary-listed": () => base({ screen: "results", decode: full({ salary: SALARY_LISTED }) }),
-  "results-salary-none": () => base({ screen: "results", decode: full({ salary: SALARY_UNKNOWN }) }),
+  "results-salary-listed": () =>
+    base({ screen: "results", decode: full({ salary: SALARY_LISTED }) }),
+  "results-salary-none": () =>
+    base({ screen: "results", decode: full({ salary: SALARY_UNKNOWN }) }),
   "results-salary-long": () =>
     base({
       screen: "results",
@@ -334,45 +433,57 @@ const STATES: Record<string, () => Partial<AppState>> = {
   "tracker-undo": () =>
     base({
       screen: "tracker",
-      tracker: {
-        ...initialState().tracker,
-        loaded: true,
-        items: [row(0), row(2)],
-      },
-      pendingDelete: { userId: "u1", item: row(1), index: 1 },
+      tracker: trackerOf(TRACKER_ROWS.slice(0, 3), {}, TRACKER_ROWS.slice(0, 4)),
+      pendingDelete: { userId: "u1", item: TRACKER_ROWS[3]!, index: 3 },
     }),
   "tracker-error": () =>
     base({
       screen: "tracker",
-      tracker: {
-        ...initialState().tracker,
-        loaded: true,
-        items: [row(0), row(1)],
+      tracker: trackerOf(TRACKER_ROWS.slice(0, 2), {
         error: "Couldn’t reach tl;da. Check your connection and try again.",
-      },
+      }),
     }),
   "tracker-pass": () =>
+    base({ screen: "tracker", me: PASS_ME, tracker: trackerOf(TRACKER_ROWS.slice(0, 4)) }),
+  "tracker-long": () => {
+    // Worst case for a row: long title, 40-char company, a long status word plus a signal, no spaces to break at.
+    const items = [
+      row(0, {
+        title: "Principal Distributed Systems Reliability Engineer, Payments Infrastructure",
+        company: LONG_COMPANY,
+        ghostLevel: "high",
+        status: "interviewing",
+      }),
+      row(1, { company: UNBROKEN_COMPANY, status: "no_response", ghostLevel: "medium", score: 55 }),
+      row(2, {
+        company: null,
+        title: "Staff Engineer",
+        status: "interviewing",
+        ghostLevel: "high",
+      }),
+      row(3, { title: "Principal".repeat(12), status: "applied", score: 91 }),
+    ].map((r, n) => ({ ...r, id: `tl${n}` }));
+    return base({
+      screen: "tracker",
+      tracker: trackerOf(items),
+      followUps: [
+        { ...FOLLOW_UPS[0]!, decodeId: "tl3", title: "Principal Engineer", company: "Fabrikam" },
+      ],
+    });
+  },
+  "tracker-filtered": () =>
     base({
       screen: "tracker",
-      me: PASS_ME,
-      tracker: { ...initialState().tracker, loaded: true, items: [row(0), row(1), row(2)] },
+      tracker: trackerOf(
+        TRACKER_ROWS.filter((r) => r.status === "applied" && (r.score ?? 0) >= 70),
+        { stage: "applied", extras: ["fit"] },
+        TRACKER_ROWS,
+      ),
     }),
-  "tracker-long": () =>
+  "tracker-search": () =>
     base({
       screen: "tracker",
-      tracker: {
-        ...initialState().tracker,
-        loaded: true,
-        items: [
-          row(0, {
-            title: "Principal Distributed Systems Reliability Engineer, Payments Infrastructure",
-            company: LONG_COMPANY,
-            ghostLevel: "high",
-          }),
-          row(1, { company: UNBROKEN_COMPANY, status: "interviewing" }),
-          row(2, { company: null, title: "Staff Engineer" }),
-        ],
-      },
+      tracker: trackerOf([], { q: "zzz" }, TRACKER_ROWS),
     }),
   "pass-opening": () =>
     base({
@@ -540,13 +651,8 @@ const STATES: Record<string, () => Partial<AppState>> = {
   tracker: () =>
     base({
       screen: "tracker",
-      tracker: {
-        ...initialState().tracker,
-        loaded: true,
-        items: [row(0), row(1), row(2), row(3, { statusUpdatedAt: "2026-11-20T12:00:00Z" })],
-        nextCursor: "c1",
-      },
-      followUps: FOLLOW_UPS.slice(0, 1),
+      tracker: trackerOf(TRACKER_ROWS, { nextCursor: "c1" }),
+      followUps: TRACKER_DUE,
     }),
   "tracker-loading": () =>
     base({ screen: "tracker", tracker: { ...initialState().tracker, loading: true } }),
@@ -555,18 +661,16 @@ const STATES: Record<string, () => Partial<AppState>> = {
   "tracker-no-results": () =>
     base({
       screen: "tracker",
-      tracker: { ...initialState().tracker, loaded: true, filter: "ghost" },
+      tracker: trackerOf([], { stage: "saved", extras: ["ghost"] }, TRACKER_ROWS),
     }),
   "tracker-loading-more": () =>
     base({
       screen: "tracker",
-      tracker: {
-        ...initialState().tracker,
-        loaded: true,
-        items: [row(0), row(1)],
-        nextCursor: "c1",
-        loadingMore: true,
-      },
+      tracker: trackerOf(
+        TRACKER_ROWS.slice(0, 2),
+        { nextCursor: "c1", loadingMore: true },
+        TRACKER_ROWS,
+      ),
     }),
   settings: () => base({ screen: "settings" }),
   "pass-quota": () =>
@@ -623,7 +727,12 @@ export const DEV_STATE_NAMES = Object.keys(STATES);
 
 /** Returns true when a `?state=` was applied (the caller then skips the normal start-up). */
 export async function applyDevState(app: AppStore, search: string): Promise<boolean> {
-  const name = new URLSearchParams(search).get("state");
+  const params = new URLSearchParams(search);
+  // ?theme=dark|light pins the theme for screenshots and the audits; anything else follows the system.
+  const theme = params.get("theme");
+  if (theme === "dark" || theme === "light")
+    document.documentElement.setAttribute("data-theme", theme);
+  const name = params.get("state");
   const make = name ? STATES[name] : undefined;
   if (!make) return false;
   app.store.setState({ ...initialState(), ...make() });

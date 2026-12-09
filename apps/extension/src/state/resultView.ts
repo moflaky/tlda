@@ -57,7 +57,8 @@ export function requirementCounts(v: DecodeView): RequirementCounts | null {
   const metOf = (id: string): ResumeMatch["requirements"][number]["met"] | undefined =>
     matches.find((m) => m.id === id)?.met;
   const musts = reqs.filter((r) => r.kind === "must");
-  const firstUnmet = musts.find((r) => metOf(r.id) === "no") ?? reqs.find((r) => metOf(r.id) === "no");
+  const firstUnmet =
+    musts.find((r) => metOf(r.id) === "no") ?? reqs.find((r) => metOf(r.id) === "no");
   return {
     total: reqs.length,
     met: reqs.filter((r) => metOf(r.id) === "yes").length,
@@ -160,9 +161,11 @@ function requirementsGist(v: DecodeView): Gist {
 function flagsGist(v: DecodeView): Gist {
   const label = ROW_LABEL.flags;
   if (!v.flags) return { label, text: null, expandable: false };
-  if (v.flags.length === 0) return { label, text: "None found. Nice.", positive: true, expandable: false };
+  if (v.flags.length === 0)
+    return { label, text: "None found. Nice.", positive: true, expandable: false };
   const watch = v.flags.filter((f) => f.severity === "warn" || f.severity === "high").length;
-  if (watch === 0) return { label, text: "None to watch", expandable: true };
+  // Only good news or notes: nothing to look at, so a plain row (no chevron, not a button).
+  if (watch === 0) return { label, text: "None to watch", expandable: false };
   const accent = `${watch} to watch`;
   return { label, text: accent, accent, alert: isBadCombo(v), expandable: true };
 }
@@ -210,7 +213,11 @@ function ghostGist(v: DecodeView): Gist {
   const raise = signals.filter((s) => s.points > 0).length;
   const lower = signals.length - raise;
   if (signals.length === 0) {
-    return { label, text: g.level === "unknown" ? "Not enough info" : "No reasons found", expandable: false };
+    return {
+      label,
+      text: g.level === "unknown" ? "Not enough info" : "No reasons found",
+      expandable: false,
+    };
   }
   const r = `${raise} ${plural(raise, "raises", "raise")} risk`;
   if (raise > 0 && lower > 0) {
@@ -278,7 +285,8 @@ export function progressOf(v: DecodeView): Progress {
 export function copyText(v: DecodeView): string {
   const company = v.job?.company ?? v.company;
   const lines = [`${v.job?.title ?? v.title}${company ? ` · ${company}` : ""}`];
-  if (v.match) lines.push(`Fit ${v.match.score}/100: ${v.match.verdict} ${verdictDetail(v) ?? ""}`.trim());
+  if (v.match)
+    lines.push(`Fit ${v.match.score}/100: ${v.match.verdict} ${verdictDetail(v) ?? ""}`.trim());
   if (v.ghost) lines.push(`Ghost risk: ${v.ghost.level}`);
   for (const key of rowOrder(v)) {
     const g = gistFor(key, v);

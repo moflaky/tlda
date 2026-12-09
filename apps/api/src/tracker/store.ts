@@ -29,6 +29,7 @@ interface SummaryRow {
   id: string;
   title: string;
   company: string | null;
+  location: string | null;
   score: number | null;
   ghost_level: DecodeSummary["ghostLevel"];
   has_high_flag: number;
@@ -36,13 +37,15 @@ interface SummaryRow {
   status_updated_at: string;
   created_at: string;
 }
+/** Location is not a column; it lives in the stored analysis copy (analysis_json.job.location). */
 const SUMMARY_COLS =
-  "id, title, company, score, ghost_level, has_high_flag, status, status_updated_at, created_at";
+  "id, title, company, json_extract(analysis_json, '$.job.location') AS location, score, ghost_level, has_high_flag, status, status_updated_at, created_at";
 
 const toSummary = (r: SummaryRow): DecodeSummary => ({
   id: r.id,
   title: r.title,
   company: r.company,
+  location: typeof r.location === "string" && r.location ? r.location : null,
   score: r.score,
   ghostLevel: r.ghost_level,
   hasHighFlag: r.has_high_flag === 1,

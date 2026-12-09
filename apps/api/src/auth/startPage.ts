@@ -1,4 +1,4 @@
-import { TOKENS_ROOT_CSS } from "./tokens.generated";
+import { TOKENS_DARK_CSS, TOKENS_ROOT_CSS } from "./tokens.generated";
 
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -25,8 +25,8 @@ export const startPageCsp = (nonce: string) =>
   ].join("; ");
 
 const PAGE_CSS = `
-:root{color-scheme:light dark;--brand-google-red:#ea4335;--brand-google-blue:#4285f4;--brand-google-yellow:#fbbc05;--brand-google-green:#34a853;--gbtn-fill:#fff;--gbtn-line:#747775;--gbtn-ink:#1f1f1f;--gbtn-hover:#f3f3f3;--on-highlight:#14161A}
-@media (prefers-color-scheme:dark){:root{--tl-paper:#14161A;--tl-card:#1B1E23;--tl-frame:#0E1013;--tl-ink:#F4F2EA;--tl-ink-2:#CFCFCA;--tl-graphite:#A3A7AE;--tl-rule:#2B2F36;--tl-rule-strong:#3A3F47;--tl-match:#7EA2FF;--tl-match-ink:#A9C0FF;--tl-flag-ink:#FFB496;--tl-flag-soft:#3A1E12;--tl-focus:0 0 0 3px var(--tl-match);--gbtn-fill:#131314;--gbtn-line:#8E918F;--gbtn-ink:#E3E3E3;--gbtn-hover:#1d1d1f}}
+:root{--brand-google-red:#ea4335;--brand-google-blue:#4285f4;--brand-google-yellow:#fbbc05;--brand-google-green:#34a853;--gbtn-fill:#fff;--gbtn-line:#747775;--gbtn-ink:#1f1f1f;--gbtn-hover:#f3f3f3}
+@media (prefers-color-scheme:dark){:root{--gbtn-fill:#131314;--gbtn-line:#8E918F;--gbtn-ink:#E3E3E3;--gbtn-hover:#1d1d1f}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;min-height:100vh;min-height:100dvh;display:flex;background:var(--tl-frame);color:var(--tl-ink);font-family:var(--tl-font-ui);font-size:var(--tl-text-md);line-height:1.5}
@@ -56,8 +56,8 @@ button{font:inherit}
 button:focus-visible,a:focus-visible{outline:none;box-shadow:var(--tl-focus);border-radius:var(--tl-radius-control)}
 .foot{display:flex;flex-wrap:wrap;gap:var(--tl-space-1) var(--tl-space-3);justify-content:space-between;font-size:var(--tl-text-xs);color:var(--tl-graphite);border-top:1px solid var(--tl-rule);padding-top:var(--tl-space-4)}
 .foot a{color:var(--tl-graphite);text-decoration:underline;padding:var(--tl-space-1) 0}
-.chip{align-self:flex-start;font-family:var(--tl-font-mono);font-size:var(--tl-text-xs);font-weight:500;background:var(--tl-highlight);color:var(--on-highlight);border-radius:var(--tl-radius-chip);padding:2px var(--tl-space-3)}
-@media (prefers-color-scheme:dark){.mark span,h1 .hl{background:var(--tl-highlight);color:var(--on-highlight);border-radius:3px;padding:0 3px}}
+.chip{align-self:flex-start;font-family:var(--tl-font-mono);font-size:var(--tl-text-xs);font-weight:500;background:var(--tl-highlight);color:var(--tl-on-highlight);border-radius:var(--tl-radius-chip);padding:2px var(--tl-space-3)}
+@media (prefers-color-scheme:dark){.mark span,h1 .hl{background:var(--tl-highlight);color:var(--tl-on-highlight);border-radius:3px;padding:0 3px}}
 @media (max-width:360px){.body{padding:var(--tl-space-5) var(--tl-space-4)}.bar{padding:var(--tl-space-1) var(--tl-space-4)}}
 @media (max-height:640px){.body{gap:var(--tl-space-4);padding-top:var(--tl-space-5);padding-bottom:var(--tl-space-5)}}
 @font-face{font-family:"TldaRoboto";font-weight:500;src:local("Roboto Medium"),local("Roboto-Medium")}
@@ -76,7 +76,7 @@ export function shell(title: string, nonce: string, body: string, extraHead = ""
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark"><title>${esc(title)}</title>
-<style nonce="${nonce}">${TOKENS_ROOT_CSS}${PAGE_CSS}</style>${extraHead}</head>
+<style nonce="${nonce}">${TOKENS_ROOT_CSS}${TOKENS_DARK_CSS}${PAGE_CSS}</style>${extraHead}</head>
 <body><main><div class="card"><div class="bar"><span class="mark" role="img" aria-label="tl;da">tl;<span aria-hidden="true">da</span></span></div>
 <div class="body">${body}</div></div></main></body></html>`;
 }

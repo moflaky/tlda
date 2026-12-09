@@ -3,6 +3,8 @@
    via @font-face (see apps/extension/src/styles.css). No runtime font requests. */
 
 :root {
+  color-scheme: light;
+
   /* Color */
   --tl-paper: #F7F5EF;        /* app ground */
   --tl-card: #FFFFFF;         /* surfaces */
@@ -15,12 +17,16 @@
   --tl-skeleton: #EFEDE6;
   --tl-highlight: #FFE45C;    /* THE accent: score, key phrases, upgrade */
   --tl-highlight-soft: #FFFBE0;
+  --tl-marker: #FFE45C;       /* highlighter BEHIND text (translucent in dark so text stays readable) */
+  --tl-on-highlight: #14161A; /* text on a solid --tl-highlight fill (stays dark in both themes) */
   --tl-match: #2456E5;        /* requirement met, positive */
   --tl-match-ink: #1A3FB0;
   --tl-match-soft: #E8EEFD;
   --tl-flag: #D9480F;         /* gap, red flag */
   --tl-flag-ink: #A8350A;
   --tl-flag-soft: #FDEBE3;
+  --tl-warn: #8F5F0E;         /* medium-risk amber text (5.5:1 on card) */
+  --tl-good: #2F9E44;         /* offer, positive status dot (non-text) */
 
   /* Type */
   --tl-font-display: "Space Grotesk", system-ui, sans-serif;
@@ -40,5 +46,69 @@
 
   /* Elevation: only the floating pill has a shadow */
   --tl-shadow-pill: 0 6px 18px rgba(20, 22, 26, 0.25);
+  --tl-shadow-menu: 0 8px 24px rgba(20, 22, 26, 0.16); /* floating menus */
   --tl-focus: 0 0 0 3px var(--tl-match);
+}
+
+/*
+ * Dark theme. Same tokens, a second set of values, so components never change. Two ways in:
+ *   - [data-theme="dark"] on <html>: the user chose Dark (Settings > Appearance).
+ *   - prefers-color-scheme: dark, unless the user chose Light. System follows the OS, and the
+ *     on-page pill and toast follow the job site's scheme the same way.
+ * The two blocks must stay identical (packages/ui/test/contrast.test.ts checks it).
+ */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --tl-paper: #141518;
+  --tl-card: #1C1E22;
+  --tl-frame: #0E0F11;
+  --tl-ink: #F1EFE8;
+  --tl-ink-2: #C9C6BC;
+  --tl-graphite: #9A9DA4;
+  --tl-rule: #2A2C31;
+  --tl-rule-strong: #3A3D44;
+  --tl-skeleton: #25272C;
+  --tl-highlight: #FFE45C;
+  --tl-highlight-soft: #2E2A14;
+  --tl-marker: rgba(255, 228, 92, 0.32);
+  --tl-on-highlight: #14161A;
+  --tl-match: #7A9CFF;
+  --tl-match-ink: #A9BEFF;
+  --tl-match-soft: #1E2742;
+  --tl-flag: #FF7A45;
+  --tl-flag-ink: #FFA27E;
+  --tl-flag-soft: #3A2119;
+  --tl-warn: #E2B04A;
+  --tl-good: #5FCB7A;
+  --tl-shadow-pill: 0 6px 18px rgba(0, 0, 0, 0.5);
+  --tl-shadow-menu: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --tl-paper: #141518;
+    --tl-card: #1C1E22;
+    --tl-frame: #0E0F11;
+    --tl-ink: #F1EFE8;
+    --tl-ink-2: #C9C6BC;
+    --tl-graphite: #9A9DA4;
+    --tl-rule: #2A2C31;
+    --tl-rule-strong: #3A3D44;
+    --tl-skeleton: #25272C;
+    --tl-highlight: #FFE45C;
+    --tl-highlight-soft: #2E2A14;
+    --tl-marker: rgba(255, 228, 92, 0.32);
+    --tl-on-highlight: #14161A;
+    --tl-match: #7A9CFF;
+    --tl-match-ink: #A9BEFF;
+    --tl-match-soft: #1E2742;
+    --tl-flag: #FF7A45;
+    --tl-flag-ink: #FFA27E;
+    --tl-flag-soft: #3A2119;
+    --tl-warn: #E2B04A;
+    --tl-good: #5FCB7A;
+    --tl-shadow-pill: 0 6px 18px rgba(0, 0, 0, 0.5);
+    --tl-shadow-menu: 0 8px 24px rgba(0, 0, 0, 0.5);
+  }
 }

@@ -8,7 +8,7 @@ at 400px; layout-sensitive rows also have 320 and 700. The images are not commit
 STATES_SHOTS=1 pnpm --filter extension e2e states.spec.ts
 ```
 
-The same spec fails if any state, at 320, 400 or 700px, scrolls sideways, has an element past the panel edge, or has a box whose content spills out of it.
+The same spec fails if any state, at 320, 400 or 700px, **in light and in dark** (`&theme=dark`; every key below also takes `&theme=light|dark`), scrolls sideways, has an element past the panel edge, or has a box whose content spills out of it. `contrast.spec.ts` checks the rendered text contrast of every state in both themes; `tracker.spec.ts` checks that tracker rows never wrap and all have the same height.
 Source column: **D** = listed in DESIGN.md, **A** = added by this audit (not previously reachable).
 Not shown here because they are not panel screens: screen 12 on the job site (the content-script toast; covered by `content.test.ts` and the apply e2e specs), the Pill, and 5 s timing of the undo toast (unit-tested).
 
@@ -94,6 +94,7 @@ Not shown here because they are not panel screens: screen 12 on the job site (th
 | 40-character company name (truncated header + identity line) | `results-long-name` | D | [400](states/results-long-name-400.png) · [320](states/results-long-name-320.png) · [700](states/results-long-name-700.png) |
 | 40 characters, no spaces to wrap at | `results-long-unbroken-name` | A | [400](states/results-long-unbroken-name-400.png) · [320](states/results-long-unbroken-name-320.png) · [700](states/results-long-unbroken-name-700.png) |
 | 0 flags ("None found. Nice." plain row) | `results-no-flags` | A | [400](states/results-no-flags-400.png) · [320](states/results-no-flags-320.png) · [700](states/results-no-flags-700.png) |
+| only good news ("None to watch" plain row, no chevron) | `results-none-to-watch` | A | [400](states/results-none-to-watch-400.png) |
 | 15 requirements, one a full sentence, one an unbreakable word | `results-15-requirements` | A | [400](states/results-15-requirements-400.png) · [320](states/results-15-requirements-320.png) · [700](states/results-15-requirements-700.png) |
 | 15 requirements, no resume | `results-15-requirements-no-resume` | A | [400](states/results-15-requirements-no-resume-400.png) |
 | very long flag phrase and meaning | `results-long-flags` | A | [400](states/results-long-flags-400.png) · [320](states/results-long-flags-320.png) · [700](states/results-long-flags-700.png) |
@@ -156,15 +157,17 @@ Not shown here because they are not panel screens: screen 12 on the job site (th
 
 | State | Key | Src | Screenshot |
 |---|---|---|---|
-| list (with a follow-up card) | `tracker` | D | [400](states/tracker-400.png) |
+| list (pipeline, grouped rows, follow-up card, nudge and ghost signals) | `tracker` | D | [400](states/tracker-400.png) |
 | empty | `tracker-empty` | D | [400](states/tracker-empty-400.png) |
-| no results | `tracker-no-results` | D | [400](states/tracker-no-results-400.png) |
+| no results (stage + filter) | `tracker-no-results` | D | [400](states/tracker-no-results-400.png) |
+| no results (search: Clear filters) | `tracker-search` | A | [400](states/tracker-search-400.png) |
+| filtered (stage + extra filter as a removable tag) | `tracker-filtered` | A | [400](states/tracker-filtered-400.png) |
 | loading | `tracker-loading` | D | [400](states/tracker-loading-400.png) |
 | loading more | `tracker-loading-more` | D | [400](states/tracker-loading-more-400.png) |
 | Pass: Export enabled, no free footer | `tracker-pass` | A | [400](states/tracker-pass-400.png) |
 | list error line | `tracker-error` | A | [400](states/tracker-error-400.png) |
 | row deleted: 5 s "Deleted … Undo" toast | `tracker-undo` | A | [400](states/tracker-undo-400.png) · [320](states/tracker-undo-320.png) · [700](states/tracker-undo-700.png) |
-| long titles, 40-character and unbroken company names, no company | `tracker-long` | A | [400](states/tracker-long-400.png) · [320](states/tracker-long-320.png) · [700](states/tracker-long-700.png) |
+| long titles, 40-character and unbroken company names, no company, long status word plus a signal (rows never wrap) | `tracker-long` | A | [400](states/tracker-long-400.png) · [320](states/tracker-long-320.png) · [700](states/tracker-long-700.png) |
 
 ## 10 · Settings
 

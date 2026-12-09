@@ -62,10 +62,10 @@ describe("delete undo toast", () => {
     expect(undo.className).toContain("min-h-touch");
     const live = container.querySelector('[aria-live="polite"]');
     expect(live).toContainElement(undo);
-    expect(live).toHaveTextContent("Deleted Staff Platform Engineer");
+    expect(live).toHaveTextContent("Deleted Staff Engineer – AI Engineering");
     await userEvent.click(undo);
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
-    expect(screen.getByText("Staff Platform Engineer")).toBeVisible();
+    expect(screen.getByText("Staff Engineer – AI Engineering")).toBeVisible();
     expect(t.calls.some((c) => c.type === "decodes:delete")).toBe(false);
   });
 
@@ -73,7 +73,12 @@ describe("delete undo toast", () => {
     open("tracker");
     const t = setup();
     const { container } = render(<App app={t.app} />);
-    await userEvent.click(await screen.findByRole("button", { name: "Delete Staff Platform Engineer" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "More actions for Senior C#/.NET Engineer" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Delete Senior C#/.NET Engineer" }),
+    );
     expect(await screen.findByRole("button", { name: "Undo" })).toBeVisible();
     t.app.undoDelete();
     await waitFor(() => expect(screen.queryByRole("button", { name: "Undo" })).toBeNull());

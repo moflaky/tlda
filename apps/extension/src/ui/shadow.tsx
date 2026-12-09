@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
+import { forShadow } from "../lib/shadowCss";
 import uiCss from "./shadow.css?inline";
 
 /**
@@ -8,7 +9,7 @@ import uiCss from "./shadow.css?inline";
  * with `:root` rewritten to `:host` (custom properties on :root do not reach into a shadow tree).
  * No @font-face here: fonts are declared at document level (src/content/fonts.ts).
  */
-export const SHADOW_CSS = uiCss.replace(/@import[^;]*;/g, "").replace(/:root/g, ":host");
+export const SHADOW_CSS = forShadow(uiCss);
 
 /** Adds the UI stylesheet to a shadow root (idempotent). */
 export function adoptUiStyles(root: ShadowRoot): void {

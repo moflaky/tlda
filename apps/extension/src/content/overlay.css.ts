@@ -1,12 +1,13 @@
 import tokens from "@tlda/ui/tokens.css?inline";
 import motion from "../motion.css?inline";
+import { forShadow } from "../lib/shadowCss";
 
 /**
  * Everything the pill and toast need lives in the shadow root. Tokens come from the shared
  * tokens.css with :root rewritten to :host and the Google Fonts @import dropped (fonts are
  * bundled and declared at document level, see fonts.ts).
  */
-const tokenCss = tokens.replace(/@import[^;]*;/g, "").replace(/:root/g, ":host");
+const tokenCss = forShadow(tokens);
 /** Durations, easing and keyframes (src/motion.css). Its own reduced-motion query comes with it. */
 const motionCss = motion.replace(/:root/g, ":host");
 
@@ -59,7 +60,7 @@ button:focus-visible { outline: 3px solid var(--tl-match); outline-offset: 2px; 
   height: 18px;
   border-radius: 4px;
   background: var(--tl-highlight);
-  color: var(--tl-ink);
+  color: var(--tl-on-highlight);
   font-family: var(--tl-font-mono);
   font-weight: 500;
   font-size: var(--tl-text-sm);

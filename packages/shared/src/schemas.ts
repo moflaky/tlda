@@ -260,6 +260,8 @@ export const DecodeSummarySchema = z.object({
   id: z.string(),
   title: z.string(),
   company: z.string().nullable(),
+  /** Optional (backwards compatible): the posting's location from the stored analysis, for "Company - Location" rows. */
+  location: z.string().nullable().optional(),
   score: z.number().int().nullable(),
   ghostLevel: GhostRiskSchema.shape.level,
   hasHighFlag: z.boolean(),

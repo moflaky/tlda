@@ -19,7 +19,7 @@ const VARIANT: Record<ButtonVariant, string> = {
   inverse: "bg-transparent text-card border-graphite hover:bg-ink-2",
   primary: "bg-ink text-card border-ink hover:bg-ink-2",
   secondary: "bg-card text-ink border-ink hover:bg-paper",
-  highlight: "bg-highlight text-ink border-highlight hover:bg-highlight-soft",
+  highlight: "bg-highlight text-on-highlight border-highlight hover:brightness-95",
   ghost: "bg-transparent text-ink border-transparent hover:bg-skeleton",
 };
 const SIZE: Record<ButtonSize, string> = {
