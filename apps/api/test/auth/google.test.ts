@@ -165,12 +165,24 @@ describe("start page", () => {
     const nonce = /nonce-([^'\s]+)/.exec(csp)![1]!;
     expect(body).toContain(`<style nonce="${nonce}">`);
     expect(body.match(/<script/g)).toHaveLength(2);
-    expect(body.match(new RegExp(`<script nonce="${nonce}"`, "g"))).toHaveLength(2);
+    expect(body.match(new RegExp(`<script (?:id="tsjs" )?nonce="${nonce}"`, "g"))).toHaveLength(2);
     expect(csp).toContain("default-src 'none'");
     expect(csp).toContain("script-src 'nonce-");
     expect(csp).toContain("https://challenges.cloudflare.com");
     expect(csp).toContain("frame-ancestors 'none'");
     expect(res.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("handles the Turnstile script failing to load (timeout and error listener, no inline handlers)", async () => {
+    const body = await (await call(startUrl())).text();
+    expect(body).toContain("Couldn't load the security check. Check your connection or turn off blockers for this page.");
+    expect(body).toContain("setTimeout(tldaLoadFailed,10000)");
+    expect(body).toContain('getElementById("tsjs")');
+    expect(body).toContain('addEventListener("error",tldaLoadFailed)');
+    expect(body).toContain("location.reload()");
+    expect(body).toContain('id="tsjs"');
+    expect(body).not.toMatch(/sonerror=/);
+    expect(body).toContain('id="retry"');
   });
 
   it("keeps the signed state in the form and posts back to /v1/auth/start", async () => {

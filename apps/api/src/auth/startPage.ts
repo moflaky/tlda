@@ -93,7 +93,10 @@ function say(t){st.textContent=t}
 function tldaVerified(){go.disabled=false;retry.hidden=true;say("Verified. You can continue.")}
 function tldaExpired(){go.disabled=true;say("Verification expired. Checking again…");if(window.turnstile)turnstile.reset()}
 function tldaError(){go.disabled=true;say("We couldn't run the human check.");retry.hidden=false}
-function tldaRetry(){retry.hidden=true;say("Checking your browser…");if(window.turnstile)turnstile.reset()}
+function tldaLoadFailed(){if(window.turnstile)return;go.disabled=true;say("Couldn't load the security check. Check your connection or turn off blockers for this page.");retry.hidden=false}
+function tldaRetry(){if(!window.turnstile){location.reload();return}retry.hidden=true;say("Checking your browser…");turnstile.reset()}
+var tsjs=document.getElementById("tsjs");if(tsjs)tsjs.addEventListener("error",tldaLoadFailed);
+setTimeout(tldaLoadFailed,10000);
 retry.addEventListener("click",tldaRetry);
 form.addEventListener("submit",function(){go.setAttribute("aria-busy","true");lab.textContent="Opening Google…";say("Taking you to Google…");setTimeout(function(){go.disabled=true},0)});
 window.addEventListener("pageshow",function(e){if(e.persisted){go.removeAttribute("aria-busy");lab.textContent="Continue with Google";go.disabled=true;say("Checking your browser…");if(window.turnstile)turnstile.reset()}});
@@ -120,7 +123,7 @@ ${err}
 <noscript><p class="err">Sign-in needs JavaScript for the human check. Turn it on and reload.</p></noscript>
 <div class="foot"><span>We only read your email address.</span><span><a href="https://tlda.app/privacy" target="_blank" rel="noopener noreferrer">Privacy</a> · <a href="https://tlda.app/terms" target="_blank" rel="noopener noreferrer">Terms</a></span></div>
 <script nonce="${i.nonce}">${SCRIPT}</script>`,
-    `<script nonce="${i.nonce}" src="${TURNSTILE_SCRIPT}" async defer></script>`,
+    `<script id="tsjs" nonce="${i.nonce}" src="${TURNSTILE_SCRIPT}" async defer></script>`,
   );
 }
 
