@@ -488,6 +488,60 @@ describe("GET /decodes/:id and DELETE", () => {
     ).toBe(body.ghost.level);
   });
 
+  it("a stale high-risk ghost never makes the read fail when the refresh cannot run", async () => {
+    const a = await h.login();
+    const id = await seedDecode(a.user.id, { level: "high", ghostAt: T0 });
+    setClock(at(3 * D));
+    await db.exec("ALTER TABLE job_sightings RENAME TO job_sightings_x");
+    try {
+      const res = await get(`/decodes/${id}`, a);
+      expect(res.status).toBe(200);
+      const body = DecodeResultSchema.parse(await res.json());
+      expect(body.ghost.level).toBe("high");
+      expect(body.ghost.computedAt).toBe(T0); // stale result and its marker served as stored
+      expect(body.ghost.careers.checkedAt).toBe(T0);
+    } finally {
+      await db.exec("ALTER TABLE job_sightings_x RENAME TO job_sightings");
+    }
+    expect(h.model.calls).toHaveLength(0);
+  });
+
+  it("serves the freshly computed ghost even when saving it back fails", async () => {
+    const a = await h.login();
+    const id = await seedDecode(a.user.id, { level: "high", ghostAt: T0 });
+    setClock(at(3 * D));
+    await db.exec(
+      "CREATE TRIGGER no_ghost_write BEFORE UPDATE OF ghost_json ON decodes BEGIN SELECT RAISE(ABORT, 'ro'); END",
+    );
+    try {
+      const res = await get(`/decodes/${id}`, a);
+      expect(res.status).toBe(200);
+      expect(DecodeResultSchema.parse(await res.json()).ghost.computedAt).toBe(at(3 * D).toISOString());
+    } finally {
+      await db.exec("DROP TRIGGER no_ghost_write");
+    }
+  });
+
+  it("GET /decodes/:id never touches the quota, spend counters or the model", async () => {
+    const a = await h.login();
+    const id = await seedDecode(a.user.id, { level: "high", ghostAt: T0 });
+    setClock(at(3 * D));
+    const tables = ["usage", "spend", "rate_buckets"];
+    const count = async () =>
+      Promise.all(
+        tables.map(async (t) =>
+          db
+            .prepare(`SELECT COUNT(*) AS n FROM ${t}`)
+            .first<{ n: number }>()
+            .catch(() => ({ n: -1 })),
+        ),
+      );
+    const before = await count();
+    expect((await get(`/decodes/${id}`, a)).status).toBe(200);
+    expect(await count()).toEqual(before);
+    expect(h.model.calls).toHaveLength(0);
+  });
+
   it("DELETE removes the decode (204) and its status events", async () => {
     const a = await h.login();
     const id = await seedDecode(a.user.id);

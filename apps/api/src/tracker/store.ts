@@ -285,6 +285,17 @@ export async function getDecodeResult(
   if (stored.success && at.getTime() - Date.parse(stored.data.computedAt) <= GHOST_MAX_AGE_MS) {
     ghost = stored.data;
   } else {
+    try {
+      ghost = await refreshGhost(r);
+    } catch (err) {
+      // A read of the user's own decode never fails because the refresh could not run.
+      console.error("ghost refresh failed", err instanceof Error ? err.name : "unknown");
+      if (!stored.success) throw err; // nothing stored to fall back on
+      ghost = stored.data;
+    }
+  }
+
+  async function refreshGhost(r: DetailRow): Promise<GhostRisk> {
     const careersRow = await getCheck(env, r.job_hash);
     const careers: CareersCheck | null = careersRow
       ? toCareersCheck(careersRow)
@@ -298,7 +309,7 @@ export async function getDecodeResult(
       )
       .bind(r.job_hash, r.job_url)
       .first<{ posted_at: string | null; reposted_label: number }>();
-    ghost = computeGhostRisk({
+    const fresh = computeGhostRisk({
       now: at,
       meta: {
         ...(sighting?.posted_at ? { postedAt: sighting.posted_at } : {}),
@@ -310,10 +321,15 @@ export async function getDecodeResult(
       companyName: company,
       companyStats: stats,
     });
-    await db
-      .prepare("UPDATE decodes SET ghost_json = ?, ghost_level = ? WHERE id = ? AND user_id = ?")
-      .bind(JSON.stringify(ghost), ghost.level, id, user.id)
-      .run();
+    try {
+      await db
+        .prepare("UPDATE decodes SET ghost_json = ?, ghost_level = ? WHERE id = ? AND user_id = ?")
+        .bind(JSON.stringify(fresh), fresh.level, id, user.id)
+        .run();
+    } catch (err) {
+      console.error("ghost save failed", err instanceof Error ? err.name : "unknown"); // still serve it
+    }
+    return fresh;
   }
 
   const match = r.match_json ? ResumeMatchSchema.safeParse(safeJson(r.match_json)) : null;
