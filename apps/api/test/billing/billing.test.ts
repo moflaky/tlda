@@ -125,7 +125,8 @@ describe("return pages", () => {
       expect(res.status).toBe(200);
       const body = await res.text();
       expect(body).toContain("--tl-paper");
-      expect(body).toContain("tl;");
+      expect(body).toContain('aria-label="tl;da"');
+      expect(body).toContain("prefers-color-scheme:dark");
       expect(body.replace("&#39;", "'")).toContain(text.replace("&#39;", "'"));
       expect(res.headers.get("content-security-policy")).toContain("default-src 'none'");
       expect(res.headers.get("content-security-policy")).not.toContain("script-src");

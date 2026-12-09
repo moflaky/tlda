@@ -209,6 +209,7 @@ Base: `https://api.tlda.app/v1` (local `http://localhost:8787/v1`). JSON. Auth: 
 | GET | `/decodes?cursor=&q=&status=&ghost=&minScore=` | user | 1 | `{ items: DecodeSummary[], nextCursor }`, newest status change first |
 | GET | `/decodes/:id` | owner | 1 | `DecodeResult` (ghost recomputed if > 24 h old) |
 | DELETE | `/decodes/:id` | owner | 1 | 204 |
+| DELETE | `/decodes` | user | 2 | 204, idempotent. Clears the caller's whole history (`status_events`, `tailors` cascade). Crowd stats read `decodes WHERE shared = 1`, so this also retracts the caller's outcome reports (intended). Own rate bucket: 10 per hour |
 | POST | `/decodes/:id/status` | owner | 1 | `SetStatusRequest` → `DecodeSummary`; schedules follow-ups on `applied` |
 | GET | `/followups` | user | 1 | `FollowUp[]` due now |
 | GET | `/companies/:key/stats` | user | 1 | `CompanyStats` (respects threshold + lock) |

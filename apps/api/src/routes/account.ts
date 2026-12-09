@@ -4,7 +4,13 @@ import { z } from "zod";
 import type { AuthedEnv } from "../env";
 import { requireUser } from "../auth/middleware";
 import { refreshHash } from "../auth/tokens";
-import { exportDecodesCsv, deleteAccount, revokeRefreshToken } from "../account/store";
+import {
+  claimWriteSlot,
+  deleteAccount,
+  deleteAllDecodes,
+  exportDecodesCsv,
+  revokeRefreshToken,
+} from "../account/store";
 import { now } from "../lib/clock";
 import { apiError } from "../lib/errors";
 import { planOf } from "../lib/plan";
@@ -24,6 +30,17 @@ accountRoutes.get("/decodes/export.csv", requireUser, async (c) => {
     "Content-Disposition": 'attachment; filename="tlda-applications.csv"',
     "Cache-Control": "no-store",
   });
+});
+
+/** Clear history. Also retracts shared outcome reports (crowd stats read decodes WHERE shared = 1). */
+accountRoutes.delete("/decodes", requireUser, async (c) => {
+  const at = now();
+  if (!(await claimWriteSlot(c.env.DB, c.var.user.id, at))) {
+    const resetsAt = new Date(Math.floor(at.getTime() / 3_600_000) * 3_600_000 + 3_600_000);
+    return apiError(c, "rate_limited", "Too many requests. Try again later.", 429, resetsAt.toISOString());
+  }
+  await deleteAllDecodes(c.env.DB, c.var.user.id);
+  return c.body(null, 204);
 });
 
 accountRoutes.delete("/me", requireUser, async (c) => {

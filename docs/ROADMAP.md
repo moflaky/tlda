@@ -28,9 +28,8 @@ Small items left over from Phases 1 and 2. They go first because each one closes
    tailors, so reopening a job means regenerating them, which costs quota. Return the rows we
    already store; rehydrate `original` from the local resume as the cache path does. *Cost: none.
    Saves model calls.*
-2. **Clear history.** The Settings button is disabled because there's no route. Add
-   `DELETE /v1/decodes` (keep Applied rows unless the user ticks "including applications").
-   *Privacy control users expect.*
+2. ~~**Clear history.**~~ **Done:** `DELETE /v1/decodes` (clears all of the caller's decodes, including
+   Applied rows; retracts their shared outcome reports; see SPEC §7). The Settings button can be enabled.
 3. **Say which limit was hit.** The fair-use screen can't tell a decode limit from a tailor
    limit. Add the kind to the 429 body (in `packages/shared`) and the copy. *Fewer confused upgrades.*
 4. **Sign-out robustness.** The refresh claim runs before the new token is inserted, so a failure

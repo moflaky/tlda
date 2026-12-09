@@ -78,3 +78,27 @@ export async function deleteAccount(db: D1Database, userId: string): Promise<voi
 export async function revokeRefreshToken(db: D1Database, tokenHash: string): Promise<void> {
   await db.prepare("DELETE FROM refresh_tokens WHERE token_hash = ?").bind(tokenHash).run();
 }
+
+/**
+ * Deletes every decode the user owns (status_events and tailors cascade). Strictly scoped by
+ * user_id. Crowd stats read decodes WHERE shared = 1, so this also retracts the user's outcome
+ * reports. Idempotent: zero rows is fine. Returns the number of decodes removed.
+ */
+export async function deleteAllDecodes(db: D1Database, userId: string): Promise<number> {
+  const r = await db.prepare("DELETE FROM decodes WHERE user_id = ?").bind(userId).run();
+  return r.meta.changes ?? 0;
+}
+
+export const CLEAR_HISTORY_PER_HOUR = 10;
+
+/** Write-route rate limit on its own bucket ('w:<hour>'), so it never eats decode/tailor budget. */
+export async function claimWriteSlot(db: D1Database, userId: string, at: Date): Promise<boolean> {
+  const row = await db
+    .prepare(
+      `INSERT INTO rate_buckets (user_id, bucket, count) VALUES (?, ?, 1)
+       ON CONFLICT(user_id, bucket) DO UPDATE SET count = count + 1 RETURNING count`,
+    )
+    .bind(userId, `w:${at.toISOString().slice(0, 13)}`)
+    .first<{ count: number }>();
+  return (row?.count ?? 1) <= CLEAR_HISTORY_PER_HOUR;
+}

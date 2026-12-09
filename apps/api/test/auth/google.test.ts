@@ -147,15 +147,48 @@ describe("start page", () => {
     expect(body).toContain('class="cf-turnstile"');
     expect(body).toContain('data-sitekey="1x00000000000000000000AA"');
     expect(body).toContain("Continue with Google");
-    expect(body).toContain("tl;<span>da</span>");
-    // no raw hex outside the inlined token block
-    const rest = body.replace(TOKENS_ROOT_CSS, "");
+    expect(body).toContain('aria-label="tl;da"');
+    expect(body).toContain("<h1>Sign in to");
+    expect(body).toContain("Fit score");
+    expect(body).toContain('data-theme="auto"');
+    expect(body).toContain("prefers-color-scheme:dark");
+    expect(body).toContain("We only read your email address.");
+    expect(body).toContain("https://tlda.app/privacy");
+    expect(body).toContain("https://tlda.app/terms");
+    expect(body).toContain('viewBox="0 0 48 48"'); // the real multicolour G
+    expect(body).not.toContain('class="g"'); // no yellow G circle
+    // Raw hex only as custom-property definitions (token values, Google brand colours); never inline.
+    const rest = body.replace(TOKENS_ROOT_CSS, "").replace(/--[\w-]+:#[0-9a-fA-F]{3,8}/g, "");
     expect(rest).not.toMatch(/#[0-9a-fA-F]{3,8}\b(?![^<]*<\/title>)/);
+    expect(body).not.toMatch(/\sstyle="/); // inline style attributes would be blocked by the CSP
     const csp = res.headers.get("content-security-policy")!;
+    const nonce = /nonce-([^'\s]+)/.exec(csp)![1]!;
+    expect(body).toContain(`<style nonce="${nonce}">`);
+    expect(body.match(/<script/g)).toHaveLength(2);
+    expect(body.match(new RegExp(`<script nonce="${nonce}"`, "g"))).toHaveLength(2);
+    expect(csp).toContain("default-src 'none'");
     expect(csp).toContain("script-src 'nonce-");
     expect(csp).toContain("https://challenges.cloudflare.com");
     expect(csp).toContain("frame-ancestors 'none'");
     expect(res.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("keeps the signed state in the form and posts back to /v1/auth/start", async () => {
+    const body = await (await call(startUrl())).text();
+    expect(body).toContain('<form id="f" method="post" action="/v1/auth/start">');
+    const state = await getState();
+    expect(state.split(".")).toHaveLength(3); // signed JWT, round-trips through the POST
+    expect((await postStart(state)).status).toBe(302);
+  });
+
+  it("re-renders the full page with an error and a fresh widget when Turnstile fails", async () => {
+    mock.turnstileOk = false;
+    const res = await postStart(await getState());
+    expect(res.status).toBe(403);
+    const body = await res.text();
+    expect(body).toContain('role="alert"');
+    expect(body).toContain('class="cf-turnstile"');
+    expect(res.headers.get("content-security-policy")).toContain("default-src 'none'");
   });
 
   it("inlined tokens match packages/ui/tokens.css", () => {

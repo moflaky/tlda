@@ -173,3 +173,53 @@ describe("csv helpers", () => {
     expect(toCsv(["a"], [["x"]])).toBe("a\r\nx\r\n");
   });
 });
+
+describe("DELETE /v1/decodes (clear history)", () => {
+  const count = async (q: string, ...p: string[]) =>
+    (await db.prepare(q).bind(...p).first<{ n: number }>())!.n;
+
+  it("requires auth", async () => {
+    expect((await h.request("/decodes", { method: "DELETE" })).status).toBe(401);
+  });
+
+  it("deletes only the caller's decodes, cascades, and leaves the other user and the account", async () => {
+    const a = await h.login("a@example.com");
+    const b = await h.login("b@example.com");
+    for (const u of [a.user.id, b.user.id]) {
+      for (let i = 0; i < 2; i++) {
+        const d = await seedDecode(u);
+        await db.batch([
+          db.prepare("INSERT INTO status_events (decode_id, status, via, at) VALUES (?, 'applied', 'manual', ?)").bind(d, T0),
+          db.prepare("INSERT INTO tailors (id, decode_id, user_id, kind, tone, output_json, model, cost_micros, created_at) VALUES (?, ?, ?, 'bullets', 'plain', '{}', 'm', 1, ?)").bind(`t${d}`, d, u, T0),
+        ]);
+      }
+    }
+    const res = await h.request("/decodes", { method: "DELETE", headers: auth(a.accessToken) });
+    expect(res.status).toBe(204);
+    expect(await count("SELECT COUNT(*) AS n FROM decodes WHERE user_id = ?", a.user.id)).toBe(0);
+    expect(await count("SELECT COUNT(*) AS n FROM tailors WHERE user_id = ?", a.user.id)).toBe(0);
+    expect(await count("SELECT COUNT(*) AS n FROM decodes WHERE user_id = ?", b.user.id)).toBe(2);
+    expect(await count("SELECT COUNT(*) AS n FROM tailors WHERE user_id = ?", b.user.id)).toBe(2);
+    expect(await count("SELECT COUNT(*) AS n FROM status_events")).toBe(2); // only B's remain
+    expect(await count("SELECT COUNT(*) AS n FROM users WHERE id = ?", a.user.id)).toBe(1);
+  });
+
+  it("is idempotent", async () => {
+    const a = await h.login("a@example.com");
+    for (let i = 0; i < 2; i++) {
+      expect((await h.request("/decodes", { method: "DELETE", headers: auth(a.accessToken) })).status).toBe(204);
+    }
+  });
+
+  it("is rate limited per user per hour without touching other users", async () => {
+    const a = await h.login("a@example.com");
+    const b = await h.login("b@example.com");
+    for (let i = 0; i < 10; i++) {
+      expect((await h.request("/decodes", { method: "DELETE", headers: auth(a.accessToken) })).status).toBe(204);
+    }
+    const res = await h.request("/decodes", { method: "DELETE", headers: auth(a.accessToken) });
+    expect(res.status).toBe(429);
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe("rate_limited");
+    expect((await h.request("/decodes", { method: "DELETE", headers: auth(b.accessToken) })).status).toBe(204);
+  });
+});

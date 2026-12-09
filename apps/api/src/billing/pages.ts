@@ -13,8 +13,10 @@ export function renderCheckoutDone(nonce: string): string {
   return shell(
     "You're all set",
     nonce,
-    `<p><strong>You're all set.</strong> Head back to tl;da. Your Job Hunt Pass switches on in a few seconds.</p>
-<small>You can close this tab.</small>`,
+    `<span class="chip">Job Hunt Pass</span>
+<h1>You're all <span class="hl">set</span></h1>
+<p>Head back to tl;da. Your Job Hunt Pass switches on in a few seconds.</p>
+<div class="foot"><span>You can close this tab.</span></div>`,
   );
 }
 
@@ -22,8 +24,9 @@ export function renderCheckoutCancelled(nonce: string): string {
   return shell(
     "Checkout cancelled",
     nonce,
-    `<p>No charge was made. Head back to tl;da whenever you're ready.</p>
-<small>You can close this tab.</small>`,
+    `<h1>Checkout cancelled</h1>
+<p>No charge was made. Head back to tl;da whenever you're ready.</p>
+<div class="foot"><span>You can close this tab.</span></div>`,
   );
 }
 
