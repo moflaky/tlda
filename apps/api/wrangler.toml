@@ -10,8 +10,15 @@ compatibility_flags = ["nodejs_compat"]
 # run_worker_first = ["/v1/*"]
 
 # Production custom domain (P2-11). Needs tlda.app on this Cloudflare account; see DEPLOY.md.
-# Deploy creates the DNS record + certificate. `wrangler dev` ignores routes.
+# Deploy creates the DNS record + certificate. The [dev] block below keeps local dev on localhost.
 routes = [{ pattern = "api.tlda.app", custom_domain = true }]
+
+# `wrangler dev` would otherwise report the custom domain above as the request host, so local
+# OAuth callbacks and Stripe success URLs would point at production. Keep dev on localhost.
+[dev]
+port = 8787
+host = "localhost:8787"
+upstream_protocol = "http"
 
 [[d1_databases]]
 binding = "DB"
