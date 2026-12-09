@@ -122,16 +122,11 @@ export function App({ app: given }: { app?: AppStore }) {
     // The panel is closing: send a delete that is still inside its undo window. The message goes
     // to the service worker, which makes the request and outlives the panel.
     const flush = () => void app.flushDelete();
-    const onHide = () => {
-      if (document.visibilityState === "hidden") flush();
-    };
     window.addEventListener("pagehide", flush);
-    document.addEventListener("visibilitychange", onHide);
     return () => {
       cancelled = true;
       flush();
       window.removeEventListener("pagehide", flush);
-      document.removeEventListener("visibilitychange", onHide);
       stopConnectivity?.();
       stopFollow?.();
       chrome.storage.onChanged.removeListener(onChange);

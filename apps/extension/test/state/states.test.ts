@@ -2,10 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { watchConnectivity, type ConnectivityEnv } from "../../src/state/connectivity";
 import {
   OFFLINE_COPY,
-  PENDING_DELETE_KEY,
   SESSION_ENDED_NOTICE,
   UNDO_MS,
 } from "../../src/state/store";
+import { PENDING_DELETE_KEY, pendingDeletesFor, trackPendingDelete } from "../../src/state/pendingDeletes";
 import { JOB, ME, meta, setup, summary } from "./helpers";
 
 const net = () => {
@@ -284,14 +284,16 @@ describe("tracker delete with undo", () => {
     await t.app.deleteItem("b");
     void t.app.flushDelete();
     await vi.advanceTimersByTimeAsync(0);
-    expect(await t.local.get(PENDING_DELETE_KEY)).toEqual(["b"]);
+    expect(await t.local.get(PENDING_DELETE_KEY)).toEqual({ u1: ["b"] });
     // Next open, connection is back.
     const again = setup({ ...list, "decodes:delete": () => null });
-    await again.local.set(PENDING_DELETE_KEY, ["b"]);
+    await again.local.set(PENDING_DELETE_KEY, { u1: ["b"], other: ["z"] });
     await again.app.init();
     await vi.advanceTimersByTimeAsync(0);
     expect(deletes(again)).toEqual(["b"]);
-    expect(await again.local.get(PENDING_DELETE_KEY)).toBeUndefined();
+    // Only this user’s id was sent and cleared; another user’s id is untouched.
+    expect(deletes(again)).not.toContain("z");
+    expect(await again.local.get(PENDING_DELETE_KEY)).toEqual({ other: ["z"] });
   });
 
   it("a list reload during the window does not bring the row back", async () => {
@@ -301,11 +303,56 @@ describe("tracker delete with undo", () => {
     expect(ids(t)).toEqual(["a", "c"]);
   });
 
+  it("leaving the tracker sends the waiting DELETE (no toast over another screen)", async () => {
+    const t = await opened();
+    t.app.go("tracker");
+    await t.app.deleteItem("b");
+    t.app.go("settings");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(deletes(t)).toEqual(["b"]);
+    expect(t.state().pendingDelete).toBeNull();
+  });
+
+  it("a session that expires inside the window keeps the id on that user’s retry list", async () => {
+    let dead = false;
+    const t = await opened({ "followups:get": () => (dead ? expired() : []) });
+    await t.app.deleteItem("b");
+    dead = true;
+    await t.app.loadFollowUps(); // 401 after a failed refresh
+    expect(t.state().screen).toBe("welcome");
+    expect(t.state().pendingDelete).toBeNull();
+    await vi.advanceTimersByTimeAsync(UNDO_MS * 2);
+    expect(deletes(t)).toEqual([]); // not sent as the wrong (signed-out) user
+    expect(await t.local.get(PENDING_DELETE_KEY)).toEqual({ u1: ["b"] });
+  });
+
   it("signing out first sends the waiting DELETE", async () => {
     const t = await opened();
     await t.app.deleteItem("b");
     await t.app.signOut();
     expect(deletes(t)).toEqual(["b"]);
     expect(t.state().pendingDelete).toBeNull();
+  });
+});
+
+describe("pending-delete list", () => {
+  it("two overlapping writes do not clobber each other", async () => {
+    const t = setup();
+    await Promise.all([
+      trackPendingDelete(t.local, "u1", "a", true),
+      trackPendingDelete(t.local, "u1", "b", true),
+      trackPendingDelete(t.local, "u2", "c", true),
+      trackPendingDelete(t.local, "u1", "a", false),
+    ]);
+    expect(await pendingDeletesFor(t.local, "u1")).toEqual(["b"]);
+    expect(await pendingDeletesFor(t.local, "u2")).toEqual(["c"]);
+  });
+
+  it("an old-format array is kept, never retried for anyone", async () => {
+    const t = setup();
+    await t.local.set(PENDING_DELETE_KEY, ["old"]);
+    await trackPendingDelete(t.local, "u1", "a", true);
+    expect(await pendingDeletesFor(t.local, "u1")).toEqual(["a"]);
+    expect(await t.local.get(PENDING_DELETE_KEY)).toEqual({ "": ["old"], u1: ["a"] });
   });
 });

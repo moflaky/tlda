@@ -339,7 +339,7 @@ const STATES: Record<string, () => Partial<AppState>> = {
         loaded: true,
         items: [row(0), row(2)],
       },
-      pendingDelete: { item: row(1), index: 1 },
+      pendingDelete: { userId: "u1", item: row(1), index: 1 },
     }),
   "tracker-error": () =>
     base({

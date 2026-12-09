@@ -225,3 +225,31 @@ describe("router: panel reads and status writes", () => {
     });
   });
 });
+
+describe("router: decodes:delete retry list", () => {
+  it("clears the id from the user’s retry list once the request is confirmed, and keeps it on failure", async () => {
+    const { memoryKv } = await import("../src/lib/kv");
+    const { trackPendingDelete, pendingDeletesFor } = await import("../src/state/pendingDeletes");
+    const local = memoryKv();
+    await trackPendingDelete(local, "u1", "d1", true);
+    await trackPendingDelete(local, "u1", "d2", true);
+    const ok = vi.fn(async () => undefined);
+    const mk = (deleteDecode: () => Promise<void>) =>
+      createRouter({
+        api: { deleteDecode, isSignedIn: async () => false } as never,
+        googleSignIn: (async () => ({})) as never,
+        setBadge: vi.fn(),
+        decoded: createDecodedStore(memoryKv(), () => 0),
+        session: memoryKv(),
+        local,
+        extensionId: EXT,
+      });
+    await mk(ok)({ type: "decodes:delete", id: "d1", userId: "u1" }, { id: EXT });
+    expect(await pendingDeletesFor(local, "u1")).toEqual(["d2"]);
+    const failing = await mk(async () => {
+      throw new Error("down");
+    })({ type: "decodes:delete", id: "d2", userId: "u1" }, { id: EXT });
+    expect(failing).toMatchObject({ ok: false });
+    expect(await pendingDeletesFor(local, "u1")).toEqual(["d2"]);
+  });
+});

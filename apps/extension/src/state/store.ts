@@ -47,6 +47,7 @@ import {
   type TailorState,
   type TailorTone,
 } from "./tailor";
+import { forgetPendingDeletes, pendingDeletesFor, trackPendingDelete } from "./pendingDeletes";
 import { filterQuery, matchesFilter, type TrackerFilter } from "./tracker";
 
 export type Screen =
@@ -63,8 +64,6 @@ export type Screen =
   | "paused"; // screen 11
 
 export const RESUME_SKIPPED_KEY = "tlda.resumeSkipped";
-/** A tracker delete waiting out its undo window (the id): a panel that closed first finishes it on the next open. */
-export const PENDING_DELETE_KEY = "tlda.pendingDelete";
 /** How long the "Deleted. Undo" toast stays up before the DELETE is sent. */
 export const UNDO_MS = 5_000;
 export const SESSION_ENDED_NOTICE = "Your session ended. Sign in again.";
@@ -79,6 +78,8 @@ const LOCAL_ONLY: ReadonlySet<Message["type"]> = new Set([
 ]);
 
 export interface PendingDelete {
+  /** Whose list it belongs to (the retry list is per user). */
+  userId: string;
   item: DecodeSummary;
   index: number;
 }
@@ -510,7 +511,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
         clearResume(deps.local),
         deps.local.remove(RESUME_SKIPPED_KEY),
         deps.local.remove(SNOOZE_KEY),
-        deps.local.remove(PENDING_DELETE_KEY),
+        ...(get().me ? [forgetPendingDeletes(deps.local, get().me!.user.id)] : []),
         deps.session.remove(PENDING_DECODE_KEY),
       ]).catch(() => undefined);
       signedOut();
@@ -993,13 +994,14 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
       const index = before.items.findIndex((i) => i.id === id);
       if (index === -1) return;
       const item = before.items[index]!;
+      const userId = get().me?.user.id ?? "";
       void actions.flushDelete(); // a second delete replaces the first: that one goes out now
       const cur = get().tracker;
       set({
         tracker: { ...cur, items: cur.items.filter((i) => i.id !== id), error: null },
-        pendingDelete: { item, index },
+        pendingDelete: { userId, item, index },
       });
-      void trackLeftover(id, true);
+      void trackPendingDelete(deps.local, userId, id, true);
       cancelDeleteTimer();
       deleteTimer = setTimeout(() => {
         deleteTimer = null;
@@ -1018,7 +1020,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
         items.splice(Math.min(pending.index, items.length), 0, pending.item);
       }
       set({ tracker: { ...cur, items }, pendingDelete: null });
-      void trackLeftover(pending.item.id, false);
+      void trackPendingDelete(deps.local, pending.userId, pending.item.id, false);
     },
 
     /** The undo window ran out: send the DELETE. A failure puts the row back with the error above the list. */
@@ -1029,8 +1031,8 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
       set({ pendingDelete: null });
       const id = pending.item.id;
       try {
-        await call({ type: "decodes:delete", id });
-        await trackLeftover(id, false);
+        await call({ type: "decodes:delete", id, userId: pending.userId });
+        await trackPendingDelete(deps.local, pending.userId, id, false);
         await actions.loadFollowUps();
       } catch (e) {
         const info = handleError(e, { banner: false });
@@ -1053,9 +1055,9 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
       cancelDeleteTimer();
       set({ pendingDelete: null });
       const id = pending.item.id;
-      return call({ type: "decodes:delete", id }).then(
+      return call({ type: "decodes:delete", id, userId: pending.userId }).then(
         () => {
-          void trackLeftover(id, false);
+          void trackPendingDelete(deps.local, pending.userId, id, false);
           void actions.loadFollowUps();
         },
         () => undefined,
@@ -1183,22 +1185,15 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
     deleteTimer = null;
   }
 
-  /** The ids of deletes whose request has not been confirmed (stored so a closed panel cannot lose one). */
-  async function trackLeftover(id: string, add: boolean) {
-    const ids = ((await deps.local.get<string[]>(PENDING_DELETE_KEY)) ?? []).filter((x) => x !== id);
-    if (add) ids.push(id);
-    if (ids.length) await deps.local.set(PENDING_DELETE_KEY, ids);
-    else await deps.local.remove(PENDING_DELETE_KEY);
-  }
-
-  /** The panel closed inside an undo window and the flush message never arrived: finish it now. */
+  /** The panel closed inside an undo window and the flush never landed: finish this user’s deletes now. */
   async function finishLeftoverDelete() {
-    const ids = (await deps.local.get<string[]>(PENDING_DELETE_KEY)) ?? [];
-    for (const id of ids) {
+    const userId = get().me?.user.id;
+    if (!userId) return;
+    for (const id of await pendingDeletesFor(deps.local, userId)) {
       if (get().pendingDelete?.item.id === id) continue;
       try {
-        await call({ type: "decodes:delete", id });
-        await trackLeftover(id, false);
+        await call({ type: "decodes:delete", id, userId });
+        await trackPendingDelete(deps.local, userId, id, false);
       } catch {
         /* still offline: the id stays and the next open tries again */
       }
@@ -1275,6 +1270,13 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
   /** A newer filter or search may have replaced the request this response belongs to. */
   const isCurrent = (filter: TrackerFilter, q: string) =>
     get().tracker.filter === filter && get().tracker.q === q;
+
+  // Leaving the tracker ends the undo window (the toast would otherwise sit over another screen’s footer).
+  store.subscribe((s, prev) => {
+    if (prev.screen === "tracker" && s.screen !== "tracker" && s.pendingDelete) {
+      void actions.flushDelete();
+    }
+  });
 
   return actions;
 }

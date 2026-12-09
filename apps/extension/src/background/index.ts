@@ -24,6 +24,7 @@ const handle = createRouter({
   setBadge: (text) => chrome.action.setBadgeText({ text }),
   decoded,
   session: sessionKv,
+  local: localKv,
   extensionId: chrome.runtime.id,
 });
 

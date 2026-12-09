@@ -211,3 +211,28 @@ describe("refresh when the connection drops", () => {
     expect(s).toMatchObject({ access: "old", refresh: "r1" }); // still signed in
   });
 });
+
+describe("refresh: only a refusal signs the user out", () => {
+  const run = async (status: number) => {
+    const { s, store } = memStore("old", "r1");
+    const fetch = vi.fn(async (url: string) =>
+      url.endsWith("/auth/refresh")
+        ? json(status, { error: { code: "unauthorized", message: "x" } })
+        : json(401, { error: { code: "unauthorized", message: "expired" } }),
+    );
+    const err = await createApiClient({ store, fetch: fetch as never }).me().catch((e) => e);
+    return { s, err };
+  };
+
+  it.each([401, 403])("%i clears the tokens (refused)", async (status) => {
+    const { s, err } = await run(status);
+    expect(err).toMatchObject({ code: "unauthorized" });
+    expect(s).toMatchObject({ access: null, refresh: null });
+  });
+
+  it.each([500, 502, 503, 429])("%i keeps the tokens and is retryable (network-like), not a sign-out", async (status) => {
+    const { s, err } = await run(status);
+    expect(err).toMatchObject({ code: "network", status });
+    expect(s).toMatchObject({ access: "old", refresh: "r1" });
+  });
+});

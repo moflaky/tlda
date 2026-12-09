@@ -10,6 +10,7 @@ import {
   type ResponseMap,
 } from "../lib/messages";
 import type { Kv } from "../lib/kv";
+import { trackPendingDelete } from "../state/pendingDeletes";
 import type { DecodedStore } from "./decoded";
 
 export interface RouterDeps {
@@ -37,6 +38,8 @@ export interface RouterDeps {
   decoded: DecodedStore;
   /** storage.session: hands a requested decode to the side panel. */
   session: Kv;
+  /** storage.local: the retry list of unconfirmed deletes. */
+  local?: Kv;
   /** chrome.runtime.id: messages from any other sender are rejected. */
   extensionId: string;
 }
@@ -56,6 +59,7 @@ export function createRouter({
   setBadge,
   decoded,
   session,
+  local,
   extensionId,
 }: RouterDeps) {
   async function refreshBadge() {
@@ -117,7 +121,11 @@ export function createRouter({
       case "decodes:get":
         return api.getDecode(msg.id);
       case "decodes:delete":
-        await api.deleteDecode(msg.id);
+        await api.deleteDecode(msg.id); // 404 counts as done
+        // The worker owns the request: once it is confirmed, a reopened panel must not resend it.
+        if (local && msg.userId !== undefined) {
+          await trackPendingDelete(local, msg.userId, msg.id, false).catch(() => undefined);
+        }
         await decoded.forget(msg.id);
         await refreshBadge().catch(() => undefined); // its follow-ups went with it
         return null;
