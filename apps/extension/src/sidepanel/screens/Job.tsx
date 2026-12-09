@@ -3,6 +3,7 @@ import { Button, Card, daysSince, UsageMeter } from "../../ui";
 import { brandHeader, daysLeft } from "../parts/brand";
 import { FollowUps } from "../parts/FollowUps";
 import { Banner, Label, Shell } from "../parts/Shell";
+import { OFFLINE_COPY } from "../../state/store";
 import { useActions, useApp } from "../useApp";
 
 const SOURCE: Record<string, string> = {
@@ -20,7 +21,7 @@ const SOURCE: Record<string, string> = {
 export function Job() {
   const app = useActions();
   const s = useApp((x) => x);
-  const { job, resume, me, banner, alreadyDecodedId, recent } = s;
+  const { job, resume, me, banner, alreadyDecodedId, recent, offline } = s;
   useEffect(() => {
     if (!job) void app.loadRecent();
   }, [app, job]);
@@ -80,17 +81,36 @@ export function Job() {
               </>
             )}
           </p>
+          {/* Same line, same place whether it appears or not: the status region exists from the start. */}
+          <p
+            id="offline-note"
+            role="status"
+            className={offline ? "font-ui text-sm font-semibold text-flag-ink" : "sr-only"}
+          >
+            {offline ? OFFLINE_COPY : ""}
+          </p>
           {alreadyDecodedId ? (
             <>
               <Button size="hero" onClick={() => void app.openDecode(alreadyDecodedId)}>
                 View decode
               </Button>
-              <Button variant="ghost" onClick={() => void app.startDecode({ redecode: true })}>
+              <Button
+                variant="ghost"
+                disabled={offline}
+                aria-describedby={offline ? "offline-note" : undefined}
+                onClick={() => void app.startDecode({ redecode: true })}
+              >
                 Re-decode
               </Button>
             </>
           ) : (
-            <Button variant="highlight" size="hero" onClick={() => void app.startDecode()}>
+            <Button
+              variant="highlight"
+              size="hero"
+              disabled={offline}
+              aria-describedby={offline ? "offline-note" : undefined}
+              onClick={() => void app.startDecode()}
+            >
               Decode this job
             </Button>
           )}

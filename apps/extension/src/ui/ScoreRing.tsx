@@ -36,6 +36,7 @@ export function ScoreRing({ score, size = 120, placeholder = "··", nullLabel =
             strokeDasharray={CIRCUMFERENCE}
             strokeDashoffset={CIRCUMFERENCE * (1 - value / 100)}
             transform="rotate(-90 60 60)"
+            data-ring-arc=""
             className={value < 50 ? "stroke-graphite" : "stroke-match"}
           />
         ) : null}

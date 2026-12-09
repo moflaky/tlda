@@ -63,6 +63,25 @@ export type Screen =
   | "paused"; // screen 11
 
 export const RESUME_SKIPPED_KEY = "tlda.resumeSkipped";
+/** A tracker delete waiting out its undo window (the id): a panel that closed first finishes it on the next open. */
+export const PENDING_DELETE_KEY = "tlda.pendingDelete";
+/** How long the "Deleted. Undo" toast stays up before the DELETE is sent. */
+export const UNDO_MS = 5_000;
+export const SESSION_ENDED_NOTICE = "Your session ended. Sign in again.";
+export const OFFLINE_COPY = "You’re offline. Decodes need a connection.";
+
+/** A tracker row removed from the list whose DELETE has not been sent yet. */
+/** Answered from storage, so an answer proves nothing about the connection. */
+const LOCAL_ONLY: ReadonlySet<Message["type"]> = new Set([
+  "auth:status",
+  "auth:signout",
+  "badge:refresh",
+]);
+
+export interface PendingDelete {
+  item: DecodeSummary;
+  index: number;
+}
 
 /** Where a plain "Get the Pass" link came from; picks the one line under the headline. */
 export type PassEntry = "meter" | "upsell" | "export" | "stats";
@@ -116,6 +135,12 @@ export interface AppState {
   /** Screens to return to with Back. */
   history: Screen[];
   auth: { signedIn: boolean; signingIn: boolean; error: string | null };
+  /** One line on screen 1 explaining why the user is back there (session ended). */
+  notice: string | null;
+  /** No connection: navigator.onLine is false or a request failed at the network level. */
+  offline: boolean;
+  /** The last tracker delete, still undoable (5 s). */
+  pendingDelete: PendingDelete | null;
   me: MeResponse | null;
   settings: Settings;
   resume: StoredResume | null;
@@ -191,6 +216,9 @@ export const initialState = (): AppState => ({
   screen: "welcome",
   history: [],
   auth: { signedIn: false, signingIn: false, error: null },
+  notice: null,
+  offline: false,
+  pendingDelete: null,
   me: null,
   settings: DEFAULT_SETTINGS,
   resume: null,
@@ -223,6 +251,27 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
   let session: { id: number; cancel(): void } | null = null;
   let sessionSeq = 0;
   let checkoutSeq = 0;
+  let deleteTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /**
+   * Every worker call goes through here: a network-level failure marks the panel offline, and any
+   * answer at all (even an error from the API) proves the connection is back.
+   */
+  async function call<M extends Message>(msg: M): Promise<ResponseMap[M["type"]]> {
+    try {
+      const reply = await deps.send(msg);
+      if (get().offline && !LOCAL_ONLY.has(msg.type)) set({ offline: false });
+      return reply;
+    } catch (e) {
+      const code = errorInfo(e).code;
+      if (code === "network") {
+        if (!get().offline) set({ offline: true });
+      } else if (get().offline && code !== "unknown") {
+        set({ offline: false });
+      }
+      throw e;
+    }
+  }
 
   /* ───────── helpers ───────── */
 
@@ -240,9 +289,16 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
     set({ screen: target ?? fallback, history });
   }
 
-  function signedOut() {
+  /** Back to screen 1. `expired` adds the one-line "Your session ended" notice. */
+  function signedOut(expired = false) {
+    // A decode still streaming is not ours any more: close the port instead of leaving it open.
+    session?.cancel();
+    session = null;
+    cancelDeleteTimer();
     set({
       auth: { signedIn: false, signingIn: false, error: null },
+      notice: expired ? SESSION_ENDED_NOTICE : null,
+      pendingDelete: null,
       me: null,
       screen: "welcome",
       history: [],
@@ -256,10 +312,11 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
   /** Applies the DESIGN.md error map to a failure outside a decode (loads, status changes). */
   function handleError(e: unknown, opts: { banner?: boolean } = {}): ErrorInfo {
     const info = errorInfo(e);
+    if (info.code === "network" && !get().offline) set({ offline: true });
     const ui = errorUi(info.code);
     switch (ui.kind) {
       case "signed_out":
-        signedOut();
+        signedOut(true);
         break;
       case "pass":
         resetCheckout();
@@ -296,7 +353,10 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
     session?.cancel();
     session = null;
     set({ decoding: false, decode: null });
-    if (ui.kind === "banner") {
+    if (info.code === "network") {
+      // Offline: screen 4 says so next to the disabled Decode button; no second message.
+      set({ offline: true, screen: "job", history: [] });
+    } else if (ui.kind === "banner") {
       set({ banner: { code: info.code, message: ui.message }, screen: "job" });
     } else {
       handleError(info);
@@ -304,12 +364,12 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
   }
 
   async function refreshBadge() {
-    await deps.send({ type: "badge:refresh" }).catch(() => undefined);
+    await call({ type: "badge:refresh" }).catch(() => undefined);
   }
 
   async function loadMe() {
     try {
-      set({ me: await deps.send({ type: "me:get" }) });
+      set({ me: await call({ type: "me:get" }) });
     } catch (e) {
       handleError(e, { banner: false });
     }
@@ -335,7 +395,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
     const view = s.decode;
     if (!s.me?.user.contributor || !view?.id || view.example || !view.company_stats?.locked) return;
     try {
-      const result = await deps.send({ type: "decodes:get", id: view.id });
+      const result = await call({ type: "decodes:get", id: view.id });
       const cur = get().decode;
       if (cur?.id === view.id) set({ decode: { ...cur, company_stats: result.companyStats } });
     } catch {
@@ -360,7 +420,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
       set({ auth: { signedIn: false, signingIn: false, error: info.message } });
       return;
     }
-    set({ auth: { signedIn: true, signingIn: false, error: null } });
+    set({ auth: { signedIn: true, signingIn: false, error: null }, notice: null });
     // Onboarding: add a resume unless one exists or was skipped before.
     const { resume, resumeSkipped } = get();
     set({ screen: resume || resumeSkipped ? "job" : "resume", history: [] });
@@ -380,7 +440,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
       set({ settings, resume, resumeSkipped: skipped === true });
       let signedIn = false;
       try {
-        signedIn = (await deps.send({ type: "auth:status" })).signedIn;
+        signedIn = (await call({ type: "auth:status" })).signedIn;
       } catch {
         /* worker asleep or unreachable: treat as signed out */
       }
@@ -389,6 +449,12 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
       set({ screen: "job" });
       await Promise.all([loadMe(), actions.loadFollowUps(), actions.consumePending()]);
       void refreshBadge();
+      void finishLeftoverDelete();
+    },
+
+    /** Connectivity events (online / offline): the panel offers Decode again as soon as it is back. */
+    setOffline(offline: boolean) {
+      if (get().offline !== offline) set({ offline });
     },
 
     go: navigate,
@@ -397,18 +463,18 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
     /* ── screen 1 ── */
     async signIn(email: string, pass: boolean) {
       if (!deps.devAuth) return;
-      await completeSignIn(() => deps.send({ type: "auth:dev", email, pass }));
+      await completeSignIn(() => call({ type: "auth:dev", email, pass }));
     },
 
     /** Screen 1 "Continue with Google": the worker runs launchWebAuthFlow and /auth/exchange. */
     async signInWithGoogle() {
-      await completeSignIn(() => deps.send({ type: "auth:google" }));
+      await completeSignIn(() => call({ type: "auth:google" }));
     },
 
     async showExample() {
       set({ auth: { ...get().auth, error: null } });
       try {
-        const result = await deps.send({ type: "demo:get" });
+        const result = await call({ type: "demo:get" });
         set({ decode: { ...viewFromResult(result, { example: true }) }, decoding: false });
         navigate("results");
       } catch {
@@ -424,7 +490,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
       if (get().account.deleting) return;
       set({ account: { ...get().account, deleting: true, deleteError: null } });
       try {
-        await deps.send({ type: "account:delete" });
+        await call({ type: "account:delete" });
       } catch (e) {
         if (errorUi(errorInfo(e).code).kind === "signed_out") {
           handleError(e, { banner: false });
@@ -444,6 +510,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
         clearResume(deps.local),
         deps.local.remove(RESUME_SKIPPED_KEY),
         deps.local.remove(SNOOZE_KEY),
+        deps.local.remove(PENDING_DELETE_KEY),
         deps.session.remove(PENDING_DECODE_KEY),
       ]).catch(() => undefined);
       signedOut();
@@ -463,7 +530,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
       if (get().account.exporting) return;
       set({ account: { ...get().account, exporting: true, exportError: null } });
       try {
-        const { csv } = await deps.send({ type: "decodes:export" });
+        const { csv } = await call({ type: "decodes:export" });
         deps.saveFile("tlda-applications.csv", csv, "text/csv;charset=utf-8");
         set({ account: { ...get().account, exporting: false } });
       } catch (e) {
@@ -478,7 +545,8 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
     },
 
     async signOut() {
-      await deps.send({ type: "auth:signout" }).catch(() => undefined);
+      await actions.flushDelete();
+      await call({ type: "auth:signout" }).catch(() => undefined);
       signedOut();
     },
 
@@ -604,7 +672,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
 
     async loadRecent() {
       try {
-        const page = await deps.send({ type: "decodes:list", query: {} });
+        const page = await call({ type: "decodes:list", query: {} });
         set({ recent: page.items.slice(0, 5) });
       } catch (e) {
         handleError(e, { banner: false });
@@ -616,6 +684,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
       const s = get();
       if (!s.job || s.decoding) return;
       if (s.alreadyDecodedId && !opts.redecode) return actions.openDecode(s.alreadyDecodedId);
+      if (s.offline) return; // the Decode button is disabled with the offline line; auto-decode waits too
       const resume = s.resume;
       const request: DecodeRequest = {
         job: s.job,
@@ -670,7 +739,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
     /* ── screen 6 ── */
     async openDecode(id: string) {
       try {
-        const result = await deps.send({ type: "decodes:get", id });
+        const result = await call({ type: "decodes:get", id });
         const view = viewFromResult(result, { hasResume: result.match !== null });
         const fromList = get().tracker.items.find((i) => i.id === id);
         set({
@@ -689,7 +758,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
       set({ statusError: null });
       const undo = showStatus(view.id, status); // optimistic: the new status shows at once
       try {
-        const summary = await deps.send({
+        const summary = await call({
           type: "status:set",
           decodeId: view.id,
           req: { status, via },
@@ -772,7 +841,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
           : { loading: true, error: null },
       );
       try {
-        const fresh = await deps.send({
+        const fresh = await call({
           type: "tailor:run",
           decodeId,
           req: {
@@ -899,7 +968,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
     async setItemStatus(id: string, status: ApplicationStatus) {
       const undo = showStatus(id, status);
       try {
-        const summary = await deps.send({
+        const summary = await call({
           type: "status:set",
           decodeId: id,
           req: { status, via: "manual" },
@@ -915,32 +984,88 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
     },
 
     /**
-     * History delete. Optimistic: the row leaves the list at once; if the request fails it goes
-     * back where it was, with the error shown above the list.
+     * History delete with undo. The row leaves the list at once and a 5 s toast offers Undo; the
+     * DELETE is sent only when the toast expires, when another delete replaces it, or when the
+     * panel closes (`flushDelete`). Undo cancels the request entirely.
      */
     async deleteItem(id: string) {
       const before = get().tracker;
       const index = before.items.findIndex((i) => i.id === id);
       if (index === -1) return;
       const item = before.items[index]!;
-      set({ tracker: { ...before, items: before.items.filter((i) => i.id !== id), error: null } });
+      void actions.flushDelete(); // a second delete replaces the first: that one goes out now
+      const cur = get().tracker;
+      set({
+        tracker: { ...cur, items: cur.items.filter((i) => i.id !== id), error: null },
+        pendingDelete: { item, index },
+      });
+      void trackLeftover(id, true);
+      cancelDeleteTimer();
+      deleteTimer = setTimeout(() => {
+        deleteTimer = null;
+        void actions.commitDelete();
+      }, UNDO_MS);
+    },
+
+    /** Undo: the row comes back where it was and nothing is sent. */
+    undoDelete() {
+      const pending = get().pendingDelete;
+      if (!pending) return;
+      cancelDeleteTimer();
+      const cur = get().tracker;
+      const items = [...cur.items];
+      if (!items.some((i) => i.id === pending.item.id)) {
+        items.splice(Math.min(pending.index, items.length), 0, pending.item);
+      }
+      set({ tracker: { ...cur, items }, pendingDelete: null });
+      void trackLeftover(pending.item.id, false);
+    },
+
+    /** The undo window ran out: send the DELETE. A failure puts the row back with the error above the list. */
+    async commitDelete() {
+      const pending = get().pendingDelete;
+      if (!pending) return;
+      cancelDeleteTimer();
+      set({ pendingDelete: null });
+      const id = pending.item.id;
       try {
-        await deps.send({ type: "decodes:delete", id });
+        await call({ type: "decodes:delete", id });
+        await trackLeftover(id, false);
         await actions.loadFollowUps();
       } catch (e) {
         const info = handleError(e, { banner: false });
         const cur = get().tracker;
         if (cur.items.some((i) => i.id === id)) return set({ tracker: { ...cur, error: info.message } });
         const items = [...cur.items];
-        items.splice(Math.min(index, items.length), 0, item);
+        items.splice(Math.min(pending.index, items.length), 0, pending.item);
         set({ tracker: { ...cur, items, error: info.message } });
       }
+    },
+
+    /**
+     * Send a waiting DELETE now (another delete, sign out, the panel closing). Fire and forget: the
+     * message goes to the service worker, which performs the request and outlives the panel. If it
+     * is lost, the stored id makes the next panel open finish it.
+     */
+    flushDelete() {
+      const pending = get().pendingDelete;
+      if (!pending) return Promise.resolve();
+      cancelDeleteTimer();
+      set({ pendingDelete: null });
+      const id = pending.item.id;
+      return call({ type: "decodes:delete", id }).then(
+        () => {
+          void trackLeftover(id, false);
+          void actions.loadFollowUps();
+        },
+        () => undefined,
+      );
     },
 
     /* ── screen 13 ── */
     async loadFollowUps() {
       try {
-        const due = await deps.send({ type: "followups:get" });
+        const due = await call({ type: "followups:get" });
         set({ followUps: await withoutSnoozed(deps.local, due, deps.now()) });
       } catch (e) {
         handleError(e, { banner: false });
@@ -949,7 +1074,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
 
     async answerFollowUp(followUp: FollowUp, answer: FollowUpAnswer) {
       try {
-        const summary = await deps.send({
+        const summary = await call({
           type: "status:set",
           decodeId: followUp.decodeId,
           req: answerToRequest(answer),
@@ -990,7 +1115,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
       const before = get().me?.user.passExpiresAt ?? null;
       set({ checkout: { status: "opening", error: null } });
       try {
-        const { url } = await deps.send({ type: "billing:checkout" });
+        const { url } = await call({ type: "billing:checkout" });
         await deps.openTab(url);
       } catch (e) {
         handleError(e, { banner: false }); // signed-out sends the user to sign in
@@ -1004,7 +1129,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
         await deps.sleep(CHECKOUT_POLL_MS);
         if (run !== checkoutSeq) return; // a newer attempt took over
         try {
-          const me = await deps.send({ type: "me:get" });
+          const me = await call({ type: "me:get" });
           if (me.user.plan === "pass" && me.user.passExpiresAt !== before) {
             set({ me, checkout: { status: "paid", error: null } });
             return;
@@ -1033,7 +1158,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
         sharing: { saving: true, error: null },
       });
       try {
-        const next = await deps.send({ type: "me:update", shareOutcomes });
+        const next = await call({ type: "me:update", shareOutcomes });
         set({ me: next, sharing: { saving: false, error: null } });
       } catch (e) {
         handleError(e, { banner: false }); // an expired session goes back to sign-in
@@ -1052,6 +1177,33 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
   };
 
   /* ───────── internals that need `actions` ───────── */
+
+  function cancelDeleteTimer() {
+    if (deleteTimer !== null) clearTimeout(deleteTimer);
+    deleteTimer = null;
+  }
+
+  /** The ids of deletes whose request has not been confirmed (stored so a closed panel cannot lose one). */
+  async function trackLeftover(id: string, add: boolean) {
+    const ids = ((await deps.local.get<string[]>(PENDING_DELETE_KEY)) ?? []).filter((x) => x !== id);
+    if (add) ids.push(id);
+    if (ids.length) await deps.local.set(PENDING_DELETE_KEY, ids);
+    else await deps.local.remove(PENDING_DELETE_KEY);
+  }
+
+  /** The panel closed inside an undo window and the flush message never arrived: finish it now. */
+  async function finishLeftoverDelete() {
+    const ids = (await deps.local.get<string[]>(PENDING_DELETE_KEY)) ?? [];
+    for (const id of ids) {
+      if (get().pendingDelete?.item.id === id) continue;
+      try {
+        await call({ type: "decodes:delete", id });
+        await trackLeftover(id, false);
+      } catch {
+        /* still offline: the id stays and the next open tries again */
+      }
+    }
+  }
 
   function finishDecode() {
     session = null;
@@ -1106,13 +1258,16 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
   }
 
   async function fetchPage(filter: TrackerFilter, q: string, cursor: string | undefined) {
-    const page: DecodeListPage = await deps.send({
+    const page: DecodeListPage = await call({
       type: "decodes:list",
       query: { ...filterQuery(filter), ...(q.trim() ? { q } : {}), ...(cursor ? { cursor } : {}) },
     });
     const now = deps.now();
     return {
-      items: page.items.filter((i) => matchesFilter(filter, i, now)),
+      // A row waiting out its undo window is still on the server: keep it out of the list.
+      items: page.items.filter(
+        (i) => matchesFilter(filter, i, now) && i.id !== get().pendingDelete?.item.id,
+      ),
       nextCursor: page.nextCursor,
     };
   }

@@ -23,8 +23,9 @@ function GhostDot({ level }: { level: DecodeSummary["ghostLevel"] }) {
 function Row({ item }: { item: DecodeSummary }) {
   const app = useActions();
   const strong = item.score !== null && item.score >= 60;
+  // Under 360px the status chip drops to its own line (indented past the score tile) so the title keeps the row.
   return (
-    <li className="flex items-center gap-3 rounded-card border border-rule bg-card p-3">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-card border border-rule bg-card p-3">
       <span
         aria-label={item.score === null ? "No fit score" : `Fit score ${item.score}`}
         role="img"
@@ -49,11 +50,13 @@ function Row({ item }: { item: DecodeSummary }) {
           <GhostDot level={item.ghostLevel} />
         </span>
       </button>
-      <StatusMenu
-        status={item.status}
-        updatedAt={item.statusUpdatedAt}
-        onChange={(st) => void app.setItemStatus(item.id, st)}
-      />
+      <div className="max-[359px]:order-last max-[359px]:w-full max-[359px]:pl-touch">
+        <StatusMenu
+          status={item.status}
+          updatedAt={item.statusUpdatedAt}
+          onChange={(st) => void app.setItemStatus(item.id, st)}
+        />
+      </div>
       <IconButton
         aria-label={`Delete ${item.title}`}
         className="-mr-2 flex-none text-graphite"

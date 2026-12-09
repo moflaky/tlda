@@ -198,3 +198,16 @@ describe("api client", () => {
     );
   });
 });
+
+describe("refresh when the connection drops", () => {
+  it("a network failure during refresh is a network error, not a sign-out", async () => {
+    const { s, store } = memStore("old", "r1");
+    const fetch = vi.fn(async (url: string) => {
+      if (url.endsWith("/auth/refresh")) throw new TypeError("Failed to fetch");
+      return json(401, { error: { code: "unauthorized", message: "expired" } });
+    });
+    const api = createApiClient({ store, fetch: fetch as never });
+    await expect(api.me()).rejects.toMatchObject({ code: "network" });
+    expect(s).toMatchObject({ access: "old", refresh: "r1" }); // still signed in
+  });
+});

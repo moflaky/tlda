@@ -169,7 +169,7 @@ describe("result: streaming (screen 5 merged into 6)", () => {
     expect(screen.getAllByRole("status", { name: /^Loading/ })).toHaveLength(5);
     expect(screen.getByText("Reading the post · 1 of 5")).toBeVisible();
     expect(screen.getByText("About 5–8 seconds. Keep browsing.")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Cancel" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Cancel decode" })).toBeVisible();
     expect(screen.queryByRole("button", { name: /^Requirements/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "I applied" })).toBeNull();
   });
@@ -213,7 +213,7 @@ describe("result: streaming (screen 5 merged into 6)", () => {
 
   it("Cancel stops the decode and returns to the job screen", async () => {
     const t = await streaming();
-    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await userEvent.click(screen.getByRole("button", { name: "Cancel decode" }));
     expect(t.state()).toMatchObject({ screen: "job", decoding: false, decode: null });
   });
 });

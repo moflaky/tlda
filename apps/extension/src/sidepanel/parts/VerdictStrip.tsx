@@ -15,7 +15,7 @@ const GHOST_ICON = {
 
 function Cell({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 px-2 py-3 text-center border-l border-rule first:border-l-0">
+    <div className="flex flex-col items-center justify-center gap-2 px-2 py-3 text-center max-[359px]:px-1 border-l border-rule first:border-l-0">
       {children}
       <span className="font-mono text-xs font-medium uppercase text-graphite">{label}</span>
     </div>
@@ -72,7 +72,7 @@ export function VerdictStrip({ view, status, onAddResume }: VerdictStripProps) {
         <Cell label="Ghost risk">
           {ghost ? (
             <span className={cx("inline-flex max-w-full", ghostIn && "tl-arrive")} style={delay("ghost", ghostIn)}>
-              <Chip tone={ghost.tone}>
+              <Chip tone={ghost.tone} className="max-[359px]:px-1">
                 {ghost.label === "Checking…" ? null : GHOST_ICON[view.ghost?.level ?? "unknown"]}
                 {ghost.label}
               </Chip>

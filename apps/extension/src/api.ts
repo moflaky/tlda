@@ -102,11 +102,17 @@ export function createApiClient(opts: ApiClientOptions = {}) {
       try {
         const refreshToken = await store.getRefresh();
         if (!refreshToken) return false;
-        const res = await doFetch(`${baseUrl}/auth/refresh`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ refreshToken }),
-        });
+        let res: Response;
+        try {
+          res = await doFetch(`${baseUrl}/auth/refresh`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ refreshToken }),
+          });
+        } catch {
+          // Offline mid-request: the session is fine, so do not sign the user out over it.
+          throw new ApiError(0, "network", "Could not reach tl;da. Check your connection.");
+        }
         if (!res.ok) {
           await store.clear();
           return false;
@@ -115,7 +121,8 @@ export function createApiClient(opts: ApiClientOptions = {}) {
         if (!auth.success) return false;
         await store.set(auth.data);
         return true;
-      } catch {
+      } catch (e) {
+        if (e instanceof ApiError) throw e;
         return false;
       }
     })().finally(() => {

@@ -13,7 +13,13 @@ import {
   type TailorEntry,
   type TailorState,
 } from "../state/tailor";
-import { initialState, type AppState, type AppStore } from "../state/store";
+import { DUPLICATE_BANNER, errorUi } from "../state/errors";
+import {
+  initialState,
+  SESSION_ENDED_NOTICE,
+  type AppState,
+  type AppStore,
+} from "../state/store";
 import {
   FLAGS,
   FOLLOW_UPS,
@@ -23,7 +29,10 @@ import {
   GHOST_UNKNOWN,
   MATCH,
   REQUIREMENTS,
+  GHOST_MEDIUM,
   SALARY_INFERRED,
+  SALARY_LISTED,
+  SALARY_UNKNOWN,
   STATS_BELOW,
   STATS_LOCKED,
   STATS_NUMBERS,
@@ -171,7 +180,240 @@ const tailorState = (
     },
   });
 
+const LONG_COMPANY = "Northwind Distributed Systems Group Inc."; // 40 characters
+const UNBROKEN_COMPANY = "Northwindddddddddddddddddddddddddddddddd".slice(0, 40); // 40, no spaces to wrap at
+
+/** 15 requirements (10 must, 5 nice), the longest of them a full sentence, and a match for each. */
+const MANY_REQUIREMENTS = Array.from({ length: 15 }, (_, i) => ({
+  id: `r${i + 1}`,
+  text:
+    i === 2
+      ? "Five or more years designing, building and operating distributed backend services in production, including on-call ownership, capacity planning, incident reviews and cross-team API design"
+      : i === 5
+        ? "Supercalifragilisticexpialidocious-infrastructure-as-code-experience-with-Terraform-or-Pulumi"
+        : `Requirement number ${i + 1}: ${["C# or Go", "message queues", "Azure or AWS", "SQL tuning", "Kubernetes"][i % 5]}`,
+  kind: i < 10 ? ("must" as const) : ("nice" as const),
+}));
+const MANY_MATCHES = MANY_REQUIREMENTS.map((r, i) => ({
+  id: r.id,
+  met: (["yes", "partial", "no"] as const)[i % 3]!,
+  evidence: null,
+}));
+
+const longSalary = (note: string) => ({
+  ...SALARY_LISTED,
+  low: 1_250_000,
+  high: 1_875_000,
+  currency: "USD",
+  note,
+});
+
+/** Banner-kind codes from the DESIGN.md error map, one state each (`job-banner-<code>`). */
+const BANNER_CODES = [
+  "account_flagged",
+  "not_a_job",
+  "job_too_long",
+  "rate_limited",
+  "service_paused",
+  "model_error",
+  "invalid_request",
+  "not_found",
+] as const;
+const bannerStates = (): Record<string, () => Partial<AppState>> => {
+  const out: Record<string, () => Partial<AppState>> = {};
+  for (const code of BANNER_CODES) {
+    const ui = errorUi(code);
+    const message = ui.kind === "banner" ? ui.message : "";
+    out[`job-banner-${code}`] = () => base({ screen: "job", job: JOB, banner: { code, message } });
+  }
+  // duplicate: ignored while this panel streams; from a panel with no decode of its own it shows this.
+  out["job-banner-duplicate"] = () =>
+    base({ screen: "job", job: JOB, banner: { code: "duplicate", message: DUPLICATE_BANNER } });
+  return out;
+};
+
 const STATES: Record<string, () => Partial<AppState>> = {
+  ...bannerStates(),
+  "welcome-session-expired": () => ({
+    ready: true,
+    screen: "welcome",
+    notice: SESSION_ENDED_NOTICE,
+  }),
+  "resume-too-large": () =>
+    base({
+      screen: "resume",
+      resume: null,
+      resumeUi: {
+        ...initialState().resumeUi,
+        error: "That file is over 2 MB. Try a smaller one or paste the text.",
+      },
+    }),
+  "job-offline": () => base({ screen: "job", job: JOB, offline: true }),
+  "job-offline-decoded": () =>
+    base({ screen: "job", job: JOB, alreadyDecodedId: "d1", offline: true }),
+  "job-long": () =>
+    base({
+      screen: "job",
+      job: {
+        ...JOB,
+        title: "Principal Distributed Systems Reliability Engineer, Payments Infrastructure",
+        company: LONG_COMPANY,
+        location: "Hybrid: Seattle, Washington or Remote within the Pacific Time zone",
+      },
+    }),
+  "job-followups-4": () =>
+    base({
+      screen: "job",
+      job: JOB,
+      followUps: [...FOLLOW_UPS, { ...FOLLOW_UPS[0]!, decodeId: "d9", company: LONG_COMPANY }],
+    }),
+  "results-no-flags": () => base({ screen: "results", decode: full({ flags: [] }) }),
+  "results-15-requirements": () =>
+    base({
+      screen: "results",
+      decode: full({
+        requirements: MANY_REQUIREMENTS,
+        match: { ...MATCH, requirements: MANY_MATCHES, gaps: ["Kubernetes", "SQL tuning"] },
+      }),
+    }),
+  "results-15-requirements-no-resume": () =>
+    base({
+      screen: "results",
+      resume: null,
+      decode: full({ requirements: MANY_REQUIREMENTS, match: null, hasResume: false }),
+    }),
+  "results-long-unbroken-name": () =>
+    base({
+      screen: "results",
+      decode: full({
+        company: UNBROKEN_COMPANY,
+        job: { ...full().job!, company: UNBROKEN_COMPANY },
+      }),
+    }),
+  "results-long-flags": () =>
+    base({
+      screen: "results",
+      decode: full({
+        flags: [
+          {
+            phrase:
+              "Must be comfortable operating independently in a fast-paced, ambiguous, high-growth environment",
+            meaning:
+              "Specs are thin and priorities change often. Expect to define the work yourself, and ask how success is measured in the first ninety days.",
+            severity: "warn",
+          },
+          ...FLAGS.slice(1),
+        ],
+      }),
+    }),
+  "results-salary-listed": () => base({ screen: "results", decode: full({ salary: SALARY_LISTED }) }),
+  "results-salary-none": () => base({ screen: "results", decode: full({ salary: SALARY_UNKNOWN }) }),
+  "results-salary-long": () =>
+    base({
+      screen: "results",
+      decode: full({
+        salary: longSalary(
+          "From the post: USD 1,250,000 to 1,875,000 a year, plus a sign-on bonus, annual bonus target and equity that vests over four years with a one-year cliff.",
+        ),
+      }),
+    }),
+  "results-ghost-medium": () => base({ screen: "results", decode: full({ ghost: GHOST_MEDIUM }) }),
+  "results-pass": () => base({ screen: "results", me: PASS_ME, decode: full() }),
+  "results-everything-long": () =>
+    base({
+      screen: "results",
+      decode: full({
+        company: UNBROKEN_COMPANY,
+        job: { ...full().job!, company: UNBROKEN_COMPANY },
+        requirements: MANY_REQUIREMENTS,
+        match: { ...MATCH, requirements: MANY_MATCHES, gaps: ["Kubernetes"] },
+        flags: [],
+        salary: longSalary("Listed in the post."),
+      }),
+    }),
+  "tracker-undo": () =>
+    base({
+      screen: "tracker",
+      tracker: {
+        ...initialState().tracker,
+        loaded: true,
+        items: [row(0), row(2)],
+      },
+      pendingDelete: { item: row(1), index: 1 },
+    }),
+  "tracker-error": () =>
+    base({
+      screen: "tracker",
+      tracker: {
+        ...initialState().tracker,
+        loaded: true,
+        items: [row(0), row(1)],
+        error: "Couldn’t reach tl;da. Check your connection and try again.",
+      },
+    }),
+  "tracker-pass": () =>
+    base({
+      screen: "tracker",
+      me: PASS_ME,
+      tracker: { ...initialState().tracker, loaded: true, items: [row(0), row(1), row(2)] },
+    }),
+  "tracker-long": () =>
+    base({
+      screen: "tracker",
+      tracker: {
+        ...initialState().tracker,
+        loaded: true,
+        items: [
+          row(0, {
+            title: "Principal Distributed Systems Reliability Engineer, Payments Infrastructure",
+            company: LONG_COMPANY,
+            ghostLevel: "high",
+          }),
+          row(1, { company: UNBROKEN_COMPANY, status: "interviewing" }),
+          row(2, { company: null, title: "Staff Engineer" }),
+        ],
+      },
+    }),
+  "pass-opening": () =>
+    base({
+      screen: "pass",
+      gate: { code: "get_pass", headline: "generic" },
+      checkout: { status: "opening", error: null },
+    }),
+  "pass-waiting": () =>
+    base({
+      screen: "pass",
+      gate: { code: "get_pass", headline: "generic" },
+      checkout: { status: "waiting", error: null },
+    }),
+  "pass-timeout": () =>
+    base({
+      screen: "pass",
+      gate: { code: "get_pass", headline: "generic" },
+      checkout: { status: "timeout", error: null },
+    }),
+  "pass-error": () =>
+    base({
+      screen: "pass",
+      gate: { code: "get_pass", headline: "generic" },
+      checkout: { status: "error", error: "Couldn’t open checkout. Try again in a moment." },
+    }),
+  "settings-sharing-error": () =>
+    base({
+      screen: "settings",
+      sharing: { saving: false, error: "Couldn’t save that. Try again." },
+    }),
+  "settings-delete-error": () =>
+    base({
+      screen: "settings",
+      account: {
+        deleting: false,
+        deleteError: "Couldn’t delete your account. Nothing was removed. Try again.",
+        exporting: false,
+        exportError: null,
+      },
+    }),
+
   welcome: () => ({ ready: true, screen: "welcome" }),
   "welcome-signing-in": () => ({
     ready: true,
@@ -376,6 +618,8 @@ const STATES: Record<string, () => Partial<AppState>> = {
 };
 
 export const DEV_STATE_NAMES = Object.keys(STATES);
+// The states audit (e2e/specs/states.spec.ts) reads the list from the page instead of importing this file.
+(globalThis as { __TLDA_STATES__?: string[] }).__TLDA_STATES__ = DEV_STATE_NAMES;
 
 /** Returns true when a `?state=` was applied (the caller then skips the normal start-up). */
 export async function applyDevState(app: AppStore, search: string): Promise<boolean> {

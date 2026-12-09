@@ -3,6 +3,7 @@ import { PENDING_DECODE_KEY } from "../lib/messages";
 import { send } from "../lib/messages";
 import { isBack } from "../lib/motion";
 import { chromeDeps } from "../state/chromeDeps";
+import { browserConnectivity, watchConnectivity } from "../state/connectivity";
 import { chromeTabFollowDeps, followActiveTab } from "../state/followTab";
 import { createAppStore, type AppState, type AppStore } from "../state/store";
 import { Confirm } from "./screens/Confirm";
@@ -15,6 +16,7 @@ import { Settings } from "./screens/Settings";
 import { Tailor } from "./screens/Tailor";
 import { Tracker } from "./screens/Tracker";
 import { Welcome } from "./screens/Welcome";
+import { UndoToast } from "./parts/UndoToast";
 import { AppProvider, useApp } from "./useApp";
 
 /**
@@ -92,6 +94,7 @@ export function App({ app: given }: { app?: AppStore }) {
   const app = useMemo(() => given ?? createAppStore(chromeDeps(DEV_AUTH)), [given]);
   useEffect(() => {
     let stopFollow: (() => void) | undefined;
+    let stopConnectivity: (() => void) | undefined;
     let cancelled = false;
     void (async () => {
       let skipInit = false;
@@ -99,6 +102,9 @@ export function App({ app: given }: { app?: AppStore }) {
         const dev = await import("./devStates");
         skipInit = await dev.applyDevState(app, location.search);
       }
+      if (cancelled) return;
+      // Not in the dev gallery states: they seed `offline` themselves and must keep it.
+      if (!skipInit) stopConnectivity = watchConnectivity(app, browserConnectivity());
       if (!skipInit) await app.init();
       void send({ type: "badge:refresh" }).catch(() => undefined);
       // Follow the active tab's detected job (no pill click needed). Not in the dev gallery states.
@@ -113,8 +119,20 @@ export function App({ app: given }: { app?: AppStore }) {
       if (area === "session" && PENDING_DECODE_KEY in changes) void app.consumePending();
     };
     chrome.storage.onChanged.addListener(onChange);
+    // The panel is closing: send a delete that is still inside its undo window. The message goes
+    // to the service worker, which makes the request and outlives the panel.
+    const flush = () => void app.flushDelete();
+    const onHide = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onHide);
     return () => {
       cancelled = true;
+      flush();
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onHide);
+      stopConnectivity?.();
       stopFollow?.();
       chrome.storage.onChanged.removeListener(onChange);
     };
@@ -122,6 +140,7 @@ export function App({ app: given }: { app?: AppStore }) {
   return (
     <AppProvider app={app}>
       <Screen devAuth={DEV_AUTH} />
+      <UndoToast />
     </AppProvider>
   );
 }

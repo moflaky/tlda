@@ -1,9 +1,12 @@
 import type { ReactNode, RefObject } from "react";
-import { Button, IconButton } from "../../ui";
-import { BackIcon } from "../../ui/icons";
+import { IconButton } from "../../ui";
+import { BackIcon, CloseIcon } from "../../ui/icons";
 
-/** Both side slots have the same fixed width in every mode, so the title is always as wide as it is when decoding ends. */
-const SLOT = "flex w-[calc(var(--tl-touch)+var(--tl-space-8))] flex-none items-center";
+/**
+ * Both side slots are one touch target wide (44px) in every mode, so the title is as wide while
+ * decoding as when it ends, and gets the rest of the bar (about 264px at 400px).
+ */
+const SLOT = "flex w-touch flex-none items-center";
 
 export interface ResultHeaderProps {
   /** "Backend Engineer · Northwind". Truncates with an ellipsis; the full text is in `title`. */
@@ -23,9 +26,9 @@ export function ResultHeader({ title, mode, onLeft, titleRef, action }: ResultHe
     <header className="flex min-h-touch items-center justify-between gap-2 border-b border-rule bg-card px-4 py-1">
       <div className={SLOT}>
         {mode === "cancel" ? (
-          <Button variant="ghost" size="compact" onClick={onLeft}>
-            Cancel
-          </Button>
+          <IconButton aria-label="Cancel decode" onClick={onLeft}>
+            <CloseIcon width={20} height={20} />
+          </IconButton>
         ) : (
           <IconButton aria-label="Back to job" onClick={onLeft}>
             <BackIcon width={20} height={20} />

@@ -34,7 +34,7 @@ test("dev sign-in, PDF resume, decode shows screens 4 -> 5 -> 6 with the ghost c
   // Screen 5 merged into 6: the result layout is up with one progress line while the (mock) model answers.
   await panel.getByRole("button", { name: "Decode this job" }).click();
   await expect(panel.getByText(/ · \d of \d$/)).toBeVisible();
-  await expect(panel.getByRole("button", { name: "Cancel" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Cancel decode" })).toBeVisible();
 
   // Screen 6: the verdict strip (fit, ghost level, salary, verdict), then a gist row per section.
   await waitForResults(panel);

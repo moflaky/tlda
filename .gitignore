@@ -10,3 +10,6 @@ test-results/
 playwright-report/
 apps/api/scripts/.eval-spend.json
 *.pem
+
+# P3-02 state screenshots: regenerate with `STATES_SHOTS=1 pnpm e2e` (see docs/design/states-checklist.md)
+docs/design/states/

@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { UNDO_MS } from "../../src/state/store";
 import { emptyView } from "../../src/state/decodeView";
 import { JOB, setup, summary } from "./helpers";
 
@@ -66,41 +67,35 @@ describe("optimistic: tracker row status and delete", () => {
     expect(t.state().tracker.error).toMatch(/connection/);
   });
 
-  it("delete removes the row before the server answers and keeps it gone on success", async () => {
-    const g = gate(() => null);
-    const t = setup({ ...two, "decodes:delete": g.handler });
-    await t.app.init();
-    await t.app.loadTracker();
-    const p = t.app.deleteItem("b");
-    expect(ids(t)).toEqual(["a", "c"]);
-    g.release();
-    await p;
-    expect(ids(t)).toEqual(["a", "c"]);
-    expect(t.calls.filter((c) => c.type === "decodes:delete")).toEqual([{ type: "decodes:delete", id: "b" }]);
-    expect(t.state().tracker.error).toBeNull();
-  });
-
-  it("delete puts the row back in its place and says why when the request fails", async () => {
-    const t = setup({ ...two, "decodes:delete": fail });
-    await t.app.init();
-    await t.app.loadTracker();
-    await t.app.deleteItem("b");
-    expect(ids(t)).toEqual(["a", "b", "c"]);
-    expect(t.state().tracker.error).toMatch(/connection/);
+  it("a failed delete (after the undo window) puts the row back in its place and says why", async () => {
+    vi.useFakeTimers();
+    try {
+      const t = setup({ ...two, "decodes:delete": fail });
+      await t.app.init();
+      await t.app.loadTracker();
+      await t.app.deleteItem("b");
+      expect(ids(t)).toEqual(["a", "c"]);
+      await vi.advanceTimersByTimeAsync(UNDO_MS);
+      expect(ids(t)).toEqual(["a", "b", "c"]);
+      expect(t.state().tracker.error).toMatch(/connection/);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("a failed delete restores into a list that changed meanwhile", async () => {
-    const g = gate(() => {
-      throw Object.assign(new Error("nope"), { code: "network" });
-    });
-    const t = setup({ ...two, "decodes:delete": g.handler });
-    await t.app.init();
-    await t.app.loadTracker();
-    const p = t.app.deleteItem("c");
-    t.app.store.setState((s) => ({ tracker: { ...s.tracker, items: s.tracker.items.filter((i) => i.id !== "a") } }));
-    g.release();
-    await p;
-    expect(ids(t)).toEqual(["b", "c"]);
+    vi.useFakeTimers();
+    try {
+      const t = setup({ ...two, "decodes:delete": fail });
+      await t.app.init();
+      await t.app.loadTracker();
+      await t.app.deleteItem("c");
+      t.app.store.setState((s) => ({ tracker: { ...s.tracker, items: s.tracker.items.filter((i) => i.id !== "a") } }));
+      await vi.advanceTimersByTimeAsync(UNDO_MS);
+      expect(ids(t)).toEqual(["b", "c"]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("an unknown id is ignored without a request", async () => {

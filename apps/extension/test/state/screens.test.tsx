@@ -55,7 +55,7 @@ describe("screens", () => {
     await userEvent.click(screen.getByRole("button", { name: "Decode this job" }));
     expect(t.started).toHaveBeenCalledOnce();
     expect(await screen.findByText("Reading the post · 1 of 5")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await userEvent.click(screen.getByRole("button", { name: "Cancel decode" }));
     expect(await screen.findByRole("button", { name: "Decode this job" })).toBeInTheDocument();
   });
 

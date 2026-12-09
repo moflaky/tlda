@@ -29,7 +29,7 @@ export function RequirementRow({ requirement, met }: RequirementRowProps) {
   return (
     <li className="flex items-center gap-3 py-1">
       {met ? icon : null}
-      <span className="min-w-0 flex-1 font-ui text-md text-ink">
+      <span className="min-w-0 flex-1 break-words font-ui text-md text-ink">
         {requirement.text}
         {met === "partial" ? <span className="text-graphite"> · partial</span> : null}
       </span>

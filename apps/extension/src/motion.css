@@ -34,7 +34,7 @@
   }
 
   /* Fit ring: arc 0 to value, only on the first paint of the score. */
-  .tl-ring-in circle + circle {
+  .tl-ring-in [data-ring-arc] {
     animation: tl-ring var(--tl-dur-ring) var(--tl-ease-out) backwards;
   }
   @keyframes tl-ring {

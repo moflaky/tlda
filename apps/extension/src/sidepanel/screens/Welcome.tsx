@@ -13,6 +13,7 @@ const LINES: Array<[string, string, string]> = [
 export function Welcome({ devAuth }: { devAuth: boolean }) {
   const app = useActions();
   const { signingIn, error } = useApp((s) => s.auth);
+  const notice = useApp((s) => s.notice);
   const [email, setEmail] = useState("dev@example.com");
   const [pass, setPass] = useState(false);
   return (
@@ -29,6 +30,11 @@ export function Welcome({ devAuth }: { devAuth: boolean }) {
           <span className="hl-mark">read it</span>
           .
         </h1>
+        {notice ? (
+          <p role="status" className="rounded-card bg-flag-soft p-3 font-ui text-sm text-flag-ink">
+            {notice}
+          </p>
+        ) : null}
         <ol className="flex flex-col gap-3 font-ui text-sm text-ink">
           {LINES.map(([n, bold, rest]) => (
             <li key={n} className="flex gap-3">

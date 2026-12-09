@@ -15,15 +15,16 @@ const TONE: Record<Flag["severity"], ChipTone> = {
 export function FlagChip({ flag }: { flag: Flag }) {
   const icon =
     flag.severity === "positive" ? (
-      <CheckIcon width={12} height={12} />
+      <CheckIcon width={12} height={12} className="flex-none" />
     ) : flag.severity === "info" ? null : (
-      <BangIcon width={12} height={12} />
+      <BangIcon width={12} height={12} className="flex-none" />
     );
   return (
     <li className="py-2">
-      <Chip tone={TONE[flag.severity]} className="text-sm">
+      {/* A long quoted phrase wraps inside the chip; the radius stays a pill for one line and softens for several. */}
+      <Chip tone={TONE[flag.severity]} className="max-w-full !rounded-card text-left text-sm">
         {icon}
-        <span>{`“${flag.phrase}”`}</span>
+        <span className="min-w-0 break-words">{`“${flag.phrase}”`}</span>
       </Chip>
       <p className="mt-1 font-ui text-sm text-ink-2">{flag.meaning}</p>
     </li>
