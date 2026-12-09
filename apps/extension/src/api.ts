@@ -20,7 +20,12 @@ import type { DecodeListPage } from "./lib/messages";
 import { parseDecodeStream } from "./sse";
 import { chromeTokenStore, type TokenStore } from "./lib/storage";
 
-export const DEFAULT_API_BASE_URL = "http://localhost:8787/v1";
+/**
+ * Production builds load VITE_API_BASE_URL from .env.production; Vite inlines it, so the local
+ * fallback is folded away and never ships. Dev builds and tests fall back to wrangler dev.
+ */
+export const DEFAULT_API_BASE_URL: string =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:8787/v1";
 
 export class ApiError extends Error {
   constructor(
@@ -264,8 +269,5 @@ export function createApiClient(opts: ApiClientOptions = {}) {
 
 export type ApiClient = ReturnType<typeof createApiClient>;
 
-const envBase = (import.meta as unknown as { env?: Record<string, string | undefined> }).env
-  ?.VITE_API_BASE_URL;
-
 /** Shared client for the service worker. */
-export const api = createApiClient({ baseUrl: envBase || DEFAULT_API_BASE_URL });
+export const api = createApiClient({ baseUrl: DEFAULT_API_BASE_URL });

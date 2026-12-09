@@ -13,6 +13,7 @@
     "db:reset": "node scripts/db-reset.mjs",
     "db:seed": "wrangler d1 execute tlda --local --file scripts/seed.sql",
     "eval": "tsx scripts/eval.ts",
+    "deploy:check": "tsx scripts/deployCheck.ts",
     "stripe:setup": "tsx scripts/stripe-setup.ts",
     "cost:report": "tsx scripts/cost-report.ts",
     "user:flag": "tsx scripts/userFlag.ts"
