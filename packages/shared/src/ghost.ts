@@ -1,3 +1,4 @@
+import { trimWords, WORD_BUDGETS } from "./budgets";
 import { CROWD, GHOST_LEVELS, GHOST_POINTS, PAY_TRANSPARENCY_STATES } from "./plans";
 import type { CareersCheck, CompanyStats, GhostRisk, GhostSignal, JobAnalysis, JobPageMeta } from "./schemas";
 
@@ -89,6 +90,9 @@ export function computeGhostRisk(i: GhostInputs): GhostRisk {
   if (cs && !cs.belowThreshold && !cs.locked && cs.responseRate !== null && cs.applied >= CROWD.minReports * 4 && cs.responseRate < 0.1) {
     signals.push({ key: "low_company_response", points: GHOST_POINTS.low_company_response, detail: `${company} replied to ${Math.round(cs.responseRate * 100)}% of tl;da applicants` });
   }
+
+  // P3-00: reasons are scanned, not read. Keep every detail within the word budget.
+  for (const sig of signals) sig.detail = trimWords(sig.detail, WORD_BUDGETS.ghostDetail);
 
   const points = signals.reduce((s, x) => s + x.points, 0);
   // "Strong" evidence = we know the post's age, saw reposts, or got a careers-page answer.

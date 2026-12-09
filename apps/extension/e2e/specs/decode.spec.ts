@@ -5,6 +5,7 @@ import {
   decodeToResults,
   ghostReasons,
   onboard,
+  openRow,
   sendJobToPanel,
   signIn,
   uploadResume,
@@ -30,18 +31,23 @@ test("dev sign-in, PDF resume, decode shows screens 4 -> 5 -> 6 with the ghost c
   await expect(panel.getByText("Brightwell Freight · Austin, TX")).toBeVisible();
   await expect(panel.getByText("jordan-example.pdf")).toBeVisible();
 
-  // Screen 5: the decoding screen is up while the (mock) model answers.
+  // Screen 5 merged into 6: the result layout is up with one progress line while the (mock) model answers.
   await panel.getByRole("button", { name: "Decode this job" }).click();
-  await expect(panel.getByRole("heading", { name: "Reading the fine print…" })).toBeVisible();
+  await expect(panel.getByText(/ · \d of \d$/)).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Cancel" })).toBeVisible();
 
-  // Screen 6: ghost card with reasons, fit score, requirements.
+  // Screen 6: the verdict strip (fit, ghost level, salary, verdict), then a gist row per section.
   await waitForResults(panel);
-  await expect(panel.getByText("Good fit. Worth applying.")).toBeVisible();
+  const strip = panel.getByRole("region", { name: "Verdict" });
+  await expect(strip.getByText(/Worth applying/)).toBeVisible();
+  await expect(strip).toContainText(/You meet \d+ of \d+ musts/);
+  await expect(strip.getByText("Low", { exact: true })).toBeVisible();
+  await expect(panel.getByText("Is this job real?")).toHaveCount(0);
+  await openRow(panel, "Requirements");
   await expect(panel.getByText("Strong SQL skills")).toBeVisible();
   const reasons = await ghostReasons(panel);
   expect(reasons.length).toBeGreaterThan(0);
   expect(reasons.join("\n")).toContain("Marked as reposted on this site");
-  await expect(panel.getByText("Low ghost risk")).toBeVisible();
 });
 
 test("a JSON-LD page on another site decodes through the hotkey path", async ({ api, launch }) => {

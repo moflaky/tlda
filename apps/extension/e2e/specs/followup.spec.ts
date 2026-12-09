@@ -30,7 +30,7 @@ test("Apply -> toast -> Applied in the tracker -> +7 days -> follow-up card -> I
   const toast = page.locator("tlda-root");
   await expect(toast.getByText(`Applied to ${job.company}?`)).toBeVisible();
   await toast.getByRole("button", { name: "Yes, I applied" }).click();
-  await expect(toast.getByText("Saved to your tracker ✓")).toBeVisible();
+  await expect(toast.getByText(/^Saved ✓/)).toBeVisible();
 
   // Tracker shows Applied.
   await panel.bringToFront();
@@ -47,7 +47,7 @@ test("Apply -> toast -> Applied in the tracker -> +7 days -> follow-up card -> I
   await expect(panel.getByText(`Heard back from ${job.company}?`)).toBeVisible();
 
   await panel.getByRole("button", { name: "Interview" }).click();
-  await expect(panel.getByText("Thanks, that helps the next person")).toBeVisible();
+  await expect(panel.getByText("Thanks. That helps others.")).toBeVisible();
   await expect(panel.getByText("1 follow-up", { exact: true })).toHaveCount(0);
 
   await panel.getByRole("button", { name: "History" }).click();

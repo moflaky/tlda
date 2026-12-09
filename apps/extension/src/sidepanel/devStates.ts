@@ -82,11 +82,6 @@ const full = (over: Partial<DecodeView> = {}): DecodeView => ({
     remote: "remote",
     seniority: "senior",
   },
-  summary: [
-    "Rebuilding shipment tracking onto queues.",
-    "Small team; you own services.",
-    "Senior means 5 years.",
-  ],
   requirements: REQUIREMENTS,
   flags: FLAGS,
   salary: SALARY_INFERRED,
@@ -252,6 +247,35 @@ const STATES: Record<string, () => Partial<AppState>> = {
       decode: { ...emptyView(JOB, true), id: "d1", requirements: REQUIREMENTS },
     }),
   results: () => base({ screen: "results", decode: full() }),
+  "results-low-fit-ghost": () =>
+    base({
+      screen: "results",
+      decode: full({
+        match: { ...MATCH, score: 31, verdict: "Skip unless you know someone." },
+        ghost: GHOST_HIGH,
+      }),
+    }),
+  "results-long-name": () =>
+    base({
+      screen: "results",
+      decode: full({
+        company: "Northwind Distributed Systems Group Inc.",
+        job: { ...full().job!, company: "Northwind Distributed Systems Group Inc." },
+      }),
+    }),
+  "decoding-gists": () =>
+    base({
+      screen: "decoding",
+      decoding: true,
+      decode: {
+        ...emptyView(JOB, true),
+        id: "d1",
+        requirements: REQUIREMENTS,
+        flags: FLAGS,
+        salary: SALARY_INFERRED,
+        done: false,
+      },
+    }),
   "results-no-resume": () =>
     base({ screen: "results", resume: null, decode: full({ match: null, hasResume: false }) }),
   "results-ghost-pending": () =>

@@ -45,11 +45,8 @@ export function GhostRiskCard({ ghost, company, onHowWeCheck }: GhostRiskCardPro
   const name = company ?? "the company";
   const empty = rows.length === 0 && !pending;
   return (
-    <Card aria-labelledby="ghost-risk-title" className="flex flex-col gap-3">
+    <Card aria-label="Ghost risk" className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="ghost-risk-title" className="font-display text-md font-semibold text-ink">
-          Is this job real?
-        </h2>
         <Chip tone={level.tone}>
           {level.icon}
           {level.label}

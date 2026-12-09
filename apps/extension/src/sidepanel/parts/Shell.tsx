@@ -15,7 +15,7 @@ export function Shell({
   className?: string;
 }) {
   return (
-    <div className="mx-auto flex min-h-screen max-w-panel flex-col bg-paper">
+    <div className="flex min-h-screen flex-col bg-paper">
       <Header {...header} />
       <main className={cx("flex flex-1 flex-col gap-4 p-5", className)}>{children}</main>
       {footer ? (

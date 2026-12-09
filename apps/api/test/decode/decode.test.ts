@@ -59,7 +59,6 @@ describe("POST /v1/decode", () => {
     expect(eventNames(evs)).toEqual([
       "meta",
       "section:job",
-      "section:summary",
       "section:requirements",
       "section:flags",
       "section:salary",
@@ -101,6 +100,47 @@ describe("POST /v1/decode", () => {
     expect(await n("SELECT COUNT(*) AS n FROM job_cache")).toBe(1);
     // resume text is never stored
     expect(JSON.stringify(row)).not.toContain("Zebra-sentinel");
+  });
+
+  it("P3-00: over-budget and legacy-shaped model output is trimmed before it is streamed or stored", async () => {
+    const h = makeHarness(db);
+    const long = (n: number) => Array.from({ length: n }, (_, i) => `w${i}`).join(" ");
+    h.model.output.analysis = {
+      ...ANALYSIS,
+      summary: ["a", "b", "c"],
+      requirements: [{ id: "r1", text: long(30), kind: "must" }],
+      flags: Array.from({ length: 6 }, (_, i) => ({ phrase: `p${i}`, meaning: long(30), severity: "warn" })),
+    };
+    h.model.output.match = {
+      ...MATCH,
+      verdict: `Strong fit! ${long(30)}`,
+      verdictDetail: "legacy",
+      requirements: [
+        { id: "r1", met: "yes", evidence: long(30) },
+        { id: "r2", met: "no", evidence: null },
+        { id: "r3", met: "no", evidence: null },
+      ],
+      gaps: ["No Kubernetes experience in production"],
+    };
+    const { accessToken } = await h.login();
+    const evs = await readEvents(await h.decode(accessToken, { job: jobReq(), resume: await resumeReq() }));
+    expect(eventNames(evs)).not.toContain("section:summary");
+    const sec = <K extends string>(key: K) => {
+      const e = evs.find((x) => x.event === "section" && x.data.key === key);
+      if (!e || e.event !== "section") throw new Error(key);
+      return e.data.data as never as Record<string, unknown> & unknown[];
+    };
+    const reqs = sec("requirements") as unknown as { text: string }[];
+    expect(reqs[0]!.text.split(" ")).toHaveLength(12);
+    const flags = sec("flags") as unknown as { meaning: string }[];
+    expect(flags).toHaveLength(4);
+    expect(flags[0]!.meaning.split(" ")).toHaveLength(12);
+    const m = sec("match") as unknown as { verdict: string; verdictDetail?: string; gaps: string[] };
+    expect(m.verdict).toBe("Worth applying.");
+    expect(m.verdictDetail).toBeUndefined();
+    expect(m.gaps).toEqual(["Kubernetes"]);
+    const row = await db.prepare("SELECT * FROM decodes").first<Record<string, string>>();
+    expect(JSON.stringify(row)).not.toContain("legacy");
   });
 
   it("second user on a cached job: only step 2 runs, analysis cached, quota charged", async () => {

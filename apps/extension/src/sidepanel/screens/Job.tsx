@@ -69,7 +69,7 @@ export function Job() {
               </>
             ) : (
               <>
-                No resume: you&rsquo;ll get the decode without a fit score.{" "}
+                No resume, so no fit score.{" "}
                 <button
                   type="button"
                   onClick={() => app.openResume(true)}
@@ -100,8 +100,7 @@ export function Job() {
           <Card className="flex flex-col gap-2">
             <h2 className="font-display text-md font-semibold text-ink">No job on this page</h2>
             <p className="font-ui text-sm text-ink-2">
-              Open a job post on LinkedIn, Indeed, Greenhouse, Lever, Ashby or Workday, or press
-              Alt+Shift+D on any page.
+              Open a job post, or press Alt+Shift+D.
             </p>
           </Card>
           {recent.length > 0 ? (

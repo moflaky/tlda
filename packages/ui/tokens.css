@@ -1,7 +1,6 @@
 /* tl;da design tokens — "highlighter on paper". Source: design canvas, Brand board. */
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap");
-/* Extension note: Chrome Web Store prefers bundled fonts. In the extension, self-host these
-   three families (woff2 in /fonts) and drop the @import. */
+/* Fonts (Inter 400-700, Space Grotesk 500-700, JetBrains Mono 400-500) are self-hosted by each app
+   via @font-face (see apps/extension/src/styles.css). No runtime font requests. */
 
 :root {
   /* Color */

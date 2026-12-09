@@ -59,7 +59,7 @@ export function FollowUpCard({
         aria-live="polite"
         className="rounded-card bg-highlight-soft px-4 py-3 font-ui text-sm text-ink-2"
       >
-        <b className="text-ink">Thanks, that helps the next person</b>
+        <b className="text-ink">Thanks. That helps others.</b>
       </div>
     );
   }

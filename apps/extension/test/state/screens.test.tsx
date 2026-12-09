@@ -54,7 +54,7 @@ describe("screens", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Decode this job" }));
     expect(t.started).toHaveBeenCalledOnce();
-    expect(await screen.findByText("Reading the fine print…")).toBeInTheDocument();
+    expect(await screen.findByText("Reading the post · 1 of 5")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(await screen.findByRole("button", { name: "Decode this job" })).toBeInTheDocument();
   });
@@ -111,7 +111,7 @@ describe("screens", () => {
         req: { status: "interviewing", via: "followup_card" },
       }),
     );
-    expect(await screen.findByText("Thanks, that helps the next person")).toBeInTheDocument();
+    expect(await screen.findByText("Thanks. That helps others.")).toBeInTheDocument();
   });
 
   it("screen 9: filter chips query the API; the ghost dot has a label", async () => {

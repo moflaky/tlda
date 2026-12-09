@@ -78,7 +78,7 @@ export function Tracker() {
   const filtered = t.filter !== "all" || t.q.trim() !== "";
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-panel flex-col bg-paper">
+    <div className="flex min-h-screen flex-col bg-paper">
       <Header
         variant="back"
         title="Tracker"

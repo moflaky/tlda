@@ -48,7 +48,7 @@ test("a second user decoding the same page in the UI adds only a match call", as
     const page = await ext.openJob(job);
     await sendJobToPanel(page, panel, job.title);
     await decodeToResults(panel);
-    await expect(panel.getByText("Good fit. Worth applying.")).toBeVisible(); // match arrived
+    await expect(panel.getByText(/Worth applying/)).toBeVisible(); // match arrived
   };
 
   await decodeAs("cache-a@example.test");

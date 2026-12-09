@@ -53,21 +53,36 @@ export async function sendJobToPanel(jobPage: Page, panel: Page, title: string):
 }
 
 export const decodeButton = (panel: Page) => panel.getByRole("button", { name: "Decode this job" });
-/** Screen 6: waits for the ghost card. */
+/** A gist row of the result (a button once the decode is done), e.g. `resultRow(panel, "Company")`. */
+export const resultRow = (panel: Page, label: string): Locator =>
+  panel.getByRole("button", { name: new RegExp(`^${label}`) });
+
+/** Opens a gist row if it is closed and returns its pane. */
+export async function openRow(panel: Page, label: string): Promise<Locator> {
+  const row = resultRow(panel, label);
+  await expect(row).toBeVisible();
+  if ((await row.getAttribute("aria-expanded")) !== "true") await row.click();
+  const pane = panel.getByRole("region", { name: new RegExp(`^${label}`) });
+  await expect(pane).toBeVisible();
+  return pane;
+}
+
+/** Screen 6: waits until the decode is done (the footer swaps its progress line for "I applied"). */
 export async function waitForResults(panel: Page): Promise<void> {
-  await expect(panel.getByRole("heading", { name: "Is this job real?" })).toBeVisible({
+  await expect(panel.getByRole("button", { name: "I applied", exact: true })).toBeVisible({
     timeout: 30_000,
   });
 }
 
-/** Screen 4 -> 5 -> 6. Returns once the ghost card is on screen. */
+/** Screen 4 -> 5 -> 6. Returns once the result is on screen. */
 export async function decodeToResults(panel: Page): Promise<void> {
   await decodeButton(panel).click();
   await waitForResults(panel);
 }
 
-/** Text of every reason row in the ghost card. */
+/** Text of every reason in the Ghost reasons pane (opens it). No reasons: the row is plain, so []. */
 export async function ghostReasons(panel: Page): Promise<string[]> {
-  const card = panel.locator("[aria-labelledby='ghost-risk-title']");
-  return (await card.locator("li").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
+  if ((await resultRow(panel, "Ghost reasons").count()) === 0) return [];
+  const pane = await openRow(panel, "Ghost reasons");
+  return (await pane.locator("li").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
 }

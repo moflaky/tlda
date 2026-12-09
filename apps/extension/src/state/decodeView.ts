@@ -19,7 +19,6 @@ export interface DecodeView {
   company: string | null;
   cached: { analysis: boolean; match: boolean } | null;
   job: JobAnalysis["job"] | null;
-  summary: JobAnalysis["summary"] | null;
   requirements: JobAnalysis["requirements"] | null;
   flags: JobAnalysis["flags"] | null;
   salary: JobAnalysis["salary"] | null;
@@ -46,7 +45,6 @@ export function emptyView(
     company: job?.company ?? null,
     cached: null,
     job: null,
-    summary: null,
     requirements: null,
     flags: null,
     salary: null,
@@ -75,8 +73,6 @@ export function applyDecodeEvent(view: DecodeView, ev: DecodeEvent): DecodeView 
       switch (s.key) {
         case "job":
           return { ...view, job: s.data };
-        case "summary":
-          return { ...view, summary: s.data };
         case "requirements":
           return { ...view, requirements: s.data };
         case "flags":
@@ -90,6 +86,9 @@ export function applyDecodeEvent(view: DecodeView, ev: DecodeEvent): DecodeView 
           return { ...view, company_stats: s.data };
         case "match":
           return { ...view, match: s.data };
+        // Anything else (the retired `summary` section from older servers) is ignored.
+        default:
+          return view;
       }
     }
   }
@@ -107,7 +106,6 @@ export function viewFromResult(
     company: r.analysis.job.company,
     cached: { analysis: r.cached.analysis, match: r.cached.match },
     job: r.analysis.job,
-    summary: r.analysis.summary,
     requirements: r.analysis.requirements,
     flags: r.analysis.flags,
     salary: r.analysis.salary,

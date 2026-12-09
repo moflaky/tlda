@@ -7,7 +7,7 @@
 import { expect, test } from "../support/test";
 import { modelCalls } from "../support/mock";
 import { STATS_NUMBERS_JOB } from "../fixtures/jobs";
-import { decodeToResults, onboard, sendJobToPanel } from "../support/panel";
+import { decodeToResults, onboard, openRow, sendJobToPanel } from "../support/panel";
 
 test("Pass: tailor bullets -> copy -> toast -> applied -> stats", async ({
   startApi,
@@ -52,11 +52,11 @@ test("Pass: tailor bullets -> copy -> toast -> applied -> stats", async ({
 
   // Yes -> saved -> the tracker shows Applied.
   await panel.getByRole("button", { name: "Yes, I applied" }).click();
-  await expect(panel.getByText("Saved to your tracker ✓")).toBeVisible();
+  await expect(panel.getByText(/^Saved ✓/)).toBeVisible();
   await panel.getByRole("button", { name: "Back to results" }).click();
 
   // Company response rates (5 shared outcomes at Acme in the dev seed) show on the results.
-  await expect(panel.getByRole("heading", { name: "Will Acme, Inc. answer?" })).toBeVisible();
+  await openRow(panel, "Company");
   await expect(panel.getByRole("progressbar", { name: "Response rate" })).toBeVisible();
 
   await panel.getByRole("button", { name: "Back to job" }).click();

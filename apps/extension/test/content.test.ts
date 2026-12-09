@@ -171,7 +171,7 @@ describe("apply watcher", () => {
     yes.click();
     await vi.advanceTimersByTimeAsync(50);
     expect(send).toHaveBeenCalledWith({ type: "apply:confirm", decodeId: "d1" });
-    expect(shadow()!.querySelector("[data-phase]")!.textContent).toContain("Saved to your tracker");
+    expect(shadow()!.querySelector("[data-phase]")!.textContent).toContain("Saved ✓ We’ll check in next week.");
   });
 
   it("does not stop propagation: the site's own handlers still run", async () => {
@@ -194,7 +194,7 @@ describe("apply watcher", () => {
     expect(toast.textContent).toContain("Applied to Fernhill Studio?"); // falls back to the page job
     [...toast.querySelectorAll("button")].find((b) => b.textContent === "Yes, I applied")!.click();
     await vi.advanceTimersByTimeAsync(0);
-    expect(toast.textContent).toContain("shared anonymously");
+    expect(toast.textContent).toContain("Shared anonymously");
     await vi.advanceTimersByTimeAsync(8000);
     expect(shadow()!.querySelector("[data-phase]")).toBeNull();
   });

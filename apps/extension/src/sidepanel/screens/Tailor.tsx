@@ -323,7 +323,7 @@ export function Tailor() {
   const bullets = result?.kind === "bullets" && result.bullets.length > 0 ? result : null;
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-panel flex-col bg-paper">
+    <div className="flex min-h-screen flex-col bg-paper">
       <Header
         variant="back"
         title={`Tailor for ${company ?? decode.title}`}

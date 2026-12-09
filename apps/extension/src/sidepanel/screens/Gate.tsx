@@ -26,7 +26,7 @@ const BENEFITS = [
 function Frame({ title, children }: { title: string; children: ReactNode }) {
   const app = useActions();
   return (
-    <div className="mx-auto flex min-h-screen max-w-panel flex-col bg-paper">
+    <div className="flex min-h-screen flex-col bg-paper">
       <Header
         variant="back"
         title={title}

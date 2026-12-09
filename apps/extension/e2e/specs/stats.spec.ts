@@ -5,7 +5,7 @@
  */
 import { expect, test } from "../support/test";
 import { STATS_BELOW_JOB, STATS_NUMBERS_JOB } from "../fixtures/jobs";
-import { decodeToResults, onboard, sendJobToPanel } from "../support/panel";
+import { decodeToResults, onboard, openRow, sendJobToPanel } from "../support/panel";
 
 test("below the threshold: not enough data; at 5+: numbers; free and unshared: locked", async ({
   api,
@@ -18,14 +18,14 @@ test("below the threshold: not enough data; at 5+: numbers; free and unshared: l
   const acme = await ext.openJob(STATS_NUMBERS_JOB);
   await sendJobToPanel(acme, panel, STATS_NUMBERS_JOB.title);
   await decodeToResults(panel);
-  await expect(panel.getByRole("heading", { name: "Will Acme, Inc. answer?" })).toBeVisible();
+  await openRow(panel, "Company");
   await expect(panel.getByText(/response rate · from 5 tl;da users, last 6 months/)).toBeVisible();
   await expect(panel.getByRole("progressbar", { name: "Response rate" })).toBeVisible();
 
   const globex = await ext.openJob(STATS_BELOW_JOB);
   await sendJobToPanel(globex, panel, STATS_BELOW_JOB.title);
   await decodeToResults(panel);
-  await expect(panel.getByRole("heading", { name: "Will Globex Corp answer?" })).toBeVisible();
+  await openRow(panel, "Company");
   // The API sends applied: 0 below the threshold (it hides the real count), so no "2 reports" here.
   await expect(panel.getByText(/Not enough tl;da data yet/)).toBeVisible();
   await expect(panel.getByRole("progressbar", { name: "Response rate" })).toHaveCount(0);
@@ -37,6 +37,7 @@ test("below the threshold: not enough data; at 5+: numbers; free and unshared: l
   const page = await free.openJob(STATS_NUMBERS_JOB);
   await sendJobToPanel(page, freePanel, STATS_NUMBERS_JOB.title);
   await decodeToResults(freePanel);
+  await openRow(freePanel, "Company");
   await expect(freePanel.getByText(/Share one outcome to unlock response rates/)).toBeVisible();
   await expect(freePanel.getByRole("progressbar", { name: "Response rate" })).toHaveCount(0);
 });

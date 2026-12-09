@@ -112,10 +112,9 @@ describe("screen 8: Get the Pass", () => {
     open("results-stats-locked");
     t = setup();
     render(<App app={t.app} />);
-    const card = (await screen.findByRole("heading", { name: /Will .* answer/ })).closest(
-      "section",
-    )!;
-    await userEvent.click(within(card).getByRole("button", { name: "Get the Pass" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Company/ }));
+    const pane = await screen.findByRole("region", { name: /^Company/ });
+    await userEvent.click(within(pane).getByRole("button", { name: "Get the Pass" }));
     expect(t.state()).toMatchObject({ screen: "pass", gate: { from: "stats" } });
   });
 });
@@ -244,6 +243,7 @@ describe("locked company stats", () => {
   it("shows the unlock prompt; How it works explains give-to-get", async () => {
     open("results-stats-locked");
     render(<App app={setup().app} />);
+    await userEvent.click(await screen.findByRole("button", { name: /^Company/ }));
     expect(await screen.findByText(/Share one outcome to unlock response rates/)).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "How it works" }));
     const dialog = await screen.findByRole("dialog", { name: "How response rates unlock" });
@@ -259,6 +259,7 @@ describe("locked company stats", () => {
     const on = ME;
     const t = setup({ "me:update": () => on });
     render(<App app={t.app} />);
+    await userEvent.click(await screen.findByRole("button", { name: /^Company/ }));
     await screen.findByRole("button", { name: "How it works" });
     t.app.store.setState({ me: off });
     await userEvent.click(screen.getByRole("button", { name: "How it works" }));
@@ -269,6 +270,7 @@ describe("locked company stats", () => {
   it("numbers show for an unlocked viewer and no lock prompt", async () => {
     open("results");
     render(<App app={setup().app} />);
+    await userEvent.click(await screen.findByRole("button", { name: /^Company/ }));
     expect(await screen.findByRole("progressbar", { name: "Response rate" })).toBeInTheDocument();
     expect(screen.queryByText(/Share one outcome/)).toBeNull();
   });

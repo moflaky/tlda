@@ -30,8 +30,10 @@ Tokens: `packages/ui/tokens.css`. Screen numbers below match the canvas.
 | `FlagChip` + meaning | Chip with quoted phrase: warn/high → flag-soft bg + flag-ink text; positive → match-soft + match-ink; info → outline. Meaning in 13px ink-2 below. |
 | `SalaryCard` | Range in JetBrains Mono 600 22px; badge "Listed" (outline) or "Inferred" (highlight); note in 12px graphite. |
 | `UpsellCard` | Ink background, white text, PASS badge, highlight button. |
-| `GhostRiskCard` | Header row: label "Is this job real?" + level chip: **Low risk** (match-soft bg, match-ink text, ✓ icon), **Medium risk** (highlight bg, ink text, ! icon), **High risk** (flag-soft bg, flag-ink text, ⚠ icon), **Not enough info** (outline, ? icon). Below: up to 4 signal rows, raising signals first, each an icon (▲ raises risk in flag-ink, ▼ lowers in match-ink) + the signal's `detail` sentence. Footer link "How we check" → short explainer sheet. `careers.status = pending`: last row shows a spinner and "Checking Acme's careers page…". Never the words "fake" or "real job". |
-| `CompanyStatsCard` | "Will Acme answer?" Three numbers in JetBrains Mono: applied · heard back · interviews, plus a response-rate bar. Caption "From 38 tl;da users, last 6 months". States: numbers · below threshold ("Not enough tl;da data yet. Mark when you apply to help the next person.") · locked (numbers blurred-out placeholders "—", text "Share one outcome to unlock response rates, or get the Pass", button "How it works"). |
+| `GhostRiskCard` | Gallery component, kept for reference; the side panel no longer renders it. Its content is the Ghost reasons pane (below). It has **no heading**: the old "Is this job real?" title broke the never-"real" rule and the verdict strip already says "Ghost risk". Level chip: **Low** (match-soft bg, match-ink text, ✓ icon), **Medium** (highlight bg, ink text, ! icon), **High** (flag-soft bg, flag-ink text, ⚠ icon), **Not enough info** (outline, ? icon). Signal rows: raising signals first, each an icon (▲ raises risk in flag-ink, ▼ lowers in match-ink) + the signal's `detail` sentence. Link "How we check" → short explainer sheet. `careers.status = pending`: last row shows a spinner and "Checking Acme's careers page…". Never the words "fake" or "real job". |
+| `CompanyStatsCard` | Content of the Company pane (the side panel shows it under the "Company" row, with no "Will Acme answer?" heading; the long name stays out of the row). Three numbers in JetBrains Mono: applied · heard back · interviews, plus a response-rate bar. Caption "From 38 tl;da users, last 6 months". States: numbers · below threshold ("Not enough tl;da data yet. Mark when you apply to help the next person.") · locked (numbers blurred-out placeholders "—", text "Share one outcome to unlock response rates, or get the Pass", button "How it works"). |
+| `VerdictStrip` (side panel) | One bordered card, full width of the content column. Top: three equal cells, each a value over a mono caption: **Fit** (64px ring, number as real text; "··" while reading, "—" without a resume), **Ghost risk** (level chip: Low / Medium / High / Unknown, "Checking…" while the careers check runs), **Salary** (range + caption "Listed"; or "Not listed" + caption "Inferred $120k–$150k" or "No estimate"). Bottom band: one line, the model's stance (highlighted) + a detail built in the client from `requirements` and `gaps` ("You meet 4 of 6 musts; Kubernetes is the gap."), and the `StatusMenu` chip. The band turns flag-soft when fit < 50 and ghost risk is high. Without a resume: "Add your resume to get a fit score" + "Add resume". Every slot has its final height from the first paint. |
+| `GistRow` (side panel) | One line per section inside one bordered card: label (Inter 600 13px) + gist (13px ink-2, one line, ellipsis, ≤ 8 words, built client-side from structured data) + chevron. A real `<button aria-expanded aria-controls>`, 44px tall, whole row tappable, focus ring drawn inside the row. **Single-open accordion**: opening one closes the previous; the pane (paper background) holds the section content. A row with nothing to expand ("None found. Nice.", 0 ghost reasons, no salary note) is a plain, non-interactive row with no chevron. Attention accent: flag-ink text for the part that needs a look, 4px flag rule on the left edge for alert rows. Pending: label + skeleton bar, same height. |
 | `StatusMenu` | Chip-button showing the current status (Saved, Applied · Dec 4, Interviewing, Offer, Rejected, No response, Withdrawn) that opens a menu of all statuses. Colors: applied ink outline; interviewing/offer match-soft; rejected/no response graphite. |
 | `ApplyToast` (content script) | Shadow-DOM, bottom-right above the pill, 320px card: "Applied to {company}?" + Yes (primary) / Not yet (ghost). Auto-dismiss 8 s. Never blocks the site's own apply flow. |
 | `FollowUpCard` | Top of the panel body: "Heard back from {company}?" + "{title} · applied {n} days ago" + three buttons Interview / Rejected / Nothing yet. Dismiss × snoozes 3 days. Stacks max 3, then "+ N more in Tracker". |
@@ -44,38 +46,34 @@ Tokens: `packages/ui/tokens.css`. Screen numbers below match the canvas.
 Each screen lists the data it needs and every state an agent must build.
 
 ### 1 · Welcome
-First open after install, or signed out. Headline "Too long? We read it.", three numbered value lines, primary "Continue with Google" (Phase 1: "Continue (dev)" → `/auth/dev`), secondary "See an example decode" (opens screen 6 with `/demo` data, read-only, banner "Example"). Footnote: "Free plan: 5 decodes a day with a Google account. No card needed."
+First open after install, or signed out. Headline "Too long? We read it." (no intro paragraph), three numbered value lines ("Fit score with the evidence" · "Must-haves vs nice-to-haves" · "Red flags and salary, in plain English"), then Google's neutral sign-in button: white fill, 1px `rule-strong` outline, the multicolour "G" (inline SVG, 18px, Google's own colours defined once as `--brand-google-*` in the extension's `styles.css`; the only non-token colours in the app), text "Continue with Google" in self-hosted Roboto Medium 14/20 (this button only), 44px tall. Secondary "See an example decode" (opens screen 6 with `/demo` data, read-only, banner "Example"). Footnote: "Free: 5 decodes a day. No card needed." The dev email form ("Continue (dev)" → `/auth/dev`) renders only in development builds (`__TLDA_DEV__`); production builds contain none of it.
 States: default · signing in (button spinner, disabled) · sign-in error (inline message under buttons).
 
 ### 2 · Add your resume
 "Step 1 of 2" header with Back and Skip. Drop zone (PDF/DOCX, ≤ 2 MB), "Paste resume text" secondary, privacy note card with lock icon.
 States: empty · drag-over (ink dashed border, highlight-soft bg) · parsing (spinner in drop zone) · error ("Couldn't read that file. Try a PDF or paste the text.") · paste mode (textarea, 8,000 char counter, Save).
-Skip → screen 4 with "No resume: you'll get the decode without a fit score" note.
+Skip → screen 4 with "No resume, so no fit score." note.
 
 ### 3 · Confirm what we read
 File card (name, pages, words, Replace), current title + years of experience (parsed locally; editable), skill chips (× to remove, + Add), "You're set" tip mentioning supported sites and Alt+Shift+D, primary "Looks right".
 States: default · nothing parsed (title/years show "Not found, add it" inputs).
 
 ### 4 · Job detected
-Shown when the active tab's adapter returned a job. On-page pill (see Pill). Panel: "DETECTED ON {SOURCE}" label, job card (title, company · location · type, word count + posted), resume line ("Comparing against {file}" or "No resume, add one" link), primary 52px "Decode this job", usage meter at bottom ("1 of 5 free decodes used today" + "Get the Pass" link; Pass: "Pass · 41 days left").
-States: job detected · no job on this page ("Open a job post on LinkedIn, Indeed, Greenhouse, Lever, Ashby or Workday, or press Alt+Shift+D on any page." + list of recent decodes) · already decoded (button becomes "View decode" + small "Re-decode" link; re-decode of the same job + resume is free).
+Shown when the active tab's adapter returned a job. On-page pill (see Pill). Panel: "DETECTED ON {SOURCE}" label, job card (title, company · location · type, word count + posted), resume line ("Comparing against {file}" or "No resume, add one" link), primary 52px "Decode this job", usage meter at bottom ("1 of 5 free today" + "Get the Pass" link; Pass: "Pass · 41 days left").
+States: job detected · no job on this page ("Open a job post, or press Alt+Shift+D." (supported sites live in the store listing and the screen 3 tip) + list of recent decodes) · already decoded (button becomes "View decode" + small "Re-decode" link; re-decode of the same job + resume is free).
 
-### 5 · Decoding
-Header with Cancel. Score ring placeholder ("··"), "Reading the fine print…", StepList: Pulled the job description → Checking the company’s careers page → Separated must-haves from nice-to-haves → Checking against your resume → Looking for red flags. Sections render progressively as SSE `section` events arrive (requirements card fills first). Footer: "Usually 5–8 seconds. You can keep browsing."
-States: streaming · cache hit (skip straight to screen 6, no animation delay) · cancelled (back to 4, nothing charged unless the model call already finished) · error → screen 4 with a dismissible error banner mapped from `error.code`.
+### 5 · Decoding (merged into screen 6)
+There is no separate decoding layout. The result layout (screen 6) appears the moment a decode starts, with every slot at its final height: the fit ring shows "··", the ghost and salary cells and the verdict line are skeleton bars, and each of the five gist rows shows its label with a skeleton bar where the gist goes. Nothing moves when SSE `section` events arrive; each skeleton is replaced in place by the gist (provisional until the match lands: "6 found · 5 must", never "met"). Arrived rows are not expandable until the decode is done. Header: **Cancel** on the left, the title in the middle. Footer (same height as the "I applied" footer): one progress line with a 5-segment bar, "Reading the post · 1 of 5" (4 segments without a resume), and "About 5–8 seconds. Keep browsing."
+States: streaming · cache hit (no delay: the layout is already there) · cancelled (back to 4, nothing charged unless the model call already finished) · error → screen 4 with a dismissible error banner mapped from `error.code`.
 
 ### 6 · Results
-Header: back, "{title} · {company}", copy-summary icon. Body order (verdict first):
-1. **Score card:** ScoreRing + verdict + verdictDetail, with the `StatusMenu` chip under the verdict. No resume → "Add your resume to get a fit score" card in place of the ring.
-2. **GhostRiskCard** ("Is this job real?").
-3. **CompanyStatsCard** ("Will {company} answer?").
-4. "In plain English": 3 bullets.
-5. "Requirements vs you": RequirementRows, musts first. Without resume: MUST/NICE only, no icons.
-6. "Read between the lines": FlagChips + meanings. None → "No red flags found. Nice."
-7. Salary card.
-8. Pass upsell card (free) **or** "Tailor my resume" entry card (Pass). Title uses the first gap: "Close the {gap} gap".
-9. Footer: primary "I applied" (sets status; becomes the StatusMenu once applied) and "Was this right?" (thumbs).
-States: full · no resume · ghost pending (careers check still running) · ghost unknown · company stats locked / below threshold · example/demo (banner "Example decode", actions disabled except Sign in).
+Header: back, "{title} · {company}" (one line, truncates with an ellipsis; the full text is in the `title` attribute, and when it is cut off an identity line under the header shows the full company name and the title/location), copy-summary icon. Scan-first layout; "above the fold" means the **verdict strip**:
+1. **VerdictStrip**: fit ring · ghost level · salary, then one verdict line (stance + "You meet X of Y musts; {first gap} is the gap." built client-side) and the `StatusMenu` chip.
+2. **Gist rows**, one line each, single-open accordion, in this order: **Requirements** ("4 of 6 met · gap: Kubernetes"; without a resume "6 found · 5 must") · **Flags** ("2 to watch"; "None found. Nice." is a plain row) · **Salary** ("Listed" / "Not listed · inferred range" / "Not listed"; no judgement of the level) · **Company** ("38 reports · 24% heard back" / "Too few reports yet" / "Share one outcome to unlock") · **Ghost reasons** ("1 raises, 2 lower risk" / "Checking careers page…"; plain row when there are none). Panes: Requirements = top 5 (musts first, gaps before met) + "Show all N"; Flags = FlagChips + meanings; Salary = range + note; Company = the CompanyStatsCard content; Ghost reasons = signal rows + "How we check".
+3. Pass upsell card (free) **or** "Tailor my resume" entry card (Pass). Title uses the first gap: "Close the {gap} gap". **Hidden when fit < 50 or there is no fit score.**
+4. Footer (sticky, full panel width): primary "I applied" (sets status; becomes the StatusMenu once applied).
+No "In plain English" card: the model's `summary` and `verdictDetail` are never rendered (old stored decodes may still carry them).
+States: full · no resume · ghost pending (careers check still running: "Checking…" chip, "Checking careers page…" row) · ghost unknown · company stats locked / below threshold · **low fit + high ghost risk** (verdict band flag-soft, Ghost reasons row moves to the top with the flag accent) · 40-character company name (truncated header + identity line) · example/demo (banner "Example decode", actions disabled except Sign in).
 
 ### 7 · Tailor (Pass)
 Header back + "Tailor for {company}" + Pass badge. Tabs: Bullets · Cover letter · Interview Qs. Tone chips (Direct, Formal, Warm). Bullets tab: cards with YOURS (struck through) → FOR THIS JOB (job phrases highlighted), Regenerate + Copy per card; note "Brackets mark numbers only you know. We never invent metrics."; footer "Copy all N bullets". Cover letter: editable textarea + Copy. Interview Qs: question + "why they'll ask".
@@ -97,10 +95,10 @@ Account card (email, sign-in method, plan badge; Pass shows days left + "Extend 
 Clock icon tile, "Free decodes are busy today", local reset time from `resetsAt`, remaining free decodes preserved, "While you wait" links (history, example decode), "Pass holders aren't affected.", primary highlight "Get the Pass", secondary "Remind me when it resets" (chrome.alarms + notification; Phase 3, hide until built).
 
 ### 12 · "Applied?" toast (on the job site)
-`ApplyToast` appears when the user clicks the site's Apply / Easy Apply for a job they decoded in the last 24 h. Yes → status `applied` (via `apply_click_toast`), toast changes to "Saved to your tracker ✓ We'll check in next week." First time only: one extra line "Your outcome is shared anonymously to show response rates. Change in Settings." Not yet → dismiss. The panel shows the same toast after copying tailored text (via `copy_toast`).
+`ApplyToast` appears when the user clicks the site's Apply / Easy Apply for a job they decoded in the last 24 h. Yes → status `applied` (via `apply_click_toast`), toast changes to "Saved ✓ We'll check in next week." First time only: one extra line "Shared anonymously. Change in Settings." Not yet → dismiss. The panel shows the same toast after copying tailored text (via `copy_toast`).
 
 ### 13 · Follow-up card
-`FollowUpCard`s at the top of screens 4 and 9 when `followUpsDue > 0`; extension icon badge shows the count. Interview → `interviewing`, Rejected → `rejected`, Nothing yet → stays `applied` and schedules the day-21 prompt (at day 21, Nothing yet → `no_response`). After an answer: inline "Thanks, that helps the next person" for 2 s.
+`FollowUpCard`s at the top of screens 4 and 9 when `followUpsDue > 0`; extension icon badge shows the count. Interview → `interviewing`, Rejected → `rejected`, Nothing yet → stays `applied` and schedules the day-21 prompt (at day 21, Nothing yet → `no_response`). After an answer: inline "Thanks. That helps others." for 2 s.
 
 ## Error code → UI map
 
@@ -124,3 +122,7 @@ Single page, sections: nav, hero (headline, highlighted mock post + dark score c
 ## Copy rules
 
 Plain verbs, second person, no exclamation marks except "Nice." on no-flags. Never call the free tier "trial". Never call a job "fake" or "real"; say "ghost risk" and show the reasons. Say "decode", not "analysis". Numbers we don't know are written as a range labeled "inferred" or as `[X]`.
+
+**Word budgets.** Section headline ≤ 6 words, bullet ≤ 12, verdict ≤ 15, row gist ≤ 8. Don't repeat a number or icon in words ("1 of 5 free today", not "1 of 5 free decodes used today"). The model's copy fields are bounded in words, not characters (see PROMPTS.md), and the client builds anything it can from structured data instead of asking the model for prose.
+
+**Layout width.** The side panel can be dragged wider than 400px. Backgrounds that frame the screen (header, sticky footer) always span the full panel; their content, and the page content, stay in a readable 400px column (centred, side padding grows). Check at 320, 400 and 700px.

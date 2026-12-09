@@ -150,7 +150,7 @@ export function Settings() {
   const me = useApp((s) => s.me);
   const sharing = useApp((s) => s.sharing);
   return (
-    <div className="mx-auto flex min-h-screen max-w-panel flex-col bg-paper">
+    <div className="flex min-h-screen flex-col bg-paper">
       <Header variant="back" title="Settings" onBack={() => app.back()} />
       <main className="flex flex-1 flex-col gap-4 p-5">
         <AccountCard />
@@ -176,7 +176,7 @@ export function Settings() {
           <CardTitle id="sharing-title">Sharing</CardTitle>
           <Toggle
             label="Share my outcomes anonymously"
-            hint="Only counts like “38 applied, 4 heard back” per company, never your name or resume."
+            hint="Counts only, like “38 applied, 4 heard back”. Never your name or resume."
             checked={me?.user.shareOutcomes ?? true}
             disabled={!me || sharing.saving}
             onChange={(v) => void app.setShareOutcomes(v)}

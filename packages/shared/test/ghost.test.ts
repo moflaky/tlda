@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   GHOST_POINTS,
+  WORD_BUDGETS,
+  wordCount,
   computeGhostRisk,
   type CareersCheck,
   type CompanyStats,
@@ -76,6 +78,37 @@ const withAnalysis = (
   };
 };
 const keys = (r: ReturnType<typeof computeGhostRisk>) => r.signals.map((s) => s.key);
+
+describe("ghost signal detail word budget (P3-00)", () => {
+  it("every detail is at most 12 words, even with a long company name and quote", () => {
+    const long = "Northwind Contoso Fabrikam Adventure Works Wide World Importers Holdings International";
+    const r = computeGhostRisk(
+      base({
+        meta: { postedAt: daysAgo(90), repostedLabel: true },
+        repostsSeen: 3,
+        companyName: long,
+        careers: careers({
+          status: "closed",
+          closedAt: daysAgo(3),
+        }),
+        companyStats: stats({ companyName: long }),
+        analysis: withAnalysis({ usState: "NY" }, false, [
+          "we are always looking for talented people to join our growing pipeline",
+        ]),
+      }),
+    );
+    expect(r.signals.length).toBeGreaterThanOrEqual(5);
+    for (const s of r.signals) {
+      expect(wordCount(s.detail), s.detail).toBeLessThanOrEqual(WORD_BUDGETS.ghostDetail);
+      expect(s.detail.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("leaves short details untouched", () => {
+    const r = computeGhostRisk(base({ meta: { postedAt: daysAgo(2) } }));
+    expect(r.signals[0]!.detail).toBe("Posted 2 days ago");
+  });
+});
 
 describe("computeGhostRisk", () => {
   it("ghosty post (old, reposted, not on board, evergreen, no salary in NY) -> high", () => {

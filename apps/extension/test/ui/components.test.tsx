@@ -43,7 +43,8 @@ describe("GhostRiskCard", () => {
     ["unknown", fx.GHOST_UNKNOWN, "Not enough info"],
   ] as const)("shows the %s level", (_n, ghost, label) => {
     render(<GhostRiskCard ghost={ghost} company="Acme" />);
-    expect(screen.getByText("Is this job real?")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Ghost risk" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading")).toBeNull();
     expect(screen.getByText(label)).toBeInTheDocument();
   });
 
@@ -213,7 +214,7 @@ describe("ApplyToast", () => {
         yes.focus();
         yes.click();
       });
-      expect(screen.getByText("Saved to your tracker ✓")).toBeInTheDocument();
+      expect(screen.getByText("Saved ✓ We’ll check in next week.")).toBeInTheDocument();
       act(() => void vi.advanceTimersByTime(8000));
       expect(onDismiss).toHaveBeenCalledOnce();
     } finally {
@@ -227,8 +228,8 @@ describe("ApplyToast", () => {
     expect(screen.getByText("Applied to Acme?")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Yes, I applied" }));
     expect(onYes).toHaveBeenCalledOnce();
-    expect(screen.getByText("Saved to your tracker ✓")).toBeInTheDocument();
-    expect(screen.getByText(/shared anonymously/)).toBeInTheDocument();
+    expect(screen.getByText("Saved ✓ We’ll check in next week.")).toBeInTheDocument();
+    expect(screen.getByText(/Shared anonymously/)).toBeInTheDocument();
   });
 
   it("Not yet dismisses", async () => {
@@ -302,7 +303,7 @@ describe("FollowUpCard", () => {
       );
       act(() => screen.getByRole("button", { name: "Interview" }).click());
       expect(onAnswer).toHaveBeenCalledWith("interviewing");
-      expect(screen.getByText("Thanks, that helps the next person")).toBeInTheDocument();
+      expect(screen.getByText("Thanks. That helps others.")).toBeInTheDocument();
       act(() => void vi.advanceTimersByTime(2000));
       expect(onThanksDone).toHaveBeenCalledOnce();
     } finally {
@@ -366,6 +367,10 @@ describe("smaller components", () => {
     expect(container.querySelector(".stroke-match")).toBeNull();
     rerender(<ScoreRing score={null} />);
     expect(screen.getByRole("img", { name: "Fit score pending" })).toHaveTextContent("··");
+    rerender(<ScoreRing score={null} size={64} placeholder="—" />);
+    expect(screen.getByRole("img", { name: "Fit score pending" })).toHaveTextContent("—");
+    rerender(<ScoreRing score={74} size={64} />);
+    expect(container.querySelector("svg")).toHaveAttribute("width", "64");
   });
 
   it("RequirementRow shows MUST/NICE, partial text, and no icon without a resume", () => {
@@ -415,7 +420,7 @@ describe("smaller components", () => {
   it("UsageMeter exposes progress", () => {
     render(<UsageMeter used={1} limit={5} />);
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
-    expect(screen.getByText("1 of 5 free decodes used today")).toBeInTheDocument();
+    expect(screen.getByText("1 of 5 free today")).toBeInTheDocument();
   });
 
   it("PlanBadge, Wordmark, Skeleton, StepList", () => {
@@ -530,8 +535,7 @@ describe("copy rules", () => {
     expect(text).not.toMatch(/\bfake\b/i);
     expect(text).not.toMatch(/real job/i);
     expect(text).not.toMatch(/\bgenuine\b|\blegit\b/i);
-    // The card title is a question, never a verdict word on its own line.
-    expect(text).toContain("Is this job real?");
+    expect(text).not.toMatch(/Is this job real/i);
   });
 
   it("no hardcoded colors or arbitrary values in src/ui sources", () => {
@@ -550,8 +554,7 @@ describe("copy rules", () => {
       expect(src, f).not.toMatch(/\brgba?\(/);
       expect(src, f).not.toMatch(/className="[^"]*\[[^\]]*\]/);
       if (!f.includes("gallery") || f.endsWith(".tsx")) {
-        // "fake"/"real" as words in string literals (the card title question is allowed).
-        const stripped = src.replace(/Is this job real\?/g, "");
+        const stripped = src;
         expect(stripped, f).not.toMatch(/\bfake\b/i);
         expect(stripped, f).not.toMatch(/\breal job\b/i);
       }

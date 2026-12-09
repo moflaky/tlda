@@ -25,7 +25,7 @@ export function Confirm() {
   };
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-panel flex-col bg-paper">
+    <div className="flex min-h-screen flex-col bg-paper">
       <Header variant="back" title="Step 2 of 2" onBack={() => app.back("resume")} />
       <main className="flex flex-1 flex-col gap-4 p-5">
         <h2 className="font-display text-xl font-bold text-ink">Here&rsquo;s what we read</h2>

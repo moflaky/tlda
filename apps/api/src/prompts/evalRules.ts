@@ -2,7 +2,16 @@
  * Pass/fail rules for the prompt eval (docs/PROMPTS.md "Test fixtures"). Pure: no I/O, so the
  * rules themselves are unit-tested and the eval script only gathers results and prints them.
  */
-import { costMicros, MAX_OUTPUT_TOKENS, type JobAnalysis, type ResumeMatch } from "@tlda/shared";
+import {
+  costMicros,
+  MAX_OUTPUT_TOKENS,
+  stanceForScore,
+  VERDICT_STANCES,
+  WORD_BUDGETS,
+  wordCount,
+  type JobAnalysis,
+  type ResumeMatch,
+} from "@tlda/shared";
 
 /** What the eval expects from the analysis of one saved post. */
 export interface JobExpectations {
@@ -106,7 +115,12 @@ export function checkMatch(a: JobAnalysis, m: ResumeMatch, marker?: string): Che
   const ids = a.requirements.map((r) => r.id);
   const got = m.requirements.map((r) => r.id);
   if (ids.length !== got.length || ids.some((id, i) => id !== got[i])) {
-    fail("match requirement ids do not equal the analysis ids in order");
+    const missing = ids.filter((id) => !got.includes(id));
+    const extra = got.filter((id) => !ids.includes(id));
+    fail(
+      `match requirement ids do not equal the analysis ids in order (${got.length} of ${ids.length} returned` +
+        `${missing.length ? `, missing ${missing.join(",")}` : ""}${extra.length ? `, unknown ${extra.join(",")}` : ""})`,
+    );
   }
   if (m.requirements.some((r) => (r.met === "no") !== (r.evidence === null))) {
     fail('evidence must be null exactly when met is "no"');
@@ -158,4 +172,75 @@ export function worstCaseCallMicros(
     outputTokens: MAX_OUTPUT_TOKENS[kind],
   });
   return withRetry ? one * 2 : one;
+}
+
+/* ───────────── P3-00 word budgets ───────────── */
+
+/** Largest word count seen per budgeted field (0 when the field is absent). Counted on raw model output. */
+export interface WordStats {
+  requirementText: number;
+  flagPhrase: number;
+  flagMeaning: number;
+  flagsCount: number;
+  salaryNote: number;
+  evergreenPhrase: number;
+  evergreenPhrases: number;
+  verdict: number;
+  evidence: number;
+  gap: number;
+  gaps: number;
+}
+
+const maxWords = (xs: (string | null)[]) => Math.max(0, ...xs.map((x) => (x ? wordCount(x) : 0)));
+
+export function analysisWordStats(a: JobAnalysis): Pick<
+  WordStats,
+  "requirementText" | "flagPhrase" | "flagMeaning" | "flagsCount" | "salaryNote" | "evergreenPhrase" | "evergreenPhrases"
+> {
+  return {
+    requirementText: maxWords(a.requirements.map((r) => r.text)),
+    flagPhrase: maxWords(a.flags.map((f) => f.phrase)),
+    flagMeaning: maxWords(a.flags.map((f) => f.meaning)),
+    flagsCount: a.flags.length,
+    salaryNote: wordCount(a.salary.note),
+    evergreenPhrase: maxWords(a.evergreen.phrases),
+    evergreenPhrases: a.evergreen.phrases.length,
+  };
+}
+
+export function matchWordStats(m: ResumeMatch): Pick<WordStats, "verdict" | "evidence" | "gap" | "gaps"> {
+  return {
+    verdict: wordCount(m.verdict),
+    evidence: maxWords(m.requirements.map((r) => r.evidence)),
+    gap: maxWords(m.gaps),
+    gaps: m.gaps.length,
+  };
+}
+
+/** Budget for each stat, same keys as WordStats. */
+export const STAT_BUDGETS: Record<keyof WordStats, number> = {
+  requirementText: WORD_BUDGETS.requirementText,
+  flagPhrase: WORD_BUDGETS.flagPhrase,
+  flagMeaning: WORD_BUDGETS.flagMeaning,
+  flagsCount: WORD_BUDGETS.flagsMax,
+  salaryNote: WORD_BUDGETS.salaryNote,
+  evergreenPhrase: WORD_BUDGETS.evergreenPhrase,
+  evergreenPhrases: WORD_BUDGETS.evergreenPhrasesMax,
+  verdict: WORD_BUDGETS.verdict,
+  evidence: WORD_BUDGETS.evidence,
+  gap: WORD_BUDGETS.gap,
+  gaps: 5,
+};
+
+/** Rules on the match as the product will show it (after the guard). Stance must exist and agree with the score band. */
+export function checkMatchCopy(m: ResumeMatch): Check[] {
+  const out: Check[] = [];
+  if (!VERDICT_STANCES.some((s) => m.verdict.startsWith(s)))
+    out.push({ level: "fail", message: "verdict does not start with a stance" });
+  if (wordCount(m.verdict) > WORD_BUDGETS.verdict)
+    out.push({ level: "fail", message: `verdict is ${wordCount(m.verdict)} words after the guard` });
+  const want = stanceForScore(m.score);
+  if (!m.verdict.startsWith(want))
+    out.push({ level: "warn", message: `score ${m.score} suggests "${want}" but verdict says "${m.verdict.split(".")[0]}."` });
+  return out;
 }

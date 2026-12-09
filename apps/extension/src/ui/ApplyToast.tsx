@@ -44,8 +44,7 @@ export function ApplyToast({
 
   const shared = firstTime ? (
     <p className="font-ui text-xs text-rule-strong">
-      First time only: your outcome is shared anonymously to show response rates. Change in
-      Settings.
+      Shared anonymously. Change in Settings.
     </p>
   ) : null;
 
@@ -69,7 +68,7 @@ export function ApplyToast({
           ;
         </span>
         <p className="m-0 flex-1 font-display text-md font-semibold">
-          {phase === "ask" ? `Applied to ${company}?` : "Saved to your tracker ✓"}
+          {phase === "ask" ? `Applied to ${company}?` : "Saved ✓ We’ll check in next week."}
         </p>
         <IconButton
           aria-label="Close"

@@ -191,6 +191,12 @@ export function Gallery() {
         <Variant label="96 · 74">
           <ScoreRing score={74} size={96} />
         </Variant>
+        <Variant label="64 · 74 (verdict strip)">
+          <ScoreRing score={74} size={64} />
+        </Variant>
+        <Variant label="64 · no resume">
+          <ScoreRing score={null} size={64} placeholder="—" />
+        </Variant>
         <Variant label="below 50 (graphite)">
           <ScoreRing score={38} />
         </Variant>

@@ -235,7 +235,7 @@ describe("copy → Applied? toast", () => {
     expect(t.calls.find((c) => c.type === "status:set")).toMatchObject({
       req: { status: "applied", via: "copy_toast" },
     });
-    expect(await screen.findByText("Saved to your tracker ✓")).toBeVisible();
+    expect(await screen.findByText("Saved ✓ We’ll check in next week.")).toBeVisible();
   });
 
   it("copying one bullet shows it too, and Not yet dismisses", async () => {

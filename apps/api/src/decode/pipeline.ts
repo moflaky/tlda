@@ -11,7 +11,6 @@ import {
   computeGhostRisk,
   JobAnalysisSchema,
   PLANS,
-  ResumeMatchSchema,
   type CareersCheck,
   type CompanyStats,
   type DecodeEvent,
@@ -27,8 +26,9 @@ import type { GatedCall } from "../gate";
 import { careersCheck, type Fetcher } from "../careers";
 import { countReposts, normalizeCompany, rememberJob } from "../jobs";
 import { now, nowIso } from "../lib/clock";
+import { guardAnalysis, guardMatch } from "../prompts/budgets";
 import { ANALYZE_JOB_SYSTEM, buildAnalyzeJobUser } from "../prompts/analyzeJob";
-import { buildMatchResumeUser, MATCH_RESUME_SYSTEM } from "../prompts/matchResume";
+import { buildMatchResumeUser, MATCH_RESUME_SYSTEM, matchSchemaFor } from "../prompts/matchResume";
 import { getCompanyStats } from "../stats/companyStats";
 import {
   enforceHistoryCap,
@@ -167,7 +167,7 @@ export async function runDecodePipeline(
     });
     realCalls++;
     costMicros += r.costMicros;
-    analysis = r.data;
+    analysis = guardAnalysis(r.data);
     await putCachedAnalysis(db, {
       hash: jobHash,
       job,
@@ -188,7 +188,8 @@ export async function runDecodePipeline(
     data: Extract<Extract<DecodeEvent, { event: "section" }>["data"], { key: K }>["data"],
   ) => emit({ event: "section", data: { key, data } } as DecodeEvent);
   section("job", analysis.job);
-  section("summary", analysis.summary);
+  // Legacy: decodes cached before P3-00 still carry a summary. New analyses have none.
+  if (analysis.summary) section("summary", analysis.summary);
   section("requirements", analysis.requirements);
   section("flags", analysis.flags);
   section("salary", analysis.salary);
@@ -210,11 +211,19 @@ export async function runDecodePipeline(
           seniority: analysis.job.seniority,
           resumeText: resume.text,
         }),
-        schema: ResumeMatchSchema,
+        schema: matchSchemaFor(analysis.requirements.map((x) => x.id)),
       });
       realCalls++;
       costMicros += r.costMicros;
-      return { match: r.data, model: r.model, cached: false };
+      return {
+        match: guardMatch(
+          r.data,
+          undefined,
+          analysis.requirements.map((x) => x.id),
+        ),
+        model: r.model,
+        cached: false,
+      };
     })();
     matchP.catch(noop);
   }

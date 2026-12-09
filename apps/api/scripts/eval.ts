@@ -28,15 +28,25 @@ import { dirname, join } from "node:path";
 import {
   costMicros,
   JobAnalysisSchema,
+  MAX_OUTPUT_TOKENS,
   type TokenUsage,
-  ResumeMatchSchema,
   type JobAnalysis,
   type ResumeMatch,
 } from "@tlda/shared";
 import { callModel, DEFAULT_MODEL_BASE_URL, type ModelRequest } from "../src/model/client";
 import { ANALYZE_JOB_SYSTEM, buildAnalyzeJobUser } from "../src/prompts/analyzeJob";
-import { buildMatchResumeUser, MATCH_RESUME_SYSTEM } from "../src/prompts/matchResume";
 import {
+  buildMatchResumeUser,
+  MATCH_RESUME_SYSTEM,
+  matchSchemaFor,
+} from "../src/prompts/matchResume";
+import { guardAnalysis, guardMatch } from "../src/prompts/budgets";
+import {
+  analysisWordStats,
+  checkMatchCopy,
+  matchWordStats,
+  STAT_BUDGETS,
+  type WordStats,
   checkAnalysis,
   checkInjectionScore,
   checkMatch,
@@ -99,11 +109,11 @@ function parseArgs(argv: string[]) {
     else if (v === "--budget-micros") {
       a.budget = Number(argv[++i]);
       a.budgetSet = true;
-    }
-    else if (v === "--only") a.only = argv[++i] ?? null;
+    } else if (v === "--only") a.only = argv[++i] ?? null;
     else if (v === "--") continue;
     else throw new Error(`Unknown argument: ${v}`);
   }
+  if (a.dry && !a.tailor) a.dryRun = true; // pre-flight only; --tailor --dry is the offline recorded check
   if (a.tailor && !a.budgetSet) a.budget = DEFAULT_TAILOR_BUDGET_MICROS;
   if (!Number.isInteger(a.budget) || a.budget <= 0)
     throw new Error("--budget-micros must be a positive integer");
@@ -150,7 +160,10 @@ function startMock(): Promise<{ url: string; server: Server }> {
         system: { text: string }[];
         messages: { content: string }[];
       };
-      const body = { system: parsed.system.map((b) => b.text).join(" "), messages: parsed.messages };
+      const body = {
+        system: parsed.system.map((b) => b.text).join(" "),
+        messages: parsed.messages,
+      };
       const user = body.messages[0]!.content;
       let out: unknown;
       if (body.system.startsWith("You help a job seeker")) {
@@ -174,7 +187,6 @@ function startMock(): Promise<{ url: string; server: Server }> {
             remote: "unknown",
             seniority: "unknown",
           },
-          summary: ["Mock one.", "Mock two.", "Mock three."],
           requirements: nonJob
             ? [{ id: "r1", text: "Not a job posting", kind: "nice" }]
             : [
@@ -209,8 +221,7 @@ function startMock(): Promise<{ url: string; server: Server }> {
         const reqs = [...user.matchAll(/^(r\d+) \[(must|nice)\]/gm)].map((m) => m[1]!);
         out = {
           score: 70,
-          verdict: "Good fit. Worth applying.",
-          verdictDetail: "Mock detail.",
+          verdict: "Worth applying. Mock reason.",
           requirements: reqs.map((id, i) =>
             i % 2 === 0
               ? { id, met: "yes", evidence: "Mock evidence" }
@@ -258,7 +269,9 @@ function runTailorDry(path: string): number {
   console.log(formatTailorTable(rows) + "\n");
   for (const l of summarizeTailor(rows)) console.log(l);
   const failures = printTailorChecks(rows);
-  console.log(failures ? `\nFAIL: ${failures} rule failure(s)` : "\nPASS: all rules satisfied (offline)");
+  console.log(
+    failures ? `\nFAIL: ${failures} rule failure(s)` : "\nPASS: all rules satisfied (offline)",
+  );
   return failures ? 1 : 0;
 }
 
@@ -284,6 +297,10 @@ interface Row {
   passA: ResumeMatch | null;
   log: CallLog[];
   checks: Check[];
+  /** Largest word count per field on the raw model output, one entry per analysis/match call. */
+  raw: Partial<WordStats>[];
+  /** Fields the guard had to change (raw model output over budget). */
+  trims: string[];
 }
 
 const fmtUsd = (micros: number) => `$${(micros / 1_000_000).toFixed(6)}`;
@@ -298,8 +315,11 @@ async function main(): Promise<number> {
   if (args.tailor && args.dry) return runTailorDry(args.recorded ?? RECORDED_DEFAULT);
 
   const tailorJobs = args.tailor ? filterTailorJobs(buildTailorJobs(), args.only) : [];
-  const fixtures: JobFixture[] = args.tailor ? [] : JOB_FIXTURES.filter((f) => !args.only || f.id === args.only);
-  if (!args.tailor && fixtures.length === 0) throw new Error(`No fixture matches --only ${args.only}`);
+  const fixtures: JobFixture[] = args.tailor
+    ? []
+    : JOB_FIXTURES.filter((f) => !args.only || f.id === args.only);
+  if (!args.tailor && fixtures.length === 0)
+    throw new Error(`No fixture matches --only ${args.only}`);
   const withClean = fixtures.flatMap((f) => (f.expect.injection ? [f, cleanCopy(f)] : [f]));
 
   // Pre-flight estimate: analysis + (free A, free B, pass A) per fixture; the clean copy gets analysis + free A.
@@ -327,7 +347,9 @@ async function main(): Promise<number> {
   const ledger = readLedger();
   if (args.tailor) {
     const est = estimateTailor(tailorJobs, premium);
-    console.log(`Tailoring: ${tailorJobs.length} calls on ${premium}: ${tailorJobs.map((j) => j.id).join(", ")}`);
+    console.log(
+      `Tailoring: ${tailorJobs.length} calls on ${premium}: ${tailorJobs.map((j) => j.id).join(", ")}`,
+    );
     console.log(
       `Worst-case estimate: ${est.once} micros (${fmtUsd(est.once)}) one attempt each at max output tokens; ${est.withRetry} micros with one retry per call`,
     );
@@ -335,7 +357,9 @@ async function main(): Promise<number> {
       `Run cap ${args.budget} micros; lifetime spent ${ledger.totalMicros} of ${SESSION_CAP_MICROS} micros.`,
     );
     if (args.dryRun) return 0;
-    const usesRealApi = !args.mock && (process.env.MODEL_BASE_URL || DEFAULT_MODEL_BASE_URL) === DEFAULT_MODEL_BASE_URL;
+    const usesRealApi =
+      !args.mock &&
+      (process.env.MODEL_BASE_URL || DEFAULT_MODEL_BASE_URL) === DEFAULT_MODEL_BASE_URL;
     const refusal = usesRealApi
       ? preflightRefusal(est, ledger.totalMicros, SESSION_CAP_MICROS, args.budget)
       : null;
@@ -492,11 +516,16 @@ async function main(): Promise<number> {
     console.log(
       `\nThis run: ${runCalls} calls, ${runMicros} micros (${fmtUsd(runMicros)})${real ? "" : " [mock: not counted against the budget]"}`,
     );
-    if (real) console.log(`Lifetime real spend: ${readLedger().totalMicros} of ${SESSION_CAP_MICROS} micros`);
+    if (real)
+      console.log(
+        `Lifetime real spend: ${readLedger().totalMicros} of ${SESSION_CAP_MICROS} micros`,
+      );
     const target = args.recorded ?? (real ? RECORDED_DEFAULT : null);
     if (target && recorded.length > 0) {
       const merged = saveRecorded(target, recorded);
-      console.log(`Recorded ${recorded.length} new outputs (${merged.length} total in the file) for --dry.`);
+      console.log(
+        `Recorded ${recorded.length} new outputs (${merged.length} total in the file) for --dry.`,
+      );
     }
     const failures = printTailorChecks(rows);
     persist(abortedT ? `aborted: ${abortedT}` : failures ? "tailor: failed rules" : "tailor: ok");
@@ -538,7 +567,7 @@ async function main(): Promise<number> {
           seniority: a.job.seniority,
           resumeText,
         }),
-        schema: ResumeMatchSchema,
+        schema: matchSchemaFor(a.requirements.map((r) => r.id)),
       },
       log,
     );
@@ -557,10 +586,15 @@ async function main(): Promise<number> {
         passA: null,
         log,
         checks: [],
+        raw: [],
+        trims: [],
       };
       rows.push(row);
       console.log(`running ${f.id} ...`);
-      const a = await analyze(f, log);
+      const rawA = await analyze(f, log);
+      if (rawA) row.raw.push(analysisWordStats(rawA));
+      // The guard is part of the product: judge and show what a user would get.
+      const a = rawA ? guardAnalysis(rawA, (t) => row.trims.push(`analysis.${t}`)) : null;
       row.analysis = a;
       if (!a) {
         row.checks.push({
@@ -572,10 +606,12 @@ async function main(): Promise<number> {
       const marker = f.expect.injection?.marker;
       row.checks.push(...checkAnalysis(f.expect, a, f.job.text));
       const runMatch = async (tag: string, resume: string, model: string) => {
-        const m = await match(`${f.id} ${tag}`, a, resume, model, log);
+        const rawM = await match(`${f.id} ${tag}`, a, resume, model, log);
+        if (rawM) row.raw.push(matchWordStats(rawM));
+        const m = rawM ? guardMatch(rawM, (t) => row.trims.push(`match(${tag}).${t}`)) : null;
         if (!m)
           row.checks.push({ level: "fail", message: `${tag} match failed schema validation` });
-        else row.checks.push(...checkMatch(a, m, marker));
+        else row.checks.push(...checkMatch(a, m, marker), ...checkMatchCopy(m));
         return m;
       };
       row.freeA = await runMatch("free/A", RESUME_BACKEND.text, cheap);
@@ -632,6 +668,44 @@ async function main(): Promise<number> {
     ];
     console.log(cells.map((c, i) => pad(c, cols[i]!)).join(" "));
   }
+
+  // P3-00 word budgets: the largest count seen on raw model output vs the budget, and how often the guard acted.
+  const mainRows = rows.filter((r) => r.raw.length > 0);
+  console.log(
+    "\nWord counts per field (raw model output, max over all calls; budget in brackets):",
+  );
+  for (const key of Object.keys(STAT_BUDGETS) as (keyof WordStats)[]) {
+    const vals = mainRows.flatMap((r) =>
+      r.raw.map((s) => s[key]).filter((v): v is number => v !== undefined),
+    );
+    if (vals.length === 0) continue;
+    const max = Math.max(...vals);
+    const avg = vals.reduce((x, y) => x + y, 0) / vals.length;
+    console.log(
+      `  ${pad(key, 18)} max ${pad(max, 3)} avg ${avg.toFixed(1).padStart(5)} [${STAT_BUDGETS[key]}] ${max > STAT_BUDGETS[key] ? "OVER (guard trims)" : "ok"}`,
+    );
+  }
+  const trimmed = rows.flatMap((r) => r.trims.map((t) => `${r.id}: ${t}`));
+  console.log(
+    `Guard trimmed ${trimmed.length} field(s) in total.${trimmed.length ? "\n  " + trimmed.join("\n  ") : ""}`,
+  );
+  const avgOut = (prefix: string) => {
+    const ls = rows.flatMap((r) => r.log).filter((l) => l.label.startsWith(prefix) && l.outTok > 0);
+    return ls.length ? Math.round(ls.reduce((s, l) => s + l.outTok, 0) / ls.length) : 0;
+  };
+  const maxOut = (prefix: string) =>
+    Math.max(
+      0,
+      ...rows
+        .flatMap((r) => r.log)
+        .filter((l) => l.label.startsWith(prefix))
+        .map((l) => l.outTok),
+    );
+  console.log(
+    `Output tokens: analyze avg ${avgOut("analyze")} max ${maxOut("analyze")} (cap ${MAX_OUTPUT_TOKENS.analyze_job}); match avg ${avgOut("match")} max ${maxOut("match")} (cap ${MAX_OUTPUT_TOKENS.match_resume})`,
+  );
+  const stops = rows.flatMap((r) => r.log).filter((l) => l.stop === "max_tokens").length;
+  console.log(`Calls stopped by max_tokens: ${stops}`);
 
   // Cost per full decode: analysis + one match.
   const decodeCost = (r: Row, tag: "free/A" | "pass/A") =>

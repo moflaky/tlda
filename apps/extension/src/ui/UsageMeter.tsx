@@ -3,7 +3,7 @@ import { cx, FOCUS } from "./cx";
 export interface UsageMeterProps {
   used: number;
   limit: number;
-  /** Defaults to "{used} of {limit} free decodes used today". */
+  /** Defaults to "{used} of {limit} free today". */
   caption?: string;
   /** Free plan: shows the "Get the Pass" link at the right of the caption row. */
   onGetPass?: () => void;
@@ -11,7 +11,7 @@ export interface UsageMeterProps {
 
 export function UsageMeter({ used, limit, caption, onGetPass }: UsageMeterProps) {
   const pct = limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0;
-  const text = caption ?? `${used} of ${limit} free decodes used today`;
+  const text = caption ?? `${used} of ${limit} free today`;
   return (
     <div className="flex flex-col gap-2">
       <div

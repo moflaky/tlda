@@ -31,7 +31,6 @@ export const ANALYSIS: JobAnalysis = {
     remote: "remote",
     seniority: "senior",
   },
-  summary: ["Own the planner service.", "Small backend team.", "Senior means owning design."],
   requirements: [
     { id: "r1", text: "5+ years backend", kind: "must" },
     { id: "r2", text: "Queues and caching", kind: "must" },
@@ -52,8 +51,7 @@ export const ANALYSIS: JobAnalysis = {
 
 export const MATCH: ResumeMatch = {
   score: 82,
-  verdict: "Strong fit. Worth applying.",
-  verdictDetail: "2 of 2 musts met. Biggest gap: routing.",
+  verdict: "Worth applying. Meets both musts.",
   requirements: [
     { id: "r1", met: "yes", evidence: "7 years of backend" },
     { id: "r2", met: "yes", evidence: "Kafka and Redis" },
@@ -79,6 +77,8 @@ export interface ModelMock {
   calls: { kind: "analyze" | "match"; model: string; url: string }[];
   fail: { match?: boolean; analyze?: boolean };
   matchDelayMs: number;
+  /** Replace what the fake model returns (e.g. over-budget or legacy-shaped output). */
+  output: { analysis?: unknown; match?: unknown };
 }
 
 /** Fake provider: routes by system prompt. Never touches the network. */
@@ -87,13 +87,14 @@ export function mockModel(): ModelMock {
     calls: [],
     fail: {},
     matchDelayMs: 0,
+    output: {},
     fetch: vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
       const body = JSON.parse(String(init?.body)) as { model: string; system: { text: string }[] };
       const kind = body.system.map((b) => b.text).join(" ").includes("decode job postings") ? "analyze" : "match";
       m.calls.push({ kind, model: body.model, url: String(url) });
-      if (kind === "analyze") return m.fail.analyze ? reply("not an analysis") : reply(ANALYSIS);
+      if (kind === "analyze") return m.fail.analyze ? reply("not an analysis") : reply(m.output.analysis ?? ANALYSIS);
       if (m.matchDelayMs) await new Promise((r) => setTimeout(r, m.matchDelayMs));
-      return m.fail.match ? reply({ nope: true }, 800, 100) : reply(MATCH, 900, 200);
+      return m.fail.match ? reply({ nope: true }, 800, 100) : reply(m.output.match ?? MATCH, 900, 200);
     }) as unknown as typeof fetch,
   };
   return m;

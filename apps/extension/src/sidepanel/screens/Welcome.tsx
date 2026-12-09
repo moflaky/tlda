@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Button, PlanBadge, Wordmark } from "../../ui";
 import { useActions, useApp } from "../useApp";
+import { GoogleButton } from "../parts/GoogleButton";
 
 const LINES: Array<[string, string, string]> = [
-  ["01", "Fit score", " against your resume, with the evidence"],
-  ["02", "Must-haves vs nice-to-haves", ", separated"],
-  ["03", "Red flags", " and a salary signal, in plain English"],
+  ["01", "Fit score", " with the evidence"],
+  ["02", "Must-haves", " vs nice-to-haves"],
+  ["03", "Red flags", " and salary, in plain English"],
 ];
 
 /** Screen 1. Google sign-in via the Worker-hosted page; "Continue (dev)" (POST /auth/dev) only in dev builds. */
@@ -15,7 +16,7 @@ export function Welcome({ devAuth }: { devAuth: boolean }) {
   const [email, setEmail] = useState("dev@example.com");
   const [pass, setPass] = useState(false);
   return (
-    <div className="mx-auto flex min-h-screen max-w-panel flex-col bg-paper">
+    <div className="flex min-h-screen flex-col bg-paper">
       <header className="flex min-h-touch items-center justify-between border-b border-rule bg-card px-4 py-1">
         <Wordmark className="text-lg" />
         <PlanBadge plan="free" />
@@ -25,15 +26,9 @@ export function Welcome({ devAuth }: { devAuth: boolean }) {
           Too long?
           <br />
           We{" "}
-          <span style={{ background: "linear-gradient(transparent 58%, var(--tl-highlight) 58%)" }}>
-            read it
-          </span>
+          <span className="hl-mark">read it</span>
           .
         </h1>
-        <p className="font-ui text-md text-ink-2">
-          Open any job post and tl;da tells you what it really asks for, what it&rsquo;s hiding, and
-          how well you fit.
-        </p>
         <ol className="flex flex-col gap-3 font-ui text-sm text-ink">
           {LINES.map(([n, bold, rest]) => (
             <li key={n} className="flex gap-3">
@@ -45,9 +40,7 @@ export function Welcome({ devAuth }: { devAuth: boolean }) {
             </li>
           ))}
         </ol>
-        <Button size="hero" loading={signingIn} onClick={() => void app.signInWithGoogle()}>
-          {signingIn ? "Signing in…" : "Continue with Google"}
-        </Button>
+        <GoogleButton loading={signingIn} onClick={() => void app.signInWithGoogle()} />
         {__TLDA_DEV__ && devAuth ? (
           <form
             className="flex flex-col gap-3"
@@ -94,7 +87,7 @@ export function Welcome({ devAuth }: { devAuth: boolean }) {
           See an example decode
         </Button>
         <p className="font-ui text-xs text-graphite">
-          Free plan: 5 decodes a day with a Google account. No card needed.
+          Free: 5 decodes a day. No card needed.
         </p>
       </main>
     </div>
