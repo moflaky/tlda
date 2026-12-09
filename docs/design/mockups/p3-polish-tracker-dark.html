@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tl;da · Tracker redesign + dark mode · mockups</title>
+<style>
+/* Light values = packages/ui/tokens.css. Dark values = PROPOSED additions (not yet in tokens.css). */
+:root{
+  --tl-paper:#F7F5EF;--tl-card:#FFFFFF;--tl-frame:#ECE9E0;--tl-ink:#14161A;--tl-ink-2:#3E4148;--tl-graphite:#5B5F66;
+  --tl-rule:#E3E0D6;--tl-rule-strong:#D6D2C4;--tl-skeleton:#EFEDE6;--tl-highlight:#FFE45C;--tl-highlight-soft:#FFFBE0;
+  --tl-marker:#FFE45C;--tl-on-highlight:#14161A;
+  --tl-match:#2456E5;--tl-match-ink:#1A3FB0;--tl-match-soft:#E8EEFD;--tl-flag:#D9480F;--tl-flag-ink:#A8350A;--tl-flag-soft:#FDEBE3;
+  --tl-warn:#B7791F;
+  --tl-font-display:"Space Grotesk",system-ui,sans-serif;--tl-font-ui:"Inter",system-ui,sans-serif;--tl-font-mono:"JetBrains Mono",ui-monospace,monospace;
+  --tl-text-xs:11px;--tl-text-sm:13px;--tl-text-md:15px;--tl-text-lg:18px;--tl-text-xl:20px;--tl-text-2xl:26px;--tl-text-3xl:34px;
+  --tl-radius-control:8px;--tl-radius-card:14px;--tl-radius-chip:999px;
+  --tl-space-1:4px;--tl-space-2:8px;--tl-space-3:12px;--tl-space-4:16px;--tl-space-5:20px;--tl-space-6:24px;--tl-space-8:32px;
+  --tl-touch:44px;--tl-focus:0 0 0 3px var(--tl-match);--tl-shadow-menu:0 8px 24px rgba(20,22,26,.16);
+}
+.dark{
+  --tl-paper:#141518;--tl-card:#1C1E22;--tl-frame:#0E0F11;--tl-ink:#F1EFE8;--tl-ink-2:#C9C6BC;--tl-graphite:#9A9DA4;
+  --tl-rule:#2A2C31;--tl-rule-strong:#3A3D44;--tl-skeleton:#25272C;--tl-highlight:#FFE45C;--tl-highlight-soft:#2E2A14;
+  --tl-marker:rgba(255,228,92,.32);--tl-on-highlight:#14161A;
+  --tl-match:#7A9CFF;--tl-match-ink:#A9BEFF;--tl-match-soft:#1E2742;--tl-flag:#FF7A45;--tl-flag-ink:#FFA27E;--tl-flag-soft:#3A2119;
+  --tl-warn:#E2B04A;--tl-shadow-menu:0 8px 24px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+body{margin:0;background:#ECE9E0;color:#14161A;font:400 13px/1.45 var(--tl-font-ui)}
+.page{max-width:1600px;margin:0 auto;padding:32px 24px 80px}
+h1{font:700 34px/1.1 var(--tl-font-display);margin:0 0 8px}
+h2.sec{font:700 26px/1.2 var(--tl-font-display);margin:56px 0 4px;border-top:2px solid #14161A;padding-top:16px}
+.lede{color:#3E4148;max-width:820px;margin:0 0 16px}
+.row{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;margin-top:16px}
+.slot{width:380px}
+.cap{font:600 11px/1.3 var(--tl-font-mono);text-transform:uppercase;letter-spacing:.04em;color:#5B5F66;margin-bottom:8px}
+.cap b{background:#FFE45C;color:#14161A;padding:0 4px}
+.note{font-size:11px;color:#3E4148;margin-top:8px;max-width:380px}
+.note li{margin-bottom:3px}
+
+/* panel */
+.frame{position:relative;width:380px;height:680px;background:var(--tl-paper);color:var(--tl-ink);border:1px solid var(--tl-rule-strong);border-radius:8px;display:flex;flex-direction:column;overflow:hidden}
+.hd{display:flex;align-items:center;gap:4px;min-height:52px;padding:4px 8px 4px 16px;background:var(--tl-card);border-bottom:1px solid var(--tl-rule)}
+.hd .t{flex:1;min-width:0;font:700 var(--tl-text-lg) var(--tl-font-display);display:flex;align-items:baseline;gap:8px}
+.hd .t small{font:500 var(--tl-text-xs) var(--tl-font-mono);color:var(--tl-graphite)}
+.wm{font:700 var(--tl-text-lg) var(--tl-font-display);letter-spacing:-.01em}
+.wm span{background:linear-gradient(transparent 60%,var(--tl-highlight) 60%)}
+.ib{width:var(--tl-touch);height:var(--tl-touch);display:inline-flex;align-items:center;justify-content:center;border:0;background:none;border-radius:8px;color:var(--tl-ink);cursor:pointer}
+.ib svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ib.back{margin-left:-12px}
+.plan{font:600 var(--tl-text-xs) var(--tl-font-ui);color:var(--tl-ink-2);border:1px solid var(--tl-rule-strong);border-radius:999px;padding:2px 8px;margin-right:4px}
+
+.body{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}
+.body>*{flex-shrink:0}
+/* pipeline summary = the primary filter */
+.pipe{display:grid;grid-template-columns:repeat(4,1fr);margin:16px 16px 0;background:var(--tl-card);border:1px solid var(--tl-rule);border-radius:var(--tl-radius-card);overflow:hidden}
+.pipe button{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:10px 12px;min-height:56px;border-right:1px solid var(--tl-rule);position:relative}
+.pipe button:last-child{border-right:0}
+.pipe .n{font:700 var(--tl-text-xl)/1 var(--tl-font-display);color:var(--tl-ink)}
+.pipe .l{white-space:nowrap;font:600 10px/1.2 var(--tl-font-mono);text-transform:uppercase;letter-spacing:.05em;color:var(--tl-graphite)}
+.pipe button[aria-pressed=true]{background:var(--tl-highlight-soft)}
+.pipe button[aria-pressed=true]::after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:3px;background:var(--tl-highlight);border-radius:3px 3px 0 0}
+.tools{display:flex;gap:8px;align-items:center;padding:12px 16px 4px}
+.search{flex:1;display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;background:var(--tl-card);border:1px solid var(--tl-rule);border-radius:8px;color:var(--tl-graphite)}
+.search svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2}
+.fbtn{height:40px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;background:var(--tl-card);border:1px solid var(--tl-rule);border-radius:8px;color:var(--tl-ink);font:600 var(--tl-text-sm) var(--tl-font-ui)}
+.fbtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2}
+.fbtn .dot{min-width:18px;height:18px;border-radius:999px;background:var(--tl-ink);color:var(--tl-card);font:700 10px/18px var(--tl-font-ui);text-align:center}
+.active{display:flex;gap:6px;padding:4px 16px 0;flex-wrap:wrap}
+.tag{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 4px 0 10px;border-radius:999px;background:var(--tl-card);border:1px solid var(--tl-rule-strong);font:600 var(--tl-text-xs) var(--tl-font-ui);color:var(--tl-ink-2)}
+.tag i{font-style:normal;width:20px;text-align:center;color:var(--tl-graphite)}
+
+.grp{white-space:nowrap;display:flex;align-items:center;justify-content:space-between;padding:16px 16px 6px;font:600 10px var(--tl-font-mono);text-transform:uppercase;letter-spacing:.06em;color:var(--tl-graphite)}
+.grp.due{color:var(--tl-ink)}
+.grp.due b{background:var(--tl-highlight);color:var(--tl-on-highlight);padding:0 5px;border-radius:3px;margin-left:6px}
+.list{margin:0 16px;background:var(--tl-card);border:1px solid var(--tl-rule);border-radius:var(--tl-radius-card);overflow:visible}
+.item{height:82px;display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;padding:12px 8px 12px 12px;border-bottom:1px solid var(--tl-rule);position:relative}
+.item:last-child{border-bottom:0}
+.item:hover{background:color-mix(in srgb,var(--tl-paper) 60%,var(--tl-card))}
+.score{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font:700 var(--tl-text-md) var(--tl-font-display)}
+.score.hi{background:var(--tl-match-soft);color:var(--tl-match-ink)}
+.score.mid{background:var(--tl-skeleton);color:var(--tl-ink-2)}
+.score.none{background:transparent;border:1px dashed var(--tl-rule-strong);color:var(--tl-graphite)}
+.mid-col{min-width:0}
+.ti{font:600 var(--tl-text-sm)/1.3 var(--tl-font-ui);color:var(--tl-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.co{font-size:var(--tl-text-xs);color:var(--tl-graphite);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.meta{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:var(--tl-text-xs);color:var(--tl-ink-2);white-space:nowrap;overflow:hidden;min-width:0;height:18px;line-height:18px}
+.meta>*{flex:none;white-space:nowrap}
+.meta>:last-child{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.st{display:inline-flex;align-items:center;gap:5px;font-weight:600;border:0;background:none;padding:0;color:var(--tl-ink);font:600 var(--tl-text-xs) var(--tl-font-ui);cursor:pointer}
+.st::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.st svg{width:12px;height:12px;stroke:var(--tl-graphite);fill:none;stroke-width:2.2}
+.s-saved{--c:var(--tl-rule-strong)} .s-applied{--c:var(--tl-match)} .s-int{--c:var(--tl-highlight)} .s-off{--c:#2F9E44} .s-rej{--c:var(--tl-flag)} .s-wd{--c:var(--tl-graphite)}
+.sep{color:var(--tl-rule-strong)}
+.ghost{display:inline-block;color:var(--tl-flag-ink);font-weight:600}
+.ghost::before{content:"";display:inline-block;vertical-align:1px;margin-right:4px;width:6px;height:6px;border-radius:50%;background:var(--tl-flag)}
+.ghost.med{color:var(--tl-warn)} .ghost.med::before{background:var(--tl-warn)}
+.nudge{line-height:16px;font-weight:600;color:var(--tl-ink);background:var(--tl-highlight-soft);border:1px solid var(--tl-highlight);border-radius:999px;padding:0 6px}
+.more{width:36px;height:var(--tl-touch);border:0;background:none;color:var(--tl-graphite);border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.more svg{width:18px;height:18px;fill:currentColor}
+
+/* floating menu (portalled, never clipped) */
+.menu{position:absolute;z-index:10;min-width:184px;background:var(--tl-card);border:1px solid var(--tl-rule-strong);border-radius:10px;box-shadow:var(--tl-shadow-menu);padding:4px}
+.menu button{all:unset;display:flex;align-items:center;gap:10px;width:calc(100% - 20px);min-height:36px;padding:0 10px;border-radius:6px;font:500 var(--tl-text-sm) var(--tl-font-ui);color:var(--tl-ink);cursor:pointer}
+.menu button:hover,.menu button.on{background:var(--tl-paper)}
+.menu .chk{margin-left:auto;color:var(--tl-match)}
+.menu hr{border:0;border-top:1px solid var(--tl-rule);margin:4px 0}
+.menu .danger{color:var(--tl-flag-ink)}
+.menu .lbl{font:600 10px var(--tl-font-mono);text-transform:uppercase;letter-spacing:.05em;color:var(--tl-graphite);padding:8px 10px 4px}
+.menu .st-dot{width:8px;height:8px;border-radius:50%;background:var(--c)}
+
+.toast{position:absolute;left:16px;right:16px;bottom:16px;display:flex;align-items:center;gap:12px;padding:6px 6px 6px 14px;background:var(--tl-ink);color:var(--tl-paper);border-radius:10px;font-size:var(--tl-text-sm)}
+.toast span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toast button{border:0;background:none;color:var(--tl-highlight);font:700 var(--tl-text-sm) var(--tl-font-ui);min-height:var(--tl-touch);padding:0 12px;border-radius:8px}
+
+.empty{margin:32px 24px;text-align:center;color:var(--tl-ink-2)}
+.empty .big{font:700 var(--tl-text-xl) var(--tl-font-display);color:var(--tl-ink);margin-bottom:6px}
+.btn{min-height:var(--tl-touch);border:1px solid var(--tl-rule-strong);background:var(--tl-card);color:var(--tl-ink);border-radius:8px;font:600 var(--tl-text-sm) var(--tl-font-ui);padding:0 16px}
+.btn.pri{background:var(--tl-ink);color:var(--tl-paper);border-color:var(--tl-ink)}
+
+/* settings bits */
+.card{background:var(--tl-card);border:1px solid var(--tl-rule);border-radius:var(--tl-radius-card);padding:16px;margin:12px 16px 0}
+.card h3{margin:0 0 10px;font:600 var(--tl-text-md) var(--tl-font-display)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--tl-paper);border:1px solid var(--tl-rule);border-radius:10px;padding:3px;gap:3px}
+.seg button{all:unset;display:flex;align-items:center;justify-content:center;gap:6px;min-height:38px;border-radius:7px;font:600 var(--tl-text-sm) var(--tl-font-ui);color:var(--tl-ink-2);cursor:pointer}
+.seg button svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.seg button[aria-pressed=true]{background:var(--tl-card);color:var(--tl-ink);box-shadow:0 0 0 1px var(--tl-rule-strong)}
+.hint{font-size:var(--tl-text-xs);color:var(--tl-graphite);margin-top:8px}
+
+/* results (dark preview) */
+.strip{margin:16px;background:var(--tl-card);border:1px solid var(--tl-rule-strong);border-radius:var(--tl-radius-card)}
+.cells{display:grid;grid-template-columns:96px 1fr 1fr;border-bottom:1px solid var(--tl-rule)}
+.cell{padding:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-right:1px solid var(--tl-rule)}
+.cell:last-child{border-right:0}
+.cell .k{font:600 10px var(--tl-font-mono);text-transform:uppercase;letter-spacing:.05em;color:var(--tl-graphite)}
+.cell .v{font:700 var(--tl-text-md) var(--tl-font-display)}
+.ring{position:relative;width:56px;height:56px}
+.ring svg{transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:5}
+.ring .n{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 var(--tl-text-lg) var(--tl-font-display)}
+.chip{display:inline-flex;align-items:center;gap:4px;min-height:24px;padding:0 8px;border-radius:999px;font:600 var(--tl-text-xs) var(--tl-font-ui);border:1px solid var(--tl-rule-strong);color:var(--tl-ink-2)}
+.verdict{padding:12px 14px;display:flex;gap:10px;align-items:flex-start;font-size:var(--tl-text-sm);color:var(--tl-ink-2)}
+.verdict p{margin:0;flex:1}
+.mk{background:linear-gradient(transparent 55%,var(--tl-marker) 55%);color:var(--tl-ink);font-weight:600}
+.rows{margin:0 16px;background:var(--tl-card);border:1px solid var(--tl-rule);border-radius:var(--tl-radius-card)}
+.rr{display:flex;align-items:center;gap:8px;min-height:var(--tl-touch);padding:0 14px;border-bottom:1px solid var(--tl-rule);font-size:var(--tl-text-sm)}
+.rr:last-child{border-bottom:0}
+.rr b{font-weight:600;color:var(--tl-ink)}
+.rr .g{color:var(--tl-graphite);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rr .gap{color:var(--tl-flag-ink)}
+.foot{margin-top:auto;border-top:1px solid var(--tl-rule);background:var(--tl-card);padding:12px 16px;display:flex;gap:12px}
+.foot .btn{flex:1}
+.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:780px}
+.sw{border:1px solid #D6D2C4;border-radius:8px;overflow:hidden;background:#fff;font:500 10px var(--tl-font-mono)}
+.sw div{height:34px}
+.sw p{margin:0;padding:4px 6px;color:#3E4148}
+</style>
+</head>
+<body>
+<div class="page">
+<h1>Tracker redesign + dark mode</h1>
+<p class="lede">Proposal from manual test feedback ("the tracker looks cheap"; "should we support dark mode?"). The current tracker is a stack of separately boxed rows, each with an outlined status pill and a trash can, under two rows of filter chips. This version reads as one list: a pipeline summary on top that doubles as the main filter, one grouped list, status as a coloured dot + word, and the rarely used actions (delete, open the post) moved into a row menu that floats above everything, never clipped. Dark mode follows the system by default, with a Light / Dark / System choice in Settings. The header settings button becomes a gear.</p>
+
+<h2 class="sec">1 · Tracker</h2>
+<div class="row">
+
+<div class="slot">
+<div class="cap"><b>1a</b> List · all</div>
+<div class="frame">
+  <div class="hd">
+    <button class="ib back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <div class="t">Tracker <small>14</small></div>
+    <button class="ib" aria-label="Export CSV"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
+  </div>
+  <div class="body">
+    <div class="pipe" role="group" aria-label="Filter by stage">
+      <button aria-pressed="true"><span class="n">14</span><span class="l">All</span></button>
+      <button aria-pressed="false"><span class="n">5</span><span class="l">Saved</span></button>
+      <button aria-pressed="false"><span class="n">7</span><span class="l">Applied</span></button>
+      <button aria-pressed="false"><span class="n">2</span><span class="l">Interview</span></button>
+    </div>
+    <div class="tools">
+      <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Search title or company</div>
+      <button class="fbtn"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filter</button>
+    </div>
+    <div class="grp due">Needs an update <b>2</b></div>
+    <div class="list">
+      <div class="item">
+        <div class="score hi">72</div>
+        <div class="mid-col">
+          <div class="ti">Software Engineer 2 (Full Stack)</div>
+          <div class="co">Datadog · New York, NY</div>
+          <div class="meta"><button class="st s-applied">Applied<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><span class="sep">·</span>Dec 7<span class="sep">·</span><span class="nudge">Heard back?</span></div>
+        </div>
+        <button class="more" aria-label="More for Software Engineer 2"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+      </div>
+      <div class="item">
+        <div class="score hi">78</div>
+        <div class="mid-col">
+          <div class="ti">Senior C#/.NET Engineer</div>
+          <div class="co">Rokt · Remote (US)</div>
+          <div class="meta"><button class="st s-applied">Applied<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><span class="sep">·</span>Dec 7<span class="sep">·</span><span class="ghost med" title="Medium ghost risk" aria-label="Medium ghost risk">Ghost: med</span></div>
+        </div>
+        <button class="more" aria-label="More"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+      </div>
+    </div>
+    <div class="grp">This week</div>
+    <div class="list">
+      <div class="item">
+        <div class="score hi">81</div>
+        <div class="mid-col">
+          <div class="ti">Software Engineer – Agentic AI</div>
+          <div class="co">Glocomms · San Francisco County, CA</div>
+          <div class="meta"><button class="st s-saved">Saved<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><span class="sep">·</span>Today</div>
+        </div>
+        <button class="more" aria-label="More"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+      </div>
+      <div class="item">
+        <div class="score mid">54</div>
+        <div class="mid-col">
+          <div class="ti">Staff Engineer – AI Engineering</div>
+          <div class="co">GE Vernova · Niskayuna, NY</div>
+          <div class="meta"><button class="st s-int">Interviewing<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><span class="sep">·</span>Dec 5</div>
+        </div>
+        <button class="more" aria-label="More"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+      </div>
+      <div class="item">
+        <div class="score none">—</div>
+        <div class="mid-col">
+          <div class="ti">Software Development Engineer II</div>
+          <div class="co">Amazon · Seattle, WA</div>
+          <div class="meta"><button class="st s-wd">Withdrawn<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><span class="sep">·</span>Dec 3<span class="sep">·</span><span class="ghost" title="High ghost risk" aria-label="High ghost risk">Ghost: high</span></div>
+        </div>
+        <button class="more" aria-label="More"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+      </div>
+    </div>
+    <div style="height:16px"></div>
+  </div>
+</div>
+<ul class="note">
+  <li>Pipeline counts are the stage filter (replaces the 7 chips). "Waiting", "High ghost risk" and "70+ fit" move under <b>Filter</b>.</li>
+  <li>One list per group with hairline dividers instead of 14 boxed cards. Company · location on line 2, status + date + one signal on line 3.</li>
+  <li>Score tile: blue ≥ 60, grey below, dashed "—" without a resume. Status = dot + word, tap to change.</li>
+  <li>"Heard back?" nudge only on rows that need an update.</li>
+  <li><b>Nothing wraps.</b> Every row is exactly three lines: title, company · location, and a meta line (status · date · one signal). Each piece stays on one line; labels are kept short so the line always fits at 320px ("Ghost: high", "Ghost: med", with the full wording in the accessible label and tooltip). The meta line shows at most one signal, in this order: Heard back?, ghost risk. Rows therefore all have the same height.</li>
+</ul>
+</div>
+
+<div class="slot">
+<div class="cap"><b>1b</b> Status menu + row menu (floating, never clipped)</div>
+<div class="frame">
+  <div class="hd">
+    <button class="ib back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <div class="t">Tracker <small>14</small></div>
+    <button class="ib" aria-label="Export CSV"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
+  </div>
+  <div class="body">
+    <div class="pipe"><button aria-pressed="false"><span class="n">14</span><span class="l">All</span></button><button aria-pressed="false"><span class="n">5</span><span class="l">Saved</span></button><button aria-pressed="true"><span class="n">7</span><span class="l">Applied</span></button><button aria-pressed="false"><span class="n">2</span><span class="l">Interview</span></button></div>
+    <div class="tools"><div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Search title or company</div><button class="fbtn"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filter <span class="dot">1</span></button></div>
+    <div class="active"><span class="tag">70+ fit <i>×</i></span></div>
+    <div class="grp">This week</div>
+    <div class="list">
+      <div class="item"><div class="score hi">72</div><div class="mid-col"><div class="ti">Software Engineer 2 (Full Stack)</div><div class="co">Datadog · New York, NY</div><div class="meta"><button class="st s-applied">Applied<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><span class="sep">·</span>Dec 7</div></div><button class="more"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button></div>
+      <div class="item"><div class="score hi">78</div><div class="mid-col"><div class="ti">Senior C#/.NET Engineer</div><div class="co">Rokt · Remote (US)</div><div class="meta"><button class="st s-applied">Applied<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><span class="sep">·</span>Dec 7</div></div><button class="more"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button></div>
+      <div class="item"><div class="score hi">81</div><div class="mid-col"><div class="ti">Backend Engineer, Payments</div><div class="co">Stripe · Remote</div><div class="meta"><button class="st s-applied">Applied<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><span class="sep">·</span>Dec 6</div></div><button class="more"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button></div>
+    </div>
+  </div>
+  <div class="menu" style="left:64px;top:262px" role="menu">
+    <div class="lbl">Status</div>
+    <button class="s-saved"><span class="st-dot"></span>Saved</button>
+    <button class="s-applied on"><span class="st-dot"></span>Applied<span class="chk">✓</span></button>
+    <button class="s-int"><span class="st-dot"></span>Interviewing</button>
+    <button class="s-off"><span class="st-dot"></span>Offer</button>
+    <button class="s-rej"><span class="st-dot"></span>Rejected</button>
+    <button class="s-wd"><span class="st-dot"></span>Withdrawn</button>
+  </div>
+  <div class="menu" style="right:14px;top:420px;min-width:170px" role="menu">
+    <button>Open job post ↗</button>
+    <button>View decode</button>
+    <hr>
+    <button class="danger">Delete</button>
+  </div>
+</div>
+<ul class="note">
+  <li>Both menus are portalled to the panel root and positioned from the trigger, so they float above cards (the bug you hit on the results screen). Flip upward near the bottom.</li>
+  <li>Delete lives in the ⋯ menu, not on every row, and keeps the 5-second Undo.</li>
+  <li>Filter with one active shows a removable tag under the search.</li>
+</ul>
+</div>
+
+<div class="slot">
+<div class="cap"><b>1c</b> Undo · empty · no results</div>
+<div class="frame" style="height:330px">
+  <div class="hd"><button class="ib back"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><div class="t">Tracker <small>13</small></div><button class="ib"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button></div>
+  <div class="body">
+    <div class="pipe"><button aria-pressed="true"><span class="n">13</span><span class="l">All</span></button><button><span class="n">5</span><span class="l">Saved</span></button><button><span class="n">6</span><span class="l">Applied</span></button><button><span class="n">2</span><span class="l">Interview</span></button></div>
+    <div class="grp">This week</div>
+    <div class="list"><div class="item"><div class="score hi">72</div><div class="mid-col"><div class="ti">Software Engineer 2 (Full Stack)</div><div class="co">Datadog · New York, NY</div></div><button class="more"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button></div></div>
+  </div>
+  <div class="toast" role="status"><span>Deleted Senior C#/.NET Engineer</span><button>Undo</button></div>
+</div>
+<div style="height:16px"></div>
+<div class="frame" style="height:330px">
+  <div class="hd"><button class="ib back"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><div class="t">Tracker</div></div>
+  <div class="body">
+    <div class="empty">
+      <div class="big">Your job hunt, in one list</div>
+      <p>Decode a job post and it lands here. Mark it applied and we'll ask if you heard back.</p>
+      <button class="btn pri">Open a job post</button>
+    </div>
+  </div>
+</div>
+<ul class="note"><li>No results (search/filter): "Nothing matches “zzz”." + Clear filters button, the pipeline stays visible.</li></ul>
+</div>
+</div>
+
+<h2 class="sec">2 · Dark mode + settings gear</h2>
+<p class="lede">Default: follow the system (<code>prefers-color-scheme</code>). Settings › Appearance: System / Light / Dark, stored locally. Same tokens, a second set of values under <code>[data-theme="dark"]</code>, so components don't change. The yellow highlighter stays as the brand accent; in dark it's used as a translucent marker behind text (full yellow only on small solid marks like the active-filter bar and the "2" badge) so text stays readable. The on-page pill and toast follow the job site's scheme. The sign-in page follows the system too.</p>
+<div class="row">
+
+<div class="slot">
+<div class="cap"><b>2a</b> Dark · tracker</div>
+<div class="frame dark">
+  <div class="hd"><button class="ib back"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><div class="t">Tracker <small>14</small></div><button class="ib"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button></div>
+  <div class="body">
+    <div class="pipe"><button aria-pressed="true"><span class="n">14</span><span class="l">All</span></button><button><span class="n">5</span><span class="l">Saved</span></button><button><span class="n">7</span><span class="l">Applied</span></button><button><span class="n">2</span><span class="l">Interview</span></button></div>
+    <div class="tools"><div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Search title or company</div><button class="fbtn"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filter</button></div>
+    <div class="grp due">Needs an update <b>2</b></div>
+    <div class="list">
+      <div class="item"><div class="score hi">72</div><div class="mid-col"><div class="ti">Software Engineer 2 (Full Stack)</div><div class="co">Datadog · New York, NY</div><div class="meta"><button class="st s-applied">Applied<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><span class="sep">·</span>Dec 7<span class="sep">·</span><span class="nudge">Heard back?</span></div></div><button class="more"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button></div>
+      <div class="item"><div class="score hi">78</div><div class="mid-col"><div class="ti">Senior C#/.NET Engineer</div><div class="co">Rokt · Remote (US)</div><div class="meta"><button class="st s-applied">Applied<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><span class="sep">·</span>Dec 7<span class="sep">·</span><span class="ghost med" title="Medium ghost risk" aria-label="Medium ghost risk">Ghost: med</span></div></div><button class="more"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button></div>
+    </div>
+    <div class="grp">This week</div>
+    <div class="list">
+      <div class="item"><div class="score hi">81</div><div class="mid-col"><div class="ti">Software Engineer – Agentic AI</div><div class="co">Glocomms · San Francisco County, CA</div><div class="meta"><button class="st s-saved">Saved<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><span class="sep">·</span>Today</div></div><button class="more"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button></div>
+      <div class="item"><div class="score mid">54</div><div class="mid-col"><div class="ti">Staff Engineer – AI Engineering</div><div class="co">GE Vernova · Niskayuna, NY</div><div class="meta"><button class="st s-int">Interviewing<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><span class="sep">·</span>Dec 5</div></div><button class="more"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="slot">
+<div class="cap"><b>2b</b> Dark · result</div>
+<div class="frame dark">
+  <div class="hd"><span class="wm">tl;<span>da</span></span><span style="flex:1"></span><span class="plan">Free</span>
+    <button class="ib" aria-label="Tracker"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4M12 8v4l3 2"/></svg></button>
+    <button class="ib" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+  <div class="body">
+    <div class="strip">
+      <div class="cells">
+        <div class="cell"><div class="ring"><svg width="56" height="56"><circle cx="28" cy="28" r="24" stroke="var(--tl-rule)"/><circle cx="28" cy="28" r="24" stroke="var(--tl-match)" stroke-dasharray="108.6 151" stroke-linecap="round"/></svg><div class="n">72</div></div><span class="k">Fit</span></div>
+        <div class="cell"><span class="chip">? Unknown</span><span class="k">Ghost risk</span></div>
+        <div class="cell"><span class="v">$120k–$150k</span><span class="k">Listed</span></div>
+      </div>
+      <div class="verdict"><p><span class="mk">Good fit. Strong integrations and AI-workflow background; worth applying.</span> You meet 4 of 10 musts; no Docker or containerization experience cited is the gap.</p><span class="chip">Saved ⌄</span></div>
+    </div>
+    <div class="rows">
+      <div class="rr"><b>Requirements</b><span class="g">6 of 14 met · <span class="gap">gap: Docker</span></span>›</div>
+      <div class="rr"><b>Flags</b><span class="g">None to watch</span></div>
+      <div class="rr"><b>Salary</b><span class="g">Listed, above median for the role</span>›</div>
+      <div class="rr"><b>Company</b><span class="g">38 applied, 4 heard back</span>›</div>
+    </div>
+  </div>
+  <div class="foot"><button class="btn">Tailor</button><button class="btn pri">I applied</button></div>
+</div>
+<ul class="note"><li>Note "Flags · None to watch" has no chevron (your 3a feedback): rows with nothing to expand aren't buttons.</li><li>Header: history (clock) for Tracker, <b>gear</b> for Settings.</li></ul>
+</div>
+
+<div class="slot">
+<div class="cap"><b>2c</b> Settings › Appearance (light and dark)</div>
+<div class="frame" style="height:330px">
+  <div class="hd"><button class="ib back"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><div class="t">Settings</div></div>
+  <div class="body">
+    <div class="card"><h3>Appearance</h3>
+      <div class="seg" role="group" aria-label="Theme">
+        <button aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>System</button>
+        <button aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Light</button>
+        <button aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>Dark</button>
+      </div>
+      <p class="hint">System follows your computer's setting.</p>
+    </div>
+    <div class="card"><h3>Privacy</h3><p style="margin:0 0 10px;color:var(--tl-ink-2);font-size:12px">Your resume stays in this browser and is never stored on our servers.</p><button class="btn" style="width:100%">Clear history</button></div>
+  </div>
+</div>
+<div style="height:16px"></div>
+<div class="frame dark" style="height:330px">
+  <div class="hd"><button class="ib back"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><div class="t">Settings</div></div>
+  <div class="body">
+    <div class="card"><h3>Appearance</h3>
+      <div class="seg" role="group" aria-label="Theme">
+        <button aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>System</button>
+        <button aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Light</button>
+        <button aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>Dark</button>
+      </div>
+      <p class="hint">System follows your computer's setting.</p>
+    </div>
+    <div class="card"><h3>Privacy</h3><p style="margin:0 0 10px;color:var(--tl-ink-2);font-size:12px">Your resume stays in this browser and is never stored on our servers.</p><button class="btn" style="width:100%">Clear history</button></div>
+  </div>
+</div>
+</div>
+</div>
+
+<h2 class="sec">3 · Proposed dark token values</h2>
+<p class="lede">Added to <code>packages/ui/tokens.css</code> under <code>[data-theme="dark"]</code> and <code>@media (prefers-color-scheme: dark)</code> when the choice is System. Every text pair is checked to WCAG AA (4.5:1 body, 3:1 large text and UI) before it ships.</p>
+<div class="swatches">
+  <div class="sw"><div style="background:#141518"></div><p>paper #141518</p></div>
+  <div class="sw"><div style="background:#1C1E22"></div><p>card #1C1E22</p></div>
+  <div class="sw"><div style="background:#F1EFE8"></div><p>ink #F1EFE8</p></div>
+  <div class="sw"><div style="background:#9A9DA4"></div><p>graphite #9A9DA4</p></div>
+  <div class="sw"><div style="background:#2A2C31"></div><p>rule #2A2C31</p></div>
+  <div class="sw"><div style="background:#7A9CFF"></div><p>match #7A9CFF</p></div>
+  <div class="sw"><div style="background:#FF7A45"></div><p>flag #FF7A45</p></div>
+  <div class="sw"><div style="background:rgba(255,228,92,.32)"></div><p>marker yellow 32%</p></div>
+</div>
+</div>
+</body>
+</html>
