@@ -1,0 +1,43 @@
+- banner:
+  - button "Back"
+  - heading "Tracker4" [level=1]
+  - button "Export, a Pass feature"
+- main:
+  - group "Filter by stage":
+    - 'button "All: 4" [pressed]'
+    - 'button "Saved: 1"'
+    - 'button "Applied: 2"'
+    - 'button "Interview: 1"'
+  - searchbox "Search jobs"
+  - button "Filter"
+  - region "Last week":
+    - heading "Last week" [level=2]
+    - list:
+      - listitem:
+        - img "Fit score 72": "72"
+        - button "Software Engineer 2 (Full Stack)"
+        - paragraph: Datadog · New York, NY
+        - 'button "Status: Applied · Nov 28. Change status"': Applied
+        - text: Nov 28
+        - button "More actions for Software Engineer 2 (Full Stack)"
+  - region "This week":
+    - heading "This week" [level=2]
+    - list:
+      - listitem:
+        - img "Fit score 78": "78"
+        - button "Senior C#/.NET Engineer"
+        - paragraph: Rokt
+        - 'button "Status: Applied · Dec 7. Change status"': Applied
+        - text: Dec 7
+        - img "Medium ghost risk": "Ghost: med"
+        - button "More actions for Senior C#/.NET Engineer"
+      - listitem:
+        - img "Fit score 81": "81"
+        - button "Software Engineer – Agentic AI"
+        - paragraph: Glocomms · San Francisco County, CA
+        - 'button "Status: Saved. Change status"': Saved
+        - text: Dec 8
+        - button "More actions for Software Engineer – Agentic AI"
+  - paragraph: Free plan keeps 50 jobs; anything you applied to is kept for good.
+- text: Deleted Staff Engineer – AI Engineering. Undo is available. Deleted Staff Engineer – AI Engineering
+- button "Undo"

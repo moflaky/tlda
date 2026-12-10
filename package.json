@@ -1,0 +1,28 @@
+{
+  "name": "tlda",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@9.15.9",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "e2e": "pnpm --filter extension e2e",
+    "e2e:live": "pnpm --filter extension e2e:live",
+    "e2e:smoke": "pnpm --filter extension e2e:smoke",
+    "cost:report": "pnpm --filter api cost:report",
+    "perf:memory": "pnpm --filter extension perf:memory"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "globals": "17.15.0",
+    "prettier": "3.10.2",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.75.0"
+  }
+}

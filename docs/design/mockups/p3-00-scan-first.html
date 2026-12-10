@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tl;da P3-00 · Scan-first result · mockups</title>
+<style>
+/* Token values copied from packages/ui/tokens.css. No other colours except Google's own "G" mark (brand-mandated). */
+:root{
+  --tl-paper:#F7F5EF;--tl-card:#FFFFFF;--tl-frame:#ECE9E0;--tl-ink:#14161A;--tl-ink-2:#3E4148;--tl-graphite:#5B5F66;
+  --tl-rule:#E3E0D6;--tl-rule-strong:#D6D2C4;--tl-skeleton:#EFEDE6;--tl-highlight:#FFE45C;--tl-highlight-soft:#FFFBE0;
+  --tl-match:#2456E5;--tl-match-ink:#1A3FB0;--tl-match-soft:#E8EEFD;--tl-flag:#D9480F;--tl-flag-ink:#A8350A;--tl-flag-soft:#FDEBE3;
+  --tl-font-display:"Space Grotesk",system-ui,sans-serif;--tl-font-ui:"Inter",system-ui,sans-serif;--tl-font-mono:"JetBrains Mono",ui-monospace,monospace;
+  --tl-text-xs:11px;--tl-text-sm:13px;--tl-text-md:15px;--tl-text-lg:18px;--tl-text-xl:20px;--tl-text-2xl:26px;--tl-text-3xl:34px;
+  --tl-radius-control:8px;--tl-radius-card:14px;--tl-radius-chip:999px;
+  --tl-space-1:4px;--tl-space-2:8px;--tl-space-3:12px;--tl-space-4:16px;--tl-space-5:20px;--tl-space-6:24px;--tl-space-8:32px;
+  --tl-touch:44px;--tl-shadow-pill:0 6px 18px rgba(20,22,26,.25);--tl-focus:0 0 0 3px var(--tl-match);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--tl-frame);color:var(--tl-ink);font:400 var(--tl-text-sm)/1.45 var(--tl-font-ui)}
+.page{max-width:1500px;margin:0 auto;padding:var(--tl-space-8) var(--tl-space-6) 80px}
+h1{font:700 var(--tl-text-3xl)/1.1 var(--tl-font-display);margin:0 0 var(--tl-space-2)}
+h2.sec{font:700 var(--tl-text-2xl)/1.2 var(--tl-font-display);margin:56px 0 4px;border-top:2px solid var(--tl-ink);padding-top:var(--tl-space-4)}
+.lede{color:var(--tl-ink-2);max-width:760px;margin:0 0 var(--tl-space-4)}
+.row{display:flex;flex-wrap:wrap;gap:var(--tl-space-6);align-items:flex-start;margin-top:var(--tl-space-4)}
+.slot{width:380px}
+.cap{font:600 var(--tl-text-xs)/1.3 var(--tl-font-mono);text-transform:uppercase;letter-spacing:.04em;color:var(--tl-graphite);margin-bottom:var(--tl-space-2)}
+.cap b{background:var(--tl-highlight);color:var(--tl-ink);padding:0 4px}
+.note{font-size:var(--tl-text-xs);color:var(--tl-ink-2);margin-top:var(--tl-space-2);max-width:380px}
+.note code,.lede code{font-family:var(--tl-font-mono)}
+
+/* panel frame */
+.frame{position:relative;width:380px;min-height:640px;background:var(--tl-paper);border:1px solid var(--tl-rule-strong);border-radius:var(--tl-radius-control);display:flex;flex-direction:column;overflow:hidden}
+.frame.clip{height:640px}
+.fold{position:absolute;left:0;right:0;top:640px;border-top:1px dashed var(--tl-flag);pointer-events:none;z-index:3}
+.fold span{position:absolute;right:4px;top:2px;font:500 10px var(--tl-font-mono);color:var(--tl-flag-ink);background:var(--tl-paper);padding:0 4px}
+.hd{display:flex;align-items:center;gap:var(--tl-space-2);min-height:var(--tl-touch);padding:2px var(--tl-space-3);background:var(--tl-card);border-bottom:1px solid var(--tl-rule)}
+.hd .t{flex:1;min-width:0;font:600 var(--tl-text-sm) var(--tl-font-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:var(--tl-touch);height:var(--tl-touch);display:inline-flex;align-items:center;justify-content:center;border:0;background:none;border-radius:var(--tl-radius-control);color:var(--tl-ink);font-size:18px;cursor:pointer}
+.btn{min-height:var(--tl-touch);border:1px solid var(--tl-rule-strong);background:var(--tl-card);color:var(--tl-ink);border-radius:var(--tl-radius-control);font:600 var(--tl-text-sm) var(--tl-font-ui);padding:0 var(--tl-space-4);cursor:pointer}
+.btn.pri{background:var(--tl-ink);color:var(--tl-card);border-color:var(--tl-ink)}
+.btn:focus-visible,.ib:focus-visible,.gate:focus-visible,.gbtn:focus-visible{outline:none;box-shadow:var(--tl-focus)}
+.main{flex:1;display:flex;flex-direction:column;gap:var(--tl-space-3);padding:var(--tl-space-4)}
+.card{background:var(--tl-card);border:1px solid var(--tl-rule);border-radius:var(--tl-radius-card);padding:var(--tl-space-4)}
+.card h3{margin:0 0 var(--tl-space-2);font:600 var(--tl-text-md) var(--tl-font-display)}
+.card p,.card li{color:var(--tl-ink-2)}
+.foot{border-top:1px solid var(--tl-rule);background:var(--tl-card);padding:var(--tl-space-3) var(--tl-space-4);display:flex;gap:var(--tl-space-3);align-items:center;margin-top:auto}
+.foot .btn{flex:1}
+.chip{display:inline-flex;align-items:center;gap:4px;min-height:24px;padding:0 var(--tl-space-2);border-radius:var(--tl-radius-chip);font:600 var(--tl-text-xs) var(--tl-font-ui);border:1px solid var(--tl-rule-strong);color:var(--tl-ink-2);background:var(--tl-card);white-space:nowrap}
+.chip.match{background:var(--tl-match-soft);color:var(--tl-match-ink);border-color:var(--tl-match-soft)}
+.chip.flag{background:var(--tl-flag-soft);color:var(--tl-flag-ink);border-color:var(--tl-flag-soft)}
+.chip.hl{background:var(--tl-highlight-soft);color:var(--tl-ink);border-color:var(--tl-highlight)}
+.hlmark{background:linear-gradient(transparent 58%,var(--tl-highlight) 58%)}
+
+/* ring */
+.ring{position:relative;flex:none;width:var(--s,64px);height:var(--s,64px)}
+.ring svg{display:block;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:12;stroke-linecap:round}
+.ring .tr{stroke:var(--tl-rule)}
+.ring .v{stroke:var(--tl-match);stroke-dasharray:calc(var(--p)*1px) 100;}
+.ring.low .v{stroke:var(--tl-graphite)}
+.ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 var(--fs,20px) var(--tl-font-display)}
+
+/* verdict strip */
+.strip{background:var(--tl-card);border:1px solid var(--tl-rule-strong);border-radius:var(--tl-radius-card);overflow:hidden}
+.cells{display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:1px solid var(--tl-rule)}
+.cell{padding:var(--tl-space-3) var(--tl-space-2);display:flex;flex-direction:column;align-items:center;gap:6px;min-height:104px;justify-content:center;text-align:center}
+.cell+.cell{border-left:1px solid var(--tl-rule)}
+.cell .k{font:500 var(--tl-text-xs) var(--tl-font-mono);text-transform:uppercase;letter-spacing:.04em;color:var(--tl-graphite)}
+.cell .big{font:700 var(--tl-text-lg) var(--tl-font-display);line-height:1.1}
+.verdict{padding:var(--tl-space-3) var(--tl-space-4);display:flex;gap:var(--tl-space-3);align-items:center;justify-content:space-between}
+.verdict p{margin:0;font:600 var(--tl-text-md)/1.35 var(--tl-font-display);color:var(--tl-ink)}
+.verdict.bad{background:var(--tl-flag-soft)}
+
+/* gist rows */
+.rows{background:var(--tl-card);border:1px solid var(--tl-rule);border-radius:var(--tl-radius-card);overflow:hidden}
+.gate{all:unset;box-sizing:border-box;width:100%;min-height:var(--tl-touch);display:flex;align-items:center;gap:var(--tl-space-2);padding:var(--tl-space-2) var(--tl-space-4);cursor:pointer;border-top:1px solid var(--tl-rule)}
+.gate:first-child{border-top:0}
+.gate .l{font:600 var(--tl-text-sm) var(--tl-font-ui);color:var(--tl-ink);flex:none}
+.gate .g{flex:1;min-width:0;color:var(--tl-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gate .g em{font-style:normal;color:var(--tl-flag-ink);font-weight:600}
+.gate .g i{font-style:normal;color:var(--tl-match-ink);font-weight:600}
+.gate .cv{flex:none;width:8px;height:8px;border-right:2px solid var(--tl-graphite);border-bottom:2px solid var(--tl-graphite);transform:rotate(-45deg)}
+.gate[aria-expanded=true] .cv{transform:rotate(45deg)}
+.gate.alert{box-shadow:inset 3px 0 0 var(--tl-flag)}
+.pane{padding:var(--tl-space-2) var(--tl-space-4) var(--tl-space-4);background:var(--tl-paper);border-top:1px solid var(--tl-rule)}
+.pane ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:var(--tl-space-2)}
+.pane li{display:flex;gap:var(--tl-space-2);align-items:flex-start;color:var(--tl-ink-2)}
+.pane li .ic{flex:none;width:16px;text-align:center;font-weight:700}
+.ic.ok{color:var(--tl-match-ink)}.ic.no{color:var(--tl-flag-ink)}.ic.part{color:var(--tl-graphite)}
+.tag{flex:none;font:500 10px var(--tl-font-mono);padding:1px 5px;border-radius:var(--tl-radius-chip);border:1px solid var(--tl-rule-strong);color:var(--tl-graphite);margin-left:auto}
+.more{all:unset;box-sizing:border-box;min-height:var(--tl-touch);display:inline-flex;align-items:center;color:var(--tl-match);font-weight:600;cursor:pointer}
+.more:focus-visible{box-shadow:var(--tl-focus);border-radius:var(--tl-radius-control)}
+
+/* skeleton */
+.sk{background:var(--tl-skeleton);border-radius:var(--tl-radius-control);height:12px}
+.pulse{animation:none}
+@media (prefers-reduced-motion:no-preference){.pulse{animation:pulse 1.4s ease-in-out infinite}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.gate.pend{cursor:default}
+.steps{display:flex;align-items:center;gap:var(--tl-space-2);color:var(--tl-graphite);font-size:var(--tl-text-xs)}
+.dots{display:flex;gap:4px}.dots i{width:16px;height:4px;border-radius:2px;background:var(--tl-rule)}.dots i.on{background:var(--tl-ink)}
+
+/* today frame */
+.today .fade{position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(transparent,var(--tl-paper));display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;font:500 10px var(--tl-font-mono);color:var(--tl-graphite)}
+.small{font-size:var(--tl-text-xs);color:var(--tl-graphite)}
+.lnk{color:var(--tl-match);font-weight:600;font-size:var(--tl-text-xs)}
+
+/* sign in */
+.gbtn{all:unset;box-sizing:border-box;width:100%;height:var(--tl-touch);display:flex;align-items:center;justify-content:center;gap:10px;padding:0 12px;background:var(--tl-card);border:1px solid var(--tl-rule-strong);border-radius:var(--tl-radius-control);color:var(--tl-ink);font:500 14px/20px Roboto,var(--tl-font-ui);cursor:pointer}
+.gbtn svg{width:18px;height:18px;flex:none}
+.hero{all:unset;box-sizing:border-box;width:100%;min-height:52px;display:flex;align-items:center;justify-content:center;background:var(--tl-ink);color:var(--tl-card);border-radius:var(--tl-radius-control);font:600 var(--tl-text-md) var(--tl-font-ui)}
+.welcome h1{font:700 var(--tl-text-3xl)/1.1 var(--tl-font-display);margin:0}
+.welcome ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--tl-space-3)}
+.welcome ol li{display:flex;gap:var(--tl-space-3)}.welcome ol span{font:600 var(--tl-text-sm) var(--tl-font-mono);color:var(--tl-match)}
+.devbox{border:1px dashed var(--tl-rule-strong);border-radius:var(--tl-radius-control);padding:var(--tl-space-3);color:var(--tl-graphite)}
+
+/* motion demos */
+.spec{width:380px}
+.spec table{width:100%;border-collapse:collapse;font-size:var(--tl-text-xs)}
+.spec td,.spec th{border-top:1px solid var(--tl-rule-strong);padding:6px 4px;text-align:left;vertical-align:top}
+.spec th{font:600 10px var(--tl-font-mono);text-transform:uppercase;color:var(--tl-graphite)}
+.demo{background:var(--tl-paper);border:1px solid var(--tl-rule-strong);border-radius:var(--tl-radius-card);padding:var(--tl-space-4);width:380px;min-height:150px;position:relative;overflow:hidden}
+.demo .ring .v{stroke-dasharray:74 100}
+@media (prefers-reduced-motion:no-preference){
+  .demo .ring .v{animation:ringfill 3.2s cubic-bezier(.2,.7,.2,1) infinite}
+  @keyframes ringfill{0%{stroke-dasharray:0 100}19%,100%{stroke-dasharray:74 100}} /* 600ms of 3.2s = 19% */
+  .demo .arrive{animation:arrive 3.2s ease-out infinite}
+  @keyframes arrive{0%,8%{opacity:0;transform:translateY(4px)}14%,100%{opacity:1;transform:none}}
+  .demo .slide{animation:slide 3.2s ease-in-out infinite}
+  @keyframes slide{0%,40%{transform:translateX(0)}50%,90%{transform:translateX(-100%)}100%{transform:translateX(0)}}
+  .demo .pillx{animation:pillx 3.2s ease-out infinite}
+  @keyframes pillx{0%{opacity:0;transform:translateY(8px)}12%,70%{opacity:1;transform:none}82%,100%{opacity:0;transform:translateY(8px)}}
+}
+.pillmock{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 var(--tl-space-4) 0 6px;border-radius:var(--tl-radius-chip);background:var(--tl-ink);color:var(--tl-card);font:600 var(--tl-text-sm) var(--tl-font-ui);box-shadow:var(--tl-shadow-pill)}
+.pillmock i{font:700 12px var(--tl-font-display);font-style:normal;background:var(--tl-highlight);color:var(--tl-ink);width:28px;height:28px;border-radius:var(--tl-radius-control);display:flex;align-items:center;justify-content:center}
+.frames{display:flex;gap:var(--tl-space-2)}
+.mini{flex:1;border:1px solid var(--tl-rule-strong);background:var(--tl-paper);border-radius:var(--tl-radius-control);padding:var(--tl-space-2);font-size:10px;color:var(--tl-graphite);min-height:92px}
+.mini .sk{height:8px;margin:4px 0}
+.mini.a{opacity:.35}.mini.b{opacity:.7}.mini.c{opacity:1}
+</style>
+</head>
+<body>
+<div class="page">
+<h1>P3-00 · Scan-first result</h1>
+<p class="lede">Mockups for founder sign-off. Nothing here is built. Frames are 380 px wide (the panel is 400 px; this leaves room for the outline). Colours, type and spacing are the <code>tokens.css</code> values; the only non-token colours are Google's own "G" mark in section 4. Illustrative job data throughout. Dashed orange line = a 640 px fold.</p>
+
+<!-- ============ 1 ============ -->
+<h2 class="sec">1 · Result (screen 6) · today vs proposed</h2>
+<p class="lede">Today a decode is about eight stacked cards (score, ghost, company, plain English, requirements, flags, salary, upsell) and roughly 4 screens of scrolling. Proposed: one verdict strip, then one gist line per section. Tap a line to open it.</p>
+
+<div class="row">
+<!-- TODAY -->
+<div class="slot"><div class="cap">Today · <b>screen 6</b></div>
+<div class="frame clip today">
+  <div class="hd"><button class="ib" aria-label="Back to job">←</button><span class="t">Senior Backend Engineer · Northwind</span><button class="ib" aria-label="Copy summary">⧉</button></div>
+  <div class="main">
+    <div class="card" style="display:flex;gap:16px;align-items:center">
+      <div class="ring" style="--s:96px;--fs:26px;--p:74"><svg viewBox="0 0 120 120" width="96" height="96"><circle class="tr" cx="60" cy="60" r="50" pathLength="100"/><circle class="v" cx="60" cy="60" r="50" pathLength="100"/></svg><b>74</b></div>
+      <div><div style="font:700 18px var(--tl-font-display)">Good fit. Worth applying.</div><p style="margin:4px 0 8px;color:var(--tl-ink-2)">You meet 4 of 6 must-haves. Biggest gap: Kubernetes in production.</p><span class="chip">Saved ▾</span></div>
+    </div>
+    <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Ghost risk <span class="small">(heading: see notes)</span></h3><span class="chip match">✓ Low ghost risk</span></div>
+      <ul style="list-style:none;padding:0;margin:12px 0 0;display:flex;flex-direction:column;gap:12px"><li><b style="color:var(--tl-flag-ink)">▲</b> Posted 38 days ago, older than most openings here.</li><li><b style="color:var(--tl-match-ink)">▼</b> Listed on the company's own careers page.</li><li><b style="color:var(--tl-match-ink)">▼</b> Salary range listed.</li></ul><span class="lnk">How we check</span></div>
+    <div class="card"><div style="display:flex;justify-content:space-between"><h3 style="margin:0">Will Northwind answer?</h3></div><p style="margin:8px 0">Share one outcome to unlock response rates</p></div>
+    <div class="card"><h3>In plain English</h3><ul style="margin:0;padding-left:16px"><li>You'd own the order-routing service for a team of six.</li><li>…</li></ul></div>
+  </div>
+  <div class="fade">… requirements, flags, salary, upsell: about 3 more screens …</div>
+</div>
+<div class="note">About 70 words visible in the first 640 px; ~330 words in the whole decode (estimate from current copy and prompt limits). Score, ghost level and salary are in three different cards; salary is at the very bottom.</div>
+</div>
+
+<!-- PROPOSED -->
+<div class="slot"><div class="cap">Proposed · <b>all collapsed</b></div>
+<div class="frame">
+  <div class="fold"><span>fold</span></div>
+  <div class="hd"><button class="ib" aria-label="Back to job">←</button><span class="t">Backend Engineer · Northwind</span><button class="ib" aria-label="Copy summary">⧉</button></div>
+  <div class="main">
+    <section class="strip" aria-label="Verdict">
+      <div class="cells">
+        <div class="cell"><div class="ring" style="--p:74"><svg viewBox="0 0 120 120" width="64" height="64"><circle class="tr" cx="60" cy="60" r="50" pathLength="100"/><circle class="v" cx="60" cy="60" r="50" pathLength="100"/></svg><b>74</b></div><span class="k">Fit</span></div>
+        <div class="cell"><span class="chip match">✓ Low</span><span class="k">Ghost risk</span></div>
+        <div class="cell"><span class="big">$140–170k</span><span class="k">Listed</span></div>
+      </div>
+      <div class="verdict"><p><span class="hlmark">Worth applying.</span> You meet 4 of 6 musts; Kubernetes is the gap.</p><span class="chip">Saved ▾</span></div>
+    </section>
+    <div class="rows">
+      <button class="gate" aria-expanded="false"><span class="l">Requirements</span><span class="g">4 of 6 met · <em>gap: Kubernetes</em></span><span class="cv"></span></button>
+      <button class="gate" aria-expanded="false"><span class="l">Flags</span><span class="g"><em>2 to watch</em></span><span class="cv"></span></button>
+      <button class="gate" aria-expanded="false"><span class="l">Salary</span><span class="g">Listed · fair for the level</span><span class="cv"></span></button>
+      <button class="gate" aria-expanded="false"><span class="l">Company</span><span class="g">Too few reports yet</span><span class="cv"></span></button>
+      <button class="gate" aria-expanded="false"><span class="l">Ghost reasons</span><span class="g">1 raises, 2 lower risk</span><span class="cv"></span></button>
+    </div>
+    <div class="card" style="display:flex;align-items:center;gap:12px;padding:12px"><div style="flex:1"><b style="font-family:var(--tl-font-display)">Close the Kubernetes gap</b><div class="small">Tailor my resume</div></div><span class="chip hl">Pass</span></div>
+  </div>
+  <div class="foot"><button class="btn pri">I applied</button></div>
+</div>
+<div class="note">Strip incl. header and status chip: <b>22 words</b>. Rows: 29. Upsell card: 8. Footer: 2. Whole first screen: 61 (see p3-00-notes.md for the count and a way to get under 40 even with rows). Each row is a real <code>&lt;button aria-expanded&gt;</code>, 44 px tall, whole row tappable. Orange left rule marks rows that need attention (used in 3d).</div>
+</div>
+
+<!-- EXPANDED -->
+<div class="slot"><div class="cap">Proposed · <b>one section expanded</b></div>
+<div class="frame">
+  <div class="fold"><span>fold</span></div>
+  <div class="hd"><button class="ib" aria-label="Back to job">←</button><span class="t">Backend Engineer · Northwind</span><button class="ib" aria-label="Copy summary">⧉</button></div>
+  <div class="main">
+    <section class="strip">
+      <div class="cells">
+        <div class="cell"><div class="ring" style="--p:74"><svg viewBox="0 0 120 120" width="64" height="64"><circle class="tr" cx="60" cy="60" r="50" pathLength="100"/><circle class="v" cx="60" cy="60" r="50" pathLength="100"/></svg><b>74</b></div><span class="k">Fit</span></div>
+        <div class="cell"><span class="chip match">✓ Low</span><span class="k">Ghost risk</span></div>
+        <div class="cell"><span class="big">$140–170k</span><span class="k">Listed</span></div>
+      </div>
+      <div class="verdict"><p><span class="hlmark">Worth applying.</span> You meet 4 of 6 musts; Kubernetes is the gap.</p><span class="chip">Saved ▾</span></div>
+    </section>
+    <div class="rows">
+      <button class="gate" aria-expanded="true"><span class="l">Requirements</span><span class="g">4 of 6 met · <em>gap: Kubernetes</em></span><span class="cv"></span></button>
+      <div class="pane"><ul>
+        <li><span class="ic ok" aria-label="Met">✓</span>5+ years backend, C# or Go<span class="tag">MUST</span></li>
+        <li><span class="ic ok" aria-label="Met">✓</span>Event-driven systems, queues<span class="tag">MUST</span></li>
+        <li><span class="ic ok" aria-label="Met">✓</span>SQL and schema design<span class="tag">MUST</span></li>
+        <li><span class="ic ok" aria-label="Met">✓</span>On-call ownership<span class="tag">MUST</span></li>
+        <li><span class="ic part" aria-label="Partly met">◐</span>Cloud infrastructure at scale<span class="tag">MUST</span></li>
+        <li><span class="ic no" aria-label="Not met">✕</span><span><b style="color:var(--tl-flag-ink)">Kubernetes</b> in production</span><span class="tag">MUST</span></li>
+      </ul></div>
+      <button class="gate" aria-expanded="false"><span class="l">Flags</span><span class="g"><em>2 to watch</em></span><span class="cv"></span></button>
+      <button class="gate" aria-expanded="false"><span class="l">Salary</span><span class="g">Listed · fair for the level</span><span class="cv"></span></button>
+      <button class="gate" aria-expanded="false"><span class="l">Company</span><span class="g">Too few reports yet</span><span class="cv"></span></button>
+      <button class="gate" aria-expanded="false"><span class="l">Ghost reasons</span><span class="g">1 raises, 2 lower risk</span><span class="cv"></span></button>
+    </div>
+  </div>
+  <div class="foot"><button class="btn pri">I applied</button></div>
+</div>
+<div class="note">Single-open accordion: opening one closes the previous, so the panel never becomes a wall again. Expanded content keeps today's components (RequirementRow etc.); only the card chrome and headline change. Bullets ≤ 12 words.</div>
+</div>
+</div>
+
+<!-- ============ 2 ============ -->
+<h2 class="sec">2 · Streaming (screen 5 merged into 6)</h2>
+<p class="lede">Proposal: decoding no longer has its own layout. The result frame appears immediately with every slot at its final height, so nothing moves when SSE sections arrive. The StepList collapses to one progress line. Cache hits skip this state.</p>
+<div class="row">
+<div class="slot"><div class="cap">t = 1 s · nothing arrived</div>
+<div class="frame">
+  <div class="hd"><button class="btn" style="border:0;background:none">Cancel</button><span class="t" style="text-align:center">Backend Engineer · Northwind</span><span style="width:60px"></span></div>
+  <div class="main" aria-busy="true">
+    <section class="strip">
+      <div class="cells">
+        <div class="cell"><div class="ring" style="--p:0"><svg viewBox="0 0 120 120" width="64" height="64"><circle class="tr" cx="60" cy="60" r="50" pathLength="100"/></svg><b style="color:var(--tl-graphite)">··</b></div><span class="k">Fit</span></div>
+        <div class="cell"><div class="sk pulse" style="width:44px;height:24px;border-radius:999px"></div><span class="k">Ghost risk</span></div>
+        <div class="cell"><div class="sk pulse" style="width:72px;height:20px"></div><span class="k">Salary</span></div>
+      </div>
+      <div class="verdict" style="min-height:70px"><div style="flex:1"><div class="sk pulse" style="width:92%;margin-bottom:8px"></div><div class="sk pulse" style="width:60%"></div></div></div>
+    </section>
+    <div class="steps"><div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></div>Reading the post · 1 of 5</div>
+    <div class="rows">
+      <div class="gate pend"><span class="l">Requirements</span><div class="sk pulse" style="flex:1"></div></div>
+      <div class="gate pend"><span class="l">Flags</span><div class="sk pulse" style="flex:1"></div></div>
+      <div class="gate pend"><span class="l">Salary</span><div class="sk pulse" style="flex:1"></div></div>
+      <div class="gate pend"><span class="l">Company</span><div class="sk pulse" style="flex:1"></div></div>
+      <div class="gate pend"><span class="l">Ghost reasons</span><div class="sk pulse" style="flex:1"></div></div>
+    </div>
+  </div>
+  <div class="foot"><span class="small">About 5–8 seconds. Keep browsing.</span></div>
+</div>
+<div class="note">Labels are static from t=0; only the gist area is a skeleton. Row height is fixed at 44 px either way.</div></div>
+
+<div class="slot"><div class="cap">t = 4 s · requirements + flags arrived</div>
+<div class="frame">
+  <div class="hd"><button class="btn" style="border:0;background:none">Cancel</button><span class="t" style="text-align:center">Backend Engineer · Northwind</span><span style="width:60px"></span></div>
+  <div class="main" aria-busy="true">
+    <section class="strip">
+      <div class="cells">
+        <div class="cell"><div class="ring" style="--p:0"><svg viewBox="0 0 120 120" width="64" height="64"><circle class="tr" cx="60" cy="60" r="50" pathLength="100"/></svg><b style="color:var(--tl-graphite)">··</b></div><span class="k">Fit</span></div>
+        <div class="cell"><div class="sk pulse" style="width:44px;height:24px;border-radius:999px"></div><span class="k">Ghost risk</span></div>
+        <div class="cell"><span class="big">$140–170k</span><span class="k">Listed</span></div>
+      </div>
+      <div class="verdict" style="min-height:70px"><div style="flex:1"><div class="sk pulse" style="width:92%;margin-bottom:8px"></div><div class="sk pulse" style="width:60%"></div></div></div>
+    </section>
+    <div class="steps"><div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>Checking against your resume · 3 of 5</div>
+    <div class="rows">
+      <div class="gate pend"><span class="l">Requirements</span><span class="g">6 found · <em>4 must</em></span></div>
+      <div class="gate pend"><span class="l">Flags</span><span class="g"><em>2 to watch</em></span></div>
+      <div class="gate pend"><span class="l">Salary</span><span class="g">Listed</span></div>
+      <div class="gate pend"><span class="l">Company</span><div class="sk pulse" style="flex:1"></div></div>
+      <div class="gate pend"><span class="l">Ghost reasons</span><div class="sk pulse" style="flex:1"></div></div>
+    </div>
+  </div>
+  <div class="foot"><span class="small">About 5–8 seconds. Keep browsing.</span></div>
+</div>
+<div class="note">Arrived sections show a provisional gist (no fit evidence yet, so "4 must", not "4 of 6 met"). Rows are not yet expandable until the decode is done, to avoid a half-filled pane. The fit slot still shows "··", never a made-up number.</div></div>
+
+<div class="slot"><div class="cap">t = 7 s · done (ghost careers check pending)</div>
+<div class="frame">
+  <div class="hd"><button class="ib" aria-label="Back to job">←</button><span class="t">Backend Engineer · Northwind</span><button class="ib" aria-label="Copy summary">⧉</button></div>
+  <div class="main">
+    <section class="strip">
+      <div class="cells">
+        <div class="cell"><div class="ring" style="--p:74"><svg viewBox="0 0 120 120" width="64" height="64"><circle class="tr" cx="60" cy="60" r="50" pathLength="100"/><circle class="v" cx="60" cy="60" r="50" pathLength="100"/></svg><b>74</b></div><span class="k">Fit</span></div>
+        <div class="cell"><span class="chip hl">Checking…</span><span class="k">Ghost risk</span></div>
+        <div class="cell"><span class="big">$140–170k</span><span class="k">Listed</span></div>
+      </div>
+      <div class="verdict"><p><span class="hlmark">Worth applying.</span> You meet 4 of 6 musts; Kubernetes is the gap.</p><span class="chip">Saved ▾</span></div>
+    </section>
+    <div class="rows">
+      <button class="gate" aria-expanded="false"><span class="l">Requirements</span><span class="g">4 of 6 met · <em>gap: Kubernetes</em></span><span class="cv"></span></button>
+      <button class="gate" aria-expanded="false"><span class="l">Flags</span><span class="g"><em>2 to watch</em></span><span class="cv"></span></button>
+      <button class="gate" aria-expanded="false"><span class="l">Salary</span><span class="g">Listed · fair for the level</span><span class="cv"></span></button>
+      <button class="gate" aria-expanded="false"><span class="l">Company</span><span class="g">Too few reports yet</span><span class="cv"></span></button>
+      <button class="gate" aria-expanded="false"><span class="l">Ghost reasons</span><span class="g">Checking careers page…</span><span class="cv"></span></button>
+    </div>
+  </div>
+  <div class="foot"><button class="btn pri">I applied</button></div>
+</div>
+<div class="note">The ghost chip shows "Checking…" in its own reserved cell; it resolves in place (same width class) when the careers check lands. Footer button swaps in for the helper line with no height change.</div></div>
+</div>
+
+<!-- ============ 3 ============ -->
+<h2 class="sec">3 · Edge cases</h2>
+<div class="row">
+<div class="slot"><div class="cap">3a · 0 flags</div>
+<div class="frame">
+  <div class="hd"><button class="ib" aria-label="Back to job">←</button><span class="t">Backend Engineer · Northwind</span><button class="ib" aria-label="Copy summary">⧉</button></div>
+  <div class="main">
+    <section class="strip"><div class="cells">
+      <div class="cell"><div class="ring" style="--p:82"><svg viewBox="0 0 120 120" width="64" height="64"><circle class="tr" cx="60" cy="60" r="50" pathLength="100"/><circle class="v" cx="60" cy="60" r="50" pathLength="100" style="stroke-dasharray:82 100"/></svg><b>82</b></div><span class="k">Fit</span></div>
+      <div class="cell"><span class="chip match">✓ Low</span><span class="k">Ghost risk</span></div>
+      <div class="cell"><span class="big">$150–180k</span><span class="k">Listed</span></div></div>
+      <div class="verdict"><p><span class="hlmark">Strong fit.</span> You meet all 5 musts.</p><span class="chip">Saved ▾</span></div></section>
+    <div class="rows">
+      <button class="gate" aria-expanded="false"><span class="l">Requirements</span><span class="g"><i>5 of 5 met</i></span><span class="cv"></span></button>
+      <button class="gate" aria-expanded="false"><span class="l">Flags</span><span class="g"><i>None found. Nice.</i></span><span class="cv"></span></button>
+      <button class="gate" aria-expanded="false"><span class="l">Salary</span><span class="g">Listed · fair for the level</span><span class="cv"></span></button>
+      <button class="gate" aria-expanded="false"><span class="l">Company</span><span class="g">Too few reports yet</span><span class="cv"></span></button>
+      <button class="gate" aria-expanded="false"><span class="l">Ghost reasons</span><span class="g">3 lower risk</span><span class="cv"></span></button>
+    </div></div>
+  <div class="foot"><button class="btn pri">I applied</button></div>
+</div>
+<div class="note">Empty states stay one line. "Nice." is the only exclamation-tier word allowed (DESIGN.md copy rules). The Flags row is still a button so the order never changes, but its pane would just repeat the gist, so it is rendered as a non-expandable row (no chevron) in the build.</div></div>
+
+<div class="slot"><div class="cap">3b · 15 requirements, requirements expanded</div>
+<div class="frame">
+  <div class="hd"><button class="ib" aria-label="Back to job">←</button><span class="t">Platform Engineer · Northwind</span><button class="ib" aria-label="Copy summary">⧉</button></div>
+  <div class="main">
+    <section class="strip"><div class="cells">
+      <div class="cell"><div class="ring" style="--p:58"><svg viewBox="0 0 120 120" width="64" height="64"><circle class="tr" cx="60" cy="60" r="50" pathLength="100"/><circle class="v" cx="60" cy="60" r="50" pathLength="100" style="stroke-dasharray:58 100"/></svg><b>58</b></div><span class="k">Fit</span></div>
+      <div class="cell"><span class="chip hl">! Medium</span><span class="k">Ghost risk</span></div>
+      <div class="cell"><span class="big">Not listed</span><span class="k">Inferred $120–150k</span></div></div>
+      <div class="verdict"><p><span class="hlmark">Stretch.</span> 8 of 15 met; many musts are broad.</p><span class="chip">Saved ▾</span></div></section>
+    <div class="rows">
+      <button class="gate" aria-expanded="true"><span class="l">Requirements</span><span class="g">8 of 15 met · <em>gap: Terraform</em></span><span class="cv"></span></button>
+      <div class="pane"><ul>
+        <li><span class="ic no">✕</span><span><b style="color:var(--tl-flag-ink)">Terraform</b> at scale</span><span class="tag">MUST</span></li>
+        <li><span class="ic no">✕</span>Kubernetes operators<span class="tag">MUST</span></li>
+        <li><span class="ic part">◐</span>Observability tooling<span class="tag">MUST</span></li>
+        <li><span class="ic ok">✓</span>Go or Rust<span class="tag">MUST</span></li>
+        <li><span class="ic ok">✓</span>CI/CD pipelines<span class="tag">MUST</span></li>
+      </ul><button class="more">Show all 15</button></div>
+      <button class="gate" aria-expanded="false"><span class="l">Flags</span><span class="g"><em>3 to watch</em></span><span class="cv"></span></button>
+      <button class="gate" aria-expanded="false"><span class="l">Salary</span><span class="g">Not listed · inferred range</span><span class="cv"></span></button>
+    </div></div>
+  <div class="foot"><button class="btn pri">I applied</button></div>
+</div>
+<div class="note">Expanded shows the top 5 by importance: musts first, gaps before met. "Show all 15" opens the full list in place (still inside the pane, scrolls with the page). The gist never lists more than one gap.</div></div>
+
+<div class="slot"><div class="cap">3c · 40-character company name</div>
+<div class="frame">
+  <div class="hd"><button class="ib" aria-label="Back to job">←</button><span class="t" title="Backend Engineer · Northwind Distributed Systems Group Inc.">Backend Engineer · Northwind Distributed Systems Group Inc.</span><button class="ib" aria-label="Copy summary">⧉</button></div>
+  <div class="main">
+    <div style="padding:0 4px"><div style="font:600 var(--tl-text-sm) var(--tl-font-display);color:var(--tl-ink);overflow-wrap:anywhere">Northwind Distributed Systems Group Inc.</div><div class="small">Austin, TX · Hybrid</div></div>
+    <section class="strip"><div class="cells">
+      <div class="cell"><div class="ring" style="--p:74"><svg viewBox="0 0 120 120" width="64" height="64"><circle class="tr" cx="60" cy="60" r="50" pathLength="100"/><circle class="v" cx="60" cy="60" r="50" pathLength="100"/></svg><b>74</b></div><span class="k">Fit</span></div>
+      <div class="cell"><span class="chip match">✓ Low</span><span class="k">Ghost risk</span></div>
+      <div class="cell"><span class="big">$140–170k</span><span class="k">Listed</span></div></div>
+      <div class="verdict"><p><span class="hlmark">Worth applying.</span> You meet 4 of 6 musts; Kubernetes is the gap.</p><span class="chip">Saved ▾</span></div></section>
+    <div class="rows">
+      <button class="gate" aria-expanded="false"><span class="l">Requirements</span><span class="g">4 of 6 met · <em>gap: Kubernetes</em></span><span class="cv"></span></button>
+      <button class="gate" aria-expanded="false"><span class="l">Flags</span><span class="g"><em>2 to watch</em></span><span class="cv"></span></button>
+      <button class="gate" aria-expanded="false"><span class="l">Salary</span><span class="g">Listed · fair for the level</span><span class="cv"></span></button>
+      <button class="gate" aria-expanded="false"><span class="l">Company</span><span class="g">Too few reports yet</span><span class="cv"></span></button>
+      <button class="gate" aria-expanded="false"><span class="l">Ghost reasons</span><span class="g">1 raises, 2 lower risk</span><span class="cv"></span></button>
+    </div></div>
+  <div class="foot"><button class="btn pri">I applied</button></div>
+</div>
+<div class="note">The header truncates with an ellipsis (full text in <code>title</code> and read by screen readers). The full name wraps in an identity line under the header, the only place a long name may use 2 lines. Rows never include the company name, so they cannot overflow. This identity line is added only when the header truncates.</div></div>
+
+<div class="slot"><div class="cap">3d · low fit + high ghost risk</div>
+<div class="frame">
+  <div class="hd"><button class="ib" aria-label="Back to job">←</button><span class="t">Office Admin · Brightpath</span><button class="ib" aria-label="Copy summary">⧉</button></div>
+  <div class="main">
+    <section class="strip"><div class="cells">
+      <div class="cell"><div class="ring low" style="--p:31"><svg viewBox="0 0 120 120" width="64" height="64"><circle class="tr" cx="60" cy="60" r="50" pathLength="100"/><circle class="v" cx="60" cy="60" r="50" pathLength="100" style="stroke-dasharray:31 100"/></svg><b>31</b></div><span class="k">Fit</span></div>
+      <div class="cell"><span class="chip flag">▲ High</span><span class="k">Ghost risk</span></div>
+      <div class="cell"><span class="big" style="color:var(--tl-graphite)">Not listed</span><span class="k">No estimate</span></div></div>
+      <div class="verdict bad"><p>Skip unless you know someone. High ghost risk, long shot.</p><span class="chip">Saved ▾</span></div></section>
+    <div class="rows">
+      <button class="gate alert" aria-expanded="false"><span class="l">Ghost reasons</span><span class="g"><em>3 raise risk</em> · posted 94 days ago</span><span class="cv"></span></button>
+      <button class="gate" aria-expanded="false"><span class="l">Requirements</span><span class="g">1 of 5 met · <em>gap: CPA</em></span><span class="cv"></span></button>
+      <button class="gate alert" aria-expanded="false"><span class="l">Flags</span><span class="g"><em>4 to watch</em> · "like a family"</span><span class="cv"></span></button>
+      <button class="gate" aria-expanded="false"><span class="l">Salary</span><span class="g">Not listed</span><span class="cv"></span></button>
+      <button class="gate" aria-expanded="false"><span class="l">Company</span><span class="g">Too few reports yet</span><span class="cv"></span></button>
+    </div></div>
+  <div class="foot"><button class="btn pri">I applied</button></div>
+</div>
+<div class="note">The verdict band switches to <code>flag-soft</code>, the ring to graphite (as today's &lt;50 rule). Ghost reasons moves to the top and gets the attention rule, because it is now the most decision-relevant line. The Pass upsell card is dropped when fit &lt; 50: do not sell tailoring for a long shot. Verdict names the level and reasons; it never calls the job fake or real.</div></div>
+</div>
+
+<!-- ============ 4 ============ -->
+<h2 class="sec">4 · Sign-in (screen 1)</h2>
+<p class="lede">Today the button is a black hero button with no brand mark. Proposed: Google's neutral ("light") button on the panel, with the multicolour G, the wording "Continue with Google" (one of Google's permitted strings), 12 px side padding, a 10 px icon/text gap, and a 44 px height (Google's minimum is 40; 44 meets our touch rule). The dev email form is not rendered in production builds (it stays behind <code>__TLDA_DEV__</code>; the third frame shows what is hidden).</p>
+<div class="row">
+<div class="slot"><div class="cap">Today · <b>screen 1</b></div>
+<div class="frame welcome">
+  <div class="hd" style="justify-content:space-between"><b style="font:700 18px var(--tl-font-display)">tl<span class="hlmark">;</span>da</b><span class="chip">Free</span></div>
+  <div class="main" style="gap:24px;padding:32px 20px">
+    <h1>Too long?<br>We <span class="hlmark">read it</span>.</h1>
+    <p style="margin:0;font-size:15px;color:var(--tl-ink-2)">Open any job post and tl;da tells you what it really asks for, what it's hiding, and how well you fit.</p>
+    <ol><li><span>01</span><div><b>Fit score</b> against your resume, with the evidence</div></li><li><span>02</span><div><b>Must-haves vs nice-to-haves</b>, separated</div></li><li><span>03</span><div><b>Red flags</b> and a salary signal, in plain English</div></li></ol>
+    <button class="hero">Continue with Google</button>
+    <button class="btn" style="min-height:44px">See an example decode</button>
+    <div class="small">Free plan: 5 decodes a day with a Google account. No card needed.</div>
+  </div></div></div>
+
+<div class="slot"><div class="cap">Proposed · <b>production build</b></div>
+<div class="frame welcome">
+  <div class="hd" style="justify-content:space-between"><b style="font:700 18px var(--tl-font-display)">tl<span class="hlmark">;</span>da</b><span class="chip">Free</span></div>
+  <div class="main" style="gap:20px;padding:32px 20px">
+    <h1>Too long?<br>We <span class="hlmark">read it</span>.</h1>
+    <ol><li><span>01</span><div><b>Fit score</b> with the evidence</div></li><li><span>02</span><div><b>Must-haves</b> vs nice-to-haves</div></li><li><span>03</span><div><b>Red flags</b> and salary, in plain English</div></li></ol>
+    <button class="gbtn" aria-label="Continue with Google">
+      <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+      <span>Continue with Google</span></button>
+    <button class="btn" style="min-height:44px">See an example decode</button>
+    <div class="small">Free: 5 decodes a day. No card needed.</div>
+  </div></div>
+<div class="note">Intro paragraph removed (the three lines say it). Button follows Google's neutral theme: card-white fill, 1 px neutral outline (<code>rule-strong</code>), ink text, no custom shadow, standard G with no recolouring or cropping. Google specifies Roboto Medium 14 px; we fall back to system, and the build should self-host Roboto Medium for this one button only (or accept fallback; open question 4). The "G" colours are Google's brand colours and are the only non-token colours in this document. Keep a visible focus ring (<code>--tl-focus</code>). Re-check the button against Google's current branding page before store submission.</div></div>
+
+<div class="slot"><div class="cap">Dev build only · hidden in production</div>
+<div class="frame welcome" style="min-height:300px">
+  <div class="main" style="padding:20px">
+    <div class="devbox"><b style="color:var(--tl-ink)">Dev email · Sign in with a Pass · Continue (dev)</b><br>Rendered only when <code>__TLDA_DEV__ &amp;&amp; devAuth</code>. Not in the production bundle, so the store build shows only the Google button.</div>
+    <div class="small">Signing-in state: button text becomes "Signing in…" with a spinner, disabled. Error: one inline <code>flag-ink</code> line under the button.</div>
+  </div></div></div>
+</div>
+
+<!-- ============ 5 ============ -->
+<h2 class="sec">5 · Motion spec (P3-01)</h2>
+<p class="lede">Subtle by design: nothing moves further than 8 px, nothing loops except the skeleton pulse, and nothing animates layout (only <code>opacity</code>, <code>transform</code> and stroke-dash). Every animation below is gated with <code>@media (prefers-reduced-motion: no-preference)</code> (Tailwind: <code>motion-safe:</code>); with reduced motion you get the end state instantly. The demos on this page loop so you can judge them; they stay still if your OS has reduced motion on.</p>
+<div class="row">
+<div class="spec"><div class="cap">Timing table</div>
+<table><tr><th>Element</th><th>Motion</th><th>Time / easing</th></tr>
+<tr><td>Skeleton</td><td>Opacity 1 ↔ 0.5, loops until content arrives</td><td>1.4 s ease-in-out</td></tr>
+<tr><td>Section arrival (SSE)</td><td>Skeleton swaps to gist: fade 0→1, translateY 4→0. Fixed row height, so no shift. Sections arriving together stagger 40 ms</td><td>180 ms ease-out</td></tr>
+<tr><td>Score ring</td><td>Arc 0 → value on first paint of the number; digits count with it. Not replayed on re-render or cache hit</td><td>600 ms ease-out</td></tr>
+<tr><td>Accordion row</td><td>Chevron rotates; pane height is not animated (instant) to avoid jank</td><td>120 ms</td></tr>
+<tr><td>Screen change</td><td>New screen slides in 16 px from the right while fading; back reverses. Old screen unmounts at the end</td><td>150 ms ease-out</td></tr>
+<tr><td>Pill (content script)</td><td>Enter: fade + rise 8 px. Leave: fade + drop 8 px. Shadow stays <code>shadow-pill</code></td><td>160 ms in, 120 ms out</td></tr>
+<tr><td>Optimistic UI</td><td>"Applied" and history delete update at once; on API failure roll back with the existing inline error. No extra animation</td><td>none</td></tr>
+<tr><td>Reduced motion</td><td>All of the above off. Skeleton is static <code>skeleton</code> colour; ring and screens appear in their end state</td><td>0 ms</td></tr></table></div>
+
+<div><div class="cap">Skeleton pulse → section arrival (loop)</div>
+<div class="demo"><div class="rows">
+  <div class="gate pend"><span class="l">Requirements</span><div class="sk pulse" style="flex:1"></div></div>
+  <div class="gate pend"><span class="l">Flags</span><span class="g arrive"><em>2 to watch</em></span></div>
+</div></div>
+<div class="note">Top row pulses; bottom row is the arrived state (fades in). Same height both ways.</div>
+
+<div class="cap" style="margin-top:16px">Score ring 0 → 74, 600 ms ease-out (loop)</div>
+<div class="demo" style="display:flex;gap:16px;align-items:center;min-height:0"><div class="ring" style="--s:96px;--fs:26px;--p:74"><svg viewBox="0 0 120 120" width="96" height="96"><circle class="tr" cx="60" cy="60" r="50" pathLength="100"/><circle class="v" cx="60" cy="60" r="50" pathLength="100"/></svg><b>74</b></div><span class="small">Stroke-dasharray only. The number is static text in the DOM at all times, so screen readers and reduced-motion get the value at once.</span></div></div>
+
+<div><div class="cap">Screen slide, 150 ms (static frames, then loop)</div>
+<div class="frames"><div class="mini a">t=0<br>old screen<div class="sk"></div><div class="sk"></div></div><div class="mini b">t=75 ms<br>both ~50%<div class="sk"></div><div class="sk"></div></div><div class="mini c">t=150 ms<br>new screen settled<div class="sk"></div><div class="sk"></div></div></div>
+<div class="demo" style="margin-top:8px;min-height:60px;padding:0"><div class="slide" style="display:flex;width:100%"><div style="flex:none;width:100%;padding:16px">Screen A: Job detected</div><div style="flex:none;width:100%;padding:16px;background:var(--tl-card)">Screen B: Result</div></div></div>
+<div class="note">Demo exaggerates the distance for visibility; the build uses 16 px offset + fade, not a full-width push.</div>
+
+<div class="cap" style="margin-top:16px">Pill enter / leave (loop)</div>
+<div class="demo" style="min-height:76px;display:flex;justify-content:flex-end;align-items:center"><div class="pillx"><div class="pillmock"><i>;</i>Decode</div></div></div>
+<div class="note">Content-script pill: animation lives inside its Shadow DOM stylesheet, including its own reduced-motion query (document CSS does not reach it). Hidden while a panel decode runs, as today.</div></div>
+</div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,104 @@
+{
+  "id": "demo",
+  "jobUrl": "https://example.com/careers/senior-platform-engineer",
+  "source": "readability",
+  "analysis": {
+    "job": {
+      "title": "Senior Platform Engineer",
+      "company": "Harborlight Logistics",
+      "location": "Remote (US)",
+      "usState": null,
+      "remote": "remote",
+      "seniority": "senior"
+    },
+    "summary": [
+      "Own the internal deploy tooling for about a dozen product teams.",
+      "Mostly maintenance work on an aging Kubernetes setup, with some greenfield.",
+      "The post leans on talent-pool wording and names no start date."
+    ],
+    "requirements": [
+      { "id": "r1", "text": "5+ years running production infrastructure", "kind": "must" },
+      { "id": "r2", "text": "Kubernetes and Terraform in anger", "kind": "must" },
+      { "id": "r3", "text": "Comfortable carrying an on-call pager", "kind": "must" },
+      { "id": "r4", "text": "Experience with cost reporting", "kind": "nice" }
+    ],
+    "flags": [
+      {
+        "phrase": "always looking for great engineers",
+        "meaning": "Wording used for standing talent pools, not one open seat.",
+        "severity": "warn"
+      },
+      {
+        "phrase": "wear many hats",
+        "meaning": "Expect the scope to stretch past the title.",
+        "severity": "info"
+      },
+      {
+        "phrase": "fully remote, async-first",
+        "meaning": "Work happens in writing, not in meetings.",
+        "severity": "positive"
+      }
+    ],
+    "salary": {
+      "listed": false,
+      "low": 150000,
+      "high": 185000,
+      "currency": "USD",
+      "period": "year",
+      "basis": "inferred",
+      "note": "Not listed. Inferred from similar senior platform roles."
+    },
+    "evergreen": {
+      "detected": true,
+      "phrases": ["always looking for great engineers", "future opportunities"]
+    }
+  },
+  "match": null,
+  "ghost": {
+    "level": "medium",
+    "points": 45,
+    "signals": [
+      {
+        "key": "posted_long_ago",
+        "points": 15,
+        "detail": "Posted 41 days ago."
+      },
+      {
+        "key": "evergreen_language",
+        "points": 20,
+        "detail": "The post uses talent-pool wording: \"always looking for great engineers\"."
+      },
+      {
+        "key": "low_company_response",
+        "points": 10,
+        "detail": "Harborlight Logistics has a low response rate in shared reports (8% of 24)."
+      }
+    ],
+    "careers": {
+      "status": "no_board",
+      "provider": null,
+      "boardUrl": null,
+      "matchedUrl": null,
+      "firstSeenOpenAt": null,
+      "closedAt": null,
+      "checkedAt": "2026-01-15T12:00:00.000Z"
+    },
+    "computedAt": "2026-01-15T12:00:00.000Z"
+  },
+  "companyStats": {
+    "companyKey": "harborlight-logistics",
+    "companyName": "Harborlight Logistics",
+    "applied": 24,
+    "heardBack": 2,
+    "interviews": 1,
+    "noResponse": 19,
+    "responseRate": 0.08,
+    "belowThreshold": false,
+    "locked": false,
+    "window": "180d"
+  },
+  "status": "saved",
+  "models": { "analysis": "example", "match": null },
+  "cached": { "analysis": true, "match": false },
+  "createdAt": "2026-01-15T12:00:00.000Z"
+}

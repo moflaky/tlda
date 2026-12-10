@@ -5,3 +5,22 @@ ALLOW_DEV_AUTH=true
 # Lower budgets locally so you can watch the breaker trip:
 FREE_DAILY_BUDGET_MICROS=50000
 PAID_DAILY_BUDGET_MICROS=500000
+# Phase 2: Discord-compatible webhook for the daily report; leave empty to skip
+REPORT_WEBHOOK_URL=
+
+# Phase 2: Google sign-in. Create an OAuth client (Web application) in Google Cloud; see docs.
+# Redirect URI to register: http://localhost:8787/v1/auth/google/callback (and prod's).
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+# Your extension's id (chrome://extensions). Required in prod; locally any id is accepted while ALLOW_DEV_AUTH=true.
+EXTENSION_ID=
+# Cloudflare Turnstile official TEST keys (always pass). Always-fail secret: 2x0000000000000000000000000000000AA
+TURNSTILE_SITE_KEY=1x00000000000000000000AA
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+
+# Phase 2: Stripe, TEST MODE keys only locally (dashboard.stripe.com/test/apikeys).
+STRIPE_SECRET_KEY=
+STRIPE_PUBLISHABLE_KEY=
+# Printed by `stripe listen --forward-to localhost:8787/v1/webhooks/stripe` (starts with whsec_).
+STRIPE_WEBHOOK_SECRET=
+# STRIPE_PRICE_PASS is a plain var in wrangler.toml, not here.

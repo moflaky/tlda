@@ -58,7 +58,12 @@ export type DecodeRequest = z.infer<typeof DecodeRequestSchema>;
 
 /* ───────────── Model outputs ───────────── */
 
-/** Step 1 output: identical for every user, cached by job hash. */
+/**
+ * Step 1 output: identical for every user, cached by job hash.
+ * P3-00: copy fields are bounded in WORDS (WORD_BUDGETS), enforced by the server-side guard that
+ * trims after parsing. The character caps here are only sanity bounds, kept loose on purpose so an
+ * over-long model reply is trimmed instead of failing validation and burning a retry.
+ */
 export const JobAnalysisSchema = z.object({
   job: z.object({
     title: z.string(),
@@ -69,13 +74,16 @@ export const JobAnalysisSchema = z.object({
     remote: z.enum(["onsite", "hybrid", "remote", "unknown"]),
     seniority: z.enum(["intern", "junior", "mid", "senior", "staff", "principal", "unknown"]),
   }),
-  /** Exactly 3 plain-English bullets. */
-  summary: z.array(z.string().max(200)).length(3),
+  /**
+   * DEPRECATED (P3-00): no longer produced. Optional so decodes stored before P3-00 still parse.
+   * Do not read it in new code.
+   */
+  summary: z.array(z.string().max(200)).length(3).optional(),
   requirements: z
     .array(
       z.object({
         id: z.string(), // "r1", "r2", … referenced by ResumeMatch
-        text: z.string().max(120),
+        text: z.string().max(400),
         kind: z.enum(["must", "nice"]),
       }),
     )
@@ -84,12 +92,12 @@ export const JobAnalysisSchema = z.object({
   flags: z
     .array(
       z.object({
-        phrase: z.string().max(80), // quoted from the post
-        meaning: z.string().max(160),
+        phrase: z.string().max(300), // quoted from the post; guard caps it at 8 words
+        meaning: z.string().max(400),
         severity: z.enum(["positive", "info", "warn", "high"]),
       }),
     )
-    .max(6),
+    .max(15), // guard keeps the 4 most severe
   salary: z.object({
     listed: z.boolean(),
     low: z.number().int().nullable(),
@@ -97,12 +105,12 @@ export const JobAnalysisSchema = z.object({
     currency: z.string().length(3).nullable(),
     period: z.enum(["year", "hour"]).nullable(),
     basis: z.enum(["listed", "inferred", "unknown"]),
-    note: z.string().max(160),
+    note: z.string().max(400),
   }),
   /** Ghost-job language: talent pools, "always hiring", "future opportunities", no concrete team or start. */
   evergreen: z.object({
     detected: z.boolean(),
-    phrases: z.array(z.string().max(80)).max(3), // exact quotes
+    phrases: z.array(z.string().max(300)).max(6), // exact quotes; guard keeps 2
   }),
 });
 export type JobAnalysis = z.infer<typeof JobAnalysisSchema>;
@@ -110,16 +118,18 @@ export type JobAnalysis = z.infer<typeof JobAnalysisSchema>;
 /** Step 2 output: per user. */
 export const ResumeMatchSchema = z.object({
   score: z.number().int().min(0).max(100),
-  verdict: z.string().max(120), // e.g. "Good fit. Worth applying."
-  verdictDetail: z.string().max(200),
+  /** P3-00: at most VERDICT_WORDS words, starts with a VERDICT_STANCES entry (enforced server-side by the budget guard). */
+  verdict: z.string().max(400),
+  /** DEPRECATED (P3-00): no longer produced; the client builds the gist from requirements and gaps. Optional so old stored matches still parse. */
+  verdictDetail: z.string().max(200).optional(),
   requirements: z.array(
     z.object({
       id: z.string(), // matches JobAnalysis.requirements[].id
       met: z.enum(["yes", "partial", "no"]),
-      evidence: z.string().max(160).nullable(),
+      evidence: z.string().max(400).nullable(),
     }),
   ),
-  gaps: z.array(z.string().max(120)).max(5),
+  gaps: z.array(z.string().max(200)).max(10), // guard keeps 5
 });
 export type ResumeMatch = z.infer<typeof ResumeMatchSchema>;
 
@@ -250,6 +260,8 @@ export const DecodeSummarySchema = z.object({
   id: z.string(),
   title: z.string(),
   company: z.string().nullable(),
+  /** Optional (backwards compatible): the posting's location from the stored analysis, for "Company - Location" rows. */
+  location: z.string().nullable().optional(),
   score: z.number().int().nullable(),
   ghostLevel: GhostRiskSchema.shape.level,
   hasHighFlag: z.boolean(),
@@ -328,6 +340,9 @@ export const MeResponseSchema = z.object({
 });
 export type MeResponse = z.infer<typeof MeResponseSchema>;
 
+export const UpdateMeRequestSchema = z.object({ shareOutcomes: z.boolean() });
+export type UpdateMeRequest = z.infer<typeof UpdateMeRequestSchema>;
+
 export const AuthResponseSchema = z.object({
   accessToken: z.string(),
   refreshToken: z.string(),
@@ -376,7 +391,7 @@ export type DecodeEvent =
       event: "section";
       data:
         | { key: "job"; data: JobAnalysis["job"] }
-        | { key: "summary"; data: JobAnalysis["summary"] }
+        | { key: "summary"; data: NonNullable<JobAnalysis["summary"]> } // legacy: only sent for old cached analyses
         | { key: "requirements"; data: JobAnalysis["requirements"] }
         | { key: "flags"; data: JobAnalysis["flags"] }
         | { key: "salary"; data: JobAnalysis["salary"] }

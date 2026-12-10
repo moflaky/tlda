@@ -1,0 +1,53 @@
+{
+  "name": "extension",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite build --watch --mode development",
+    "build": "vite build",
+    "build:dev": "vite build --mode development",
+    "build:prod": "node scripts/buildProd.mjs",
+    "gallery": "vite --config vite.gallery.config.ts",
+    "typecheck": "tsc -p tsconfig.json && tsc -p e2e/tsconfig.json",
+    "test": "vitest run",
+    "fixtures:resume": "node --experimental-strip-types scripts/make-resume-fixtures.ts",
+    "e2e": "playwright test -c e2e/playwright.config.ts",
+    "e2e:live": "node e2e/live.mjs",
+    "e2e:smoke": "node e2e/smoke.mjs",
+    "perf:memory": "node e2e/perf/memory.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@crxjs/vite-plugin": "2.0.0-beta.33",
+    "@playwright/test": "^1.65.2",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "16",
+    "@testing-library/user-event": "14",
+    "@types/chrome": "0.3.10",
+    "@types/jsdom": "^30.0.0",
+    "@types/node": "22",
+    "@types/react": "18",
+    "@types/react-dom": "18",
+    "@vitejs/plugin-react": "^6.3.1",
+    "autoprefixer": "^10.7.1",
+    "docx": "^9.16.2",
+    "jsdom": "^31.0.1",
+    "pdf-lib": "^1.17.1",
+    "postcss": "^8.5.34",
+    "tailwindcss": "3",
+    "typescript": "5.9.3",
+    "vite": "^8.4.1",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@tlda/shared": "workspace:*",
+    "@tlda/ui": "workspace:^",
+    "mammoth": "^1.13.1",
+    "pdfjs-dist": "^6.5.438",
+    "react": "18",
+    "react-dom": "18",
+    "zustand": "^5.1.0"
+  }
+}

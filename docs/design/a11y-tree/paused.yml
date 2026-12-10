@@ -1,0 +1,14 @@
+- banner:
+  - button "Back"
+  - heading "Free tier paused" [level=1]
+  - button "Close"
+- main:
+  - heading "Free decodes are busy today" [level=2]
+  - paragraph: Back at 7:00 PM your time.
+  - paragraph: Your 4 remaining free decodes today are kept.
+  - region "While you wait":
+    - heading "While you wait" [level=3]
+    - button "Your history"
+    - button "See an example decode"
+  - paragraph: Pass holders aren't affected.
+  - button "Get the Pass"

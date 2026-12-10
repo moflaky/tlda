@@ -1,0 +1,103 @@
+/*
+ * Motion (P3-01). The only place durations and easing are defined. Imported by styles.css for the
+ * side panel and inlined into the content-script Shadow root (overlay.css.ts rewrites :root to
+ * :host). src/lib/motion.ts mirrors the millisecond values for the few JS timers; a test keeps the
+ * two in step.
+ *
+ * Rules: opacity and transform only (the ring animates stroke-dashoffset, the approved spec's one
+ * exception), nothing loops except the skeleton pulse, and every animation sits inside
+ * `prefers-reduced-motion: no-preference`, so reduced motion shows the end state at once.
+ */
+:root {
+  --tl-dur-section: 180ms;
+  --tl-dur-stagger: 40ms;
+  --tl-dur-ring: 600ms;
+  --tl-dur-screen: 150ms;
+  --tl-dur-chevron: 120ms;
+  --tl-dur-pill-in: 160ms;
+  --tl-dur-pill-out: 120ms;
+  --tl-dur-pulse: 1400ms;
+  --tl-ease-out: ease-out;
+  --tl-ease-pulse: ease-in-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A section's gist replaces its skeleton. The row keeps its height, so nothing shifts. */
+  .tl-arrive {
+    animation: tl-arrive var(--tl-dur-section) var(--tl-ease-out) backwards;
+  }
+  @keyframes tl-arrive {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+
+  /* Fit ring: arc 0 to value, only on the first paint of the score. */
+  .tl-ring-in [data-ring-arc] {
+    animation: tl-ring var(--tl-dur-ring) var(--tl-ease-out) backwards;
+  }
+  @keyframes tl-ring {
+    from {
+      stroke-dashoffset: 314.16; /* 2 * pi * r (r = 50): the arc is empty */
+      opacity: 0;
+    }
+    8% {
+      opacity: 1;
+    }
+  }
+
+  /* Screen change: 16px in from the right (forward) or left (back) while fading. */
+  .tl-screen-in {
+    overflow-x: clip;
+  }
+  .tl-screen-in > * {
+    animation: tl-screen-fwd var(--tl-dur-screen) var(--tl-ease-out) backwards;
+  }
+  .tl-screen-in[data-dir="back"] > * {
+    animation-name: tl-screen-back;
+  }
+  @keyframes tl-screen-fwd {
+    from {
+      opacity: 0;
+      transform: translateX(16px);
+    }
+  }
+  @keyframes tl-screen-back {
+    from {
+      opacity: 0;
+      transform: translateX(-16px);
+    }
+  }
+
+  /* Accordion: the chevron turns; the opened pane fades in (its height is not animated). */
+  .tl-chevron {
+    transition: transform var(--tl-dur-chevron) var(--tl-ease-out);
+  }
+  .tl-pane-in {
+    animation: tl-pane var(--tl-dur-chevron) var(--tl-ease-out) backwards;
+  }
+  @keyframes tl-pane {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  /* Content-script pill and toast: the enter rule lives in overlay.css.ts, leave is this class. */
+  .tl-pop-out {
+    animation: tl-pop-out var(--tl-dur-pill-out) var(--tl-ease-out) forwards;
+  }
+  @keyframes tl-pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes tl-pop-out {
+    to {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}

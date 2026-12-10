@@ -1,0 +1,17 @@
+- banner:
+  - img "tl;da"
+  - text: Free
+  - button "History"
+  - button "Settings"
+- main:
+  - paragraph: DETECTED ON GREENHOUSE
+  - heading "Senior Backend Engineer" [level=1]
+  - paragraph: Acme Logistics · Remote (US)
+  - paragraph: 1,140 words · posted 8 days ago
+  - paragraph: Comparing against Jordan_Lee_Resume.pdf
+  - status
+  - button "Decode this job"
+- contentinfo:
+  - progressbar "Decodes used today"
+  - text: 1 of 5 free today
+  - button "Get the Pass"

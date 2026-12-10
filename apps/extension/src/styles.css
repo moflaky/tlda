@@ -1,0 +1,143 @@
+@import "@tlda/ui/tokens.css";
+@import "./motion.css";
+
+@font-face {
+  font-family: "Inter";
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/inter-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-weight: 500;
+  font-display: swap;
+  src: url("./fonts/inter-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-weight: 600;
+  font-display: swap;
+  src: url("./fonts/inter-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/inter-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Space Grotesk";
+  font-weight: 500;
+  font-display: swap;
+  src: url("./fonts/space-grotesk-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Space Grotesk";
+  font-weight: 600;
+  font-display: swap;
+  src: url("./fonts/space-grotesk-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Space Grotesk";
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/space-grotesk-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-weight: 500;
+  font-display: swap;
+  src: url("./fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2");
+}
+
+/* Used by the "Continue with Google" button only (Google's brand rules ask for Roboto Medium). */
+@font-face {
+  font-family: "Roboto";
+  font-weight: 500;
+  font-display: swap;
+  src: url("./fonts/roboto-latin-500-normal.woff2") format("woff2");
+}
+
+/*
+ * Google's own brand colours: the ONLY non-token colours in the app, defined once here and used
+ * by the "G" mark (src/sidepanel/parts/GoogleButton.tsx).
+ */
+:root {
+  --brand-google-red: #ea4335;
+  --brand-google-blue: #4285f4;
+  --brand-google-yellow: #fbbc05;
+  --brand-google-green: #34a853;
+  /* The sign-in button: neutral light by default, Google's own dark variant in dark mode. */
+  --brand-google-btn-bg: var(--tl-card);
+  --brand-google-btn-border: var(--tl-rule-strong);
+  --brand-google-btn-text: var(--tl-ink);
+}
+[data-theme="dark"] {
+  --brand-google-btn-bg: #131314;
+  --brand-google-btn-border: #8e918f;
+  --brand-google-btn-text: #e3e3e3;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --brand-google-btn-bg: #131314;
+    --brand-google-btn-border: #8e918f;
+    --brand-google-btn-text: #e3e3e3;
+  }
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-paper font-ui text-md text-ink;
+    margin: 0;
+  }
+  :focus-visible {
+    outline: none;
+    box-shadow: var(--tl-focus);
+  }
+  /* A screen heading takes focus from script only (tabindex -1): it is not a control, so no ring. */
+  h1[tabindex="-1"]:focus-visible {
+    box-shadow: none;
+  }
+}
+
+@layer components {
+  /* Google's neutral button text: Roboto Medium 14/20. */
+  .font-google {
+    font-family: "Roboto", var(--tl-font-ui);
+    font-weight: 500;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  /* The highlighter under a key phrase: --tl-marker is translucent in dark so the text stays readable. */
+  .hl-mark {
+    background: linear-gradient(transparent 58%, var(--tl-marker) 58%);
+  }
+}
+
+/*
+ * The side panel can be dragged wider than --tl-panel-width. Backgrounds (header, sticky footer)
+ * always span the full panel; their content keeps a readable column by growing the side padding.
+ */
+body header,
+body footer {
+  padding-inline: max(
+    var(--tl-space-4),
+    calc((100% - var(--tl-panel-width)) / 2 + var(--tl-space-4))
+  );
+}
+body main {
+  padding-inline: max(
+    var(--tl-space-5),
+    calc((100% - var(--tl-panel-width)) / 2 + var(--tl-space-5))
+  );
+}

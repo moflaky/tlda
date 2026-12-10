@@ -1,0 +1,49 @@
+- banner:
+  - button "Back"
+  - heading "Settings" [level=1]
+- main:
+  - region "Account":
+    - heading "Account" [level=2]
+    - text: Free
+    - paragraph: dev@example.com
+    - paragraph: Signed in with Google
+    - progressbar "Decodes used today"
+    - text: 1 of 5 free today
+    - button "Get the Pass"
+    - paragraph: The Pass is $19 for 60 days, one time. It raises the limit to 40 a day.
+  - region "Resume":
+    - heading "Resume" [level=2]
+    - paragraph: Jordan_Lee_Resume.pdf
+    - button "Replace"
+    - button "Remove"
+  - region "Sharing":
+    - heading "Sharing" [level=2]
+    - text: Share my outcomes anonymously Counts only, like “38 applied, 4 heard back”. Never your name or resume.
+    - switch "Share my outcomes anonymously Counts only, like “38 applied, 4 heard back”. Never your name or resume." [checked]
+  - region "Behavior":
+    - heading "Behavior" [level=2]
+    - text: Show Decode pill on job pages
+    - switch "Show Decode pill on job pages" [checked]
+    - text: Ask “Applied?” when I click Apply
+    - switch "Ask “Applied?” when I click Apply" [checked]
+    - text: "Auto-decode when the panel opens Off by default: it spends a decode."
+    - 'switch "Auto-decode when the panel opens Off by default: it spends a decode."'
+    - paragraph: Shortcut Alt+Shift+D
+    - button "Change shortcut"
+  - region "Appearance":
+    - heading "Appearance" [level=2]
+    - group "Theme":
+      - button "System" [pressed]
+      - button "Light"
+      - button "Dark"
+    - paragraph: System follows your computer's setting (now light).
+  - region "Privacy":
+    - heading "Privacy" [level=2]
+    - paragraph: Your resume stays in this browser and is never stored on our servers.
+    - button "Clear history"
+    - group "Delete your account?":
+      - paragraph: Delete your account?
+      - paragraph: This removes your tracker and history from our servers, and the resume saved in this browser. It can’t be undone.
+      - button "Delete everything"
+      - button "Cancel"
+  - button "Sign out"
