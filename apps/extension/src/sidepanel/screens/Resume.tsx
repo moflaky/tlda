@@ -99,7 +99,7 @@ export function ResumeScreen() {
               maxLength={LIMITS.resumeMaxChars}
               rows={10}
               onChange={(e) => setText(e.target.value)}
-              className="rounded-card border border-rule-strong bg-card p-3 font-ui text-sm text-ink focus-visible:outline-none focus-visible:shadow-focus"
+              className="rounded-card border border-graphite bg-card p-3 font-ui text-sm text-ink focus-visible:outline-none focus-visible:shadow-focus"
             />
             <div className="flex items-center justify-between gap-3">
               <span className="font-mono text-xs text-graphite">

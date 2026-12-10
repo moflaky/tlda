@@ -18,6 +18,7 @@
     "perf:memory": "node e2e/perf/memory.mjs"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@crxjs/vite-plugin": "2.0.0-beta.33",
     "@playwright/test": "^1.65.2",
     "@testing-library/dom": "^10.4.2",

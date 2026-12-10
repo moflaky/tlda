@@ -43,7 +43,8 @@ function Pipeline({
             aria-label={`${STAGE_LABEL[stage]}: ${n}`}
             onClick={() => onPick(stage)}
             className={cx(
-              "relative flex min-h-[56px] min-w-0 flex-col items-start justify-center gap-1 border-r border-rule px-2 py-2 text-left last:border-r-0",
+              // Label first in the DOM (the visible text then matches the accessible name "Saved: 1"); the number is shown above it.
+              "relative flex min-h-[56px] min-w-0 flex-col-reverse items-start justify-center gap-1 border-r border-rule px-2 py-2 text-left last:border-r-0",
               "focus-visible:shadow-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-match",
               on
                 ? "bg-highlight-soft after:absolute after:inset-x-3 after:bottom-0 after:h-[3px] after:rounded-t-[3px] after:bg-highlight"
@@ -52,15 +53,21 @@ function Pipeline({
           >
             <span
               aria-hidden="true"
+              className={cx(
+                "whitespace-nowrap font-ui text-xs",
+                // The selected stage is also bolder and darker (not only the pale yellow fill).
+                on ? "font-bold text-ink" : "font-semibold text-graphite",
+              )}
+            >
+              {STAGE_LABEL[stage]}
+            </span>
+            {/* A space between the two, so the visible text reads "Saved 1" like the name "Saved: 1". */}
+            {" "}
+            <span
+              aria-hidden="true"
               className="font-display text-xl font-bold leading-none text-ink"
             >
               {n}
-            </span>
-            <span
-              aria-hidden="true"
-              className="whitespace-nowrap font-ui text-xs font-semibold text-graphite"
-            >
-              {STAGE_LABEL[stage]}
             </span>
           </button>
         );
@@ -160,7 +167,7 @@ export function Tracker() {
                   placeholder="Search jobs"
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
-                  className="min-h-touch w-full rounded-control border border-rule bg-card pl-8 pr-3 font-ui text-sm text-ink placeholder:text-graphite focus-visible:outline-none focus-visible:shadow-focus"
+                  className="min-h-touch w-full rounded-control border border-graphite bg-card pl-8 pr-3 font-ui text-sm text-ink placeholder:text-graphite focus-visible:outline-none focus-visible:shadow-focus"
                 />
               </label>
               <PopMenu
@@ -185,6 +192,7 @@ export function Tracker() {
                   >
                     <FilterIcon />
                     Filter
+                    {t.extras.length ? " " : null}
                     {t.extras.length ? (
                       <span
                         aria-hidden="true"

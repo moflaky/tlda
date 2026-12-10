@@ -62,7 +62,7 @@ export function Welcome({ devAuth }: { devAuth: boolean }) {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="min-h-touch rounded-control border border-rule-strong bg-card px-3 text-ink focus-visible:outline-none focus-visible:shadow-focus"
+                className="min-h-touch rounded-control border border-graphite bg-card px-3 text-ink focus-visible:outline-none focus-visible:shadow-focus"
               />
             </label>
             <label className="flex min-h-touch items-center gap-2 font-ui text-sm text-ink-2">

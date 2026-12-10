@@ -47,6 +47,7 @@ import {
   type TailorState,
   type TailorTone,
 } from "./tailor";
+import { claimLocalData, DATA_OWNER_KEY, RESUME_SKIPPED_KEY } from "./dataOwner";
 import { forgetPendingDeletes, pendingDeletesFor, trackPendingDelete } from "./pendingDeletes";
 import {
   countStages,
@@ -71,7 +72,7 @@ export type Screen =
   | "pass" // screen 8
   | "paused"; // screen 11
 
-export const RESUME_SKIPPED_KEY = "tlda.resumeSkipped";
+export { RESUME_SKIPPED_KEY };
 /** How long the "Deleted. Undo" toast stays up before the DELETE is sent. */
 export const UNDO_MS = 5_000;
 export const SESSION_ENDED_NOTICE = "Your session ended. Sign in again.";
@@ -344,6 +345,28 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
       followUps: [],
       tailor: initialTailor(),
       clearHistory: initialClearHistory(),
+      // The next sign-in may be someone else: no search text, filters or rows of the last user.
+      tracker: initialTracker(),
+      recent: [],
+    });
+  }
+
+  /**
+   * A different user signed in on this profile: their predecessor's local data is gone, in storage
+   * and in memory, before any of it can be shown. The same user keeps everything.
+   */
+  async function claimData(userId: string) {
+    if (!(await claimLocalData(deps.local, userId))) return;
+    set({
+      resume: null,
+      resumeSkipped: false,
+      resumeUi: initialState().resumeUi,
+      recent: [],
+      followUps: [],
+      alreadyDecodedId: null,
+      decode: null,
+      tracker: initialTracker(),
+      tailor: initialTailor(),
     });
   }
 
@@ -458,11 +481,22 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
       set({ auth: { signedIn: false, signingIn: false, error: info.message } });
       return;
     }
+    // Who signed in decides which local data may be shown, so ask before showing any of it.
+    try {
+      const me = await call({ type: "me:get" });
+      await claimData(me.user.id);
+      set({ me });
+    } catch (e) {
+      await call({ type: "auth:signout" }).catch(() => undefined);
+      set({ auth: { signedIn: false, signingIn: false, error: errorInfo(e).message } });
+      return;
+    }
     set({ auth: { signedIn: true, signingIn: false, error: null }, notice: null });
     // Onboarding: add a resume unless one exists or was skipped before.
     const { resume, resumeSkipped } = get();
     set({ screen: resume || resumeSkipped ? "job" : "resume", history: [] });
-    await Promise.all([loadMe(), actions.loadFollowUps(), actions.consumePending()]);
+    // This user's unconfirmed deletes go out now, not on the next open.
+    await Promise.all([actions.loadFollowUps(), actions.consumePending(), finishLeftoverDelete()]);
   }
 
   const actions = {
@@ -486,6 +520,9 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
       if (!signedIn) return set({ screen: "welcome" });
       set({ screen: "job" });
       await Promise.all([loadMe(), actions.loadFollowUps(), actions.consumePending()]);
+      const owner = get().me?.user.id;
+      // Adopts data written before owners were recorded; claims for this user otherwise.
+      if (owner) await claimData(owner).catch(() => undefined);
       void refreshBadge();
       void finishLeftoverDelete();
     },
@@ -548,6 +585,7 @@ export function createAppStore(deps: AppDeps, initial: Partial<AppState> = {}) {
         clearResume(deps.local),
         deps.local.remove(RESUME_SKIPPED_KEY),
         deps.local.remove(SNOOZE_KEY),
+        deps.local.remove(DATA_OWNER_KEY),
         ...(get().me ? [forgetPendingDeletes(deps.local, get().me!.user.id)] : []),
         deps.session.remove(PENDING_DECODE_KEY),
       ]).catch(() => undefined);

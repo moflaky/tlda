@@ -5,7 +5,7 @@ import { Label } from "../parts/Shell";
 import { useActions, useApp } from "../useApp";
 
 const input =
-  "min-h-touch w-full rounded-control border border-rule-strong bg-card px-3 font-ui text-sm text-ink focus-visible:outline-none focus-visible:shadow-focus";
+  "min-h-touch w-full rounded-control border border-graphite bg-card px-3 font-ui text-sm text-ink focus-visible:outline-none focus-visible:shadow-focus";
 
 /** Screen 3: confirm what we read. Title, years and skills are editable. */
 export function Confirm() {

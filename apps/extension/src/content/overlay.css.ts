@@ -35,6 +35,10 @@ ${motionCss}
 .stack > * { pointer-events: auto; }
 button { font: inherit; cursor: pointer; margin: 0; }
 button:focus-visible { outline: 3px solid var(--tl-match); outline-offset: 2px; }
+/* The pill sits on any page colour: a card-coloured halo between the pill and the blue ring keeps the ring at 3:1 or more everywhere. */
+.pill:focus-visible { box-shadow: var(--tl-shadow-pill), 0 0 0 2px var(--tl-card); }
+/* The toast is an ink card: the blue ring is under 3:1 against ink in dark, so its buttons ring in the card colour. */
+:host > div:not(.stack) button:focus-visible { box-shadow: 0 0 0 3px var(--tl-card); }
 
 .pill {
   position: relative;

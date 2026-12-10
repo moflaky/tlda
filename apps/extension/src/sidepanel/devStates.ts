@@ -573,6 +573,17 @@ const STATES: Record<string, () => Partial<AppState>> = {
   job: () => base({ screen: "job", job: JOB, jobChecked: true }),
   "job-no-resume": () => base({ screen: "job", job: JOB, resume: null, resumeSkipped: true }),
   "job-none": () => base({ screen: "job", job: null, jobChecked: true, recent: [row(0), row(1)] }),
+  // Recent decodes with titles and companies that cannot wrap: each row truncates, never spills.
+  "job-none-long": () =>
+    base({
+      screen: "job",
+      job: null,
+      jobChecked: true,
+      recent: [
+        row(0, { title: "Senior".padEnd(90, "r"), company: UNBROKEN_COMPANY }),
+        row(1, { title: "Principal Distributed Systems Reliability Engineer, Payments Infrastructure" }),
+      ],
+    }),
   "job-decoded": () => base({ screen: "job", job: JOB, alreadyDecodedId: "d1" }),
   "job-banner": () =>
     base({

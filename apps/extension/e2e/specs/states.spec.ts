@@ -23,6 +23,7 @@ type Theme = "light" | "dark";
 /** States whose layout depends on the width: these get 320 and 700 screenshots too. */
 const WIDE_SHOTS = new Set([
   "job-long",
+  "job-none-long",
   "job-offline",
   "welcome-session-expired",
   "decoding",

@@ -1,0 +1,25 @@
+- banner:
+  - button "Back to job"
+  - heading "Senior Backend Engineer · Acme Logistics" [level=1]
+  - button "Copy summary"
+- main:
+  - paragraph: Acme Logistics
+  - paragraph: Senior Backend Engineer · Remote (US)
+  - region "Verdict":
+    - img "No fit score. Add a resume"
+    - text: Fit Low Ghost risk Not listed Inferred $135k–$160k
+    - paragraph: Add your resume to get a fit score
+    - button "Add resume"
+    - 'button "Status: Saved. Change status"': Saved
+  - button "Requirements 6 found · 5 must"
+  - button "Flags 2 to watch":
+    - text: Flags
+    - emphasis: 2 to watch
+  - button "Salary Not listed · inferred range"
+  - button "Company 38 reports · 24% heard back"
+  - button "Ghost reasons 1 raises risk · 2 lower it":
+    - text: Ghost reasons
+    - emphasis: 1 raises risk
+    - text: · 2 lower it
+- contentinfo:
+  - button "I applied"

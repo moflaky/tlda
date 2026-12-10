@@ -204,7 +204,7 @@ function LetterPanel({
           onChange={(e) => app.setLetterDraft(e.target.value)}
           rows={14}
           className={cx(
-            "w-full rounded-control border border-rule-strong bg-card p-3 font-ui text-sm text-ink",
+            "w-full rounded-control border border-graphite bg-card p-3 font-ui text-sm text-ink",
             FOCUS,
           )}
         />

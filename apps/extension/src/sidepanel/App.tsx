@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
+import { focusHeading } from "../lib/focus";
 import { PENDING_DECODE_KEY } from "../lib/messages";
 import { send } from "../lib/messages";
 import { isBack } from "../lib/motion";
@@ -16,6 +17,7 @@ import { Settings } from "./screens/Settings";
 import { Tailor } from "./screens/Tailor";
 import { Tracker } from "./screens/Tracker";
 import { Welcome } from "./screens/Welcome";
+import { Announcer } from "./parts/Announcer";
 import { UndoToast } from "./parts/UndoToast";
 import { AppProvider, useApp } from "./useApp";
 
@@ -54,10 +56,33 @@ function Screen({ devAuth }: { devAuth: boolean }) {
   } else if (cur.current) {
     cur.current.history = history;
   }
+  const body = useRef<HTMLDivElement>(null);
+  const acted = useRef(false);
+  // Focus follows the screen only once the user is working in the panel: opening the panel (or a
+  // screen change it makes by itself, like a decode finishing) must not pull focus off the page.
+  useEffect(() => {
+    const mark = () => {
+      acted.current = true;
+    };
+    window.addEventListener("keydown", mark, true);
+    window.addEventListener("pointerdown", mark, true);
+    return () => {
+      window.removeEventListener("keydown", mark, true);
+      window.removeEventListener("pointerdown", mark, true);
+    };
+  }, []);
+  const seen = useRef<string | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    const first = seen.current === null;
+    seen.current = screen;
+    if (first || !acted.current || !body.current) return;
+    focusHeading(body.current);
+  }, [screen, ready]);
   if (!ready) return null;
   const c = cur.current!;
   return (
-    <div key={screen} className={c.animate ? "tl-screen-in" : undefined} data-dir={c.animate ? c.dir : undefined}>
+    <div ref={body} key={screen} className={c.animate ? "tl-screen-in" : undefined} data-dir={c.animate ? c.dir : undefined}>
       <ScreenBody screen={screen} devAuth={devAuth} />
     </div>
   );
@@ -135,6 +160,7 @@ export function App({ app: given }: { app?: AppStore }) {
   return (
     <AppProvider app={app}>
       <Screen devAuth={DEV_AUTH} />
+      <Announcer />
       <UndoToast />
     </AppProvider>
   );

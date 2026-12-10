@@ -54,8 +54,8 @@ export function Job() {
         <>
           <Label>{`DETECTED ON ${SOURCE[job.source] ?? "THIS PAGE"}`}</Label>
           <Card className="flex flex-col gap-1">
-            <h2 className="font-display text-lg font-bold text-ink">{job.title}</h2>
-            <p className="font-ui text-sm text-ink-2">
+            <h1 className="break-words font-display text-lg font-bold text-ink">{job.title}</h1>
+            <p className="break-words font-ui text-sm text-ink-2">
               {[job.company, job.location].filter(Boolean).join(" · ")}
             </p>
             <p className="font-ui text-xs text-graphite">
@@ -118,7 +118,7 @@ export function Job() {
       ) : (
         <>
           <Card className="flex flex-col gap-2">
-            <h2 className="font-display text-md font-semibold text-ink">No job on this page</h2>
+            <h1 className="font-display text-md font-semibold text-ink">No job on this page</h1>
             <p className="font-ui text-sm text-ink-2">
               Open a job post, or press Alt+Shift+D.
             </p>
@@ -128,14 +128,19 @@ export function Job() {
               <Label>Recent decodes</Label>
               <ul className="flex flex-col gap-2">
                 {recent.map((r) => (
-                  <li key={r.id}>
+                  <li key={r.id} className="min-w-0">
                     <button
                       type="button"
                       onClick={() => void app.openDecode(r.id)}
-                      className="flex min-h-touch w-full flex-col rounded-card border border-rule bg-card p-3 text-left font-ui focus-visible:outline-none focus-visible:shadow-focus"
+                      className="flex min-h-touch w-full min-w-0 flex-col rounded-card border border-rule bg-card p-3 text-left font-ui focus-visible:outline-none focus-visible:shadow-focus"
                     >
-                      <span className="text-sm font-semibold text-ink">{r.title}</span>
-                      <span className="text-xs text-graphite">
+                      <span title={r.title} className="truncate text-sm font-semibold text-ink">
+                        {r.title}
+                      </span>
+                      <span
+                        title={r.company ?? undefined}
+                        className="truncate text-xs text-graphite"
+                      >
                         {r.company ?? "Unknown company"}
                       </span>
                     </button>

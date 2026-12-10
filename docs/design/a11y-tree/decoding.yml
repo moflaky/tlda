@@ -1,0 +1,21 @@
+- banner:
+  - button "Cancel decode"
+  - heading "Senior Backend Engineer · Acme Logistics" [level=1]
+- main:
+  - paragraph: Acme Logistics
+  - paragraph: Senior Backend Engineer
+  - region "Verdict":
+    - img "Fit score pending"
+    - text: Fit Ghost risk Salary
+    - status "Checking against your resume"
+  - text: Requirements 6 found · 5 must Flags
+  - status "Loading flags"
+  - text: Salary
+  - status "Loading salary"
+  - text: Company
+  - status "Loading company"
+  - text: Ghost reasons
+  - status "Loading ghost reasons"
+- contentinfo:
+  - status: Checking the careers page · 2 of 5
+  - paragraph: About 5–8 seconds. Keep browsing.

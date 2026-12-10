@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { createFocusReturn } from "../../lib/focus";
 import { Button, HowWeCheckSheet, IconButton, StatusMenu, UpsellCard } from "../../ui";
 import { CopyIcon } from "../../ui/icons";
 import { copyText, progressOf, showUpsell } from "../../state/resultView";
@@ -47,6 +48,8 @@ export function Results() {
   const [copied, setCopied] = useState(false);
   const [open, setOpen] = useState<RowKey | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  // The sheets take focus when they open; closing one gives it back to the link that opened it.
+  const sheetFocus = useMemo(() => createFocusReturn(), []);
   const company = v?.job?.company ?? v?.company ?? null;
   const title = v?.job?.title ?? v?.title ?? "";
   const headerText = `${title}${company ? ` · ${company}` : ""}`;
@@ -122,17 +125,35 @@ export function Results() {
           onAddResume={example ? undefined : () => app.openResume(true)}
         />
 
-        {sheet ? <HowWeCheckSheet onClose={() => setSheet(false)} /> : null}
+        {sheet ? (
+          <HowWeCheckSheet
+            onClose={() => {
+              setSheet(false);
+              sheetFocus.restore();
+            }}
+          />
+        ) : null}
         {unlockSheet && v.company_stats?.locked ? (
-          <UnlockStatsSheet onClose={() => setUnlockSheet(false)} />
+          <UnlockStatsSheet
+            onClose={() => {
+              setUnlockSheet(false);
+              sheetFocus.restore();
+            }}
+          />
         ) : null}
         <ResultRows
           view={v}
           streaming={streaming}
           open={open}
           onOpen={setOpen}
-          onHowWeCheck={() => setSheet(true)}
-          onHowUnlockWorks={() => setUnlockSheet(true)}
+          onHowWeCheck={() => {
+            sheetFocus.remember();
+            setSheet(true);
+          }}
+          onHowUnlockWorks={() => {
+            sheetFocus.remember();
+            setUnlockSheet(true);
+          }}
           onGetPass={() => app.getPass("stats")}
         />
 

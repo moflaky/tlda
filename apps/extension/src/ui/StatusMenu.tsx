@@ -58,7 +58,8 @@ export const STATUS_DOT: Record<ApplicationStatus, string> = {
   // Hollow, so it reads on both themes and differs from the filled Withdrawn dot.
   saved: "border border-graphite",
   applied: "bg-match",
-  interviewing: "bg-highlight",
+  // The yellow alone is 1.27:1 on a white card: a graphite edge keeps the dot visible (3:1 for UI parts).
+  interviewing: "bg-highlight ring-1 ring-graphite",
   offer: "bg-good",
   rejected: "bg-flag",
   no_response: "bg-graphite",

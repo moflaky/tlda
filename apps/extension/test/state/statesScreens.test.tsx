@@ -53,16 +53,17 @@ describe("session expired on screen 1", () => {
 });
 
 describe("delete undo toast", () => {
-  it("is an aria-live region; Undo is a real 44px button that brings the row back", async () => {
+  it("has no live region of its own (the panel's one announcer speaks); Undo is a real 44px button that brings the row back", async () => {
     open("tracker-undo");
     const t = setup();
     const { container } = render(<App app={t.app} />);
     const undo = await screen.findByRole("button", { name: "Undo" });
     expect(undo.tagName).toBe("BUTTON");
     expect(undo.className).toContain("min-h-touch");
-    const live = container.querySelector('[aria-live="polite"]');
-    expect(live).toContainElement(undo);
-    expect(live).toHaveTextContent("Deleted Staff Engineer – AI Engineering");
+    expect(undo.closest("[aria-live]")).toBeNull();
+    expect(container.querySelectorAll("[aria-live]")).toHaveLength(1);
+    expect(container.querySelector('[data-testid="announcer"]')).toHaveAttribute("aria-live", "polite");
+    expect(undo.parentElement).toHaveTextContent("Deleted Staff Engineer – AI Engineering");
     await userEvent.click(undo);
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
     expect(screen.getByText("Staff Engineer – AI Engineering")).toBeVisible();

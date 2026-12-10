@@ -41,6 +41,17 @@ export function createOverlay(doc: Document): Overlay {
   /** Pending leave animations, finished early (and cleared) by show/destroy. */
   let pillLeave: ReturnType<typeof setTimeout> | undefined;
   const toastLeaves = new Map<ReturnType<typeof setTimeout>, () => void>();
+  /**
+   * The last element of the PAGE that had focus. The toast never takes focus; when the user Tabs
+   * into it and closes it, focus goes back here instead of dropping to the top of the page.
+   */
+  let lastPageFocus: Element | null = null;
+  const trackFocus = (e: Event) => {
+    if (e.target instanceof Element && e.target !== host) lastPageFocus = e.target;
+  };
+  const onEscape = (e: Event) => {
+    if ((e as KeyboardEvent).key === "Escape" && (toast || loading)) hideToastAndNotify();
+  };
   /** Checked at the moment of use, so an OS change mid-session is honoured. */
   const still = () => prefersReducedMotion(doc.defaultView ?? undefined);
 
@@ -54,6 +65,12 @@ export function createOverlay(doc: Document): Overlay {
     stack = doc.createElement("div");
     stack.className = "stack";
     root.append(style, stack);
+    // Events from inside the shadow tree reach the root; the page never sees this Escape handled
+    // unless focus is in the toast (the pill and toast are the only things in here).
+    root.addEventListener("keydown", onEscape);
+    doc.addEventListener("focusin", trackFocus, true);
+    const a = doc.activeElement;
+    if (a && a !== doc.body && a !== doc.documentElement && a !== host) lastPageFocus = a;
     doc.documentElement.appendChild(host);
     return host;
   }
@@ -73,6 +90,7 @@ export function createOverlay(doc: Document): Overlay {
     const leaving = toast;
     toast = null;
     if (!leaving) return;
+    giveFocusBack();
     if (!animate || still()) return leaving.unmount();
     leaving.leave();
     const t = setTimeout(() => {
@@ -80,6 +98,23 @@ export function createOverlay(doc: Document): Overlay {
       leaving.unmount();
     }, MOTION_MS.pillOut);
     toastLeaves.set(t, () => leaving.unmount());
+  }
+
+  /** Focus inside the toast (a keyboard user closed it) returns to where it was on the page. */
+  function giveFocusBack() {
+    const root = host?.shadowRoot;
+    const inside = root?.activeElement;
+    if (!inside || inside === pill) return;
+    const back = lastPageFocus;
+    if (back instanceof HTMLElement && back.isConnected) back.focus({ preventScroll: true });
+    else (inside as HTMLElement).blur();
+  }
+
+  let notify: (() => void) | undefined;
+  function hideToastAndNotify(extra?: () => void) {
+    const cb = extra ?? notify;
+    hideToast(true);
+    cb?.();
   }
 
   function finishLeaves() {
@@ -130,10 +165,8 @@ export function createOverlay(doc: Document): Overlay {
       hideToast();
       const gen = toastGen;
       loading = true;
-      const dismiss = () => {
-        hideToast(true);
-        onDismiss?.();
-      };
+      notify = onDismiss;
+      const dismiss = () => hideToastAndNotify(onDismiss);
       void import("./toast").then(({ mountToast }) => {
         if (gen !== toastGen || !host) return; // hidden or destroyed while loading
         const m: MountedToast = mountToast(host.shadowRoot!, {
@@ -157,6 +190,8 @@ export function createOverlay(doc: Document): Overlay {
       clearTimeout(pillLeave);
       hideToast();
       finishLeaves();
+      doc.removeEventListener("focusin", trackFocus, true);
+      host?.shadowRoot?.removeEventListener("keydown", onEscape);
       host?.remove();
       host = null;
       pill = null;
