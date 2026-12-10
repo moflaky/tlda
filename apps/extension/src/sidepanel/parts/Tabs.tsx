@@ -26,7 +26,7 @@ export function Tabs<T extends string>({
 
   const onKeyDown = (e: KeyboardEvent) => {
     const at = tabs.findIndex((t) => t.id === value);
-    let next = at;
+    let next: number;
     if (e.key === "ArrowRight") next = (at + 1) % tabs.length;
     else if (e.key === "ArrowLeft") next = (at - 1 + tabs.length) % tabs.length;
     else if (e.key === "Home") next = 0;

@@ -82,7 +82,12 @@ function Screen({ devAuth }: { devAuth: boolean }) {
   if (!ready) return null;
   const c = cur.current!;
   return (
-    <div ref={body} key={screen} className={c.animate ? "tl-screen-in" : undefined} data-dir={c.animate ? c.dir : undefined}>
+    <div
+      ref={body}
+      key={screen}
+      className={c.animate ? "tl-screen-in" : undefined}
+      data-dir={c.animate ? c.dir : undefined}
+    >
       <ScreenBody screen={screen} devAuth={devAuth} />
     </div>
   );

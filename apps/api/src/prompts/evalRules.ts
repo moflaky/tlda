@@ -193,9 +193,17 @@ export interface WordStats {
 
 const maxWords = (xs: (string | null)[]) => Math.max(0, ...xs.map((x) => (x ? wordCount(x) : 0)));
 
-export function analysisWordStats(a: JobAnalysis): Pick<
+export function analysisWordStats(
+  a: JobAnalysis,
+): Pick<
   WordStats,
-  "requirementText" | "flagPhrase" | "flagMeaning" | "flagsCount" | "salaryNote" | "evergreenPhrase" | "evergreenPhrases"
+  | "requirementText"
+  | "flagPhrase"
+  | "flagMeaning"
+  | "flagsCount"
+  | "salaryNote"
+  | "evergreenPhrase"
+  | "evergreenPhrases"
 > {
   return {
     requirementText: maxWords(a.requirements.map((r) => r.text)),
@@ -208,7 +216,9 @@ export function analysisWordStats(a: JobAnalysis): Pick<
   };
 }
 
-export function matchWordStats(m: ResumeMatch): Pick<WordStats, "verdict" | "evidence" | "gap" | "gaps"> {
+export function matchWordStats(
+  m: ResumeMatch,
+): Pick<WordStats, "verdict" | "evidence" | "gap" | "gaps"> {
   return {
     verdict: wordCount(m.verdict),
     evidence: maxWords(m.requirements.map((r) => r.evidence)),
@@ -238,9 +248,15 @@ export function checkMatchCopy(m: ResumeMatch): Check[] {
   if (!VERDICT_STANCES.some((s) => m.verdict.startsWith(s)))
     out.push({ level: "fail", message: "verdict does not start with a stance" });
   if (wordCount(m.verdict) > WORD_BUDGETS.verdict)
-    out.push({ level: "fail", message: `verdict is ${wordCount(m.verdict)} words after the guard` });
+    out.push({
+      level: "fail",
+      message: `verdict is ${wordCount(m.verdict)} words after the guard`,
+    });
   const want = stanceForScore(m.score);
   if (!m.verdict.startsWith(want))
-    out.push({ level: "warn", message: `score ${m.score} suggests "${want}" but verdict says "${m.verdict.split(".")[0]}."` });
+    out.push({
+      level: "warn",
+      message: `score ${m.score} suggests "${want}" but verdict says "${m.verdict.split(".")[0]}."`,
+    });
   return out;
 }

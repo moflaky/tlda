@@ -49,5 +49,7 @@ test("feed -> job -> job -> back leaves exactly one tlda-root and one pill, and 
   await page.bringToFront();
   await pill(page).click();
   await panel.bringToFront();
-  await expect(panel.getByRole("heading", { name: LINKEDIN_LIVE.title, exact: true })).toBeVisible();
+  await expect(
+    panel.getByRole("heading", { name: LINKEDIN_LIVE.title, exact: true }),
+  ).toBeVisible();
 });

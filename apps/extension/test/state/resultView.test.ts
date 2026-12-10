@@ -59,7 +59,9 @@ describe("verdict detail (built client-side)", () => {
   it("ignores the model's verdictDetail and summary even when present", () => {
     const v = full({ match: { ...MATCH, verdictDetail: "MODEL PROSE" } });
     expect(verdictDetail(v)).not.toContain("MODEL");
-    expect(copyText({ ...v, ...({ summary: ["OLD SUMMARY"] } as object) })).not.toMatch(/MODEL|OLD/);
+    expect(copyText({ ...v, ...({ summary: ["OLD SUMMARY"] } as object) })).not.toMatch(
+      /MODEL|OLD/,
+    );
   });
 
   it("says 'all' when every must is met, and omits the gap", () => {
@@ -141,7 +143,9 @@ describe("gist builders", () => {
 
   it("company: reports and rate, too few, locked, none", () => {
     expect(gistFor("company", full()).text).toBe("38 reports · 24% heard back");
-    expect(gistFor("company", full({ company_stats: STATS_BELOW })).text).toBe("Too few reports yet");
+    expect(gistFor("company", full({ company_stats: STATS_BELOW })).text).toBe(
+      "Too few reports yet",
+    );
     expect(gistFor("company", full({ company_stats: STATS_LOCKED })).text).toBe(
       "Share one outcome to unlock",
     );
@@ -161,7 +165,9 @@ describe("gist builders", () => {
       text: "Not enough info",
       expandable: false, // 0 reasons: a plain row, no chevron
     });
-    const one = { ...GHOST_LOW, signals: [
+    const one = {
+      ...GHOST_LOW,
+      signals: [
         ...GHOST_LOW.signals.filter((x) => x.points > 0).slice(0, 1),
         ...GHOST_LOW.signals.filter((x) => x.points < 0).slice(0, 1),
       ],
@@ -242,9 +248,11 @@ describe("upsell rule and row order", () => {
 });
 
 describe("merged streaming state", () => {
-  const sec = (key: string, data: unknown) =>
-    ({ event: "section", data: { key, data } }) as never;
-  const meta = { event: "meta", data: { decodeId: "d1", cached: { analysis: false, match: false } } } as never;
+  const sec = (key: string, data: unknown) => ({ event: "section", data: { key, data } }) as never;
+  const meta = {
+    event: "meta",
+    data: { decodeId: "d1", cached: { analysis: false, match: false } },
+  } as never;
 
   it("starts with every slot empty and the progress line at step 1 of 5", () => {
     const v = emptyView(JOB, true);
@@ -281,7 +289,10 @@ describe("merged streaming state", () => {
       applyDecodeEvent(applyDecodeEvent(emptyView(JOB, false), meta), sec("ghost", GHOST_LOW)),
       sec("requirements", REQUIREMENTS),
     );
-    expect(progressOf(noResume)).toMatchObject({ text: "Looking for red flags · 4 of 4", total: 4 });
+    expect(progressOf(noResume)).toMatchObject({
+      text: "Looking for red flags · 4 of 4",
+      total: 4,
+    });
   });
 
   it("the retired `summary` section is ignored", () => {

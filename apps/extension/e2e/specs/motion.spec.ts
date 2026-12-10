@@ -85,7 +85,10 @@ for (const width of [320, 400, 700]) {
       footerHeight: [live[0]!.footer[1], final.footer[1]],
       animations: [...new Set(samples.flatMap((s) => s.anims))].sort(),
     };
-    await info.attach("geometry", { body: JSON.stringify(report, null, 2), contentType: "application/json" });
+    await info.attach("geometry", {
+      body: JSON.stringify(report, null, 2),
+      contentType: "application/json",
+    });
     console.log(`GEOMETRY ${JSON.stringify(report)}`);
 
     // Nothing above the rows moves, and no reserved block changes height while sections arrive.

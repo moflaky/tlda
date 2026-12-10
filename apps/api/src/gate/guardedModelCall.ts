@@ -16,6 +16,7 @@ import { now } from "../lib/clock";
 import { planOf } from "../lib/plan";
 import { dayKey, nextUtcMidnight } from "../lib/time";
 import { callModel, type ModelRequest, type ModelResult } from "../model/client";
+export { ModelCallError } from "../model/client";
 
 export type { ModelRequest, ModelResult };
 

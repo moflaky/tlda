@@ -6,9 +6,11 @@
  * document level (src/content/fonts.ts).
  */
 export function forShadow(css: string): string {
-  return css
-    .replace(/@import[^;]*;/g, "")
-    // The build's minifier may drop the quotes: [data-theme=light].
-    .replace(/:root:not\(\[data-theme=["']?light["']?\]\)/g, ":root")
-    .replace(/:root/g, ":host");
+  return (
+    css
+      .replace(/@import[^;]*;/g, "")
+      // The build's minifier may drop the quotes: [data-theme=light].
+      .replace(/:root:not\(\[data-theme=["']?light["']?\]\)/g, ":root")
+      .replace(/:root/g, ":host")
+  );
 }

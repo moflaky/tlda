@@ -63,7 +63,11 @@ const CASES: Case[] = [
   {
     name: "results-status-menu",
     state: "results",
-    run: async (p) => void (await p.getByRole("button", { name: /Change status/ }).first().click()),
+    run: async (p) =>
+      void (await p
+        .getByRole("button", { name: /Change status/ })
+        .first()
+        .click()),
   },
   { name: "tracker", state: "tracker" },
   {
@@ -74,12 +78,20 @@ const CASES: Case[] = [
   {
     name: "tracker-row-menu",
     state: "tracker",
-    run: async (p) => void (await p.getByRole("button", { name: /^More actions for/ }).first().click()),
+    run: async (p) =>
+      void (await p
+        .getByRole("button", { name: /^More actions for/ })
+        .first()
+        .click()),
   },
   {
     name: "tracker-status-menu",
     state: "tracker",
-    run: async (p) => void (await p.getByRole("button", { name: /^Status: / }).first().click()),
+    run: async (p) =>
+      void (await p
+        .getByRole("button", { name: /^Status: / })
+        .first()
+        .click()),
   },
   { name: "tracker-undo", state: "tracker-undo" },
   { name: "tracker-empty", state: "tracker-empty" },
@@ -89,7 +101,8 @@ const CASES: Case[] = [
   {
     name: "settings-delete-confirm",
     state: "settings",
-    run: async (p) => void (await p.getByRole("button", { name: "Delete account and all data" }).click()),
+    run: async (p) =>
+      void (await p.getByRole("button", { name: "Delete account and all data" }).click()),
   },
   { name: "pass", state: "pass-quota" },
   { name: "pass-waiting", state: "pass-waiting" },
@@ -102,9 +115,11 @@ async function show(p: Page, state: string, theme: string = "light") {
   await p.emulateMedia({ reducedMotion: "reduce" });
 }
 
-const blocking = (v: { impact?: string | null }) => v.impact === "serious" || v.impact === "critical";
+const blocking = (v: { impact?: string | null }) =>
+  v.impact === "serious" || v.impact === "critical";
 // A control (not a landmark or heading) in an aria snapshot with no accessible name.
-const CONTROL = /^\s*- (button|link|textbox|checkbox|switch|combobox|searchbox|radio|tab|menuitem\w*)(?!\w)(?!\s+")/;
+const CONTROL =
+  /^\s*- (button|link|textbox|checkbox|switch|combobox|searchbox|radio|tab|menuitem\w*)(?!\w)(?!\s+")/;
 
 test("axe: no serious or critical violations in every key state, light and dark; every control is named", async ({
   api,
@@ -134,12 +149,15 @@ test("axe: no serious or critical violations in every key state, light and dark;
       }
       const tree = await panel.locator("body").ariaSnapshot();
       if (theme === "light") {
-        for (const line of tree.split("\n")) if (CONTROL.test(line)) unnamed.push(`${c.name}: ${line.trim()}`);
+        for (const line of tree.split("\n"))
+          if (CONTROL.test(line)) unnamed.push(`${c.name}: ${line.trim()}`);
         if (DUMP) fs.writeFileSync(path.join(TREE_DIR, `${c.name}.yml`), tree + "\n");
       }
     }
   }
-  console.log(`AXE: ${CASES.length} states x 2 themes; serious/critical=${bad.length}; moderate/minor=${minor.length}`);
+  console.log(
+    `AXE: ${CASES.length} states x 2 themes; serious/critical=${bad.length}; moderate/minor=${minor.length}`,
+  );
   if (minor.length) console.log(minor.join("\n"));
   expect(bad).toEqual([]);
   expect(unnamed).toEqual([]);
@@ -184,7 +202,8 @@ test("pill and toast on a job page: axe clean, labelled, Tab-reachable, Escape d
   await expect(host.getByRole("button", { name: "Close" })).toBeVisible();
   const toastAxe = await new AxeBuilder({ page }).include("tlda-root").withTags(TAGS).analyze();
   expect(toastAxe.violations.filter(blocking)).toEqual([]);
-  if (DUMP) fs.writeFileSync(path.join(TREE_DIR, "overlay-toast.yml"), (await host.ariaSnapshot()) + "\n");
+  if (DUMP)
+    fs.writeFileSync(path.join(TREE_DIR, "overlay-toast.yml"), (await host.ariaSnapshot()) + "\n");
 
   // Tab into the toast, then Escape: it closes and focus goes back to the page, not to the top.
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
@@ -204,18 +223,34 @@ const focused = (p: Page) =>
     return `${el.tagName.toLowerCase()}:${(el.getAttribute("aria-label") || el.closest("label")?.textContent || el.textContent || "").trim().slice(0, 40)}`;
   });
 
-test("keyboard: menus follow the menu-button pattern and Tab never loses focus", async ({ api, launch }) => {
+test("keyboard: menus follow the menu-button pattern and Tab never loses focus", async ({
+  api,
+  launch,
+}) => {
   test.setTimeout(240_000);
   const ext = await launch(api);
   const panel = await ext.openPanel();
   await panel.goto(`chrome-extension://${ext.extensionId}/src/sidepanel/index.html?state=tracker`);
   await panel.locator("main").waitFor();
 
-  const menus: Array<{ name: string; trigger: () => ReturnType<Page["getByRole"]>; item: string }> = [
-    { name: "row actions", trigger: () => panel.getByRole("button", { name: /^More actions for/ }).first(), item: "menuitem" },
-    { name: "status", trigger: () => panel.getByRole("button", { name: /^Status: / }).first(), item: "menuitemradio" },
-    { name: "filter", trigger: () => panel.getByRole("button", { name: /^Filter/ }), item: "menuitemcheckbox" },
-  ];
+  const menus: Array<{ name: string; trigger: () => ReturnType<Page["getByRole"]>; item: string }> =
+    [
+      {
+        name: "row actions",
+        trigger: () => panel.getByRole("button", { name: /^More actions for/ }).first(),
+        item: "menuitem",
+      },
+      {
+        name: "status",
+        trigger: () => panel.getByRole("button", { name: /^Status: / }).first(),
+        item: "menuitemradio",
+      },
+      {
+        name: "filter",
+        trigger: () => panel.getByRole("button", { name: /^Filter/ }),
+        item: "menuitemcheckbox",
+      },
+    ];
   for (const m of menus) {
     const trigger = m.trigger();
     await trigger.focus();
@@ -272,7 +307,9 @@ test("keyboard: Tab order has no trap on the main screens", async ({ api, launch
     }
     let at = -1;
     for (const n of names) {
-      const i = seen.findIndex((x, j) => j > at && (typeof n === "string" ? x.includes(n) : n.test(x)));
+      const i = seen.findIndex(
+        (x, j) => j > at && (typeof n === "string" ? x.includes(n) : n.test(x)),
+      );
       expect(i, `${state}: "${n}" after ${at} in ${JSON.stringify(seen)}`).toBeGreaterThan(at);
       at = i;
     }
@@ -280,7 +317,15 @@ test("keyboard: Tab order has no trap on the main screens", async ({ api, launch
   };
   await order("welcome", [/Continue with Google/]);
   await order("job", ["History", "Settings", "Decode this job"]);
-  await order("results", ["Back to job", "Copy summary", "Requirements", "Flags", "Salary", "Company", "Ghost"]);
+  await order("results", [
+    "Back to job",
+    "Copy summary",
+    "Requirements",
+    "Flags",
+    "Salary",
+    "Company",
+    "Ghost",
+  ]);
   await order("tracker", ["Back", "All", "Search jobs", "Filter", "More actions"]);
   await order("settings", ["Back", "System", "Light", "Dark", "Delete account", "Sign out"]);
 });

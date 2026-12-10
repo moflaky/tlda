@@ -158,7 +158,10 @@ describe("start page", () => {
     expect(body).toContain('viewBox="0 0 48 48"'); // the real multicolour G
     expect(body).not.toContain('class="g"'); // no yellow G circle
     // Raw hex only as custom-property definitions (token values, Google brand colours); never inline.
-    const rest = body.replace(TOKENS_ROOT_CSS, "").replace(TOKENS_DARK_CSS, "").replace(/--[\w-]+:#[0-9a-fA-F]{3,8}/g, "");
+    const rest = body
+      .replace(TOKENS_ROOT_CSS, "")
+      .replace(TOKENS_DARK_CSS, "")
+      .replace(/--[\w-]+:#[0-9a-fA-F]{3,8}/g, "");
     expect(rest).not.toMatch(/#[0-9a-fA-F]{3,8}\b(?![^<]*<\/title>)/);
     expect(body).not.toMatch(/\sstyle="/); // inline style attributes would be blocked by the CSP
     const csp = res.headers.get("content-security-policy")!;
@@ -175,7 +178,9 @@ describe("start page", () => {
 
   it("handles the Turnstile script failing to load (timeout and error listener, no inline handlers)", async () => {
     const body = await (await call(startUrl())).text();
-    expect(body).toContain("Couldn't load the security check. Check your connection or turn off blockers for this page.");
+    expect(body).toContain(
+      "Couldn't load the security check. Check your connection or turn off blockers for this page.",
+    );
     expect(body).toContain("setTimeout(tldaLoadFailed,10000)");
     expect(body).toContain('getElementById("tsjs")');
     expect(body).toContain('addEventListener("error",tldaLoadFailed)');

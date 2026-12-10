@@ -130,8 +130,14 @@
  */
 body header,
 body footer {
-  padding-inline: max(var(--tl-space-4), calc((100% - var(--tl-panel-width)) / 2 + var(--tl-space-4)));
+  padding-inline: max(
+    var(--tl-space-4),
+    calc((100% - var(--tl-panel-width)) / 2 + var(--tl-space-4))
+  );
 }
 body main {
-  padding-inline: max(var(--tl-space-5), calc((100% - var(--tl-panel-width)) / 2 + var(--tl-space-5)));
+  padding-inline: max(
+    var(--tl-space-5),
+    calc((100% - var(--tl-panel-width)) / 2 + var(--tl-space-5))
+  );
 }

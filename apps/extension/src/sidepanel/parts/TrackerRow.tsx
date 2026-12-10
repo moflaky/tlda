@@ -37,7 +37,9 @@ function Signal({ signal }: { signal: RowSignal }) {
         onClick={(e) =>
           e.currentTarget
             .closest("li")
-            ?.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"][aria-label^="Status:"]')
+            ?.querySelector<HTMLButtonElement>(
+              'button[aria-haspopup="menu"][aria-label^="Status:"]',
+            )
             ?.click()
         }
         className={cx(

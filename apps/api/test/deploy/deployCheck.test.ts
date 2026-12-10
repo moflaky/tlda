@@ -25,7 +25,9 @@ describe("deploy:check", () => {
     expect(checks(good)).toEqual([]);
   });
   it("flags the database_id placeholder", () => {
-    expect(checks(good.replace("abc-123", "REPLACE_AFTER_wrangler_d1_create"))).toContain("database_id");
+    expect(checks(good.replace("abc-123", "REPLACE_AFTER_wrangler_d1_create"))).toContain(
+      "database_id",
+    );
   });
   it("flags the known test price", () => {
     expect(checks(good.replace("price_live_1", KNOWN_TEST_PRICE))).toContain("STRIPE_PRICE_PASS");
@@ -38,7 +40,9 @@ describe("deploy:check", () => {
     expect(checks(good, {})).toContain("manifest.key");
   });
   it("flags an EXTENSION_ID that does not match the key", () => {
-    expect(checks(good.replace(/EXTENSION_ID = "[a-p]{32}"/, 'EXTENSION_ID = "z"'))).toContain("EXTENSION_ID");
+    expect(checks(good.replace(/EXTENSION_ID = "[a-p]{32}"/, 'EXTENSION_ID = "z"'))).toContain(
+      "EXTENSION_ID",
+    );
     const other = good.replace(/EXTENSION_ID = "[a-p]{32}"/, `EXTENSION_ID = "${"a".repeat(32)}"`);
     expect(checks(other)).toContain("EXTENSION_ID");
   });

@@ -10,10 +10,14 @@ import { ME, setup, summary } from "./helpers";
 const U2 = { ...ME, user: { ...ME.user, id: "u2", email: "b@example.com" } };
 
 async function seed(t: ReturnType<typeof setup>) {
-  await saveResume(t.local, { text: "Jordan Example, backend engineer", hash: "h" }, {
-    fileName: "a.pdf",
-    now: () => new Date("2026-12-07T12:00:00Z"),
-  });
+  await saveResume(
+    t.local,
+    { text: "Jordan Example, backend engineer", hash: "h" },
+    {
+      fileName: "a.pdf",
+      now: () => new Date("2026-12-07T12:00:00Z"),
+    },
+  );
   await t.local.set(RESUME_SKIPPED_KEY, true);
   await t.local.set(SNOOZE_KEY, { d1: 9_999_999_999_999 });
   await createDecodedStore(t.local, () => 1).record("https://x.example/jobs/1", {

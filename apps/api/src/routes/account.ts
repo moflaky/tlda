@@ -37,7 +37,13 @@ accountRoutes.delete("/decodes", requireUser, async (c) => {
   const at = now();
   if (!(await claimWriteSlot(c.env.DB, c.var.user.id, at))) {
     const resetsAt = new Date(Math.floor(at.getTime() / 3_600_000) * 3_600_000 + 3_600_000);
-    return apiError(c, "rate_limited", "Too many requests. Try again later.", 429, resetsAt.toISOString());
+    return apiError(
+      c,
+      "rate_limited",
+      "Too many requests. Try again later.",
+      429,
+      resetsAt.toISOString(),
+    );
   }
   await deleteAllDecodes(c.env.DB, c.var.user.id);
   return c.body(null, 204);

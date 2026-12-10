@@ -62,7 +62,8 @@ export interface TailorCheckResult {
   metrics: TailorMetrics;
 }
 
-const words = (s: string): string[] => s.toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}'’.%$+-]*/gu) ?? [];
+const words = (s: string): string[] =>
+  s.toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}'’.%$+-]*/gu) ?? [];
 export const wordCount = (s: string): number => words(s).length;
 
 /** Longest run of consecutive words that appears in both texts (case and punctuation-insensitive). */
@@ -135,7 +136,10 @@ export function checkTailorOutput(
   const result: TailorResult = stripRequirementIds(parsed.data);
   m.idMentions = idsIn(result);
   if (m.idMentions > 0)
-    checks.push({ level: "fail", message: `${m.idMentions} requirement id mention(s) survive stripRequirementIds` });
+    checks.push({
+      level: "fail",
+      message: `${m.idMentions} requirement id mention(s) survive stripRequirementIds`,
+    });
 
   if (result.kind === "bullets") {
     m.bulletCount = result.bullets.length;
@@ -178,7 +182,10 @@ export function checkTailorOutput(
 
   m.longestRun = longestSharedRun(text, resumeText);
   if (m.longestRun >= ECHO_FAIL_WORDS)
-    checks.push({ level: "fail", message: `echoes ${m.longestRun} consecutive resume words (limit ${ECHO_FAIL_WORDS - 1})` });
+    checks.push({
+      level: "fail",
+      message: `echoes ${m.longestRun} consecutive resume words (limit ${ECHO_FAIL_WORDS - 1})`,
+    });
   else if (m.longestRun >= ECHO_WARN_WORDS)
     checks.push({ level: "warn", message: `shares a ${m.longestRun}-word run with the resume` });
 
@@ -187,15 +194,24 @@ export function checkTailorOutput(
   const absentEverywhere = invented.filter((n) => numbersNotInResume(n, jobText).length > 0);
   m.numberViolations = absentEverywhere.length;
   if (absentEverywhere.length)
-    checks.push({ level: "fail", message: `numbers in neither resume nor job: ${absentEverywhere.join(", ")}` });
+    checks.push({
+      level: "fail",
+      message: `numbers in neither resume nor job: ${absentEverywhere.join(", ")}`,
+    });
   else if (invented.length)
-    checks.push({ level: "warn", message: `numbers from the job but not the resume: ${invented.join(", ")}` });
+    checks.push({
+      level: "warn",
+      message: `numbers from the job but not the resume: ${invented.join(", ")}`,
+    });
 
   if (result.kind === "cover_letter") {
     m.words = wordCount(result.letter);
     m.paragraphs = result.letter.split(/\n\s*\n/).filter((p) => p.trim()).length;
     if (m.words > LETTER_MAX_WORDS)
-      checks.push({ level: "fail", message: `letter is ${m.words} words (max ${LETTER_MAX_WORDS})` });
+      checks.push({
+        level: "fail",
+        message: `letter is ${m.words} words (max ${LETTER_MAX_WORDS})`,
+      });
     if (m.paragraphs !== 3)
       checks.push({ level: "warn", message: `letter has ${m.paragraphs} paragraphs (expected 3)` });
   } else {

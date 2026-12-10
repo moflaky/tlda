@@ -53,52 +53,106 @@ describe("DELETE /v1/me", () => {
     for (const u of [uid, other]) {
       const d = await seedDecode(u);
       await db.batch([
-        db.prepare("INSERT INTO status_events (decode_id, status, via, at) VALUES (?, 'applied', 'manual', ?)").bind(d, T0),
-        db.prepare("INSERT INTO tailors (id, decode_id, user_id, kind, tone, output_json, model, cost_micros, created_at) VALUES (?, ?, ?, 'bullets', 'plain', '{}', 'm', 1, ?)").bind(`t${u}`, d, u, T0),
-        db.prepare("INSERT INTO payments (checkout_session_id, user_id, payment_intent_id, amount_cents, pass_days, status, created_at) VALUES (?, ?, ?, 1900, 60, 'paid', ?)").bind(`cs${u}`, u, `pi${u}`, T0),
-        db.prepare("INSERT INTO usage (user_id, kind, period, count) VALUES (?, 'decode', '2026-12-07', 1)").bind(u),
-        db.prepare("INSERT INTO rate_buckets (user_id, bucket, count) VALUES (?, 'm:2026-12-07T10:00', 1)").bind(u),
-        db.prepare("INSERT INTO auth_codes (code_hash, user_id, expires_at) VALUES (?, ?, ?)").bind(`c${u}`, u, T0),
+        db
+          .prepare(
+            "INSERT INTO status_events (decode_id, status, via, at) VALUES (?, 'applied', 'manual', ?)",
+          )
+          .bind(d, T0),
+        db
+          .prepare(
+            "INSERT INTO tailors (id, decode_id, user_id, kind, tone, output_json, model, cost_micros, created_at) VALUES (?, ?, ?, 'bullets', 'plain', '{}', 'm', 1, ?)",
+          )
+          .bind(`t${u}`, d, u, T0),
+        db
+          .prepare(
+            "INSERT INTO payments (checkout_session_id, user_id, payment_intent_id, amount_cents, pass_days, status, created_at) VALUES (?, ?, ?, 1900, 60, 'paid', ?)",
+          )
+          .bind(`cs${u}`, u, `pi${u}`, T0),
+        db
+          .prepare(
+            "INSERT INTO usage (user_id, kind, period, count) VALUES (?, 'decode', '2026-12-07', 1)",
+          )
+          .bind(u),
+        db
+          .prepare(
+            "INSERT INTO rate_buckets (user_id, bucket, count) VALUES (?, 'm:2026-12-07T10:00', 1)",
+          )
+          .bind(u),
+        db
+          .prepare("INSERT INTO auth_codes (code_hash, user_id, expires_at) VALUES (?, ?, ?)")
+          .bind(`c${u}`, u, T0),
       ]);
     }
 
     // Every table the schema defines.
     const tables = (
-      (await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all<{ name: string }>())
-        .results
-    ).map((t) => t.name);
+      await db
+        .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")
+        .all<{ name: string }>()
+    ).results.map((t) => t.name);
     const withUserCol: string[] = [];
     for (const t of tables) {
-      const cols = (await db.prepare(`PRAGMA table_info(${t})`).all<{ name: string }>()).results.map((c) => c.name);
+      const cols = (
+        await db.prepare(`PRAGMA table_info(${t})`).all<{ name: string }>()
+      ).results.map((c) => c.name);
       if (cols.includes("user_id")) withUserCol.push(t);
     }
     // A new table with a user_id column fails here until deleteAccount() and this list cover it.
     expect(withUserCol.sort()).toEqual(
-      ["auth_codes", "decodes", "payments", "rate_buckets", "refresh_tokens", "tailors", "usage"].sort(),
+      [
+        "auth_codes",
+        "decodes",
+        "payments",
+        "rate_buckets",
+        "refresh_tokens",
+        "tailors",
+        "usage",
+      ].sort(),
     );
 
     const res = await h.request("/me", { method: "DELETE", headers: auth(a.accessToken) });
     expect(res.status).toBe(204);
 
     for (const t of withUserCol) {
-      const n = await db.prepare(`SELECT COUNT(*) AS n FROM ${t} WHERE user_id = ?`).bind(uid).first<{ n: number }>();
+      const n = await db
+        .prepare(`SELECT COUNT(*) AS n FROM ${t} WHERE user_id = ?`)
+        .bind(uid)
+        .first<{ n: number }>();
       expect(n?.n, t).toBe(0);
     }
-    expect((await db.prepare("SELECT COUNT(*) AS n FROM users WHERE id = ?").bind(uid).first<{ n: number }>())?.n).toBe(0);
     expect(
-      (await db.prepare("SELECT COUNT(*) AS n FROM status_events WHERE decode_id NOT IN (SELECT id FROM decodes)").first<{ n: number }>())?.n,
+      (
+        await db
+          .prepare("SELECT COUNT(*) AS n FROM users WHERE id = ?")
+          .bind(uid)
+          .first<{ n: number }>()
+      )?.n,
+    ).toBe(0);
+    expect(
+      (
+        await db
+          .prepare(
+            "SELECT COUNT(*) AS n FROM status_events WHERE decode_id NOT IN (SELECT id FROM decodes)",
+          )
+          .first<{ n: number }>()
+      )?.n,
     ).toBe(0);
 
     // The other user is untouched.
     for (const t of withUserCol) {
-      const n = await db.prepare(`SELECT COUNT(*) AS n FROM ${t} WHERE user_id = ?`).bind(other).first<{ n: number }>();
+      const n = await db
+        .prepare(`SELECT COUNT(*) AS n FROM ${t} WHERE user_id = ?`)
+        .bind(other)
+        .first<{ n: number }>();
       expect(n?.n, t).toBeGreaterThan(0);
     }
   });
 
   it("revokes tokens: refresh and access both stop working", async () => {
     const a = await h.login("a@example.com");
-    expect((await h.request("/me", { method: "DELETE", headers: auth(a.accessToken) })).status).toBe(204);
+    expect(
+      (await h.request("/me", { method: "DELETE", headers: auth(a.accessToken) })).status,
+    ).toBe(204);
     const refresh = await h.request("/auth/refresh", {
       method: "POST",
       body: JSON.stringify({ refreshToken: a.refreshToken }),
@@ -113,9 +167,16 @@ describe("POST /v1/auth/logout", () => {
   it("revokes that refresh token; replay is idempotent", async () => {
     const a = await h.login("a@example.com");
     const post = (body: unknown) =>
-      h.request("/auth/logout", { method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json" } });
+      h.request("/auth/logout", {
+        method: "POST",
+        body: JSON.stringify(body),
+        headers: { "content-type": "application/json" },
+      });
     expect((await post({ refreshToken: a.refreshToken })).status).toBe(204);
-    const n = await db.prepare("SELECT COUNT(*) AS n FROM refresh_tokens WHERE token_hash = ?").bind(await refreshHash(a.refreshToken)).first<{ n: number }>();
+    const n = await db
+      .prepare("SELECT COUNT(*) AS n FROM refresh_tokens WHERE token_hash = ?")
+      .bind(await refreshHash(a.refreshToken))
+      .first<{ n: number }>();
     expect(n?.n).toBe(0);
     expect((await post({ refreshToken: a.refreshToken })).status).toBe(204);
     expect((await post({})).status).toBe(400);
@@ -176,7 +237,10 @@ describe("csv helpers", () => {
 
 describe("DELETE /v1/decodes (clear history)", () => {
   const count = async (q: string, ...p: string[]) =>
-    (await db.prepare(q).bind(...p).first<{ n: number }>())!.n;
+    (await db
+      .prepare(q)
+      .bind(...p)
+      .first<{ n: number }>())!.n;
 
   it("requires auth", async () => {
     expect((await h.request("/decodes", { method: "DELETE" })).status).toBe(401);
@@ -189,8 +253,16 @@ describe("DELETE /v1/decodes (clear history)", () => {
       for (let i = 0; i < 2; i++) {
         const d = await seedDecode(u);
         await db.batch([
-          db.prepare("INSERT INTO status_events (decode_id, status, via, at) VALUES (?, 'applied', 'manual', ?)").bind(d, T0),
-          db.prepare("INSERT INTO tailors (id, decode_id, user_id, kind, tone, output_json, model, cost_micros, created_at) VALUES (?, ?, ?, 'bullets', 'plain', '{}', 'm', 1, ?)").bind(`t${d}`, d, u, T0),
+          db
+            .prepare(
+              "INSERT INTO status_events (decode_id, status, via, at) VALUES (?, 'applied', 'manual', ?)",
+            )
+            .bind(d, T0),
+          db
+            .prepare(
+              "INSERT INTO tailors (id, decode_id, user_id, kind, tone, output_json, model, cost_micros, created_at) VALUES (?, ?, ?, 'bullets', 'plain', '{}', 'm', 1, ?)",
+            )
+            .bind(`t${d}`, d, u, T0),
         ]);
       }
     }
@@ -207,7 +279,9 @@ describe("DELETE /v1/decodes (clear history)", () => {
   it("is idempotent", async () => {
     const a = await h.login("a@example.com");
     for (let i = 0; i < 2; i++) {
-      expect((await h.request("/decodes", { method: "DELETE", headers: auth(a.accessToken) })).status).toBe(204);
+      expect(
+        (await h.request("/decodes", { method: "DELETE", headers: auth(a.accessToken) })).status,
+      ).toBe(204);
     }
   });
 
@@ -215,11 +289,15 @@ describe("DELETE /v1/decodes (clear history)", () => {
     const a = await h.login("a@example.com");
     const b = await h.login("b@example.com");
     for (let i = 0; i < 10; i++) {
-      expect((await h.request("/decodes", { method: "DELETE", headers: auth(a.accessToken) })).status).toBe(204);
+      expect(
+        (await h.request("/decodes", { method: "DELETE", headers: auth(a.accessToken) })).status,
+      ).toBe(204);
     }
     const res = await h.request("/decodes", { method: "DELETE", headers: auth(a.accessToken) });
     expect(res.status).toBe(429);
     expect(((await res.json()) as { error: { code: string } }).error.code).toBe("rate_limited");
-    expect((await h.request("/decodes", { method: "DELETE", headers: auth(b.accessToken) })).status).toBe(204);
+    expect(
+      (await h.request("/decodes", { method: "DELETE", headers: auth(b.accessToken) })).status,
+    ).toBe(204);
   });
 });

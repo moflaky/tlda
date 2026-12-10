@@ -13,7 +13,12 @@ import { exchangeGoogleCode, googleAuthorizeUrl, verifyGoogleIdToken } from "../
 import { validateRedirectUri } from "../auth/redirect";
 import { newNonce, signState, verifyState } from "../auth/state";
 import { renderMessagePage, renderStartPage, startPageCsp } from "../auth/startPage";
-import { SIGNUP_LIMIT_MESSAGE, claimSignupSlot, ipHash, releaseSignupSlot } from "../auth/signupLimit";
+import {
+  SIGNUP_LIMIT_MESSAGE,
+  claimSignupSlot,
+  ipHash,
+  releaseSignupSlot,
+} from "../auth/signupLimit";
 import { verifyTurnstile } from "../auth/turnstile";
 
 const DevAuthSchema = z.object({ email: z.string().email(), pass: z.boolean().optional() });

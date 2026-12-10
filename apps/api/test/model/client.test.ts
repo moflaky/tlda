@@ -70,7 +70,10 @@ describe("callModel truncation", () => {
   });
 
   it("still retries once for ordinary invalid JSON and reports stopReason", async () => {
-    const f = mk(() => reply("nope"), () => reply('{"score":2}'));
+    const f = mk(
+      () => reply("nope"),
+      () => reply('{"score":2}'),
+    );
     const r = await callModel(req, { env, fetch: f });
     expect(f).toHaveBeenCalledTimes(2);
     expect(r.stopReason).toBe("end_turn");

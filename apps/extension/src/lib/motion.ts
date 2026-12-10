@@ -16,7 +16,9 @@ export const MOTION_MS = {
  * True when motion should be skipped. Also true when matchMedia is missing (no way to know, so
  * play it safe). Read at the moment of use so a mid-session OS change is honoured.
  */
-export function prefersReducedMotion(win: Pick<Window, "matchMedia"> | undefined = globalThis.window): boolean {
+export function prefersReducedMotion(
+  win: Pick<Window, "matchMedia"> | undefined = globalThis.window,
+): boolean {
   if (!win || typeof win.matchMedia !== "function") return true;
   return win.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
@@ -64,5 +66,8 @@ export function isBack(
   prev: { screen: string; history: readonly string[] },
   next: { screen: string; history: readonly string[] },
 ): boolean {
-  return next.history.length < prev.history.length && next.screen === prev.history[prev.history.length - 1];
+  return (
+    next.history.length < prev.history.length &&
+    next.screen === prev.history[prev.history.length - 1]
+  );
 }

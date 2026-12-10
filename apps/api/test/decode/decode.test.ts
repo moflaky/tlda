@@ -109,7 +109,11 @@ describe("POST /v1/decode", () => {
       ...ANALYSIS,
       summary: ["a", "b", "c"],
       requirements: [{ id: "r1", text: long(30), kind: "must" }],
-      flags: Array.from({ length: 6 }, (_, i) => ({ phrase: `p${i}`, meaning: long(30), severity: "warn" })),
+      flags: Array.from({ length: 6 }, (_, i) => ({
+        phrase: `p${i}`,
+        meaning: long(30),
+        severity: "warn",
+      })),
     };
     h.model.output.match = {
       ...MATCH,
@@ -123,7 +127,9 @@ describe("POST /v1/decode", () => {
       gaps: ["No Kubernetes experience in production"],
     };
     const { accessToken } = await h.login();
-    const evs = await readEvents(await h.decode(accessToken, { job: jobReq(), resume: await resumeReq() }));
+    const evs = await readEvents(
+      await h.decode(accessToken, { job: jobReq(), resume: await resumeReq() }),
+    );
     expect(eventNames(evs)).not.toContain("section:summary");
     const sec = <K extends string>(key: K) => {
       const e = evs.find((x) => x.event === "section" && x.data.key === key);
@@ -135,7 +141,11 @@ describe("POST /v1/decode", () => {
     const flags = sec("flags") as unknown as { meaning: string }[];
     expect(flags).toHaveLength(4);
     expect(flags[0]!.meaning.split(" ")).toHaveLength(12);
-    const m = sec("match") as unknown as { verdict: string; verdictDetail?: string; gaps: string[] };
+    const m = sec("match") as unknown as {
+      verdict: string;
+      verdictDetail?: string;
+      gaps: string[];
+    };
     expect(m.verdict).toBe("Worth applying.");
     expect(m.verdictDetail).toBeUndefined();
     expect(m.gaps).toEqual(["Kubernetes"]);

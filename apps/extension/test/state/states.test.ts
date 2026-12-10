@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { watchConnectivity, type ConnectivityEnv } from "../../src/state/connectivity";
+import { OFFLINE_COPY, SESSION_ENDED_NOTICE, UNDO_MS } from "../../src/state/store";
 import {
-  OFFLINE_COPY,
-  SESSION_ENDED_NOTICE,
-  UNDO_MS,
-} from "../../src/state/store";
-import { PENDING_DELETE_KEY, pendingDeletesFor, trackPendingDelete } from "../../src/state/pendingDeletes";
+  PENDING_DELETE_KEY,
+  pendingDeletesFor,
+  trackPendingDelete,
+} from "../../src/state/pendingDeletes";
 import { JOB, ME, meta, setup, summary } from "./helpers";
 
 const net = () => {
@@ -108,7 +108,12 @@ describe("offline", () => {
     t.app.store.setState({ job: JOB, jobChecked: true });
     await t.app.startDecode();
     t.push({ type: "error", error: { code: "network", message: "Could not reach tl;da." } });
-    expect(t.state()).toMatchObject({ screen: "job", decoding: false, offline: true, banner: null });
+    expect(t.state()).toMatchObject({
+      screen: "job",
+      decoding: false,
+      offline: true,
+      banner: null,
+    });
     expect(OFFLINE_COPY).toBe("You’re offline. Decodes need a connection.");
   });
 

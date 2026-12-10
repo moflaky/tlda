@@ -6,7 +6,7 @@ import { runDecodePipeline, type PipelineDeps } from "../decode/pipeline";
 import { createEventStream } from "../decode/sse";
 import { isDuplicate } from "../decode/store";
 import { guardedModelCall } from "../gate";
-import { ModelCallError } from "../model/client";
+import { ModelCallError } from "../gate/guardedModelCall";
 import { checkJob, checkResume, jobHash } from "../jobs";
 import { now } from "../lib/clock";
 import { apiError, errorBody, HttpError } from "../lib/errors";

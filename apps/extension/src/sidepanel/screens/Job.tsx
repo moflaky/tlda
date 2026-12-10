@@ -119,9 +119,7 @@ export function Job() {
         <>
           <Card className="flex flex-col gap-2">
             <h1 className="font-display text-md font-semibold text-ink">No job on this page</h1>
-            <p className="font-ui text-sm text-ink-2">
-              Open a job post, or press Alt+Shift+D.
-            </p>
+            <p className="font-ui text-sm text-ink-2">Open a job post, or press Alt+Shift+D.</p>
           </Card>
           {recent.length > 0 ? (
             <div className="flex flex-col gap-2">

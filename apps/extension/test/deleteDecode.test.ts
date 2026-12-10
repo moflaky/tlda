@@ -17,7 +17,9 @@ const err = (status: number, code: string) =>
 describe("api.deleteDecode", () => {
   it("sends DELETE /decodes/:id with the bearer", async () => {
     const fetch = vi.fn(async () => new Response(null, { status: 204 }));
-    await createApiClient({ baseUrl: "http://x/v1", store, fetch: fetch as never }).deleteDecode("d 1");
+    await createApiClient({ baseUrl: "http://x/v1", store, fetch: fetch as never }).deleteDecode(
+      "d 1",
+    );
     const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("http://x/v1/decodes/d%201");
     expect(init.method).toBe("DELETE");

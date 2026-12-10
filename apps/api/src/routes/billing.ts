@@ -3,7 +3,12 @@ import type { AuthedEnv, Env } from "../env";
 import { requireUser } from "../auth/middleware";
 import { newNonce } from "../auth/state";
 import { billingPageCsp, renderCheckoutCancelled, renderCheckoutDone } from "../billing/pages";
-import { sdkCheckoutStripe, verifyStripeEvent, type CheckoutStripe, type StripeEvent } from "../billing/stripe";
+import {
+  sdkCheckoutStripe,
+  verifyStripeEvent,
+  type CheckoutStripe,
+  type StripeEvent,
+} from "../billing/stripe";
 import { handleStripeEvent } from "../billing/webhook";
 import { apiError } from "../lib/errors";
 

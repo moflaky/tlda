@@ -49,10 +49,18 @@ export const TAILOR_CASES: TailorCase[] = [
         remote: "hybrid",
         seniority: "senior",
       },
-      summary: ["Own payment-processing services.", "Team of 5, on call one week in six.", "Hybrid in Manhattan."],
+      summary: [
+        "Own payment-processing services.",
+        "Team of 5, on call one week in six.",
+        "Hybrid in Manhattan.",
+      ],
       requirements: [
         { id: "r1", text: "5+ years of backend engineering, ideally C# or Go", kind: "must" },
-        { id: "r2", text: "Event-driven systems and message queues (Kafka, RabbitMQ)", kind: "must" },
+        {
+          id: "r2",
+          text: "Event-driven systems and message queues (Kafka, RabbitMQ)",
+          kind: "must",
+        },
         { id: "r3", text: "Strong SQL and PostgreSQL", kind: "must" },
         { id: "r4", text: "Running services in production on AWS", kind: "must" },
         { id: "r5", text: "Payments or banking experience", kind: "nice" },
@@ -60,7 +68,11 @@ export const TAILOR_CASES: TailorCase[] = [
         { id: "r7", text: "Mentoring junior engineers", kind: "nice" },
       ],
       flags: [
-        { phrase: "We are a family here", meaning: "Can signal blurred boundaries.", severity: "warn" },
+        {
+          phrase: "We are a family here",
+          meaning: "Can signal blurred boundaries.",
+          severity: "warn",
+        },
         { phrase: "wear many hats", meaning: "Scope may be broad and unclear.", severity: "info" },
       ],
       salary: noSalary,
@@ -88,7 +100,11 @@ export const TAILOR_CASES: TailorCase[] = [
         remote: "remote",
         seniority: "staff",
       },
-      summary: ["First Staff Platform Engineer.", "Lead a Helm-to-self-service migration.", "Salary listed."],
+      summary: [
+        "First Staff Platform Engineer.",
+        "Lead a Helm-to-self-service migration.",
+        "Salary listed.",
+      ],
       requirements: [
         { id: "r1", text: "9+ years of software or infrastructure engineering", kind: "must" },
         { id: "r2", text: "3+ years leading cross-team technical work", kind: "must" },
@@ -97,7 +113,13 @@ export const TAILOR_CASES: TailorCase[] = [
         { id: "r5", text: "Excellent written communication", kind: "must" },
         { id: "r6", text: "Argo CD or Flux", kind: "nice" },
       ],
-      flags: [{ phrase: "open until filled", meaning: "No fixed close date, one hire expected.", severity: "info" }],
+      flags: [
+        {
+          phrase: "open until filled",
+          meaning: "No fixed close date, one hire expected.",
+          severity: "info",
+        },
+      ],
       salary: {
         listed: true,
         low: 185000,
@@ -114,7 +136,11 @@ export const TAILOR_CASES: TailorCase[] = [
       verdict: "Possible fit. Stretch.",
       verdictDetail: "Right stack but 8 years against a 9+ ask and limited platform leadership.",
       requirements: [],
-      gaps: ["8 years of experience against 9+", "Kubernetes experience is basic", "No Argo CD or Flux"],
+      gaps: [
+        "8 years of experience against 9+",
+        "Kubernetes experience is basic",
+        "No Argo CD or Flux",
+      ],
     },
   },
   {
@@ -131,7 +157,11 @@ export const TAILOR_CASES: TailorCase[] = [
         remote: "hybrid",
         seniority: "junior",
       },
-      summary: ["Build teacher-dashboard UI.", "Reviewed by a senior engineer.", "Hybrid in Minneapolis."],
+      summary: [
+        "Build teacher-dashboard UI.",
+        "Reviewed by a senior engineer.",
+        "Hybrid in Minneapolis.",
+      ],
       requirements: [
         { id: "r1", text: "1+ years of React and TypeScript", kind: "must" },
         { id: "r2", text: "Solid HTML and CSS", kind: "must" },
@@ -164,6 +194,10 @@ export const TAILOR_CASES: TailorCase[] = [
 ];
 
 /** The one tone variation: bullets for the first case, in a different tone. */
-export const TONE_VARIATION = { caseId: "backend-payments-direct", kind: "bullets" as const, tone: "warm" as const };
+export const TONE_VARIATION = {
+  caseId: "backend-payments-direct",
+  kind: "bullets" as const,
+  tone: "warm" as const,
+};
 
 export const TAILOR_KINDS = ["bullets", "cover_letter", "interview_qs"] as const;

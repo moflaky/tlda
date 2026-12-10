@@ -13,9 +13,7 @@ export function UndoToast() {
   const pending = useApp((s) => s.pendingDelete);
   return pending ? (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center px-4 pb-4">
-      <div
-        className="pointer-events-auto flex w-full max-w-panel items-center gap-2 rounded-card bg-ink py-1 pl-4 pr-1 font-ui text-sm text-card"
-      >
+      <div className="pointer-events-auto flex w-full max-w-panel items-center gap-2 rounded-card bg-ink py-1 pl-4 pr-1 font-ui text-sm text-card">
         <span className="min-w-0 flex-1 truncate">{`Deleted ${pending.item.title}`}</span>
         <Button
           variant="inverse"

@@ -81,7 +81,8 @@ const keys = (r: ReturnType<typeof computeGhostRisk>) => r.signals.map((s) => s.
 
 describe("ghost signal detail word budget (P3-00)", () => {
   it("every detail is at most 12 words, even with a long company name and quote", () => {
-    const long = "Northwind Contoso Fabrikam Adventure Works Wide World Importers Holdings International";
+    const long =
+      "Northwind Contoso Fabrikam Adventure Works Wide World Importers Holdings International";
     const r = computeGhostRisk(
       base({
         meta: { postedAt: daysAgo(90), repostedLabel: true },

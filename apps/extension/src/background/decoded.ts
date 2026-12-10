@@ -33,7 +33,9 @@ export function createDecodedStore(kv: Kv, now: () => number) {
     /** A deleted decode must not prompt "Applied?" (its tracker row is gone). */
     async forget(decodeId: string): Promise<void> {
       const all = await load();
-      const kept = Object.fromEntries(Object.entries(all).filter(([, r]) => r.decodeId !== decodeId));
+      const kept = Object.fromEntries(
+        Object.entries(all).filter(([, r]) => r.decodeId !== decodeId),
+      );
       if (Object.keys(kept).length !== Object.keys(all).length) await kv.set(KEY, kept);
     },
     /** First toast ever shows the extra "your outcome is shared anonymously" line. */

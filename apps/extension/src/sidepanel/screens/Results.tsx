@@ -19,10 +19,7 @@ function ProgressLine({ text, index, total }: { text: string; index: number; tot
       <div role="status" className="flex items-center gap-2 font-ui text-sm font-semibold text-ink">
         <span aria-hidden="true" className="flex gap-1 max-[359px]:hidden">
           {Array.from({ length: total }, (_, i) => (
-            <i
-              key={i}
-              className={`h-1 w-4 rounded-chip ${i < index ? "bg-ink" : "bg-rule"}`}
-            />
+            <i key={i} className={`h-1 w-4 rounded-chip ${i < index ? "bg-ink" : "bg-rule"}`} />
           ))}
         </span>
         <span className="min-w-0 truncate">{text}</span>
@@ -110,9 +107,7 @@ export function Results() {
         ) : null}
         {truncated ? (
           <div>
-            <p className="break-words font-ui text-sm font-semibold text-ink">
-              {company ?? title}
-            </p>
+            <p className="break-words font-ui text-sm font-semibold text-ink">{company ?? title}</p>
             <p className="font-ui text-xs text-graphite">
               {[company ? title : null, location].filter(Boolean).join(" · ")}
             </p>

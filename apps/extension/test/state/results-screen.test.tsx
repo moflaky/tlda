@@ -43,7 +43,8 @@ async function renderWith(over: Partial<DecodeView>, state = "results") {
   return t;
 }
 
-const rowButton = (label: string) => screen.queryByRole("button", { name: new RegExp(`^${label}`) });
+const rowButton = (label: string) =>
+  screen.queryByRole("button", { name: new RegExp(`^${label}`) });
 
 describe("result: gist rows", () => {
   it("shows the strip and five rows that are real buttons, all collapsed", async () => {
@@ -130,10 +131,9 @@ describe("result: upsell and attention", () => {
 
   it("low fit + high ghost: ghost row leads and the verdict band is flag-soft", async () => {
     await renderWith({ match: { ...MATCH, score: 31 }, ghost: GHOST_HIGH });
-    const first = within(screen.getByRole("region", { name: "Verdict" }).parentElement!).getAllByRole(
-      "button",
-      { name: /^(Requirements|Flags|Salary|Company|Ghost reasons)/ },
-    )[0]!;
+    const first = within(
+      screen.getByRole("region", { name: "Verdict" }).parentElement!,
+    ).getAllByRole("button", { name: /^(Requirements|Flags|Salary|Company|Ghost reasons)/ })[0]!;
     expect(first).toHaveTextContent("Ghost reasons");
     const strip = screen.getByRole("region", { name: "Verdict" });
     expect(strip.querySelector(".bg-flag-soft")).not.toBeNull();
@@ -221,7 +221,11 @@ describe("result: streaming (screen 5 merged into 6)", () => {
 describe("result: header", () => {
   it("carries the full title in a title attribute", async () => {
     const long = "Backend Engineer · Northwind Distributed Systems Group Inc.";
-    await renderWith({ company: "Northwind Distributed Systems Group Inc.", title: "Backend Engineer", job: null });
+    await renderWith({
+      company: "Northwind Distributed Systems Group Inc.",
+      title: "Backend Engineer",
+      job: null,
+    });
     const h1 = screen.getByRole("heading", { level: 1 });
     expect(h1).toHaveAttribute("title", long);
   });
@@ -279,7 +283,11 @@ describe("result: no layout shift between streaming and done", () => {
     render(<App app={t.app} />);
     await screen.findByRole("region", { name: "Verdict" });
     await act(async () =>
-      t.app.store.setState({ screen: "decoding", decoding: true, decode: { ...emptyView(JOB, true), ...over } }),
+      t.app.store.setState({
+        screen: "decoding",
+        decoding: true,
+        decode: { ...emptyView(JOB, true), ...over },
+      }),
     );
     return t;
   }
@@ -288,12 +296,18 @@ describe("result: no layout shift between streaming and done", () => {
     const t = await streamingStructure({});
     const rowsOf = () =>
       Array.from(document.querySelectorAll("main .rounded-card.border-rule > *")).flatMap((el) =>
-        el.matches("div[class*='h-touch']") ? [el] : Array.from(el.querySelectorAll(":scope > button")),
+        el.matches("div[class*='h-touch']")
+          ? [el]
+          : Array.from(el.querySelectorAll(":scope > button")),
       );
     expect(rowsOf()).toHaveLength(5);
     for (const r of rowsOf()) expect(r.className).toContain("h-touch");
     await act(async () =>
-      t.app.store.setState((s) => ({ decoding: false, screen: "results", decode: { ...s.decode!, ...done } })),
+      t.app.store.setState((s) => ({
+        decoding: false,
+        screen: "results",
+        decode: { ...s.decode!, ...done },
+      })),
     );
     expect(rowsOf()).toHaveLength(5);
     for (const r of rowsOf()) expect(r.className).toContain("h-touch");
@@ -307,7 +321,11 @@ describe("result: no layout shift between streaming and done", () => {
     // The chip slot is held by an invisible Saved chip (not focusable, not announced).
     expect(strip().querySelector("[aria-hidden='true'].invisible button")).not.toBeNull();
     await act(async () =>
-      t.app.store.setState((s) => ({ decoding: false, screen: "results", decode: { ...s.decode!, ...done } })),
+      t.app.store.setState((s) => ({
+        decoding: false,
+        screen: "results",
+        decode: { ...s.decode!, ...done },
+      })),
     );
     expect(spacer()?.querySelectorAll("br")).toHaveLength(3);
     expect(within(strip()).getByRole("button", { name: /^Status: Saved/ })).toBeVisible();
@@ -315,13 +333,20 @@ describe("result: no layout shift between streaming and done", () => {
 
   it("the header side slots have the same width class in both modes", async () => {
     const t = await streamingStructure({});
-    const slots = () => Array.from(document.querySelectorAll("header > div")).map((d) => d.className);
+    const slots = () =>
+      Array.from(document.querySelectorAll("header > div")).map((d) => d.className);
     const during = slots();
     expect(during).toHaveLength(2);
     await act(async () =>
-      t.app.store.setState((s) => ({ decoding: false, screen: "results", decode: { ...s.decode!, ...done } })),
+      t.app.store.setState((s) => ({
+        decoding: false,
+        screen: "results",
+        decode: { ...s.decode!, ...done },
+      })),
     );
-    expect(slots().map((c) => c.replace(" justify-end", ""))).toEqual(during.map((c) => c.replace(" justify-end", "")));
+    expect(slots().map((c) => c.replace(" justify-end", ""))).toEqual(
+      during.map((c) => c.replace(" justify-end", "")),
+    );
   });
 
   it("no resume: the fit ring says so", async () => {

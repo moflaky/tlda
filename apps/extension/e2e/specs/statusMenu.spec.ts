@@ -44,11 +44,16 @@ for (const [state, where] of [
   }) => {
     const ext = await launch(api);
     const panel = await ext.openPanel();
-    await panel.goto(`chrome-extension://${ext.extensionId}/src/sidepanel/index.html?state=welcome`);
+    await panel.goto(
+      `chrome-extension://${ext.extensionId}/src/sidepanel/index.html?state=welcome`,
+    );
     await panel.locator("main").waitFor();
     for (const width of WIDTHS) {
       await show(panel, state, width);
-      await panel.getByRole("button", { name: /Change status/ }).first().click();
+      await panel
+        .getByRole("button", { name: /Change status/ })
+        .first()
+        .click();
       await expectMenuVisible(panel);
       await panel.keyboard.press("Escape");
       await expect(panel.getByRole("menu")).toHaveCount(0);

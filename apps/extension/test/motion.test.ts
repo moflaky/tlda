@@ -56,12 +56,23 @@ describe("ArrivalTracker: first appearance only", () => {
 
 describe("isBack", () => {
   it("is back only when the new screen is the one we came from", () => {
-    expect(isBack({ screen: "results", history: ["job", "tracker"] }, { screen: "tracker", history: ["job"] })).toBe(true);
-    expect(isBack({ screen: "job", history: [] }, { screen: "results", history: ["job"] })).toBe(false);
+    expect(
+      isBack(
+        { screen: "results", history: ["job", "tracker"] },
+        { screen: "tracker", history: ["job"] },
+      ),
+    ).toBe(true);
+    expect(isBack({ screen: "job", history: [] }, { screen: "results", history: ["job"] })).toBe(
+      false,
+    );
     // a reset to a fresh screen is not "back"
-    expect(isBack({ screen: "resume", history: ["welcome"] }, { screen: "job", history: [] })).toBe(false);
+    expect(isBack({ screen: "resume", history: ["welcome"] }, { screen: "job", history: [] })).toBe(
+      false,
+    );
     // history is capped, so a forward move can keep the same length
-    expect(isBack({ screen: "a", history: ["x", "y"] }, { screen: "b", history: ["y", "a"] })).toBe(false);
+    expect(isBack({ screen: "a", history: ["x", "y"] }, { screen: "b", history: ["y", "a"] })).toBe(
+      false,
+    );
   });
 });
 
@@ -88,7 +99,7 @@ describe("motion.css", () => {
   it("animates opacity and transform (plus the ring's stroke-dashoffset) only", () => {
     const props = [...css.matchAll(/^\s+([a-z-]+):[^;]*;/gm)].map((m) => m[1]!);
     const motion = new Set(["opacity", "transform", "stroke-dashoffset"]);
-    const inKeyframes = [...css.matchAll(/@keyframes[^{]*\{([\s\S]*?)\n  \}/g)].flatMap((m) =>
+    const inKeyframes = [...css.matchAll(/@keyframes[^{]*\{([\s\S]*?)\n {2}\}/g)].flatMap((m) =>
       [...m[1]!.matchAll(/([a-z-]+):/g)].map((x) => x[1]!),
     );
     expect(inKeyframes.length).toBeGreaterThan(0);

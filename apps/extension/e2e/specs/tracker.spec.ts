@@ -62,7 +62,12 @@ async function rows(p: Page): Promise<RowReport[]> {
           metaHeight: h(meta),
           spills,
           metaCut: [...meta.children]
-            .filter((c) => c.getClientRects().length > 0 && (c.scrollWidth > c.clientWidth + 1 || (c as HTMLElement).offsetWidth < c.scrollWidth))
+            .filter(
+              (c) =>
+                c.getClientRects().length > 0 &&
+                (c.scrollWidth > c.clientWidth + 1 ||
+                  (c as HTMLElement).offsetWidth < c.scrollWidth),
+            )
             .map((c) => `${c.tagName} "${(c.textContent ?? "").slice(0, 20)}"`),
         };
       }),
@@ -97,7 +102,8 @@ test("tracker rows never wrap and all have the same height (320 / 400 / 700, lig
           if (r.spills.length) problems.push(`${at}: spills ${r.spills.join(", ")}`);
         }
         const heights = new Set(rs.map((r) => r.height));
-        if (heights.size !== 1) problems.push(`${at}: row heights differ ${[...heights].join(", ")}`);
+        if (heights.size !== 1)
+          problems.push(`${at}: row heights differ ${[...heights].join(", ")}`);
       }
     }
   }
@@ -148,7 +154,10 @@ test("theme: switch applies at once, is saved, and is on <html> before first pai
   const attr = () => panel.evaluate(() => document.documentElement.getAttribute("data-theme"));
 
   await panel.emulateMedia({ colorScheme: "light" });
-  await expect(panel.getByRole("button", { name: "System" })).toHaveAttribute("aria-pressed", "true");
+  await expect(panel.getByRole("button", { name: "System" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   expect(await attr()).toBeNull();
   expect(await bg()).toBe("rgb(247, 245, 239)");
 
@@ -157,22 +166,29 @@ test("theme: switch applies at once, is saved, and is on <html> before first pai
   await expect(panel.getByRole("button", { name: "Dark" })).toHaveAttribute("aria-pressed", "true");
   expect(await attr()).toBe("dark");
   expect(await bg()).toBe("rgb(20, 21, 24)");
-  const saved = await panel.evaluate(async () => (await chrome.storage.local.get("tlda.theme"))["tlda.theme"]);
+  const saved = await panel.evaluate(
+    async () => (await chrome.storage.local.get("tlda.theme"))["tlda.theme"],
+  );
   expect(saved).toBe("dark");
 
   // Reload: the attribute must be set while the document is still loading, before the first paint.
   await panel.addInitScript(() => {
-    const w = window as unknown as { __theme?: { at: number; state: string; value: string | null } };
+    const w = window as unknown as {
+      __theme?: { at: number; state: string; value: string | null };
+    };
     // Observe the document itself: <html> does not exist yet when an init script runs.
     new MutationObserver(() => {
       const value = document.documentElement.getAttribute("data-theme");
-      if (value && !w.__theme) w.__theme = { at: performance.now(), state: document.readyState, value };
+      if (value && !w.__theme)
+        w.__theme = { at: performance.now(), state: document.readyState, value };
     }).observe(document, { attributes: true, subtree: true, attributeFilter: ["data-theme"] });
   });
   await panel.reload();
   await panel.locator("main").waitFor();
   const boot = await panel.evaluate(() => {
-    const w = window as unknown as { __theme?: { at: number; state: string; value: string | null } };
+    const w = window as unknown as {
+      __theme?: { at: number; state: string; value: string | null };
+    };
     const paint = performance.getEntriesByType("paint").find((e) => e.name === "first-paint");
     return { theme: w.__theme, paint: paint?.startTime ?? null };
   });
@@ -208,7 +224,9 @@ test("Google's dark button variant shows in dark mode", async ({ api, launch }) 
     color: "rgb(227, 227, 227)", // #E3E3E3
   });
   await panel.goto(panelUrl(ext.extensionId, "state=welcome&theme=light"));
-  expect(await btn.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
+  expect(await btn.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+    "rgb(255, 255, 255)",
+  );
 });
 
 test("the on-page pill follows the job site's prefers-color-scheme", async ({ api, launch }) => {
@@ -217,7 +235,9 @@ test("the on-page pill follows the job site's prefers-color-scheme", async ({ ap
   await onboard(panel, "pill-scheme@example.test");
   const read = (page: Page) =>
     page.evaluate(() => {
-      const el = document.querySelector("tlda-root")!.shadowRoot!.querySelector<HTMLElement>(".pill")!;
+      const el = document
+        .querySelector("tlda-root")!
+        .shadowRoot!.querySelector<HTMLElement>(".pill")!;
       const s = getComputedStyle(el);
       return { bg: s.backgroundColor, color: s.color };
     });
@@ -235,7 +255,9 @@ test("the on-page pill follows the job site's prefers-color-scheme", async ({ ap
   // Inverted: a light pill with dark text on a dark site; the ";" tile keeps its dark glyph on yellow.
   expect(await read(dark)).toEqual({ bg: "rgb(241, 239, 232)", color: "rgb(28, 30, 34)" });
   const tile = await dark.evaluate(() => {
-    const el = document.querySelector("tlda-root")!.shadowRoot!.querySelector<HTMLElement>(".tile")!;
+    const el = document
+      .querySelector("tlda-root")!
+      .shadowRoot!.querySelector<HTMLElement>(".tile")!;
     const s = getComputedStyle(el);
     return { bg: s.backgroundColor, color: s.color };
   });

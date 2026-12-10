@@ -128,7 +128,11 @@ const VARIANTS: Variant[] = [
   {
     state: "results",
     name: "status-menu",
-    run: async (p) => void (await p.getByRole("button", { name: /Change status/ }).first().click()),
+    run: async (p) =>
+      void (await p
+        .getByRole("button", { name: /Change status/ })
+        .first()
+        .click()),
   },
   {
     state: "results",
@@ -149,12 +153,17 @@ const VARIANTS: Variant[] = [
   {
     state: "tracker",
     name: "row-menu",
-    run: async (p) => void (await p.getByRole("button", { name: /^More actions for Senior/ }).click()),
+    run: async (p) =>
+      void (await p.getByRole("button", { name: /^More actions for Senior/ }).click()),
   },
   {
     state: "tracker",
     name: "status-menu",
-    run: async (p) => void (await p.getByRole("button", { name: /^Status: Applied/ }).first().click()),
+    run: async (p) =>
+      void (await p
+        .getByRole("button", { name: /^Status: Applied/ })
+        .first()
+        .click()),
   },
   {
     state: "tracker-filtered",
@@ -164,12 +173,17 @@ const VARIANTS: Variant[] = [
   {
     state: "tracker-long",
     name: "row-menu",
-    run: async (p) => void (await p.getByRole("button", { name: /^More actions for/ }).first().click()),
+    run: async (p) =>
+      void (await p
+        .getByRole("button", { name: /^More actions for/ })
+        .first()
+        .click()),
   },
   {
     state: "settings",
     name: "delete-confirm",
-    run: async (p) => void (await p.getByRole("button", { name: "Delete account and all data" }).click()),
+    run: async (p) =>
+      void (await p.getByRole("button", { name: "Delete account and all data" }).click()),
   },
 ];
 
@@ -190,12 +204,23 @@ async function overflow(p: Page): Promise<string[]> {
       const ox = getComputedStyle(el).overflowX;
       // A tap area drawn as a button's ::before (before:-inset) is not content spilling out.
       const tapArea = (b: Element) => getComputedStyle(b, "::before").position === "absolute";
-      const hasTapArea = el.tagName === "BUTTON" ? tapArea(el) : [...el.querySelectorAll("button")].some(tapArea);
-      if (ox === "visible" && el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0 && !(el instanceof SVGElement) && !hasTapArea) {
-        bad.push(`${el.tagName.toLowerCase()} "${(el.textContent ?? "").trim().slice(0, 30)}" spills: ${el.scrollWidth} > ${el.clientWidth}`);
+      const hasTapArea =
+        el.tagName === "BUTTON" ? tapArea(el) : [...el.querySelectorAll("button")].some(tapArea);
+      if (
+        ox === "visible" &&
+        el.scrollWidth > el.clientWidth + 1 &&
+        el.clientWidth > 0 &&
+        !(el instanceof SVGElement) &&
+        !hasTapArea
+      ) {
+        bad.push(
+          `${el.tagName.toLowerCase()} "${(el.textContent ?? "").trim().slice(0, 30)}" spills: ${el.scrollWidth} > ${el.clientWidth}`,
+        );
       }
       if (r.right > vw + 0.5 || r.left < -0.5) {
-        bad.push(`${el.tagName.toLowerCase()} "${(el.textContent ?? "").trim().slice(0, 30)}" ${Math.round(r.left)}..${Math.round(r.right)} of ${vw}`);
+        bad.push(
+          `${el.tagName.toLowerCase()} "${(el.textContent ?? "").trim().slice(0, 30)}" ${Math.round(r.left)}..${Math.round(r.right)} of ${vw}`,
+        );
       }
     }
     return bad.slice(0, 5);
@@ -213,7 +238,11 @@ async function show(p: Page, state: string, width: number, theme: Theme = "light
 
 async function shot(p: Page, file: string) {
   fs.mkdirSync(OUT, { recursive: true });
-  await p.screenshot({ path: path.join(OUT, `${file}.png`), fullPage: true, animations: "disabled" });
+  await p.screenshot({
+    path: path.join(OUT, `${file}.png`),
+    fullPage: true,
+    animations: "disabled",
+  });
 }
 
 async function auditAll(api: ApiLike, launch: Launch, theme: Theme) {
@@ -242,7 +271,8 @@ async function auditAll(api: ApiLike, launch: Launch, theme: Theme) {
       await show(panel, v.state, width, theme);
       await v.run(panel);
       const bad = await overflow(panel);
-      if (bad.length) problems.push(`${v.state}--${v.name} [${theme}] @${width}: ${bad.join(" | ")}`);
+      if (bad.length)
+        problems.push(`${v.state}--${v.name} [${theme}] @${width}: ${bad.join(" | ")}`);
       if (SHOTS && theme === "light" && (width === 400 || WIDE_SHOTS.has(v.state))) {
         await shot(panel, `${v.state}--${v.name}-${width}`);
       }
@@ -270,7 +300,8 @@ test("result header: slots are equal 44px, the title gets 224px+ at 400px, and i
   await panel.goto(`chrome-extension://${ext.extensionId}/src/sidepanel/index.html?state=decoding`);
   const measure = () =>
     panel.evaluate(() => {
-      const w = (el: Element | null) => Math.round((el?.getBoundingClientRect().width ?? 0) * 10) / 10;
+      const w = (el: Element | null) =>
+        Math.round((el?.getBoundingClientRect().width ?? 0) * 10) / 10;
       const header = document.querySelector("header")!;
       const [left, , right] = [...header.children];
       return { title: w(header.querySelector("h1")), left: w(left!), right: w(right!) };

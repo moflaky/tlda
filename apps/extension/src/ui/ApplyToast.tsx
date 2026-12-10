@@ -43,9 +43,7 @@ export function ApplyToast({
   }, [phase, paused, autoDismissMs]);
 
   const shared = firstTime ? (
-    <p className="font-ui text-xs text-rule-strong">
-      Shared anonymously. Change in Settings.
-    </p>
+    <p className="font-ui text-xs text-rule-strong">Shared anonymously. Change in Settings.</p>
   ) : null;
 
   return (

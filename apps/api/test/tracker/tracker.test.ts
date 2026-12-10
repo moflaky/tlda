@@ -516,7 +516,9 @@ describe("GET /decodes/:id and DELETE", () => {
     try {
       const res = await get(`/decodes/${id}`, a);
       expect(res.status).toBe(200);
-      expect(DecodeResultSchema.parse(await res.json()).ghost.computedAt).toBe(at(3 * D).toISOString());
+      expect(DecodeResultSchema.parse(await res.json()).ghost.computedAt).toBe(
+        at(3 * D).toISOString(),
+      );
     } finally {
       await db.exec("DROP TRIGGER no_ghost_write");
     }

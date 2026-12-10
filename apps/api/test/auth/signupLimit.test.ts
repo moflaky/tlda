@@ -63,10 +63,9 @@ async function signIn(n: number, ip: string) {
   });
   const nonce = new URL(g.headers.get("location")!).searchParams.get("nonce");
   idClaims = { sub: `g-${n}`, email: `u${n}@example.com`, nonce };
-  const cb = await call(
-    `/auth/google/callback?${new URLSearchParams({ state, code: "c" })}`,
-    { headers: { "CF-Connecting-IP": ip } },
-  );
+  const cb = await call(`/auth/google/callback?${new URLSearchParams({ state, code: "c" })}`, {
+    headers: { "CF-Connecting-IP": ip },
+  });
   expect(cb.status).toBe(302);
   return new URL(cb.headers.get("location")!).hash.slice(1).split("&").length
     ? new URLSearchParams(new URL(cb.headers.get("location")!).hash.slice(1))
@@ -130,7 +129,9 @@ describe("sign-up IP limit", () => {
       (await db.prepare("SELECT * FROM signups_ip").all()).results,
     ]);
     expect(dump).not.toContain("203.0.113.9");
-    expect((await db.prepare("SELECT ip_hash FROM signups_ip").first<{ ip_hash: string }>())!.ip_hash).toBe(expected);
+    expect(
+      (await db.prepare("SELECT ip_hash FROM signups_ip").first<{ ip_hash: string }>())!.ip_hash,
+    ).toBe(expected);
   });
 
   it("dev auth is exempt", async () => {
@@ -159,11 +160,17 @@ describe("flagged users", () => {
       const path = r.path.replace(/:\w+/g, "x");
       const res = await app().request(
         path,
-        { method: r.method, headers: { ...JSON_H, authorization: `Bearer ${token}` }, body: r.method === "GET" || r.method === "DELETE" ? undefined : "{}" },
+        {
+          method: r.method,
+          headers: { ...JSON_H, authorization: `Bearer ${token}` },
+          body: r.method === "GET" || r.method === "DELETE" ? undefined : "{}",
+        },
         testEnv(db, OVER),
       );
       expect(res.status, `${r.method} ${r.path}`).toBe(403);
-      expect(((await res.json()) as { error: { code: string } }).error.code).toBe("account_flagged");
+      expect(((await res.json()) as { error: { code: string } }).error.code).toBe(
+        "account_flagged",
+      );
     }
   });
 });
@@ -185,7 +192,9 @@ describe("PATCH /me", () => {
     for (const bad of [{}, { shareOutcomes: "no" }, { shareOutcomes: 0 }, "not json"]) {
       const res = await patch(t, bad);
       expect(res.status).toBe(400);
-      expect(((await res.json()) as { error: { code: string } }).error.code).toBe("invalid_request");
+      expect(((await res.json()) as { error: { code: string } }).error.code).toBe(
+        "invalid_request",
+      );
     }
     expect(UpdateMeRequestSchema.safeParse({ shareOutcomes: true }).success).toBe(true);
   });
@@ -196,7 +205,9 @@ describe("PATCH /me", () => {
     expect(res.status).toBe(200);
     const body = MeResponseSchema.parse(await res.json());
     expect(body.user.shareOutcomes).toBe(false);
-    expect(await count("SELECT share_outcomes AS n FROM users WHERE email = 'p@example.com'")).toBe(0);
+    expect(await count("SELECT share_outcomes AS n FROM users WHERE email = 'p@example.com'")).toBe(
+      0,
+    );
     const again = await call("/me", { headers: { authorization: `Bearer ${t}` } });
     expect(await again.json()).toEqual(body);
     const back = MeResponseSchema.parse(await (await patch(t, { shareOutcomes: true })).json());
@@ -213,9 +224,21 @@ describe("user:flag script", () => {
     expect(buildFlagSql("o'x@b.c")).toContain("'o''x@b.c'");
   });
   it("targets local by default and remote only with --remote", () => {
-    expect(buildFlagCommand("SELECT 1", false)).toEqual(["wrangler", "d1", "execute", "tlda", "--local", "--command", "SELECT 1"]);
+    expect(buildFlagCommand("SELECT 1", false)).toEqual([
+      "wrangler",
+      "d1",
+      "execute",
+      "tlda",
+      "--local",
+      "--command",
+      "SELECT 1",
+    ]);
     expect(buildFlagCommand("SELECT 1", true)).toContain("--remote");
-    expect(parseArgs(["a@b.c", "--off", "--remote"])).toEqual({ email: "a@b.c", off: true, remote: true });
+    expect(parseArgs(["a@b.c", "--off", "--remote"])).toEqual({
+      email: "a@b.c",
+      off: true,
+      remote: true,
+    });
     expect(parseArgs(["a@b.c"])).toEqual({ email: "a@b.c", off: false, remote: false });
   });
 });

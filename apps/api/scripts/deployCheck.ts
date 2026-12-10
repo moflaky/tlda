@@ -45,7 +45,10 @@ export function runChecks(toml: string, manifest: { key?: unknown }): Problem[] 
   if (!extId) add("EXTENSION_ID", "missing from [vars]");
   else if (!/^[a-p]{32}$/.test(extId)) add("EXTENSION_ID", "not a valid 32-char extension id");
   if (typeof manifest.key !== "string" || manifest.key.length === 0) {
-    add("manifest.key", "apps/extension/manifest.json has no `key`; run apps/extension/scripts/genKey.mjs");
+    add(
+      "manifest.key",
+      "apps/extension/manifest.json has no `key`; run apps/extension/scripts/genKey.mjs",
+    );
   } else if (extId && extensionIdFromKey(manifest.key) !== extId) {
     add("EXTENSION_ID", "does not match the id derived from manifest.json `key`");
   }

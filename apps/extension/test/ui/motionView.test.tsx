@@ -38,17 +38,27 @@ describe("score ring animates on first appearance only", () => {
 
   it("keeps the number as plain text at all times (screen readers and reduced motion see the value)", () => {
     const { container } = render(<VerdictStrip view={arrived()} status={null} />);
-    expect(container.querySelector('[role="img"]')).toHaveAttribute("aria-label", `Fit score ${MATCH.score} out of 100`);
+    expect(container.querySelector('[role="img"]')).toHaveAttribute(
+      "aria-label",
+      `Fit score ${MATCH.score} out of 100`,
+    );
     expect(container.textContent).toContain(String(MATCH.score));
   });
 });
 
 describe("result rows: gist fade-in", () => {
   const rows = (view: DecodeView, streaming: boolean) => (
-    <ResultRows view={view} streaming={streaming} open={null} onOpen={() => undefined}
-      onHowWeCheck={() => undefined} onHowUnlockWorks={() => undefined} onGetPass={() => undefined} />
+    <ResultRows
+      view={view}
+      streaming={streaming}
+      open={null}
+      onOpen={() => undefined}
+      onHowWeCheck={() => undefined}
+      onHowUnlockWorks={() => undefined}
+      onGetPass={() => undefined}
+    />
   );
-  const full = (): DecodeView => ({ ...arrived(), requirements: [], flags: [] , done: true });
+  const full = (): DecodeView => ({ ...arrived(), requirements: [], flags: [], done: true });
   const faded = (c: HTMLElement) => c.querySelectorAll(".tl-arrive").length;
 
   it("fades in a gist that arrives during streaming, once, and not again when the rows become buttons", () => {
@@ -71,7 +81,9 @@ describe("result rows: gist fade-in", () => {
 describe("cache hits render instantly", () => {
   it("no fade and no ring draw when the stream reports cached analysis and match", () => {
     const cached = { analysis: true, match: true };
-    const { container, rerender } = render(<VerdictStrip view={{ ...pending(), cached }} status={null} />);
+    const { container, rerender } = render(
+      <VerdictStrip view={{ ...pending(), cached }} status={null} />,
+    );
     rerender(<VerdictStrip view={{ ...arrived(), cached }} status={null} />);
     expect(container.querySelector(".tl-arrive")).toBeNull();
     expect(ringWrap(container).classList.contains("tl-ring-in")).toBe(false);
@@ -79,7 +91,9 @@ describe("cache hits render instantly", () => {
 
   it("a cached analysis with a fresh match still draws the ring", () => {
     const cached = { analysis: true, match: false };
-    const { container, rerender } = render(<VerdictStrip view={{ ...pending(), cached }} status={null} />);
+    const { container, rerender } = render(
+      <VerdictStrip view={{ ...pending(), cached }} status={null} />,
+    );
     rerender(<VerdictStrip view={{ ...arrived(), cached }} status={null} />);
     expect(ringWrap(container).classList.contains("tl-ring-in")).toBe(true);
   });
@@ -87,12 +101,26 @@ describe("cache hits render instantly", () => {
   it("rows do not fade when the analysis is cached", () => {
     const cached = { analysis: true, match: true };
     const { container, rerender } = render(
-      <ResultRows view={{ ...pending(), cached }} streaming onOpen={() => undefined} open={null}
-        onHowWeCheck={() => undefined} onHowUnlockWorks={() => undefined} onGetPass={() => undefined} />,
+      <ResultRows
+        view={{ ...pending(), cached }}
+        streaming
+        onOpen={() => undefined}
+        open={null}
+        onHowWeCheck={() => undefined}
+        onHowUnlockWorks={() => undefined}
+        onGetPass={() => undefined}
+      />,
     );
     rerender(
-      <ResultRows view={{ ...arrived(), flags: [], requirements: [], cached }} streaming onOpen={() => undefined} open={null}
-        onHowWeCheck={() => undefined} onHowUnlockWorks={() => undefined} onGetPass={() => undefined} />,
+      <ResultRows
+        view={{ ...arrived(), flags: [], requirements: [], cached }}
+        streaming
+        onOpen={() => undefined}
+        open={null}
+        onHowWeCheck={() => undefined}
+        onHowUnlockWorks={() => undefined}
+        onGetPass={() => undefined}
+      />,
     );
     expect(container.querySelector(".tl-arrive")).toBeNull();
   });

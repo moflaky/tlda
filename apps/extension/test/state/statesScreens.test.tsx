@@ -62,7 +62,10 @@ describe("delete undo toast", () => {
     expect(undo.className).toContain("min-h-touch");
     expect(undo.closest("[aria-live]")).toBeNull();
     expect(container.querySelectorAll("[aria-live]")).toHaveLength(1);
-    expect(container.querySelector('[data-testid="announcer"]')).toHaveAttribute("aria-live", "polite");
+    expect(container.querySelector('[data-testid="announcer"]')).toHaveAttribute(
+      "aria-live",
+      "polite",
+    );
     expect(undo.parentElement).toHaveTextContent("Deleted Staff Engineer – AI Engineering");
     await userEvent.click(undo);
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();

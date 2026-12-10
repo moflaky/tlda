@@ -16,17 +16,12 @@ export function Announcer() {
         const said = announcementFor(prev, next);
         if (said === null) return;
         // Same words twice in a row still need a change to be read again.
-        setLine((cur) => (cur === said ? `${said} ` : said));
+        setLine((cur) => (cur === said ? `${said}\u00a0` : said));
       }),
     [store],
   );
   return (
-    <div
-      aria-live="polite"
-      aria-atomic="true"
-      data-testid="announcer"
-      className="sr-only"
-    >
+    <div aria-live="polite" aria-atomic="true" data-testid="announcer" className="sr-only">
       {line}
     </div>
   );

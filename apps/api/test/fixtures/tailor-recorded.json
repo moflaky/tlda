@@ -27,47 +27,32 @@
         {
           "original": "Build client marketing sites and dashboards in React, TypeScript and Tailwind CSS.",
           "rewritten": "Build client marketing sites and dashboards in React and TypeScript, with Tailwind CSS for clean, maintainable styling.",
-          "highlights": [
-            "React",
-            "TypeScript"
-          ]
+          "highlights": ["React", "TypeScript"]
         },
         {
           "original": "Built landing pages in HTML, CSS and vanilla JavaScript.",
           "rewritten": "Built landing pages with solid HTML and CSS fundamentals (plus vanilla JavaScript), and now apply that same foundation in everyday React work.",
-          "highlights": [
-            "solid HTML and CSS"
-          ]
+          "highlights": ["solid HTML and CSS"]
         },
         {
           "original": "Fixed keyboard and screen-reader issues across 3 client apps (WCAG 2.1 AA audits).",
           "rewritten": "Care deeply about accessibility: fixed keyboard and screen-reader issues across 3 client apps as part of WCAG 2.1 AA audits.",
-          "highlights": [
-            "accessibility"
-          ]
+          "highlights": ["accessibility"]
         },
         {
           "original": "Palette Pal: color-contrast checker published on npm, 300 weekly downloads.",
           "rewritten": "Built and published Palette Pal, an accessibility-focused color-contrast checker on npm with 300 weekly downloads, a personal project that comes from caring about accessible design.",
-          "highlights": [
-            "accessibility"
-          ]
+          "highlights": ["accessibility"]
         },
         {
           "original": "Moved a 40-component library to Storybook; cut design/dev handoff questions by about half.",
           "rewritten": "Moved a 40-component library to Storybook (a design-system approach) and cut design/dev handoff questions by about half.",
-          "highlights": [
-            "Storybook",
-            "design system"
-          ]
+          "highlights": ["Storybook", "design system"]
         },
         {
           "original": "Wrote Jest and Testing Library tests for form flows; added a Playwright smoke suite.",
           "rewritten": "Wrote Jest and Testing Library tests for form flows and added a Playwright end-to-end smoke suite.",
-          "highlights": [
-            "Playwright",
-            "end-to-end"
-          ]
+          "highlights": ["Playwright", "end-to-end"]
         }
       ]
     },
@@ -93,55 +78,32 @@
         {
           "original": "Designed an event-driven pipeline on Kafka and RabbitMQ that processes 40M events/day with exactly-once handling for billing events.",
           "rewritten": "Designed an event-driven system on Kafka and RabbitMQ processing 40M events/day, with exactly-once handling for billing events.",
-          "highlights": [
-            "event-driven",
-            "Kafka",
-            "RabbitMQ"
-          ]
+          "highlights": ["event-driven", "Kafka", "RabbitMQ"]
         },
         {
           "original": "Led a 4-person team rebuilding the shipment-tracking API in Go; p99 latency dropped from 900 ms to 180 ms.",
           "rewritten": "Led a 4-person team rebuilding a production backend API in Go, cutting p99 latency from 900 ms to 180 ms.",
-          "highlights": [
-            "backend",
-            "Go",
-            "production"
-          ]
+          "highlights": ["backend", "Go", "production"]
         },
         {
           "original": "Introduced contract tests and a blue/green deploy process on AWS (ECS, Terraform); deploy failures fell by 60%.",
           "rewritten": "Introduced contract tests and blue/green deploys for services running in production on AWS (ECS), managed with Terraform infrastructure as code; deploy failures fell by 60%.",
-          "highlights": [
-            "production",
-            "AWS",
-            "Terraform",
-            "infrastructure as code"
-          ]
+          "highlights": ["production", "AWS", "Terraform", "infrastructure as code"]
         },
         {
           "original": "Built C# (.NET 6) microservices for invoicing, backed by PostgreSQL and Redis.",
           "rewritten": "Built C# (.NET 6) backend microservices for invoicing, backed by PostgreSQL and Redis.",
-          "highlights": [
-            "C#",
-            "backend",
-            "PostgreSQL"
-          ]
+          "highlights": ["C#", "backend", "PostgreSQL"]
         },
         {
           "original": "Migrated a nightly batch reconciliation job to a queue-based design using Azure Service Bus.",
           "rewritten": "Migrated a nightly batch reconciliation job to an event-driven, queue-based design on Azure Service Bus.",
-          "highlights": [
-            "event-driven",
-            "queue"
-          ]
+          "highlights": ["event-driven", "queue"]
         },
         {
           "original": "Mentored 3 engineers; ran the quarterly incident review.",
           "rewritten": "Mentored 3 junior engineers [CONFIRM: junior?]; ran the quarterly incident review.",
-          "highlights": [
-            "Mentored",
-            "junior engineers"
-          ]
+          "highlights": ["Mentored", "junior engineers"]
         }
       ]
     },
@@ -192,58 +154,32 @@
         {
           "original": "Introduced contract tests and a blue/green deploy process on AWS (ECS, Terraform); deploy failures fell by 60%.",
           "rewritten": "Introduced contract tests and a blue/green deployment process on AWS (ECS) with infrastructure provisioned in Terraform, improving developer productivity and release reliability: deploy failures fell by 60%.",
-          "highlights": [
-            "AWS",
-            "Terraform",
-            "developer productivity",
-            "60%"
-          ]
+          "highlights": ["AWS", "Terraform", "developer productivity", "60%"]
         },
         {
           "original": "Led a 4-person team rebuilding the shipment-tracking API in Go; p99 latency dropped from 900 ms to 180 ms.",
           "rewritten": "Led a 4-person team in a technical rebuild of the shipment-tracking API in Go, delivering a measurable improvement in production performance: p99 latency fell from 900 ms to 180 ms. [N] dependent teams or consumers coordinated across the effort.",
-          "highlights": [
-            "Led",
-            "technical",
-            "measurable",
-            "production",
-            "cross-team"
-          ]
+          "highlights": ["Led", "technical", "measurable", "production", "cross-team"]
         },
         {
           "original": "Designed an event-driven pipeline on Kafka and RabbitMQ that processes 40M events/day with exactly-once handling for billing events.",
           "rewritten": "Designed and operated a production event-driven pipeline on Kafka and RabbitMQ processing 40M events per day, with exactly-once handling for billing events, serving [N] consuming teams across the organisation.",
-          "highlights": [
-            "production",
-            "designed",
-            "cross-team"
-          ]
+          "highlights": ["production", "designed", "cross-team"]
         },
         {
           "original": "Mentored 3 engineers; ran the quarterly incident review.",
           "rewritten": "Mentored 3 engineers and ran the quarterly incident review, a cross-team forum that supported written post-incident analysis and shared technical learning across [TEAM].",
-          "highlights": [
-            "cross-team",
-            "written",
-            "mentored"
-          ]
+          "highlights": ["cross-team", "written", "mentored"]
         },
         {
           "original": "Wrote the team's first observability setup (Prometheus, Grafana, OpenTelemetry).",
           "rewritten": "Authored the team's first observability platform (Prometheus, Grafana, OpenTelemetry), giving engineers shared tooling to diagnose production issues; [X]% reduction in time to detect or resolve incidents.",
-          "highlights": [
-            "platform",
-            "production",
-            "developer productivity"
-          ]
+          "highlights": ["platform", "production", "developer productivity"]
         },
         {
           "original": "Migrated a nightly batch reconciliation job to a queue-based design using Azure Service Bus.",
           "rewritten": "Migrated a nightly batch reconciliation job to a queue-based design on Azure Service Bus, improving infrastructure reliability on a cloud platform; [X] reduction in processing time or operational effort.",
-          "highlights": [
-            "infrastructure",
-            "cloud"
-          ]
+          "highlights": ["infrastructure", "cloud"]
         }
       ]
     },
@@ -329,54 +265,32 @@
         {
           "original": "Designed an event-driven pipeline on Kafka and RabbitMQ that processes 40M events/day with exactly-once handling for billing events.",
           "rewritten": "Designed an event-driven system on Kafka and RabbitMQ that processes 40M events/day, with exactly-once handling for billing events.",
-          "highlights": [
-            "event-driven system",
-            "Kafka and RabbitMQ",
-            "billing events"
-          ]
+          "highlights": ["event-driven system", "Kafka and RabbitMQ", "billing events"]
         },
         {
           "original": "Led a 4-person team rebuilding the shipment-tracking API in Go; p99 latency dropped from 900 ms to 180 ms.",
           "rewritten": "Led a 4-person backend team rebuilding the shipment-tracking API in Go, cutting p99 latency from 900 ms to 180 ms.",
-          "highlights": [
-            "backend",
-            "Go"
-          ]
+          "highlights": ["backend", "Go"]
         },
         {
           "original": "Introduced contract tests and a blue/green deploy process on AWS (ECS, Terraform); deploy failures fell by 60%.",
           "rewritten": "Introduced contract tests and a blue/green deploy process for services running in production on AWS (ECS, Terraform), reducing deploy failures by 60%.",
-          "highlights": [
-            "running in production",
-            "AWS",
-            "Terraform"
-          ]
+          "highlights": ["running in production", "AWS", "Terraform"]
         },
         {
           "original": "Built C# (.NET 6) microservices for invoicing, backed by PostgreSQL and Redis.",
           "rewritten": "Built C# (.NET 6) backend microservices for invoicing, backed by PostgreSQL and Redis.",
-          "highlights": [
-            "C#",
-            "backend",
-            "PostgreSQL"
-          ]
+          "highlights": ["C#", "backend", "PostgreSQL"]
         },
         {
           "original": "Migrated a nightly batch reconciliation job to a queue-based design using Azure Service Bus.",
           "rewritten": "Migrated a nightly batch reconciliation job to an event-driven, queue-based design using Azure Service Bus.",
-          "highlights": [
-            "event-driven",
-            "queue-based"
-          ]
+          "highlights": ["event-driven", "queue-based"]
         },
         {
           "original": "Mentored 3 engineers; ran the quarterly incident review.",
           "rewritten": "Mentored 3 engineers and ran the quarterly incident review, building a habit of learning from production issues.",
-          "highlights": [
-            "Mentored",
-            "engineers",
-            "production"
-          ]
+          "highlights": ["Mentored", "engineers", "production"]
         }
       ]
     },

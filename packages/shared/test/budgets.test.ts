@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { JobAnalysisSchema, ResumeMatchSchema, stanceForScore, trimWords, VERDICT_STANCES, wordCount } from "../src";
+import {
+  JobAnalysisSchema,
+  ResumeMatchSchema,
+  stanceForScore,
+  trimWords,
+  VERDICT_STANCES,
+  wordCount,
+} from "../src";
 
 describe("wordCount", () => {
   it("counts words, ignores bare symbols", () => {
@@ -17,7 +24,9 @@ describe("trimWords", () => {
     expect(trimWords("one two three four five", 3)).toBe("one two three");
   });
   it("drops dangling connectors and punctuation", () => {
-    expect(trimWords("Experience with Kubernetes and Terraform", 4)).toBe("Experience with Kubernetes");
+    expect(trimWords("Experience with Kubernetes and Terraform", 4)).toBe(
+      "Experience with Kubernetes",
+    );
     expect(trimWords("Go, Rust, and C++ in production", 3)).toBe("Go, Rust");
   });
 });
@@ -33,8 +42,23 @@ describe("stanceForScore", () => {
 });
 
 describe("contract keeps old stored decodes parseable (P3-00)", () => {
-  const job = { title: "T", company: null, location: null, usState: null, remote: "unknown", seniority: "mid" };
-  const salary = { listed: false, low: null, high: null, currency: null, period: null, basis: "unknown", note: "" };
+  const job = {
+    title: "T",
+    company: null,
+    location: null,
+    usState: null,
+    remote: "unknown",
+    seniority: "mid",
+  };
+  const salary = {
+    listed: false,
+    low: null,
+    high: null,
+    currency: null,
+    period: null,
+    basis: "unknown",
+    note: "",
+  };
   const base = {
     job,
     requirements: [{ id: "r1", text: "x", kind: "must" }],

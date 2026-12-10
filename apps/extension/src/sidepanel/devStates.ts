@@ -362,7 +362,13 @@ const STATES: Record<string, () => Partial<AppState>> = {
     base({
       screen: "results",
       decode: full({
-        flags: [{ phrase: "Remote-first", meaning: "The team works remotely by default.", severity: "positive" }],
+        flags: [
+          {
+            phrase: "Remote-first",
+            meaning: "The team works remotely by default.",
+            severity: "positive",
+          },
+        ],
       }),
     }),
   "results-15-requirements": () =>
@@ -581,7 +587,9 @@ const STATES: Record<string, () => Partial<AppState>> = {
       jobChecked: true,
       recent: [
         row(0, { title: "Senior".padEnd(90, "r"), company: UNBROKEN_COMPANY }),
-        row(1, { title: "Principal Distributed Systems Reliability Engineer, Payments Infrastructure" }),
+        row(1, {
+          title: "Principal Distributed Systems Reliability Engineer, Payments Infrastructure",
+        }),
       ],
     }),
   "job-decoded": () => base({ screen: "job", job: JOB, alreadyDecodedId: "d1" }),

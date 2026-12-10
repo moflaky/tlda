@@ -57,7 +57,11 @@ export type Message =
   | { type: "decodes:list"; query: DecodeListQuery }
   | { type: "decodes:get"; id: string }
   /** Panel → worker: DELETE /decodes/:id (history delete). */
-  | { type: "decodes:delete"; id: string; /** Whose retry list the id is on; the worker clears it once the request is confirmed. */ userId?: string }
+  | {
+      type: "decodes:delete";
+      id: string;
+      /** Whose retry list the id is on; the worker clears it once the request is confirmed. */ userId?: string;
+    }
   /** Panel → worker: DELETE /decodes (clear all history). Clears the local cache and badge. */
   | { type: "decodes:clear" }
   /** Panel → worker: no content script answered in this tab; inject it if the page is supported. */

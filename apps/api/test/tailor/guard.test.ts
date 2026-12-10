@@ -10,7 +10,8 @@ import {
   stripRequirementIds,
 } from "../../src/tailor/guard";
 
-const RESUME = "Cut p95 latency 40% across 12 services. Saved $1,200 per month. Led 3 engineers in 2021.";
+const RESUME =
+  "Cut p95 latency 40% across 12 services. Saved $1,200 per month. Led 3 engineers in 2021.";
 
 describe("extractNumbers", () => {
   it("reads digits, percentages, currency and thousands separators", () => {
@@ -71,7 +72,11 @@ describe("pruneHighlights", () => {
     const r: TailorResult = {
       kind: "bullets",
       bullets: [
-        { original: "a", rewritten: "Built Event-Driven pipelines in Go", highlights: ["event-driven", "Kafka", "Go"] },
+        {
+          original: "a",
+          rewritten: "Built Event-Driven pipelines in Go",
+          highlights: ["event-driven", "Kafka", "Go"],
+        },
       ],
     };
     const out = pruneHighlights(r);
@@ -129,7 +134,13 @@ describe("stripIdsFromText / stripRequirementIds", () => {
   it("strips every text field of every kind but never a bullet's original", () => {
     const b = stripRequirementIds({
       kind: "bullets",
-      bullets: [{ original: "Met (r2) target", rewritten: "Did it (r2)", highlights: ["queues (r1)", "(r3)"] }],
+      bullets: [
+        {
+          original: "Met (r2) target",
+          rewritten: "Did it (r2)",
+          highlights: ["queues (r1)", "(r3)"],
+        },
+      ],
     });
     expect(b).toEqual({
       kind: "bullets",
@@ -140,7 +151,10 @@ describe("stripIdsFromText / stripRequirementIds", () => {
       letter: "Hi.\n\nBye.",
     });
     expect(
-      stripRequirementIds({ kind: "interview_qs", questions: [{ question: "Why (r5)?", why: "Probes (r4)." }] }),
+      stripRequirementIds({
+        kind: "interview_qs",
+        questions: [{ question: "Why (r5)?", why: "Probes (r4)." }],
+      }),
     ).toEqual({ kind: "interview_qs", questions: [{ question: "Why?", why: "Probes." }] });
   });
   it("drops a bullet or question that becomes empty, and keeps a letter that would", () => {

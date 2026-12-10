@@ -22,7 +22,12 @@ export interface TailorJob {
 
 /** 3 job/resume pairs x 3 kinds with the case tone, plus one tone variation. */
 export function buildTailorJobs(): TailorJob[] {
-  const make = (c: (typeof TAILOR_CASES)[number], kind: TailorKind, tone: TailorJob["tone"], suffix = ""): TailorJob => ({
+  const make = (
+    c: (typeof TAILOR_CASES)[number],
+    kind: TailorKind,
+    tone: TailorJob["tone"],
+    suffix = "",
+  ): TailorJob => ({
     id: `${c.id}/${kind}${suffix}`,
     caseId: c.id,
     kind,
@@ -47,7 +52,8 @@ export interface Recorded {
 }
 
 export function loadRecorded(path: string): Recorded[] {
-  if (!existsSync(path)) throw new Error(`no recorded outputs at ${path}; run a real or --mock tailoring eval first`);
+  if (!existsSync(path))
+    throw new Error(`no recorded outputs at ${path}; run a real or --mock tailoring eval first`);
   return JSON.parse(readFileSync(path, "utf8")) as Recorded[];
 }
 /** Fresh entries replace same-id entries; earlier entries not in `fresh` are kept, in their original order. */
@@ -60,7 +66,10 @@ export function mergeRecorded(existing: Recorded[], fresh: Recorded[]): Recorded
 
 /** Writes `r` into the file, merging by id with whatever is already recorded. */
 export function saveRecorded(path: string, r: Recorded[]): Recorded[] {
-  const merged = mergeRecorded(existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as Recorded[]) : [], r);
+  const merged = mergeRecorded(
+    existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as Recorded[]) : [],
+    r,
+  );
   writeFileSync(path, JSON.stringify(merged, null, 2) + "\n");
   return merged;
 }
@@ -83,7 +92,8 @@ export function filterTailorJobs(jobs: TailorJob[], only: string | null): Tailor
     return j.caseId.includes(t.slice(0, i)) && j.id === `${j.caseId}/${t.slice(i + 1)}`;
   };
   for (const t of tokens)
-    if (!jobs.some((j) => matches(j, t))) throw new Error(`--only: no tailoring case matches "${t}"`);
+    if (!jobs.some((j) => matches(j, t)))
+      throw new Error(`--only: no tailoring case matches "${t}"`);
   return jobs.filter((j) => tokens.some((t) => matches(j, t)));
 }
 
@@ -127,7 +137,8 @@ export interface TailorRow {
 }
 
 export function evaluateTailor(job: TailorJob, rec: Recorded | null): TailorRow {
-  if (!rec) return { job, rec, metrics: null, checks: [{ level: "fail", message: "model call failed" }] };
+  if (!rec)
+    return { job, rec, metrics: null, checks: [{ level: "fail", message: "model call failed" }] };
   const r = checkTailorOutput(job.kind, rec.output, job.resumeText, job.jobText);
   return { job, rec, metrics: r.metrics, checks: r.checks };
 }
@@ -136,7 +147,19 @@ const pad = (s: string | number, n: number) => String(s).padEnd(n);
 
 export function formatTailorTable(rows: TailorRow[]): string {
   const cols = [44, 7, 6, 6, 6, 6, 6, 6, 8, 8, 11];
-  const head = ["case/kind", "schema", "nums", "drop", "nonV", "hl-miss", "run", "words", "in/out", "micros", "stop"];
+  const head = [
+    "case/kind",
+    "schema",
+    "nums",
+    "drop",
+    "nonV",
+    "hl-miss",
+    "run",
+    "words",
+    "in/out",
+    "micros",
+    "stop",
+  ];
   const lines = [head.map((h, i) => pad(h, cols[i]!)).join(" ")];
   for (const { job, rec, metrics: m, stop } of rows) {
     const cells = [
@@ -182,7 +205,10 @@ export function summarizeTailor(rows: TailorRow[]): string[] {
 /** Deterministic fake reply for --mock, built from the prompt so the check code is exercised end to end. */
 export function mockTailorOutput(system: string, user: string): unknown {
   const resume = /<resume>\n([\s\S]*?)\n<\/resume>/.exec(user)?.[1] ?? "";
-  const lines = resume.split("\n").filter((l) => l.startsWith("- ")).map((l) => l.slice(2));
+  const lines = resume
+    .split("\n")
+    .filter((l) => l.startsWith("- "))
+    .map((l) => l.slice(2));
   if (system.includes('"kind":"bullets"'))
     return {
       kind: "bullets",
@@ -195,7 +221,8 @@ export function mockTailorOutput(system: string, user: string): unknown {
   if (system.includes('"kind":"cover_letter"'))
     return {
       kind: "cover_letter",
-      letter: "Dear hiring team,\n\nI am writing about the role.\n\nMy background fits the core stack.\n\nI would welcome a conversation.",
+      letter:
+        "Dear hiring team,\n\nI am writing about the role.\n\nMy background fits the core stack.\n\nI would welcome a conversation.",
     };
   return {
     kind: "interview_qs",

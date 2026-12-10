@@ -45,7 +45,11 @@ export function anchorBullets(result: Bullets, resumeText: string): AnchorOutcom
     if (start < 0) continue;
     const end = start + needle.length;
     stored.push({ start, end, rewritten: b.rewritten, highlights: b.highlights });
-    bullets.push({ original: norm.slice(start, end), rewritten: b.rewritten, highlights: b.highlights });
+    bullets.push({
+      original: norm.slice(start, end),
+      rewritten: b.rewritten,
+      highlights: b.highlights,
+    });
   }
   return {
     result: { kind: "bullets", bullets },
@@ -60,7 +64,11 @@ export function rehydrateBullets(stored: StoredBullets, resumeText: string): Bul
   const out: Bullets["bullets"] = [];
   for (const b of stored.bullets) {
     if (b.end > norm.length || b.start >= b.end) return null;
-    out.push({ original: norm.slice(b.start, b.end), rewritten: b.rewritten, highlights: b.highlights });
+    out.push({
+      original: norm.slice(b.start, b.end),
+      rewritten: b.rewritten,
+      highlights: b.highlights,
+    });
   }
   return { kind: "bullets", bullets: out };
 }

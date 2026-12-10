@@ -1,5 +1,11 @@
 import { Hono } from "hono";
-import { LIMITS, PLANS, TailorRequestSchema, TailorResultSchema, type TailorResult } from "@tlda/shared";
+import {
+  LIMITS,
+  PLANS,
+  TailorRequestSchema,
+  TailorResultSchema,
+  type TailorResult,
+} from "@tlda/shared";
 import type { AuthedEnv } from "../env";
 import { requireUser } from "../auth/middleware";
 import { guardedModelCall } from "../gate";
@@ -33,10 +39,12 @@ export function tailorRoutes(deps: TailorDeps = {}) {
     if (PLANS[plan].tailorsPerDay === 0) {
       return apiError(c, "plan_required", "Tailoring is part of the Job Hunt Pass", 403);
     }
-    if (user.flagged) return apiError(c, "account_flagged", "This account has been restricted.", 403);
+    if (user.flagged)
+      return apiError(c, "account_flagged", "This account has been restricted.", 403);
 
     const decodeId = c.req.param("id");
-    const inputs = decodeId.length <= 64 ? await loadDecodeInputs(c.env.DB, user.id, decodeId) : null;
+    const inputs =
+      decodeId.length <= 64 ? await loadDecodeInputs(c.env.DB, user.id, decodeId) : null;
     if (!inputs) return apiError(c, "not_found", "Not found", 404);
 
     const resumeErr = await checkResume(req.resume);
@@ -45,7 +53,15 @@ export function tailorRoutes(deps: TailorDeps = {}) {
     // A saved result is served without the gate: no model call, no quota, and a user who has
     // used today's 15 can still re-open what they already generated.
     if (!req.regenerate) {
-      const saved = await getRecentTailor(c.env.DB, user.id, decodeId, req.kind, req.tone, at, req.resume);
+      const saved = await getRecentTailor(
+        c.env.DB,
+        user.id,
+        decodeId,
+        req.kind,
+        req.tone,
+        at,
+        req.resume,
+      );
       if (saved) return c.json(saved);
     }
 
@@ -82,7 +98,10 @@ export function tailorRoutes(deps: TailorDeps = {}) {
                 message: `kind must be "${req.kind}"`,
               }),
             });
-            const guarded = guardTailorResult(pruneHighlights(stripRequirementIds(r.data)), req.resume.text);
+            const guarded = guardTailorResult(
+              pruneHighlights(stripRequirementIds(r.data)),
+              req.resume.text,
+            );
             let shown: TailorResult = guarded.result;
             let stored: object = guarded.result;
             let notVerbatim = 0;

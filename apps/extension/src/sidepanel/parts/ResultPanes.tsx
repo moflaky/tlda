@@ -2,14 +2,7 @@ import type { GhostRisk, ResumeMatch } from "@tlda/shared";
 import { useState } from "react";
 import type { CompanyStats } from "@tlda/shared";
 import type { DecodeView } from "../../state/decodeView";
-import {
-  Button,
-  FlagChip,
-  formatSalary,
-  orderSignals,
-  RequirementRow,
-  statsState,
-} from "../../ui";
+import { Button, FlagChip, formatSalary, orderSignals, RequirementRow, statsState } from "../../ui";
 import { cx, FOCUS } from "../../ui/cx";
 
 /** What the opened pane of each gist row shows. They keep the old card content, minus the card chrome. */

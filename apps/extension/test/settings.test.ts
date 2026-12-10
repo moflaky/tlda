@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { memoryKv } from "../src/lib/kv";
-import {
-  DEFAULT_SETTINGS,
-  readSettings,
-  SETTINGS_KEY,
-  writeSettings,
-} from "../src/lib/settings";
+import { DEFAULT_SETTINGS, readSettings, SETTINGS_KEY, writeSettings } from "../src/lib/settings";
 import { countdown, localTime, longDate } from "../src/sidepanel/parts/time";
 
 describe("settings in chrome.storage.sync", () => {

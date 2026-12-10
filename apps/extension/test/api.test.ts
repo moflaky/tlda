@@ -220,7 +220,9 @@ describe("refresh: only a refusal signs the user out", () => {
         ? json(status, { error: { code: "unauthorized", message: "x" } })
         : json(401, { error: { code: "unauthorized", message: "expired" } }),
     );
-    const err = await createApiClient({ store, fetch: fetch as never }).me().catch((e) => e);
+    const err = await createApiClient({ store, fetch: fetch as never })
+      .me()
+      .catch((e) => e);
     return { s, err };
   };
 
@@ -230,9 +232,12 @@ describe("refresh: only a refusal signs the user out", () => {
     expect(s).toMatchObject({ access: null, refresh: null });
   });
 
-  it.each([500, 502, 503, 429])("%i keeps the tokens and is retryable (network-like), not a sign-out", async (status) => {
-    const { s, err } = await run(status);
-    expect(err).toMatchObject({ code: "network", status });
-    expect(s).toMatchObject({ access: "old", refresh: "r1" });
-  });
+  it.each([500, 502, 503, 429])(
+    "%i keeps the tokens and is retryable (network-like), not a sign-out",
+    async (status) => {
+      const { s, err } = await run(status);
+      expect(err).toMatchObject({ code: "network", status });
+      expect(s).toMatchObject({ access: "old", refresh: "r1" });
+    },
+  );
 });

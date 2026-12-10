@@ -26,9 +26,7 @@ export function Welcome({ devAuth }: { devAuth: boolean }) {
         <h1 className="font-display text-3xl font-bold text-ink">
           Too long?
           <br />
-          We{" "}
-          <span className="hl-mark">read it</span>
-          .
+          We <span className="hl-mark">read it</span>.
         </h1>
         {notice ? (
           <p role="status" className="rounded-card bg-flag-soft p-3 font-ui text-sm text-flag-ink">
@@ -92,9 +90,7 @@ export function Welcome({ devAuth }: { devAuth: boolean }) {
         >
           See an example decode
         </Button>
-        <p className="font-ui text-xs text-graphite">
-          Free: 5 decodes a day. No card needed.
-        </p>
+        <p className="font-ui text-xs text-graphite">Free: 5 decodes a day. No card needed.</p>
       </main>
     </div>
   );

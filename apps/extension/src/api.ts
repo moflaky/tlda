@@ -116,7 +116,11 @@ export function createApiClient(opts: ApiClientOptions = {}) {
         if (!res.ok) {
           // A server hiccup is not a refusal: keep the tokens and let the caller retry later.
           if (res.status >= 500 || res.status === 429) {
-            throw new ApiError(res.status, "network", "tl;da is unavailable right now. Try again in a moment.");
+            throw new ApiError(
+              res.status,
+              "network",
+              "tl;da is unavailable right now. Try again in a moment.",
+            );
           }
           await store.clear();
           return false;

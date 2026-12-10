@@ -212,7 +212,7 @@ async function run(withExt) {
     }
     delete result._isoIds;
     // service worker heap (wake it if idle)
-    sw = context.serviceWorkers()[0] ?? sw;
+    void (context.serviceWorkers()[0] ?? sw);
     // side panel, signed out
     const panel = await context.newPage();
     await panel.setViewportSize({ width: 400, height: 900 });

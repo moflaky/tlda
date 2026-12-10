@@ -10,6 +10,9 @@ export function csvCell(v: string | number | null | undefined): string {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-export function toCsv(header: readonly string[], rows: readonly (string | number | null)[][]): string {
+export function toCsv(
+  header: readonly string[],
+  rows: readonly (string | number | null)[][],
+): string {
   return [header, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }

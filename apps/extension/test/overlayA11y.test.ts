@@ -46,10 +46,14 @@ describe("overlay keyboard access", () => {
     expect(document.activeElement).toBe(page);
 
     // The user Tabs into the toast...
-    const yes = [...root(o).querySelectorAll("button")].find((b) => /Yes, I applied/.test(b.textContent ?? ""))!;
+    const yes = [...root(o).querySelectorAll("button")].find((b) =>
+      /Yes, I applied/.test(b.textContent ?? ""),
+    )!;
     yes.focus();
     expect(root(o).activeElement).toBe(yes);
-    yes.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true }));
+    yes.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true }),
+    );
 
     expect(root(o).querySelector("[data-phase]")).toBeNull();
     expect(onDismiss).toHaveBeenCalledTimes(1);

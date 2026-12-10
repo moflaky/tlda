@@ -1,13 +1,7 @@
 import { useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ArrivalTracker } from "../../lib/motion";
 import type { DecodeView } from "../../state/decodeView";
-import {
-  gistFor,
-  rowOrder,
-  ROW_LABEL,
-  type Gist,
-  type RowKey,
-} from "../../state/resultView";
+import { gistFor, rowOrder, ROW_LABEL, type Gist, type RowKey } from "../../state/resultView";
 import { cx } from "../../ui/cx";
 import { CompanyPane, FlagsPane, GhostPane, RequirementsPane, SalaryPane } from "./ResultPanes";
 
@@ -21,12 +15,19 @@ const ROW = "relative flex h-touch w-full items-center gap-2 px-4 py-2 text-left
 function GistText({ gist, arrive }: { gist: Gist; arrive?: number | null }) {
   const text = gist.text ?? "";
   const hit = gist.accent ? text.indexOf(gist.accent) : -1;
-  const plain = cx("min-w-0 flex-1 truncate font-ui text-sm text-ink-2", arrive != null && "tl-arrive");
+  const plain = cx(
+    "min-w-0 flex-1 truncate font-ui text-sm text-ink-2",
+    arrive != null && "tl-arrive",
+  );
   const style: CSSProperties | undefined = arrive ? { animationDelay: `${arrive}ms` } : undefined;
   // `title` keeps the full gist reachable when the row is too narrow to show it.
   if (hit === -1) {
     return (
-      <span title={text} style={style} className={cx(plain, gist.positive && "font-semibold text-match-ink")}>
+      <span
+        title={text}
+        style={style}
+        className={cx(plain, gist.positive && "font-semibold text-match-ink")}
+      >
         {text}
       </span>
     );
@@ -110,7 +111,10 @@ export function ResultRows(p: ResultRowsProps) {
   };
 
   return (
-    <div className="overflow-hidden rounded-card border border-rule bg-card" aria-busy={p.streaming}>
+    <div
+      className="overflow-hidden rounded-card border border-rule bg-card"
+      aria-busy={p.streaming}
+    >
       {rowOrder(view).map((key, i) => {
         const gist = gistFor(key, view);
         const border = i === 0 ? "" : "border-t border-rule";

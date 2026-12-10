@@ -61,8 +61,7 @@ function Pipeline({
             >
               {STAGE_LABEL[stage]}
             </span>
-            {/* A space between the two, so the visible text reads "Saved 1" like the name "Saved: 1". */}
-            {" "}
+            {/* A space between the two, so the visible text reads "Saved 1" like the name "Saved: 1". */}{" "}
             <span
               aria-hidden="true"
               className="font-display text-xl font-bold leading-none text-ink"

@@ -18,7 +18,9 @@ function block(selector: string): string {
   throw new Error("unbalanced");
 }
 const vars = (b: string) =>
-  Object.fromEntries([...b.matchAll(/--tl-([\w-]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()]));
+  Object.fromEntries(
+    [...b.matchAll(/--tl-([\w-]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()]),
+  );
 const light = vars(block(":root {"));
 const dark = { ...light, ...vars(block('[data-theme="dark"]')) };
 
@@ -50,7 +52,10 @@ const PARTS: Array<[string, string, string]> = [
 ];
 
 describe("non-text UI parts reach 3:1 in light and dark", () => {
-  for (const [name, t] of [["light", light], ["dark", dark]] as const) {
+  for (const [name, t] of [
+    ["light", light],
+    ["dark", dark],
+  ] as const) {
     for (const [part, against, what] of PARTS) {
       it(`${name}: ${part} on ${against} (${what})`, () => {
         expect(ratio(part, against, t)).toBeGreaterThanOrEqual(3);

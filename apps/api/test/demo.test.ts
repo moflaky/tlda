@@ -51,14 +51,18 @@ describe("demo ghost block vs the real scoring", () => {
     const d = DecodeResultSchema.parse(demo);
     const g = computeGhostRisk({
       now: new Date(d.ghost.computedAt),
-      meta: { postedAt: new Date(Date.parse(d.ghost.computedAt) - 41 * 86_400_000).toISOString() } as never,
+      meta: {
+        postedAt: new Date(Date.parse(d.ghost.computedAt) - 41 * 86_400_000).toISOString(),
+      } as never,
       analysis: d.analysis,
       careers: d.ghost.careers,
       repostsSeen: 0,
       companyName: d.analysis.job.company,
       companyStats: d.companyStats,
     });
-    expect(g.signals.map((s) => [s.key, s.points])).toEqual(d.ghost.signals.map((s) => [s.key, s.points]));
+    expect(g.signals.map((s) => [s.key, s.points])).toEqual(
+      d.ghost.signals.map((s) => [s.key, s.points]),
+    );
     expect(g.points).toBe(d.ghost.points);
     expect(g.level).toBe(d.ghost.level);
   });

@@ -24,7 +24,12 @@ async function read(kv: Kv): Promise<Book> {
 }
 
 /** Adds (`add`) or removes `id` for `userId`; other users' ids are never touched. */
-export function trackPendingDelete(kv: Kv, userId: string, id: string, add: boolean): Promise<void> {
+export function trackPendingDelete(
+  kv: Kv,
+  userId: string,
+  id: string,
+  add: boolean,
+): Promise<void> {
   return serialized(kv, async () => {
     const book = await read(kv);
     const ids = (book[userId] ?? []).filter((x) => x !== id);

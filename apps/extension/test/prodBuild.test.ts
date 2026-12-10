@@ -10,7 +10,10 @@ function fakeDist(js: string, key: string | null = "k") {
   const d = mkdtempSync(join(tmpdir(), "tlda-dist-"));
   mkdirSync(join(d, "assets"));
   writeFileSync(join(d, "assets/a.js"), js);
-  writeFileSync(join(d, "manifest.json"), JSON.stringify({ key, host_permissions: ["http://localhost:8787/*"] }));
+  writeFileSync(
+    join(d, "manifest.json"),
+    JSON.stringify({ key, host_permissions: ["http://localhost:8787/*"] }),
+  );
   return d;
 }
 
@@ -19,9 +22,13 @@ describe("checkProdBuild", () => {
     expect(checkProdBuild(fakeDist(`fetch("${PROD_API_BASE}/health")`))).toEqual([]);
   });
   it("rejects a localhost URL, a missing prod base and a missing key", () => {
-    expect(checkProdBuild(fakeDist(`x("${PROD_API_BASE}");y("http://localhost:8787/v1")`)).length).toBe(1);
+    expect(
+      checkProdBuild(fakeDist(`x("${PROD_API_BASE}");y("http://localhost:8787/v1")`)).length,
+    ).toBe(1);
     expect(checkProdBuild(fakeDist(`nothing`)).length).toBe(1);
-    expect(checkProdBuild(fakeDist(`"${PROD_API_BASE}"`, null))).toEqual(["dist/manifest.json has no key"]);
+    expect(checkProdBuild(fakeDist(`"${PROD_API_BASE}"`, null))).toEqual([
+      "dist/manifest.json has no key",
+    ]);
   });
 });
 

@@ -16,7 +16,10 @@ let db: D1Database;
 let dispose: () => Promise<void>;
 const fake: CheckoutStripe = {
   createCustomer: vi.fn(async () => "cus_1"),
-  createCheckoutSession: vi.fn(async () => ({ id: "cs_1", url: "https://checkout.stripe.com/c/pay/cs_1" })),
+  createCheckoutSession: vi.fn(async () => ({
+    id: "cs_1",
+    url: "https://checkout.stripe.com/c/pay/cs_1",
+  })),
 };
 const app = createApp({ billing: { stripe: () => fake } });
 const signer = new Stripe("sk_test_unused");
@@ -38,7 +41,10 @@ async function login(email = "a@example.com") {
     headers: { "content-type": "application/json" },
   });
   const auth = AuthResponseSchema.parse(await res.json());
-  const row = await db.prepare("SELECT id FROM users WHERE email = ?").bind(email).first<{ id: string }>();
+  const row = await db
+    .prepare("SELECT id FROM users WHERE email = ?")
+    .bind(email)
+    .first<{ id: string }>();
   return { token: auth.accessToken, id: row!.id };
 }
 
@@ -67,10 +73,19 @@ function webhook(payload: string, opts: { secret?: string; header?: string | nul
   });
 }
 const passExpiry = async (id: string) =>
-  (await db.prepare("SELECT pass_expires_at AS p FROM users WHERE id = ?").bind(id).first<{ p: string | null }>())!.p;
+  (await db
+    .prepare("SELECT pass_expires_at AS p FROM users WHERE id = ?")
+    .bind(id)
+    .first<{ p: string | null }>())!.p;
 const paymentStatus = async (sid: string) =>
-  (await db.prepare("SELECT status FROM payments WHERE checkout_session_id = ?").bind(sid).first<{ status: string }>())?.status;
-const count = async (t: string) => (await db.prepare(`SELECT COUNT(*) AS n FROM ${t}`).first<{ n: number }>())!.n;
+  (
+    await db
+      .prepare("SELECT status FROM payments WHERE checkout_session_id = ?")
+      .bind(sid)
+      .first<{ status: string }>()
+  )?.status;
+const count = async (t: string) =>
+  (await db.prepare(`SELECT COUNT(*) AS n FROM ${t}`).first<{ n: number }>())!.n;
 
 beforeAll(() => ({ db, dispose } = createTestDb()));
 afterAll(() => dispose());
@@ -89,7 +104,8 @@ describe("POST /billing/checkout", () => {
 
   it("creates a customer once, stores it, and returns the session url", async () => {
     const { token, id } = await login();
-    const post = () => call("/billing/checkout", { method: "POST", headers: { authorization: `Bearer ${token}` } });
+    const post = () =>
+      call("/billing/checkout", { method: "POST", headers: { authorization: `Bearer ${token}` } });
     const res = await post();
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ url: "https://checkout.stripe.com/c/pay/cs_1" });
@@ -102,7 +118,10 @@ describe("POST /billing/checkout", () => {
     });
     await post();
     expect(fake.createCustomer).toHaveBeenCalledTimes(1); // reused the second time
-    const row = await db.prepare("SELECT stripe_customer_id AS c FROM users WHERE id = ?").bind(id).first<{ c: string }>();
+    const row = await db
+      .prepare("SELECT stripe_customer_id AS c FROM users WHERE id = ?")
+      .bind(id)
+      .first<{ c: string }>();
     expect(row!.c).toBe("cus_1");
   });
 
@@ -136,7 +155,13 @@ describe("return pages", () => {
 
 describe("POST /webhooks/stripe", () => {
   const buy = (userId: string, sid: string, id?: string) =>
-    webhook(event("checkout.session.completed", checkoutSession(sid, { client_reference_id: userId }), id));
+    webhook(
+      event(
+        "checkout.session.completed",
+        checkoutSession(sid, { client_reference_id: userId }),
+        id,
+      ),
+    );
   const refund = (sid: string, over: Record<string, unknown> = {}) =>
     webhook(
       event("charge.refunded", {
@@ -151,7 +176,10 @@ describe("POST /webhooks/stripe", () => {
 
   it("rejects bad, tampered and missing signatures with 400 and no writes", async () => {
     const { id } = await login();
-    const payload = event("checkout.session.completed", checkoutSession("cs_a", { client_reference_id: id }));
+    const payload = event(
+      "checkout.session.completed",
+      checkoutSession("cs_a", { client_reference_id: id }),
+    );
     const signed = signer.webhooks.generateTestHeaderString({ payload, secret: SECRET });
     expect((await webhook(payload, { secret: "whsec_wrong" })).status).toBe(400);
     expect((await webhook(payload, { header: "t=1,v1=bad" })).status).toBe(400);
@@ -163,7 +191,11 @@ describe("POST /webhooks/stripe", () => {
   });
 
   it("is 503 when the webhook secret is not configured", async () => {
-    const res = await call("/webhooks/stripe", { method: "POST", body: "{}" }, { STRIPE_WEBHOOK_SECRET: undefined });
+    const res = await call(
+      "/webhooks/stripe",
+      { method: "POST", body: "{}" },
+      { STRIPE_WEBHOOK_SECRET: undefined },
+    );
     expect(res.status).toBe(503);
   });
 
@@ -172,14 +204,18 @@ describe("POST /webhooks/stripe", () => {
     expect((await buy(id, "cs_1")).status).toBe(200);
     expect(await passExpiry(id)).toBe(plusDays(T0, PASS.days));
     expect(await paymentStatus("cs_1")).toBe("paid");
-    const p = await db.prepare("SELECT amount_cents, pass_days, payment_intent_id FROM payments").first<Record<string, unknown>>();
+    const p = await db
+      .prepare("SELECT amount_cents, pass_days, payment_intent_id FROM payments")
+      .first<Record<string, unknown>>();
     expect(p).toMatchObject({ amount_cents: 1900, pass_days: 60, payment_intent_id: "pi_cs_1" });
   });
 
   it("flips /me to the pass plan", async () => {
     const { id, token } = await login();
     await buy(id, "cs_1");
-    const me = (await (await call("/me", { headers: { authorization: `Bearer ${token}` } })).json()) as {
+    const me = (await (
+      await call("/me", { headers: { authorization: `Bearer ${token}` } })
+    ).json()) as {
       user: { plan: string; passExpiresAt: string };
     };
     expect(me.user.plan).toBe("pass");
@@ -214,7 +250,10 @@ describe("POST /webhooks/stripe", () => {
   it("an unpaid session is ignored", async () => {
     const { id } = await login();
     const res = await webhook(
-      event("checkout.session.completed", checkoutSession("cs_u", { client_reference_id: id, payment_status: "unpaid" })),
+      event(
+        "checkout.session.completed",
+        checkoutSession("cs_u", { client_reference_id: id, payment_status: "unpaid" }),
+      ),
     );
     expect(res.status).toBe(200);
     expect(await count("payments")).toBe(0);
@@ -225,7 +264,12 @@ describe("POST /webhooks/stripe", () => {
     await login();
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     for (const ref of [null, "no-such-user"]) {
-      const res = await webhook(event("checkout.session.completed", checkoutSession("cs_x" + ref, { client_reference_id: ref })));
+      const res = await webhook(
+        event(
+          "checkout.session.completed",
+          checkoutSession("cs_x" + ref, { client_reference_id: ref }),
+        ),
+      );
       expect(res.status).toBe(200);
     }
     expect(await count("payments")).toBe(0);
@@ -287,7 +331,9 @@ describe("POST /webhooks/stripe", () => {
   it("a failure while applying rolls the event id back so Stripe can retry", async () => {
     const { id } = await login();
     await db
-      .prepare("INSERT INTO payments (checkout_session_id, user_id, amount_cents, pass_days, status, created_at) VALUES ('cs_dup', ?, 1900, 60, 'paid', ?)")
+      .prepare(
+        "INSERT INTO payments (checkout_session_id, user_id, amount_cents, pass_days, status, created_at) VALUES ('cs_dup', ?, 1900, 60, 'paid', ?)",
+      )
       .bind(id, T0)
       .run();
     const err = vi.spyOn(console, "error").mockImplementation(() => undefined);

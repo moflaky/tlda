@@ -171,7 +171,9 @@ describe("apply watcher", () => {
     yes.click();
     await vi.advanceTimersByTimeAsync(50);
     expect(send).toHaveBeenCalledWith({ type: "apply:confirm", decodeId: "d1" });
-    expect(shadow()!.querySelector("[data-phase]")!.textContent).toContain("Saved ✓ We’ll check in next week.");
+    expect(shadow()!.querySelector("[data-phase]")!.textContent).toContain(
+      "Saved ✓ We’ll check in next week.",
+    );
   });
 
   it("does not stop propagation: the site's own handlers still run", async () => {

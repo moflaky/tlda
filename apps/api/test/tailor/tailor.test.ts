@@ -16,7 +16,11 @@ const SENTINEL = "Zebra-sentinel-91";
 const BULLETS: TailorResult = {
   kind: "bullets",
   bullets: [
-    { original: "7 years building services in Go and TypeScript.", rewritten: "Built queue services for 7 years", highlights: ["queue"] },
+    {
+      original: "7 years building services in Go and TypeScript.",
+      rewritten: "Built queue services for 7 years",
+      highlights: ["queue"],
+    },
     { original: "Backend engineer.", rewritten: "Cut latency by 62%", highlights: [] },
   ],
 };
@@ -45,7 +49,8 @@ function setup() {
     return base.fetch(url, init);
   }) as unknown as typeof fetch;
   const app = createApp({ decode: { modelFetch: fetchFn, careersFetch: mockAts().fetch } });
-  const request = (path: string, init: RequestInit = {}) => app.request(`/v1${path}`, init, testEnv(db));
+  const request = (path: string, init: RequestInit = {}) =>
+    app.request(`/v1${path}`, init, testEnv(db));
   const login = async (email: string, pass: boolean) =>
     AuthResponseSchema.parse(
       await (
@@ -134,7 +139,9 @@ describe("POST /v1/decodes/:id/tailor", () => {
     expect(s.tailorCalls[0]!.system).toContain("Tone: direct");
     expect(await rows()).toBe(1);
     expect(await tailorUsage()).toBe(1);
-    const saved = await db.prepare("SELECT cost_micros, model FROM tailors").first<{ cost_micros: number; model: string }>();
+    const saved = await db
+      .prepare("SELECT cost_micros, model FROM tailors")
+      .first<{ cost_micros: number; model: string }>();
     expect(Number.isInteger(saved!.cost_micros)).toBe(true);
     expect(saved!.cost_micros).toBeGreaterThan(0);
     expect(saved!.model).toBe("claude-sonnet-5-5");
@@ -146,8 +153,12 @@ describe("POST /v1/decodes/:id/tailor", () => {
     const id = await s.decode(token);
     const res = await s.tailor(token, id);
     const body = (await res.json()) as Extract<TailorResult, { kind: "bullets" }>;
-    expect(body.bullets.map((b) => b.original)).toEqual(["7 years building services in Go and TypeScript."]); // "62%" is invented
-    const saved = await db.prepare("SELECT output_json FROM tailors").first<{ output_json: string }>();
+    expect(body.bullets.map((b) => b.original)).toEqual([
+      "7 years building services in Go and TypeScript.",
+    ]); // "62%" is invented
+    const saved = await db
+      .prepare("SELECT output_json FROM tailors")
+      .first<{ output_json: string }>();
     expect(saved!.output_json).not.toContain("62");
   });
 
@@ -211,7 +222,9 @@ describe("POST /v1/decodes/:id/tailor", () => {
     const limit = PLANS.pass.tailorsPerDay;
     const uid = (await db.prepare("SELECT id FROM users").first<{ id: string }>())!.id;
     await db
-      .prepare("INSERT INTO usage (user_id, kind, period, count, cost_micros) VALUES (?, 'tailor', ?, ?, 0)")
+      .prepare(
+        "INSERT INTO usage (user_id, kind, period, count, cost_micros) VALUES (?, 'tailor', ?, ?, 0)",
+      )
       .bind(uid, T0.slice(0, 10), limit - 1)
       .run();
     expect((await s.tailor(token, id)).status).toBe(200); // the 15th
@@ -289,20 +302,32 @@ describe("POST /v1/decodes/:id/tailor", () => {
     s.state.next = {
       kind: "bullets",
       bullets: [
-        { original: "7 years  building services\nin Go and TypeScript.", rewritten: "Built for 7 years", highlights: ["built"] },
+        {
+          original: "7 years  building services\nin Go and TypeScript.",
+          rewritten: "Built for 7 years",
+          highlights: ["built"],
+        },
         { original: "Backend engineer.", rewritten: "Shipped for [N] teams", highlights: [] },
       ],
     };
-    const body = (await (await s.tailor(token, id)).json()) as Extract<TailorResult, { kind: "bullets" }>;
+    const body = (await (await s.tailor(token, id)).json()) as Extract<
+      TailorResult,
+      { kind: "bullets" }
+    >;
     expect(body.bullets.map((b) => b.original)).toEqual([
       "7 years building services in Go and TypeScript.",
       "Backend engineer.",
     ]);
-    const stored = (await db.prepare("SELECT output_json FROM tailors").first<{ output_json: string }>())!.output_json;
+    const stored = (await db
+      .prepare("SELECT output_json FROM tailors")
+      .first<{ output_json: string }>())!.output_json;
     for (const frag of ["Backend engineer", "7 years building", "TypeScript", SENTINEL]) {
       expect(stored).not.toContain(frag);
     }
-    expect(JSON.parse(stored).bullets[0]).toMatchObject({ start: expect.any(Number), end: expect.any(Number) });
+    expect(JSON.parse(stored).bullets[0]).toMatchObject({
+      start: expect.any(Number),
+      end: expect.any(Number),
+    });
     expect(JSON.parse(stored).bullets[0]).not.toHaveProperty("original");
   });
 
@@ -312,7 +337,9 @@ describe("POST /v1/decodes/:id/tailor", () => {
     const id = await s.decode(token);
     s.state.next = {
       kind: "bullets",
-      bullets: [{ original: "Backend engineer.", rewritten: "Shipped for [N] teams", highlights: [] }],
+      bullets: [
+        { original: "Backend engineer.", rewritten: "Shipped for [N] teams", highlights: [] },
+      ],
     };
     const first = await (await s.tailor(token, id)).json();
     const second = await (await s.tailor(token, id)).json();
@@ -331,9 +358,15 @@ describe("POST /v1/decodes/:id/tailor", () => {
         { original: "Backend engineer.", rewritten: "Backend engineer", highlights: [] },
       ],
     };
-    const body = (await (await s.tailor(token, id)).json()) as Extract<TailorResult, { kind: "bullets" }>;
+    const body = (await (await s.tailor(token, id)).json()) as Extract<
+      TailorResult,
+      { kind: "bullets" }
+    >;
     expect(body.bullets.map((b) => b.original)).toEqual(["Backend engineer."]);
-    const stored = JSON.parse((await db.prepare("SELECT output_json FROM tailors").first<{ output_json: string }>())!.output_json);
+    const stored = JSON.parse(
+      (await db.prepare("SELECT output_json FROM tailors").first<{ output_json: string }>())!
+        .output_json,
+    );
     expect(stored.bullets).toHaveLength(1);
   });
 
@@ -360,13 +393,17 @@ describe("POST /v1/decodes/:id/tailor", () => {
     const id = await s.decode(token);
     s.state.next = {
       kind: "bullets",
-      bullets: [{ original: "Backend engineer.", rewritten: "Shipped for [N] teams", highlights: [] }],
+      bullets: [
+        { original: "Backend engineer.", rewritten: "Shipped for [N] teams", highlights: [] },
+      ],
     };
     await s.tailor(token, id);
     const other = "Backend engineer. Plumber for 9 years.";
     s.state.next = {
       kind: "bullets",
-      bullets: [{ original: "Plumber for 9 years.", rewritten: "Plumbed for 9 years", highlights: [] }],
+      bullets: [
+        { original: "Plumber for 9 years.", rewritten: "Plumbed for 9 years", highlights: [] },
+      ],
     };
     const res = await s.tailor(token, id, { resume: await resumeReq(other) });
     expect(res.status).toBe(200);
@@ -408,7 +445,9 @@ describe("POST /v1/decodes/:id/tailor", () => {
       .first<{ n: number }>();
     expect(beforeUsage!.n).toBe(0);
     await s.tailor(token, id);
-    const t = (await db.prepare("SELECT cost_micros FROM tailors").first<{ cost_micros: number }>())!;
+    const t = (await db
+      .prepare("SELECT cost_micros FROM tailors")
+      .first<{ cost_micros: number }>())!;
     const after = await db
       .prepare("SELECT COALESCE(SUM(paid_micros),0) AS n FROM spend")
       .first<{ n: number }>();

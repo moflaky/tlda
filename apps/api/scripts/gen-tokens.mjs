@@ -20,7 +20,7 @@ export function extractRoot(css) {
 /** The prefers-color-scheme: dark block, re-emitted with a plain :root selector (these pages never set data-theme). */
 export function extractDark(css) {
   const m = css.match(
-    /@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*:root:not\(\[data-theme="light"\]\)\s*\{([\s\S]*?)\n  \}/,
+    /@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*:root:not\(\[data-theme="light"\]\)\s*\{([\s\S]*?)\n {2}\}/,
   );
   if (!m) throw new Error("no prefers-color-scheme: dark block in tokens.css");
   return `@media (prefers-color-scheme: dark) {\n  :root {\n    ${compact(m[1]).join("\n    ")}\n  }\n}`;

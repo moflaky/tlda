@@ -41,16 +41,24 @@ describe("announcementFor", () => {
 
   it("says just 'Decode ready' without a resume", () => {
     expect(
-      announcementFor(state({ decoding: true }), state({ decoding: false, decode: decodeView(null) })),
+      announcementFor(
+        state({ decoding: true }),
+        state({ decoding: false, decode: decodeView(null) }),
+      ),
     ).toBe("Decode ready");
   });
 
   it("is silent while sections arrive, on a cancelled decode, and for the example decode", () => {
     const streaming = state({ decoding: true, decode: { done: false } as never });
-    expect(announcementFor(streaming, { ...streaming, decode: { done: false, ghost: {} } as never })).toBeNull();
+    expect(
+      announcementFor(streaming, { ...streaming, decode: { done: false, ghost: {} } as never }),
+    ).toBeNull();
     expect(announcementFor(streaming, state({ decoding: false, decode: null }))).toBeNull();
     expect(
-      announcementFor(state({ decoding: true }), state({ decoding: false, decode: { done: true, example: true } as never })),
+      announcementFor(
+        state({ decoding: true }),
+        state({ decoding: false, decode: { done: true, example: true } as never }),
+      ),
     ).toBeNull();
   });
 

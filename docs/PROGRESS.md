@@ -33,11 +33,17 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
   - Done (QA pass): P2-06 crons (306fa01), P2-08 adapters, live-DOM checked (b029b64), P2-09 caching (98ad2ec; only analyze_job caches, match prompt < 512 tokens; ~0.5% saving), P2-07 demo (99292ce), P2-01 Google sign-in + Turnstile against mocked Google (13df6f7; live check needs Google OAuth client), P2-03 Stripe Pass (b54e243; test mode, refund idempotent), P2-02 sign-up IP limits + `user:flag` + PATCH /v1/me (fe7147b). P2-04 plan screens 8/10/11 + synced settings (01b5294). P2-10 account delete, Pass CSV export, sign-out (API bc21790, extension 849818c). P2-05 tailoring: route dfe082b (no resume text in D1: bullet originals stored as offsets, cache keyed by resume hash), truncation fix 7f81495 (contract: MAX_OUTPUT_TOKENS bullets 1400 / interview_qs 1000 / cover_letter 1200; no retry on max_tokens), screen 7 9f37940, requirement-id strip 189d434. Tailoring eval: all 10 cases pass offline; real spend to date 530,918 of 1,000,000 micros.
   - P2-12 e2e done (94a9e43): 13/13; real Stripe test checkout on the local Worker, tailoring on the mock-model Worker; E2E_REQUIRE_STRIPE=1 makes Stripe skips fail; `pnpm e2e:smoke`.
   - Next: P2-11 deploy (needs Matthew's go-ahead + Google OAuth client, live Stripe, domain).
-  - Open for Matthew: keep or reword the delete-confirm line "A Pass isn't refunded automatically."; Google OAuth client for live sign-in; Clear history has no route yet (disabled).
+  - Open for Matthew: keep or reword the delete-confirm line "A Pass isn't refunded automatically."; Google OAuth client for live sign-in; Clear history shipped (2026-12-09).
+  - P2-11 prep done (f0d1d77): DEPLOY.md, deploy:check, fixed extension ID, build:prod. Deploy itself waits for Matthew (RELEASE.md).
+- Phase 3 (on `phase-2`), all QA-passed:
+  - P3-00 scan-first result 73f7875 · P3-01 motion 20c65b7 · P3-02 states, offline, session expiry, delete undo 1c168da + c20b83e · P3-03 accessibility + shared-browser privacy 2d3ab72.
+  - From Matthew's manual test (2026-12-09): LinkedIn SPA injection, floating status menu, gear, Clear history (route 42ce929, extension accb8ff); branded sign-in page (42ce929, 5a32ab3); tracker redesign + dark mode + job location (9fd2f13, mockup 4233960); saved-decode read never fails on ghost refresh (8c18284).
+  - Remaining Phase 3: P3-04 site + privacy/terms, P3-05 store assets, P3-06 listing, P3-07 (optional), P3-08 launch checklist.
+  - Lint and prettier clean repo-wide (`.github/modernize/` ignored in eslint).
   - Local dev: build the extension with `pnpm --filter extension build:dev` (or `dev`); the plain `build` has no dev sign-in.
 
 ## Next up
-- Matthew's blockers below (real key → `pnpm --filter api eval`; manual Chrome/LinkedIn session). Then the Phase 1 exit criteria are fully green and Phase 2 can start.
+- Release sequence: `RELEASE.md` (merge, P3-04/05/08, accounts, deploy, publish).
 
 ## Phase 1 exit criteria (2026-12-07)
 | Criterion | Status |
@@ -54,7 +60,7 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 
 ## Blockers for Matthew
 - [x] Real `ANTHROPIC_API_KEY` in `apps/api/.dev.vars`; real eval passes (2026-12-08).
-- [ ] `.github/modernize/` (git-ignored, created by another tool) makes `pnpm lint` fail locally; delete it or ignore it in eslint/prettier if it's meant to stay.
+- [x] `.github/modernize/` is now ignored by eslint (2026-12-09).
 - [ ] Delete stray `G:\tmp_dev.log` (wrangler startup output an agent wrote outside the repo; harmless).
 - [x] (2026-12-08) Load `apps/extension/dist` unpacked in Chrome (`pnpm --filter extension build`), follow README "Run Phase 1 locally", and confirm the side panel opens and a dev sign-in works.
 - [ ] `npx wrangler login`: only if a card needs it. Local D1 doesn't, so probably not in Phase 1.
@@ -105,6 +111,7 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 |---|---|---|---|
 | — | — | 0 | Budget for the session: 1,000,000 ($1.00) |
 | 2026-12-08 | P1-12 eval + Claude 5 fixes | 280,384 | lifetime ledger in apps/api/scripts/.eval-spend.json ($0.28 of $1.00) |
+| 2026-12-09 | P2-05 tailoring + P3-00 eval | 348,470 | lifetime 628,854 ($0.63 of $1.00) |
 
 ## Usage log
 | When | 5-hour window | Weekly | Source |

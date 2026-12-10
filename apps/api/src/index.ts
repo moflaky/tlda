@@ -33,7 +33,10 @@ export function createApp(deps: AppDeps = {}) {
   app.route("/v1", authRoutes(deps.auth));
   app.route("/v1", meRoutes);
   app.route("/v1", decodeRoutes(deps.decode));
-  app.route("/v1", tailorRoutes(deps.decode?.modelFetch ? { modelFetch: deps.decode.modelFetch } : {}));
+  app.route(
+    "/v1",
+    tailorRoutes(deps.decode?.modelFetch ? { modelFetch: deps.decode.modelFetch } : {}),
+  );
   app.route("/v1", accountRoutes); // before trackerRoutes: /decodes/export.csv vs /decodes/:id
   app.route("/v1", trackerRoutes);
   app.route("/v1", demoRoutes);

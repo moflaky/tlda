@@ -23,7 +23,10 @@ function Cell({ label, children }: { label: string; children: ReactNode }) {
 }
 
 const Bar = ({ className }: { className: string }) => (
-  <div aria-hidden="true" className={cx("rounded-control bg-skeleton motion-safe:animate-pulse", className)} />
+  <div
+    aria-hidden="true"
+    className={cx("rounded-control bg-skeleton motion-safe:animate-pulse", className)}
+  />
 );
 
 export interface VerdictStripProps {
@@ -51,7 +54,8 @@ export function VerdictStrip({ view, status, onAddResume }: VerdictStripProps) {
   const ghostIn = arrivals.track("ghost", ghost !== null) && view.cached?.analysis !== true;
   const salaryIn = arrivals.track("salary", salary !== null) && view.cached?.analysis !== true;
   const verdictIn = arrivals.track("verdict", view.match !== null) && view.cached?.match !== true;
-  const delay = (key: string, on: boolean) => (on ? { animationDelay: `${arrivals.delay(key)}ms` } : undefined);
+  const delay = (key: string, on: boolean) =>
+    on ? { animationDelay: `${arrivals.delay(key)}ms` } : undefined;
 
   return (
     <section
@@ -71,7 +75,10 @@ export function VerdictStrip({ view, status, onAddResume }: VerdictStripProps) {
         </Cell>
         <Cell label="Ghost risk">
           {ghost ? (
-            <span className={cx("inline-flex max-w-full", ghostIn && "tl-arrive")} style={delay("ghost", ghostIn)}>
+            <span
+              className={cx("inline-flex max-w-full", ghostIn && "tl-arrive")}
+              style={delay("ghost", ghostIn)}
+            >
               <Chip tone={ghost.tone} className="max-[359px]:px-1">
                 {ghost.label === "Checking…" ? null : GHOST_ICON[view.ghost?.level ?? "unknown"]}
                 {ghost.label}
@@ -127,7 +134,10 @@ export function VerdictStrip({ view, status, onAddResume }: VerdictStripProps) {
             {view.match ? (
               <p
                 style={delay("verdict", verdictIn)}
-                className={cx("min-w-0 font-display text-md font-semibold text-ink", verdictIn && "tl-arrive")}
+                className={cx(
+                  "min-w-0 font-display text-md font-semibold text-ink",
+                  verdictIn && "tl-arrive",
+                )}
               >
                 <span className="hl-mark">{view.match.verdict}</span>
                 {detail ? ` ${detail}` : null}
@@ -140,7 +150,9 @@ export function VerdictStrip({ view, status, onAddResume }: VerdictStripProps) {
             ) : (
               <div className="flex min-w-0 flex-col items-start gap-1">
                 <p className="font-display text-md font-semibold text-ink">
-                  {view.hasResume ? "No fit score this time." : "Add your resume to get a fit score"}
+                  {view.hasResume
+                    ? "No fit score this time."
+                    : "Add your resume to get a fit score"}
                 </p>
                 {!view.hasResume && onAddResume ? (
                   <Button variant="secondary" size="compact" onClick={onAddResume}>

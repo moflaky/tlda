@@ -13,7 +13,12 @@ export interface ScoreRingProps {
 const R = 50;
 const CIRCUMFERENCE = 2 * Math.PI * R;
 
-export function ScoreRing({ score, size = 120, placeholder = "··", nullLabel = "Fit score pending" }: ScoreRingProps) {
+export function ScoreRing({
+  score,
+  size = 120,
+  placeholder = "··",
+  nullLabel = "Fit score pending",
+}: ScoreRingProps) {
   const value = score === null ? 0 : Math.max(0, Math.min(100, score));
   const label = score === null ? nullLabel : `Fit score ${value} out of 100`;
   return (

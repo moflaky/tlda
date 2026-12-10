@@ -134,7 +134,8 @@ test("every state meets WCAG AA text contrast in light and dark", async ({ api, 
   const report: string[] = [];
   const check = async (label: string, theme: string) => {
     const r = await audit(panel);
-    if (process.env.CONTRAST_REPORT === "1") report.push(`${label} ${theme}: ${r.lowest} (${r.checked})`);
+    if (process.env.CONTRAST_REPORT === "1")
+      report.push(`${label} ${theme}: ${r.lowest} (${r.checked})`);
     for (const f of r.failing) {
       problems.push(`${label} [${theme}] "${f.text}" ${f.ratio} < ${f.need} (${f.fg} on ${f.bg})`);
     }
@@ -153,7 +154,10 @@ test("every state meets WCAG AA text contrast in light and dark", async ({ api, 
     ];
     for (const [state, role, name, label] of opens) {
       await show(panel, ext.extensionId, state, theme);
-      await panel.getByRole(role as "button", { name: new RegExp(name) }).first().click();
+      await panel
+        .getByRole(role as "button", { name: new RegExp(name) })
+        .first()
+        .click();
       await check(label, theme);
     }
   }
