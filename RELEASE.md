@@ -24,6 +24,12 @@ These cards are in `docs/phases/PHASE-3-LAUNCH.md` and are not built yet:
    the first review if you want a fast approval.
 
 ## 3. Accounts and money (YOU)
+0. **Site first.** Stripe's activation review and the Web Store listing both look at tlda.app, so put
+   the static site up before either: a site-only Worker serving `apps/site/dist` on `tlda.app` (no
+   API, database or secrets; CLAUDE runs it after `npx wrangler login`). At the full deploy (step 4)
+   the API Worker takes over the `tlda.app` route and the site-only Worker is removed, with YOUR OK.
+   Before Stripe reviews it: fill in the governing law (`apps/site/src/legal.ts`) and make
+   `support@tlda.app` receive mail (Cloudflare Email Routing).
 1. **Stripe:** activate live mode (business, bank, tax), using the tlda.app privacy/terms URLs. Then tell
    Claude "live mode, go" to create the live product, price and webhook (DEPLOY.md §3).
 2. **Claude Console:** production API key, a monthly spend limit (about $75 to start), prepaid credits,
