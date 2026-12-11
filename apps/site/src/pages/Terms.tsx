@@ -99,6 +99,21 @@ export function Terms() {
         interview questions tl;da writes for you are yours to use. Check them before you send them.
       </p>
 
+      <h2>Our software and brand</h2>
+      <p>
+        The tl;da extension, website, name, logo and design belong to us. You may use them as part
+        of using tl;da, but not copy, modify, resell or reverse-engineer them, or present another
+        site or product as connected to tl;da.
+      </p>
+
+      <h2>Other services</h2>
+      <p>
+        tl;da works alongside services we don’t control, such as job sites, Google sign-in and
+        Stripe. Their own terms apply to your use of them, and we aren’t responsible for their
+        content, availability or what they do with your data. If a job site changes, a feature that
+        depends on it may stop working until we update tl;da.
+      </p>
+
       <h2>Changes and ending</h2>
       <ul>
         <li>
@@ -108,6 +123,10 @@ export function Terms() {
         </li>
         <li>
           You can stop using tl;da and delete your account at any time in the extension’s Settings.
+        </li>
+        <li>
+          We may change prices with at least 30 days’ notice. A change never affects a Pass you have
+          already bought.
         </li>
         <li>
           We may change or end the service. If we end it, we’ll give at least 30 days’ notice and
@@ -127,11 +146,37 @@ export function Terms() {
         limits rights you have under consumer law that can’t be limited by contract.
       </p>
 
-      <h2>Governing law</h2>
+      <p>
+        If you misuse tl;da or break these terms and that leads to a claim against us, you agree to
+        cover the reasonable costs of that claim, to the extent the law allows.
+      </p>
+
+      <h2>Disputes and governing law</h2>
+      <p>
+        If something goes wrong, email us first: most problems can be fixed quickly, and we’ll try
+        in good faith to resolve it within 30 days before either of us takes formal action.
+      </p>
       <p>
         These terms are governed by the laws of {GOVERNING_LAW}, except where the consumer law of
         the place you live gives you more protection.
       </p>
+
+      <h2>The rest</h2>
+      <ul>
+        <li>
+          These terms and the privacy policy are the whole agreement between you and us about tl;da.
+        </li>
+        <li>If part of these terms can’t be enforced, the rest still applies.</li>
+        <li>If we don’t enforce a term straight away, we can still enforce it later.</li>
+        <li>
+          We may transfer these terms to whoever takes over tl;da; your rights under them stay the
+          same. You can’t transfer your account.
+        </li>
+        <li>
+          We aren’t responsible for delays or failures caused by events outside our reasonable
+          control, such as outages at our providers.
+        </li>
+      </ul>
 
       <h2>Contact</h2>
       <p>

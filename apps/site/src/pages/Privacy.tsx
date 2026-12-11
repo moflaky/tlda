@@ -113,6 +113,11 @@ export function Privacy() {
         </li>
       </ul>
       <p>
+        We also disclose data if the law requires it (for example a valid court order), or to
+        protect tl;da and its users from fraud, abuse or security threats. Where we can, we’ll tell
+        you first.
+      </p>
+      <p>
         We don’t sell your data, show ads, or use analytics or tracking scripts, in the extension or
         on this site.
       </p>
@@ -139,6 +144,11 @@ export function Privacy() {
         </li>
         <li>Hashed IP addresses, rate-limit counters and daily usage counts: 60 days.</li>
         <li>Sign-in codes and tokens: until they expire or you sign out.</li>
+        <li>Emails you send us: as long as we need them to help you, then deleted.</li>
+        <li>
+          Backups: deleted data can stay in our database backups for up to 30 days before those
+          backups are removed.
+        </li>
       </ul>
 
       <h2>Your rights</h2>

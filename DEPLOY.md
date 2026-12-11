@@ -139,7 +139,8 @@ pnpm --filter api exec wrangler d1 export tlda --remote --output backup-YYYY-MM-
 pnpm --filter api exec wrangler d1 migrations apply tlda --remote
 ```
 
-(Keep backups out of git; they contain user emails.)
+(Keep backups out of git; they contain user emails. Delete backup files older than 30 days: the
+privacy policy promises deleted data leaves backups within 30 days.)
 
 ## Rollback
 
