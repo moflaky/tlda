@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { App } from "../src/App";
+import { GOVERNING_LAW, LEGAL_UPDATED } from "../src/legal";
+import { STORE_LIVE } from "../src/links";
 import { routeFor, type Route } from "../src/routes";
 
 const html = (route: Route) => renderToStaticMarkup(<App route={route} />);
@@ -56,11 +58,43 @@ describe("privacy policy matches the product (SPEC §11)", () => {
     /Anthropic/,
     /Clear history/,
     /Delete account and all data/,
+    /Your rights/,
+    /not for anyone under 16/,
+    /sets no cookies/,
+    /How long we keep data/,
   ])("mentions %s", (re) => expect(t).toMatch(re));
 });
 
 describe("terms", () => {
-  it("is clearly marked as a draft awaiting review", () => {
-    expect(text("terms")).toMatch(/Draft: these terms are awaiting review/);
+  const t = text("terms");
+  it.each([
+    /within 7 days of buying it and we’ll refund it in full/,
+    /amount you paid us in the 12 months before the claim/,
+    /at least 16 years old/,
+    /never renews/,
+  ])("states %s", (re) => expect(t).toMatch(re));
+});
+
+describe("legal pages are final", () => {
+  it.each(["privacy", "terms"] as const)("%s has no draft banner and a real date", (route) => {
+    expect(text(route)).not.toMatch(/draft|awaiting review|date of publication/i);
+    expect(text(route)).toContain(LEGAL_UPDATED);
+  });
+  it("the only placeholder left is the governing law", () => {
+    const placeholders = [...text("privacy"), ...text("terms")].join("").match(/\[[^\]]+\]/g) ?? [];
+    expect([...new Set(placeholders)]).toEqual(
+      GOVERNING_LAW.startsWith("[") ? [GOVERNING_LAW] : [],
+    );
+  });
+});
+
+describe("install buttons before the store listing", () => {
+  it("say coming soon and never link nowhere", () => {
+    const h = html("home");
+    if (STORE_LIVE) return;
+    expect(h).not.toContain("Add to Chrome");
+    expect(h).toContain("Coming soon to Chrome");
+    expect(h).toContain('id="install"');
+    expect(html("privacy")).toContain('href="/#install"');
   });
 });

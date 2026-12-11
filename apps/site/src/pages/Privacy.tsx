@@ -1,4 +1,5 @@
 import { CROWD, PLANS } from "@tlda/shared/plans";
+import { LEGAL_UPDATED, MIN_AGE } from "../legal";
 import { CONTACT_EMAIL } from "../links";
 
 /**
@@ -9,7 +10,7 @@ export function Privacy() {
   return (
     <article className="mx-auto max-w-prose px-6 py-16 prose-legal">
       <h1 className="m-0 font-display font-bold text-section leading-tight">Privacy policy</h1>
-      <p className="text-sm text-graphite">Last updated: [date of publication]</p>
+      <p className="text-sm text-graphite">Last updated: {LEGAL_UPDATED}</p>
 
       <p>
         tl;da is a Chrome extension that decodes job posts and compares them with your resume. This
@@ -130,9 +131,60 @@ export function Privacy() {
         <li>Uninstalling the extension removes the resume and settings stored on your device.</li>
       </ul>
 
+      <h2>How long we keep data</h2>
+      <ul>
+        <li>
+          Your account, history and payment records: until you delete them, or your account, as
+          above. Stripe keeps its own payment records under its own privacy policy.
+        </li>
+        <li>Hashed IP addresses, rate-limit counters and daily usage counts: 60 days.</li>
+        <li>Sign-in codes and tokens: until they expire or you sign out.</li>
+      </ul>
+
+      <h2>Your rights</h2>
+      <p>
+        You can see, change and delete your data in the extension at any time, and turn outcome
+        sharing off. You can also email us to ask for a copy of the data tied to your account, to
+        correct it or to delete it, and we’ll answer within 30 days. Depending on where you live
+        (for example the EU, UK or California), the law gives you these rights and the right to
+        complain to your data-protection authority. We don’t sell your personal information or share
+        it for advertising.
+      </p>
+
+      <h2>Where data is processed</h2>
+      <p>
+        Our server runs on Cloudflare’s global network, and our processors may handle data in the
+        United States and other countries. They are bound by data-processing terms that protect it.
+      </p>
+
+      <h2>Security</h2>
+      <p>
+        All traffic uses HTTPS. Sign-in tokens are stored only as hashes, IP addresses only as
+        salted hashes, and only the account owner can read their history.
+      </p>
+
+      <h2>Cookies and tracking</h2>
+      <p>
+        This website sets no cookies and loads nothing from other sites. The extension keeps its
+        settings, your resume and your sign-in in your browser’s extension storage, not in cookies.
+      </p>
+
+      <h2>Children</h2>
+      <p>
+        tl;da is not for anyone under {MIN_AGE}. If you believe a child has created an account,
+        email us and we’ll delete it.
+      </p>
+
+      <h2>Changes to this policy</h2>
+      <p>
+        If we change this policy, we’ll update the date at the top. If a change affects how we use
+        data you’ve already given us, we’ll tell you in the extension first.
+      </p>
+
       <h2>Contact</h2>
       <p>
-        Questions or requests: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+        tl;da is the controller of the data described here. Questions or requests:{" "}
+        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
       </p>
     </article>
   );

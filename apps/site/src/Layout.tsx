@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CONTACT_EMAIL, STORE_URL } from "./links";
+import { ADD_LABEL, CONTACT_EMAIL, storeHref } from "./links";
 
 export function Logo() {
   return (
@@ -44,8 +44,8 @@ export function Layout({ children, home }: { children: ReactNode; home: boolean 
           <a href={anchor("faq")} className="no-underline">
             FAQ
           </a>
-          <a href={STORE_URL} className="btn-primary">
-            Add to Chrome
+          <a href={storeHref(home)} className="btn-primary">
+            {ADD_LABEL}
           </a>
         </div>
       </nav>

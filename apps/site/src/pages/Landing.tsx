@@ -1,6 +1,6 @@
 import { CROWD, PASS, PLANS } from "@tlda/shared/plans";
 import type { ReactNode } from "react";
-import { STORE_URL } from "../links";
+import { ADD_LABEL, ADD_LABEL_FREE, STORE_LIVE, storeHref } from "../links";
 
 const PASS_PRICE = `$${PASS.priceCents / 100}`;
 
@@ -64,8 +64,8 @@ function Hero() {
           actually answer.
         </p>
         <div className="flex gap-3 flex-wrap">
-          <a href={STORE_URL} className="btn-primary text-lg py-3">
-            Add to Chrome — it’s free
+          <a href={storeHref()} className="btn-primary text-lg py-3">
+            {ADD_LABEL_FREE}
           </a>
           <a href="#how" className="btn-outline text-lg py-3">
             See how it works
@@ -350,7 +350,7 @@ function PlanCard({
           </li>
         ))}
       </ul>
-      <a href={STORE_URL} className={`mt-auto ${accent ? "btn-primary" : "btn-outline"}`}>
+      <a href={storeHref()} className={`mt-auto ${accent ? "btn-primary" : "btn-outline"}`}>
         {cta}
       </a>
     </div>
@@ -367,7 +367,7 @@ function Pricing() {
         </p>
       </div>
       <div className="flex gap-6 flex-wrap items-stretch">
-        <PlanCard name="Free" price="$0" features={FREE_FEATURES} cta="Add to Chrome" />
+        <PlanCard name="Free" price="$0" features={FREE_FEATURES} cta={ADD_LABEL} />
         <PlanCard
           name="Job Hunt Pass"
           price={PASS_PRICE}
@@ -438,9 +438,15 @@ function FinalCta() {
       <h2 className="m-0 font-display font-bold text-hero leading-none tracking-tight max-w-prose">
         Stop reading job posts. Start <span className="mark-under">decoding</span> them.
       </h2>
-      <a href={STORE_URL} className="btn-primary text-lg py-3">
-        Add to Chrome — it’s free
-      </a>
+      {STORE_LIVE ? (
+        <a href={storeHref()} className="btn-primary text-lg py-3">
+          {ADD_LABEL_FREE}
+        </a>
+      ) : (
+        <p className="m-0 text-lg text-ink-2">
+          tl;da is in review for the Chrome Web Store. It’s free to install once it’s listed.
+        </p>
+      )}
     </Section>
   );
 }
