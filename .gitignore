@@ -13,3 +13,4 @@ apps/api/scripts/.eval-spend.json
 
 # P3-02 state screenshots: regenerate with `STATES_SHOTS=1 pnpm e2e` (see docs/design/states-checklist.md)
 docs/design/states/
+apps/site/e2e/artifacts/
