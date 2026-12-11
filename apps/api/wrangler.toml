@@ -3,15 +3,21 @@ main = "src/index.ts"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
 
-# Phase 3: serve the marketing SPA from the same Worker.
-# [assets]
-# directory = "../site/dist"
-# not_found_handling = "single-page-application"
-# run_worker_first = ["/v1/*"]
+# Phase 3 (P3-04): serve the marketing SPA from the same Worker. Only /v1/* reaches the Hono app;
+# every other path is a static file, or index.html via the SPA fallback. Build it first:
+# `pnpm --filter site build` (the api `predev` script does this for `wrangler dev`).
+[assets]
+directory = "../site/dist"
+not_found_handling = "single-page-application"
+run_worker_first = ["/v1/*"]
 
 # Production custom domain (P2-11). Needs tlda.app on this Cloudflare account; see DEPLOY.md.
 # Deploy creates the DNS record + certificate. The [dev] block below keeps local dev on localhost.
-routes = [{ pattern = "api.tlda.app", custom_domain = true }]
+# tlda.app (apex) serves the marketing site from the same Worker (P3-04).
+routes = [
+  { pattern = "api.tlda.app", custom_domain = true },
+  { pattern = "tlda.app", custom_domain = true },
+]
 
 # `wrangler dev` would otherwise report the custom domain above as the request host, so local
 # OAuth callbacks and Stripe success URLs would point at production. Keep dev on localhost.

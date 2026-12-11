@@ -6,6 +6,7 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
+    "predev": "pnpm --filter site build",
     "dev": "wrangler dev",
     "dev:cron": "wrangler dev --test-scheduled",
     "db:migrate": "wrangler d1 migrations apply tlda --local",

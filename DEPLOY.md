@@ -88,13 +88,14 @@ deploy may offer to create the Worker; accept.
 ## 5. Preflight, deploy, smoke
 
 ```
+pnpm --filter site build            # the marketing site the Worker serves at tlda.app ([assets])
 pnpm --filter api deploy:check      # offline; must print "deploy:check ok"
 pnpm -r typecheck && pnpm -r test
 pnpm --filter api exec wrangler deploy
 ```
 
-`wrangler deploy` also creates the `api.tlda.app` DNS record and certificate (custom domain route in
-`wrangler.toml`: `routes = [{ pattern = "api.tlda.app", custom_domain = true }]`) and registers the three
+`wrangler deploy` also creates the `api.tlda.app` and `tlda.app` DNS records and certificates (custom
+domain routes in `wrangler.toml`; `tlda.app` serves the marketing site, `/v1/*` still reaches the API) and registers the three
 cron triggers (`0 8 * * *` purge, `15 8 * * *` report, `20 * * * *` careers re-check). Then:
 
 ```

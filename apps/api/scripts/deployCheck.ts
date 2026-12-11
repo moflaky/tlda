@@ -3,7 +3,7 @@
  * extension manifest, prints every failure, exits 1 if any. `pnpm --filter api deploy:check`.
  */
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 /** The test-mode Pass price committed for local dev. Must not reach production. */
@@ -52,8 +52,13 @@ export function runChecks(toml: string, manifest: { key?: unknown }): Problem[] 
   } else if (extId && extensionIdFromKey(manifest.key) !== extId) {
     add("EXTENSION_ID", "does not match the id derived from manifest.json `key`");
   }
-  if (!/^\s*routes\s*=.*api\.tlda\.app/m.test(toml)) {
+  // `routes` may span lines; [^\]]* stays inside the array.
+  const routes = /^\s*routes\s*=\s*\[[^\]]*\]/m.exec(toml)?.[0] ?? "";
+  if (!/"api\.tlda\.app"/.test(routes)) {
     add("routes", "no api.tlda.app custom-domain route in wrangler.toml");
+  }
+  if (!/"tlda\.app"/.test(routes)) {
+    add("routes", "no tlda.app (marketing site) custom-domain route in wrangler.toml");
   }
   return out;
 }
@@ -64,6 +69,12 @@ function main() {
     readFileSync(new URL("../../extension/manifest.json", import.meta.url), "utf8"),
   );
   const problems = runChecks(toml, manifest);
+  if (!existsSync(new URL("../../site/dist/index.html", import.meta.url))) {
+    problems.push({
+      check: "site",
+      message: "apps/site/dist is missing; run `pnpm --filter site build`",
+    });
+  }
   if (problems.length === 0) {
     console.log("deploy:check ok");
     return;
