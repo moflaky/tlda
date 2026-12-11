@@ -12,7 +12,10 @@ const toml = read("../../wrangler.toml");
 const manifest = JSON.parse(read("../../../extension/manifest.json")) as { key?: string };
 
 const good = `
-routes = [{ pattern = "api.tlda.app", custom_domain = true }]
+routes = [
+  { pattern = "api.tlda.app", custom_domain = true },
+  { pattern = "tlda.app", custom_domain = true },
+]
 database_id = "abc-123"
 ALLOW_DEV_AUTH = "false"
 EXTENSION_ID = "${extensionIdFromKey(manifest.key ?? "")}"
@@ -23,6 +26,12 @@ const checks = (t: string, m: { key?: unknown } = manifest) => runChecks(t, m).m
 describe("deploy:check", () => {
   it("passes a fully configured production config", () => {
     expect(checks(good)).toEqual([]);
+  });
+  it("flags a missing api or apex custom-domain route", () => {
+    expect(checks(good.replace('  { pattern = "tlda.app", custom_domain = true },\n', ""))).toEqual(
+      ["routes"],
+    );
+    expect(checks(good.replace("api.tlda.app", "x.example"))).toEqual(["routes"]);
   });
   it("flags the database_id placeholder", () => {
     expect(checks(good.replace("abc-123", "REPLACE_AFTER_wrangler_d1_create"))).toContain(
