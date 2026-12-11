@@ -81,11 +81,11 @@ export function Privacy() {
 
       <h2>Shared outcomes</h2>
       <p>
-        If “Share my outcomes anonymously” is on (Settings › Sharing), the statuses you set count
-        toward company-level totals such as “38 applied, 9 heard back”. Totals are shown only once
-        at least {CROWD.minReports} people have reported for that company, never per job, and never
-        with your name, email or resume. Turn the setting off any time; Clear history also withdraws
-        the outcomes you shared.
+        If “Share my outcomes anonymously” is on (Settings › Sharing; it starts on), the statuses
+        you set count toward company-level totals such as “38 applied, 9 heard back”. Totals are
+        shown only once at least {CROWD.minReports} people have reported for that company, never per
+        job, and never with your name, email or resume. Turn the setting off any time; Clear history
+        also withdraws the outcomes you shared.
       </p>
 
       <h2>Payments</h2>
@@ -123,7 +123,7 @@ export function Privacy() {
           in your history.
         </li>
         <li>
-          <b>Delete account and all data</b> (Settings › Account) deletes your account and
+          <b>Delete account and all data</b> (Settings › Privacy) deletes your account and
           everything tied to it from our database. The anonymous job memory described above is not
           tied to you and stays.
         </li>
