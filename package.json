@@ -11,7 +11,7 @@
     "test": "pnpm -r test",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "e2e": "pnpm --filter extension e2e",
+    "e2e": "pnpm --filter extension e2e && pnpm --filter site e2e",
     "e2e:live": "pnpm --filter extension e2e:live",
     "e2e:smoke": "pnpm --filter extension e2e:smoke",
     "cost:report": "pnpm --filter api cost:report",
