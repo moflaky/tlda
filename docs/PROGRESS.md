@@ -38,7 +38,11 @@ Branch: `phase-1` · Orchestrator: Claude (Opus) · Builders: `.claude/agents/*`
 - Phase 3 (on `phase-2`), all QA-passed:
   - P3-00 scan-first result 73f7875 · P3-01 motion 20c65b7 · P3-02 states, offline, session expiry, delete undo 1c168da + c20b83e · P3-03 accessibility + shared-browser privacy 2d3ab72.
   - From Matthew's manual test (2026-12-09): LinkedIn SPA injection, floating status menu, gear, Clear history (route 42ce929, extension accb8ff); branded sign-in page (42ce929, 5a32ab3); tracker redesign + dark mode + job location (9fd2f13, mockup 4233960); saved-decode read never fails on ghost refresh (8c18284).
-  - Remaining Phase 3: P3-04 site + privacy/terms, P3-05 store assets, P3-06 listing, P3-07 (optional), P3-08 launch checklist.
+  - P3-04 marketing site (branch `p3-04-site`, QA-passed 2026-12-10): `apps/site` landing + `/privacy` + `/terms` (ce7e91f, 71362a8), served by the Worker via `[assets]` with the `tlda.app` apex route and deploy:check updates (ff4fec7), OG image 1200×630 via `pnpm --filter site og` (a7af2f8), site e2e: axe AA, 360px, no other origin, light + dark (26f1220, e4ec5b4).
+    - Deviations from the canvas: hero "Know if a job is real" → "worth it" and "Is this job even real?" → "still open?" (copy rule: never "real"/"fake"). The card's Monthly/Yearly toggle is dropped: the canvas board and `PASS` are one-time $19 / 60 days.
+    - Contract note: `@tlda/shared` gained a `./plans` subpath export (package.json only) so the site bundle leaves out zod.
+    - Open for Matthew: Lighthouse not run (`npx lighthouse` was blocked by the permission classifier); terms are a marked draft to review (refund policy, liability, governing law placeholders); `support@tlda.app` is a placeholder mailbox; `STORE_URL` in `apps/site/src/links.ts` is a placeholder until P3-06; "Last updated" dates are placeholders.
+  - Remaining Phase 3: P3-05 store assets, P3-06 listing, P3-07 (optional), P3-08 launch checklist.
   - Lint and prettier clean repo-wide (`.github/modernize/` ignored in eslint).
   - Local dev: build the extension with `pnpm --filter extension build:dev` (or `dev`); the plain `build` has no dev sign-in.
 
