@@ -1,0 +1,65 @@
+import type { ReactNode } from "react";
+import { CONTACT_EMAIL, STORE_URL } from "./links";
+
+export function Logo() {
+  return (
+    <svg aria-hidden="true" width="32" height="32" viewBox="0 0 56 56" className="shrink-0">
+      <rect width="56" height="56" rx="12" className="fill-ink" />
+      <rect x="10" y="30" width="36" height="12" rx="2" className="fill-highlight" />
+      <path d="M28 14a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm-4 12h8l-5 16h-5Z" className="fill-paper" />
+    </svg>
+  );
+}
+
+export function Layout({ children, home }: { children: ReactNode; home: boolean }) {
+  const anchor = (id: string) => (home ? `#${id}` : `/#${id}`);
+  return (
+    <>
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:m-2 btn-primary">
+        Skip to content
+      </a>
+      <nav
+        aria-label="Main"
+        className="mx-auto max-w-page px-6 py-5 flex items-center justify-between gap-4 flex-wrap"
+      >
+        <a href="/" className="flex items-center gap-2 no-underline min-h-touch">
+          <Logo />
+          <span className="font-display font-bold text-xl">tl;da</span>
+        </a>
+        <div className="flex items-center gap-6 flex-wrap font-medium">
+          <a href={anchor("how")} className="no-underline hidden sm:inline">
+            How it works
+          </a>
+          <a href={anchor("pricing")} className="no-underline">
+            Pricing
+          </a>
+          <a href={anchor("faq")} className="no-underline">
+            FAQ
+          </a>
+          <a href={STORE_URL} className="btn-primary">
+            Add to Chrome
+          </a>
+        </div>
+      </nav>
+      <main id="main" tabIndex={-1} className="outline-none">
+        {children}
+      </main>
+      <footer className="border-t border-rule">
+        <div className="mx-auto max-w-page px-6 py-8 flex justify-between gap-4 flex-wrap text-sm text-graphite">
+          <span>© 2026 tl;da · tlda.app</span>
+          <div className="flex gap-6 flex-wrap">
+            <a href="/privacy" className="text-ink-2">
+              Privacy
+            </a>
+            <a href="/terms" className="text-ink-2">
+              Terms
+            </a>
+            <a href={`mailto:${CONTACT_EMAIL}`} className="text-ink-2">
+              Contact
+            </a>
+          </div>
+        </div>
+      </footer>
+    </>
+  );
+}

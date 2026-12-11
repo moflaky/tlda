@@ -1,0 +1,99 @@
+@import "@tlda/ui/tokens.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Fonts are bundled (no runtime CDN): postcss.config.js strips the Google Fonts @import in tokens.css. */
+@font-face {
+  font-family: "Inter";
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/inter-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-weight: 500;
+  font-display: swap;
+  src: url("./fonts/inter-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-weight: 600;
+  font-display: swap;
+  src: url("./fonts/inter-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/inter-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Space Grotesk";
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/space-grotesk-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-weight: 500;
+  font-display: swap;
+  src: url("./fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2");
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+  body {
+    @apply bg-paper text-ink font-ui;
+    font-size: var(--tl-text-md);
+    line-height: 1.55;
+  }
+  :focus-visible {
+    outline: none;
+    box-shadow: var(--tl-focus);
+    border-radius: var(--tl-radius-control);
+  }
+  summary {
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+}
+
+@layer components {
+  /* Highlighter stroke under a word (light: solid yellow; dark: translucent marker). */
+  .mark-under {
+    background: linear-gradient(transparent 60%, var(--tl-marker) 60%);
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 min-h-touch px-5 rounded-control font-semibold no-underline;
+  }
+  .btn-primary {
+    @apply btn bg-ink text-paper;
+  }
+  .btn-outline {
+    @apply btn border border-ink text-ink;
+  }
+  .prose-legal h2 {
+    @apply font-display font-bold text-xl mt-8 mb-2;
+  }
+  .prose-legal p,
+  .prose-legal li {
+    @apply text-ink-2 mb-3;
+  }
+  .prose-legal ul {
+    @apply list-disc pl-6;
+  }
+  .prose-legal a {
+    @apply underline text-ink;
+  }
+}
