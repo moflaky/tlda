@@ -6,7 +6,15 @@ export function Logo() {
     <svg aria-hidden="true" width="32" height="32" viewBox="0 0 56 56" className="shrink-0">
       <rect width="56" height="56" rx="12" className="fill-ink" />
       <rect x="10" y="30" width="36" height="12" rx="2" className="fill-highlight" />
-      <path d="M28 14a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm-4 12h8l-5 16h-5Z" className="fill-paper" />
+      <text
+        x="28"
+        y="38"
+        textAnchor="middle"
+        fontSize="34"
+        className="fill-card font-display font-bold"
+      >
+        ;
+      </text>
     </svg>
   );
 }
