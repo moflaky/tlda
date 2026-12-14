@@ -75,8 +75,10 @@ test.describe("recent feed and teasers on home", () => {
       r.fulfill({ contentType: "application/json", body: fixtureText("leaderboards-empty") }),
     );
     await page.goto("/");
-    await expect(page.getByRole("link", { name: "Acme Robotics" }).first()).toBeVisible();
-    await expect(page.getByRole("link", { name: "Initech" })).toHaveCount(0);
+    const chips = page.locator("a.chip");
+    await expect(chips.filter({ hasText: "Acme Robotics" })).toHaveCount(1);
+    // Initech is only in the leaderboards fixture (it also appears in the recent feed, so scope to the chips).
+    await expect(chips.filter({ hasText: "Initech" })).toHaveCount(0);
   });
 });
 
