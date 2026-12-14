@@ -82,6 +82,7 @@ interface PostingRow {
   role: string | null;
   state: string | null;
   first_seen_at: string;
+  baseline: number;
   posted_at: string | null;
   closed_at: string | null;
   start_at: string | null;
@@ -93,7 +94,7 @@ interface PostingRow {
 }
 
 const POSTING_COLS = `id, title, url, department, location_raw, remote, role, state, first_seen_at, posted_at,
-  closed_at, salary_min, salary_max, salary_currency, salary_period, salary_source, ${START_EXPR} AS start_at`;
+  closed_at, baseline, salary_min, salary_max, salary_currency, salary_period, salary_source, ${START_EXPR} AS start_at`;
 
 function summarize(row: PostingRow, repostCount: number): PostingSummary {
   const hasPay = row.salary_min !== null || row.salary_max !== null;
@@ -108,6 +109,7 @@ function summarize(row: PostingRow, repostCount: number): PostingSummary {
     state: row.state,
     first_seen_at: row.first_seen_at,
     posted_at: row.posted_at,
+    baseline: row.baseline === 1,
     days_open: row.start_at
       ? daysBetween(row.start_at, row.closed_at ?? now().toISOString())
       : null,
@@ -150,10 +152,12 @@ interface CompanyRow {
   ats: "greenhouse" | "lever" | "ashby";
   open_count: number;
   added_at: string;
+  first_ok_at: string | null;
   last_ok_at: string | null;
   last_status: string | null;
 }
-const COMPANY_COLS = "id, slug, name, domain, ats, open_count, added_at, last_ok_at, last_status";
+const COMPANY_COLS =
+  "id, slug, name, domain, ats, open_count, added_at, first_ok_at, last_ok_at, last_status";
 
 async function companyBySlug(rd: Reader, slug: string): Promise<CompanyRow> {
   const row = await rd.first<CompanyRow>(
@@ -248,6 +252,10 @@ export function registerReadRoutes(app: Hono<AppBindings>, deps: ReadDeps = {}):
        ORDER BY ${START_EXPR} ASC, p.id ASC LIMIT 10`,
     );
     const today = now().toISOString();
+    const reposts = await repostCounts(
+      rd,
+      longest.map((r) => r.id),
+    );
     body.longest_open = longest.map((r) => ({
       id: r.id,
       title: r.title,
@@ -255,6 +263,7 @@ export function registerReadRoutes(app: Hono<AppBindings>, deps: ReadDeps = {}):
       company_name: r.name,
       first_seen_at: r.first_seen_at,
       days_open: daysBetween(r.start_at, today),
+      repost_count: reposts.get(r.id) ?? 0,
     }));
     return c.json(body);
   });
@@ -330,6 +339,7 @@ export function registerReadRoutes(app: Hono<AppBindings>, deps: ReadDeps = {}):
         open_count: company.open_count,
         last_ok_at: company.last_ok_at,
         last_status: company.last_status,
+        tracked_since: company.first_ok_at ?? company.added_at,
       },
       series,
       salary_by_role: salaryByRole,
