@@ -24,12 +24,14 @@ body{background:var(--tl-paper);color:var(--tl-ink);font-family:var(--tl-font-ui
 .brand{display:flex;align-items:center;gap:18px;font:700 44px var(--tl-font-display)}
 h1{margin:0;font:700 84px/1.02 var(--tl-font-display);letter-spacing:-0.035em;max-width:980px}
 .mark{background:linear-gradient(transparent 60%,var(--tl-highlight) 60%)}
+.spark{display:block;margin:0 0 -8px}
 .foot{display:flex;justify-content:space-between;align-items:center;font:500 26px var(--tl-font-mono);color:var(--tl-ink-2)}
-.chip{background:var(--tl-ink);color:var(--tl-paper);font:500 26px var(--tl-font-ui);padding:14px 26px;border-radius:var(--tl-radius-control)}
+.chip{white-space:nowrap;background:var(--tl-ink);color:var(--tl-paper);font:500 26px var(--tl-font-ui);padding:14px 26px;border-radius:var(--tl-radius-control)}
 </style></head><body>
 <div class="brand"><svg width="64" height="64" viewBox="0 0 56 56"><rect width="56" height="56" rx="12" fill="var(--tl-ink)"/><rect x="10" y="30" width="36" height="12" rx="2" fill="var(--tl-highlight)"/><text x="28" y="38" text-anchor="middle" font-family="Space Grotesk" font-weight="700" font-size="34" fill="var(--tl-card)">;</text></svg>tl;da</div>
-<h1>The <span class="mark">Job Market Index</span>: how long roles stay open.</h1>
-<div class="foot"><span>too long; didn’t apply · tlda.app</span><span class="chip">Free and public</span></div>
+<h1>How long do tech jobs stay <span class="mark">open</span>?</h1>
+<svg class="spark" width="1056" height="120" viewBox="-8 0 1056 120" aria-hidden="true"><path d="M0 96 L90 88 L180 92 L270 70 L360 74 L450 52 L540 58 L630 40 L720 46 L810 24 L900 30 L1040 12" fill="none" stroke="var(--tl-ink)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="1040" cy="12" r="11" fill="var(--tl-highlight)" stroke="var(--tl-ink)" stroke-width="5"/></svg>
+<div class="foot"><span>Public job-board data · tlda.app</span><span class="chip">Job Market Index</span></div>
 </body></html>`;
 
 const browser = await chromium.launch();
