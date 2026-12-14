@@ -1,6 +1,9 @@
 /**
  * `pnpm --filter api seed:load`: upsert data/companies.json into the LOCAL D1 (miniflare) database.
- * Local only, on purpose: loading remote D1 is I4 and done with Matthew. This script never passes --remote.
+ * Local only, on purpose: this script never passes --remote.
+ *
+ * `pnpm --filter api seed:sql` (`--sql-only`) just writes apps/api/.wrangler/tmp/seed.sql and touches no
+ * database; Matthew applies it to production with `wrangler d1 execute tlda --remote --file` (DEPLOY.md §2).
  */
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -18,6 +21,11 @@ if (errors.length) {
 mkdirSync(new URL(".wrangler/tmp/", api), { recursive: true });
 const sqlFile = new URL(".wrangler/tmp/seed.sql", api);
 writeFileSync(sqlFile, seedSql(companies, new Date().toISOString()) + "\n", "utf8");
+
+if (process.argv.includes("--sql-only")) {
+  console.log(`wrote ${companies.length} companies to apps/api/.wrangler/tmp/seed.sql`);
+  process.exit(0);
+}
 
 const run = (args: string[]) =>
   spawnSync("pnpm", ["exec", "wrangler", ...args], { cwd: api, stdio: "inherit", shell: true });
