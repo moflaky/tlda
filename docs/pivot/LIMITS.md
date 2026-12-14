@@ -141,6 +141,10 @@ the SQL read 3.3 M; grouping into `(group, days_open)` cells before the window f
 base once and reading only open postings with a USD range for pay cut it to this. If it ever needs to be
 lower: roll up `remote` and `state` weekly, or split the daily cron's rollup across two days of the week.
 
+**Ceiling (orchestrator, 2026-12-13):** with crawl reads (~50 k/day) and cached API traffic, the 5 M/day read
+limit allows roughly 120 k open postings (about 2.5 x the seed list's inventory) before the rollup needs the
+weekly split or histogram state. Watch `rows_read` in the D1 dashboard after I4; act at 3 M/day.
+
 Writes: migration 0004 adds two partial indexes on `postings`. `idx_postings_open_start` costs one extra row
 written when a posting with a known start is inserted and one more when it closes; `idx_postings_repost_of`
 only for reposts. A first crawl therefore writes about 4 rows per posting instead of 3 (about 370 per board),
