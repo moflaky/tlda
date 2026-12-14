@@ -60,9 +60,6 @@ importers:
 
   apps/site:
     dependencies:
-      '@tlda/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
       '@tlda/ui':
         specifier: workspace:^
         version: link:../../packages/ui

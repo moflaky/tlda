@@ -28,8 +28,8 @@ h1{margin:0;font:700 84px/1.02 var(--tl-font-display);letter-spacing:-0.035em;ma
 .chip{background:var(--tl-ink);color:var(--tl-paper);font:500 26px var(--tl-font-ui);padding:14px 26px;border-radius:var(--tl-radius-control)}
 </style></head><body>
 <div class="brand"><svg width="64" height="64" viewBox="0 0 56 56"><rect width="56" height="56" rx="12" fill="var(--tl-ink)"/><rect x="10" y="30" width="36" height="12" rx="2" fill="var(--tl-highlight)"/><text x="28" y="38" text-anchor="middle" font-family="Space Grotesk" font-weight="700" font-size="34" fill="var(--tl-card)">;</text></svg>tl;da</div>
-<h1>Know if a job is <span class="mark">worth it</span> before you apply.</h1>
-<div class="foot"><span>too long; didn’t apply · tlda.app</span><span class="chip">Free Chrome extension</span></div>
+<h1>The <span class="mark">Job Market Index</span>: how long roles stay open.</h1>
+<div class="foot"><span>too long; didn’t apply · tlda.app</span><span class="chip">Free and public</span></div>
 </body></html>`;
 
 const browser = await chromium.launch();
