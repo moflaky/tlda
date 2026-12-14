@@ -65,32 +65,35 @@ export function ratio(a: RGBA, b: RGBA): number {
 
 /** [foreground, background, minimum, where it is used]. A background written "a/b" is a over b. */
 const PAIRS: Array<[string, string, number, string]> = [
-  ["ink", "paper", 4.5, "body text on the app ground"],
-  ["ink", "card", 4.5, "text on cards"],
-  ["ink-2", "paper", 4.5, "secondary text"],
-  ["ink-2", "card", 4.5, "secondary text on cards"],
-  ["graphite", "paper", 4.5, "labels, meta"],
-  ["graphite", "card", 4.5, "labels, meta on cards"],
+  ["ink", "paper", 4.5, "body text and headlines on the page"],
+  ["ink", "card", 4.5, "text in inputs and menus"],
+  ["ink", "frame", 4.5, "text on a feature band"],
+  ["ink-2", "paper", 4.5, "secondary text, dek"],
+  ["ink-2", "card", 4.5, "secondary text in menus"],
+  ["ink-2", "frame", 4.5, "secondary text on a band"],
+  ["graphite", "paper", 4.5, "kickers, captions, axis text"],
+  ["graphite", "card", 4.5, "captions in menus and inputs"],
+  ["graphite", "frame", 4.5, "captions on a band"],
   ["graphite", "skeleton", 4.5, "meta on a tile"],
-  ["ink-2", "skeleton", 4.5, "score tile under 60"],
-  ["card", "ink", 4.5, "text on ink (pill, toast, primary button)"],
-  ["paper", "ink", 4.5, "text on ink"],
-  ["on-highlight", "highlight", 4.5, "text on a solid highlight (button, chip, tile)"],
-  ["ink", "marker/card", 4.5, "key phrase over the marker"],
-  ["ink", "marker/paper", 4.5, "key phrase over the marker, on paper"],
-  ["ink", "highlight-soft", 4.5, "pipeline selected, nudge"],
-  ["ink-2", "highlight-soft", 4.5, "tip cards"],
-  ["match-ink", "match-soft", 4.5, "score tile 60+, chips"],
-  ["match-ink", "card", 4.5, "positive gist"],
-  ["flag-ink", "flag-soft", 4.5, "flag chip, banner"],
-  ["flag-ink", "card", 4.5, "attention text, high-attention state"],
-  ["flag-ink", "paper", 4.5, "attention text on paper"],
-  ["warn", "card", 4.5, "medium-attention state"],
-  ["warn", "paper", 4.5, "medium-attention state on paper"],
-  ["match", "card", 3, "UI: focus ring, ring value, status dot"],
-  ["flag", "card", 3, "UI: status dot, alert rule"],
-  ["good", "card", 3, "UI: Offer status dot"],
-  ["graphite", "card", 3, "UI: Withdrawn dot, icons"],
+  ["paper", "ink", 4.5, "text on ink (focus label, dark chip)"],
+  ["on-accent", "accent", 4.5, "text on a solid accent button"],
+  ["accent", "paper", 4.5, "the key number and accent links on the page"],
+  ["accent", "card", 4.5, "accent text in menus"],
+  ["accent-ink", "paper", 4.5, "small accent text, link hover"],
+  ["accent-ink", "accent-soft", 4.5, "text on a quiet accent wash"],
+  ["ink", "accent-soft", 4.5, "body text on a quiet accent wash"],
+  ["ink", "marker/paper", 4.5, "key number over the marker"],
+  ["series", "paper", 4.5, "chart series labels on the page"],
+  ["series-ink", "series-soft", 4.5, "label on a series wash"],
+  ["ink", "series-soft", 4.5, "text on a series wash"],
+  ["warn", "paper", 4.5, "notice text"],
+  ["good", "card", 3, "UI: positive dot (the word beside it carries the meaning)"],
+  ["accent", "paper", 3, "UI: bars, rules and chart dots in the accent"],
+  ["series", "paper", 3, "UI: chart line, bars"],
+  ["graphite", "paper", 3, "UI: icons, closed-series bars"],
+  ["rule-strong", "paper", 3, "UI: input outline on paper"],
+  ["rule-strong", "card", 3, "UI: input outline on a card"],
+  ["ink", "paper", 3, "UI: focus ring"],
 ];
 
 function resolve(t: Tokens, spec: string): RGBA {
@@ -110,9 +113,7 @@ describe("dark theme tokens", () => {
   });
 
   it("dark overrides every colour token (nothing falls back to a light value)", () => {
-    const colour = Object.keys(light).filter(
-      (k) => /^#|^rgba?\(/.test(light[k]!) && !k.includes("highlight") && k !== "--tl-on-highlight",
-    );
+    const colour = Object.keys(light).filter((k) => /^#|^rgba?\(/.test(light[k]!));
     for (const k of colour) expect(dark[k], k).toBeDefined();
   });
 
@@ -134,18 +135,17 @@ describe("dark theme tokens", () => {
     const md = [
       "# Contrast (WCAG 2.1 AA)",
       "",
-      "Every text and UI colour pair the panel draws, computed from `packages/ui/tokens.css` by",
+      "Every text and UI colour pair the site draws, computed from `packages/ui/tokens.css` by",
       "`packages/ui/test/contrast.test.ts` (which fails the build if one drops below its minimum).",
       "Regenerate with `WRITE_CONTRAST=1 pnpm --filter @tlda/ui test`. Text needs 4.5:1; UI parts and large",
-      "text need 3:1. `marker/card` means the translucent marker composited over the card.",
+      "text need 3:1. `marker/paper` means the translucent marker composited over the paper.",
       "",
       "| Pair | Used for | Needs | Light | Dark |",
       "|---|---|---|---|---|",
       ...rows,
       "",
-      "The yellow Interviewing dot is decorative (the word beside it carries the status): 1.3:1 on a white",
-      "card in light, well above 3:1 in dark. Hairlines (`--tl-rule`, `--tl-rule-strong`) are not text and",
-      "carry no information on their own; every state they separate is also stated in words or an icon.",
+      "Hairlines (`--tl-rule`) are gridlines and separators, not text. They carry no information on their own:",
+      "every value is also printed as text or sits in a table. `--tl-rule-strong` outlines inputs (3:1).",
       "",
     ].join("\n");
     const out = new URL("../../../docs/design/contrast.md", import.meta.url);
