@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { COMPANY_DAILY_SQL, MARKET_DAILY_SQL, rollup, rollupDay } from "../src/cron";
 import { setClock } from "../src/lib/clock";
 import { AFTER, DAY, seedMarket } from "./helpers/market";
@@ -17,6 +17,15 @@ const rows = async <T = Record<string, unknown>>(sql: string, ...p: unknown[]) =
       .bind(...p)
       .all<T>()
   ).results;
+
+const meta = async (k: string) =>
+  (await rows<{ value: string }>("SELECT value FROM meta WHERE key = ?", k))[0]?.value;
+const clearPostings = async () => {
+  await db.exec("PRAGMA foreign_keys = OFF");
+  await db.exec("DELETE FROM posting_events");
+  await db.exec("DELETE FROM postings");
+  await db.exec("PRAGMA foreign_keys = ON");
+};
 
 beforeEach(async () => {
   await seedMarket(db);
@@ -37,7 +46,7 @@ describe("company_daily", () => {
         median_days_open: 5, // 0,2,5,10,20 (posting 4 has no known start; baseline 5 uses posted_at)
         pct_with_salary: 66.7, // 1,2,3,7 of 6
         salary_by_role_json: JSON.stringify([
-          { role: "software", n: 4, low: 8 * M, median: 10 * M, high: 14 * M },
+          { role: "software", n: 4, low: 8 * M, median: 10.5 * M, high: 14 * M },
         ]),
       },
       {
@@ -94,7 +103,7 @@ describe("market_daily", () => {
       closed: 1,
       median_days_open: 4, // 0,2,4,4,4,5,10,20 -> mean of the two middle values
       salary_p25: 7 * M, // n = 6: mids 5,7,9,10,11,13 M; ranks 2, 3, 5
-      salary_p50: 9 * M,
+      salary_p50: 9.5 * M, // even n: mean of ranks 3 and 4
       salary_p75: 11 * M,
       salary_n: 6,
       pct_with_salary: 66.7,
@@ -144,15 +153,96 @@ describe("market_daily", () => {
   });
 });
 
-describe("meta and movers", () => {
-  const meta = async (k: string) =>
-    (await rows<{ value: string }>("SELECT value FROM meta WHERE key = ?", k))[0]?.value;
+describe("even counts and empty days", () => {
+  it("averages the two middle values for company and market pay medians; p25/p75 stay nearest rank", async () => {
+    await seedMarket(db);
+    await clearPostings();
+    const M = 1_000_000;
+    // mids 15M, 25M, 40M, 40M
+    // company 2 adds mids 10M and 50M so the market has n = 6
+    const ranges: [number, number][] = [
+      [10 * M, 20 * M],
+      [20 * M, 30 * M],
+      [30 * M, 50 * M],
+      [30 * M, 50 * M],
+    ];
+    const other: [number, number][] = [
+      [5 * M, 15 * M],
+      [45 * M, 55 * M],
+    ];
+    for (const [i, [lo, hi]] of [...ranges, ...other].entries())
+      await db
+        .prepare(
+          `INSERT INTO postings (company_id, ats_job_id, title, title_norm, url, change_hash, first_seen_at, role, state, remote, salary_min, salary_max, salary_currency, salary_period, salary_source)
+           VALUES (?, ?, 'T', 't', 'u', 'h', '2026-12-05T00:00:00.000Z', 'software', 'CA', 0, ?, ?, 'USD', 'year', 'structured')`,
+        )
+        .bind(i < ranges.length ? 1 : 2, `e${i}`, lo, hi)
+        .run();
+    await rollup(env, new Date(AFTER));
+    const co = await rows<{ j: string }>(
+      "SELECT salary_by_role_json AS j FROM company_daily WHERE company_id = 1",
+    );
+    expect(JSON.parse(co[0]!.j)[0]).toMatchObject({ n: 4, median: 32.5 * M });
+    const mk = await rows(
+      "SELECT salary_p25, salary_p50, salary_p75, salary_n FROM market_daily WHERE dimension = 'all'",
+    );
+    expect(mk[0]).toEqual({
+      salary_p25: 15 * M,
+      salary_p50: 32.5 * M,
+      salary_p75: 40 * M,
+      salary_n: 6,
+    });
+  });
 
+  it("writes an all-market row of zeros on a day with no open postings", async () => {
+    await seedMarket(db);
+    await clearPostings();
+    await rollup(env, new Date(AFTER));
+    expect(await rows("SELECT * FROM market_daily")).toEqual([
+      {
+        day: DAY,
+        dimension: "all",
+        key: "",
+        open_count: 0,
+        opened: 0,
+        closed: 0,
+        median_days_open: null,
+        salary_p25: null,
+        salary_p50: null,
+        salary_p75: null,
+        salary_n: 0,
+        pct_with_salary: null,
+      },
+    ]);
+  });
+});
+
+describe("meta and movers", () => {
   it("records rollup_day and never moves it backwards", async () => {
     await rollup(env, new Date(AFTER));
     expect(await meta("rollup_day")).toBe(DAY);
     await rollupDay(env, "2026-12-09", { latest: true });
     expect(await meta("rollup_day")).toBe(DAY);
+  });
+
+  it("after a 9-day outage rolls up the most recent 7 days and records the skipped range", async () => {
+    await db.exec("INSERT INTO meta (key, value) VALUES ('rollup_day', '2026-12-01')");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const res = await rollup(env, new Date(AFTER)); // target 2026-12-10, missing 12-02..12-10 (9 days)
+    expect(res.days).toEqual([
+      "2026-12-04",
+      "2026-12-05",
+      "2026-12-06",
+      "2026-12-07",
+      "2026-12-08",
+      "2026-12-09",
+      "2026-12-10",
+    ]);
+    expect(await meta("rollup_day")).toBe(DAY);
+    expect(await meta("rollup_skipped")).toBe("2026-12-02..2026-12-03");
+    expect(warn).toHaveBeenCalled();
+    await rollup(env, new Date("2026-12-12T00:30:00.000Z")); // next night: no gap, marker cleared
+    expect(await meta("rollup_skipped")).toBeUndefined();
   });
 
   it("catches up missed days, oldest first, up to a week", async () => {

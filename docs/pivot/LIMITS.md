@@ -152,3 +152,5 @@ so the bootstrap cap of 100 first crawls a day is about 37 k rows. The rollup wr
 
 Rate limit: the Workers Rate Limiting binding `API_LIMITER` (120 requests per 60 s per hashed IP), checked only
 on cache misses, writes nothing to D1. The old `rate_buckets` table is dropped. Cron Triggers used: 2 of 5.
+
+Pay percentiles (rollup): p25 and p75 are nearest rank over range midpoints; the median (market `salary_p50` and the company pay-by-role `median`) averages the two middle values when the count is even, rounded to a whole minor unit. Rollup catch-up runs the most recent 7 missing days; an older gap is skipped, logged and shown in the daily report (`Rollup skipped days`).

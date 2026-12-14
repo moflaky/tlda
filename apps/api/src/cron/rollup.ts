@@ -103,7 +103,7 @@ sal AS (
 ),
 sal_role AS (
   SELECT company_id, role, MAX(n) AS n, MIN(salary_min) AS low, MAX(salary_max) AS high,
-    MAX(CASE WHEN rn = (n + 1) / 2 THEN mid END) AS median
+    CAST(ROUND(AVG(CASE WHEN rn IN ((n + 1) / 2, (n + 2) / 2) THEN mid END)) AS INTEGER) AS median
   FROM sal WHERE n >= ${MIN_COMPANY_ROLE_SALARY_N} GROUP BY company_id, role
 ),
 sal_json AS (
@@ -158,7 +158,7 @@ sal AS (
 salp AS (
   SELECT dimension, k, MAX(n) AS n,
     MAX(CASE WHEN rn = (n + 3) / 4 THEN mid END) AS p25,
-    MAX(CASE WHEN rn = (n + 1) / 2 THEN mid END) AS p50,
+    CAST(ROUND(AVG(CASE WHEN rn IN ((n + 1) / 2, (n + 2) / 2) THEN mid END)) AS INTEGER) AS p50,
     MAX(CASE WHEN rn = (3 * n + 3) / 4 THEN mid END) AS p75
   FROM sal GROUP BY dimension, k
 )
@@ -202,6 +202,10 @@ export async function rollupDay(
   const stmts = [
     env.DB.prepare(COMPANY_DAILY_SQL).bind(day, next),
     env.DB.prepare(MARKET_DAILY_SQL).bind(day, next),
+    // A day with no open postings still gets a whole-market row, so the explore series has no gap.
+    env.DB.prepare(
+      "INSERT OR IGNORE INTO market_daily (day, dimension, key, open_count, opened, closed, salary_n) VALUES (?1, 'all', '', 0, 0, 0, 0)",
+    ).bind(day),
   ];
   if (opts.latest ?? true) {
     stmts.push(env.DB.prepare(MOVERS_SQL).bind(day));
@@ -219,19 +223,30 @@ export interface RollupResult {
 
 /**
  * The daily cron's first step: roll up the previous UTC day, plus any days missed since the last
- * `rollup_day` (at most MAX_CATCH_UP_DAYS, oldest first).
+ * `rollup_day`. At most MAX_CATCH_UP_DAYS days run, the most recent ones ending at the target (oldest first); an
+ * older gap is skipped, logged, and kept in `meta.rollup_skipped` for the crawl-health report.
  */
 export async function rollup(env: Env, at: Date = now()): Promise<RollupResult> {
   const target = dayKey(new Date(at.getTime() - DAY_MS));
   const last = await env.DB.prepare("SELECT value FROM meta WHERE key = 'rollup_day'").first<{
     value: string;
   }>();
-  const days: string[] = [];
-  if (last?.value) {
-    for (let d = nextDay(last.value); d < target && days.length < MAX_CATCH_UP_DAYS; d = nextDay(d))
-      days.push(d);
-  }
+  let days: string[] = [];
+  if (last?.value) for (let d = nextDay(last.value); d < target; d = nextDay(d)) days.push(d);
   days.push(target);
+  const skipped =
+    days.length > MAX_CATCH_UP_DAYS ? days.slice(0, days.length - MAX_CATCH_UP_DAYS) : [];
+  days = days.slice(skipped.length);
+  if (skipped.length) {
+    const range =
+      skipped.length === 1 ? skipped[0]! : `${skipped[0]}..${skipped[skipped.length - 1]}`;
+    console.warn("rollup skipped days", range);
+    await env.DB.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('rollup_skipped', ?1)")
+      .bind(range)
+      .run();
+  } else {
+    await env.DB.prepare("DELETE FROM meta WHERE key = 'rollup_skipped'").run();
+  }
   let rowsRead = 0;
   let rowsWritten = 0;
   for (const day of days) {

@@ -159,6 +159,7 @@ describe("report", () => {
         { status: "ok", n: 2 },
         { status: "too_large", n: 1 },
       ],
+      rollupSkipped: null,
     });
     expect(formatReport(data)).toBe(EXPECTED);
   });
@@ -212,6 +213,18 @@ describe("report", () => {
     });
     expect(res.payload!.content).toContain("Crawl: 0 runs, 0 boards dispatched");
     expect(res.payload!.content).toContain("Board status: none");
+  });
+});
+
+describe("report with a rollup gap", () => {
+  it("adds a line naming the skipped days", async () => {
+    await reset();
+    await db.exec(
+      "INSERT INTO meta (key, value) VALUES ('rollup_skipped', '2026-11-20..2026-11-28')",
+    );
+    const data = await collectReport(testEnv(db));
+    expect(data.rollupSkipped).toBe("2026-11-20..2026-11-28");
+    expect(formatReport(data)).toContain("Rollup skipped days: 2026-11-20..2026-11-28");
   });
 });
 
