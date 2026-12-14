@@ -1,0 +1,17 @@
+{
+  "as_of": null,
+  "market": null,
+  "week": {
+    "days": 7,
+    "opened": 0,
+    "closed": 0
+  },
+  "longest_open": [],
+  "hiring": [],
+  "slowing": [],
+  "pay_transparency": {
+    "states": ["CA", "CO", "NY", "WA"],
+    "open_count": 0,
+    "pct_with_salary": null
+  }
+}

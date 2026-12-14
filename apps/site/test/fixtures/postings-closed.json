@@ -1,0 +1,59 @@
+{
+  "items": [
+    {
+      "id": 900,
+      "title": "Staff Backend Engineer",
+      "url": "https://boards.example.com/acme/jobs/900",
+      "department": "Engineering",
+      "location": "New York, NY",
+      "remote": false,
+      "role": "software",
+      "state": "NY",
+      "first_seen_at": "2026-10-02T09:00:00.000Z",
+      "posted_at": null,
+      "days_open": 41,
+      "closed_at": "2026-12-05T10:00:00.000Z",
+      "repost_count": 0,
+      "salary": {
+        "min": 11100000,
+        "max": 15100000,
+        "currency": "USD",
+        "period": "year",
+        "source": "structured"
+      }
+    },
+    {
+      "id": 901,
+      "title": "Product Designer",
+      "url": "https://boards.example.com/acme/jobs/901",
+      "department": "Engineering",
+      "location": "Remote - US",
+      "remote": true,
+      "role": "design",
+      "state": null,
+      "first_seen_at": "2026-11-03T09:00:00.000Z",
+      "posted_at": null,
+      "days_open": 12,
+      "closed_at": "2026-11-28T10:00:00.000Z",
+      "repost_count": 0,
+      "salary": null
+    },
+    {
+      "id": 902,
+      "title": "Data Scientist",
+      "url": "https://boards.example.com/acme/jobs/902",
+      "department": "Engineering",
+      "location": "Austin, TX",
+      "remote": false,
+      "role": "data",
+      "state": "TX",
+      "first_seen_at": "2026-10-04T09:00:00.000Z",
+      "posted_at": null,
+      "days_open": 77,
+      "closed_at": "2026-11-20T10:00:00.000Z",
+      "repost_count": 1,
+      "salary": null
+    }
+  ],
+  "next_cursor": null
+}

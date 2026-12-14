@@ -1,0 +1,76 @@
+{
+  "as_of": "2026-12-12",
+  "market": {
+    "day": "2026-12-12",
+    "open_count": 4210,
+    "opened": 96,
+    "closed": 71,
+    "median_days_open": 34,
+    "salary_p25": 12500000,
+    "salary_p50": 16000000,
+    "salary_p75": 20500000,
+    "salary_n": 1280,
+    "pct_with_salary": 48
+  },
+  "week": {
+    "days": 7,
+    "opened": 612,
+    "closed": 498
+  },
+  "longest_open": [
+    {
+      "id": 1002,
+      "title": "Staff Backend Engineer",
+      "company_slug": "acme-robotics",
+      "company_name": "Acme Robotics",
+      "first_seen_at": "2026-02-03T09:00:00.000Z",
+      "days_open": 313
+    },
+    {
+      "id": 1001,
+      "title": "Senior Software Engineer",
+      "company_slug": "acme-robotics",
+      "company_name": "Acme Robotics",
+      "first_seen_at": "2026-03-10T09:00:00.000Z",
+      "days_open": 278
+    },
+    {
+      "id": 2001,
+      "title": "Data Scientist",
+      "company_slug": "acme-labs",
+      "company_name": "Acme Labs",
+      "first_seen_at": "2026-04-01T09:00:00.000Z",
+      "days_open": 256
+    }
+  ],
+  "hiring": [
+    {
+      "slug": "acme-robotics",
+      "name": "Acme Robotics",
+      "opened": 31,
+      "closed": 9,
+      "net": 22
+    },
+    {
+      "slug": "acme-labs",
+      "name": "Acme Labs",
+      "opened": 12,
+      "closed": 7,
+      "net": 5
+    }
+  ],
+  "slowing": [
+    {
+      "slug": "fresh-co",
+      "name": "Fresh Co",
+      "opened": 2,
+      "closed": 18,
+      "net": -16
+    }
+  ],
+  "pay_transparency": {
+    "states": ["CA", "CO", "NY", "WA"],
+    "open_count": 1500,
+    "pct_with_salary": 71.4
+  }
+}
