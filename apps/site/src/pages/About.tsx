@@ -46,7 +46,8 @@ export default function About() {
         <dt className="font-semibold mt-4">Reposted</dt>
         <dd className="m-0 text-ink-2">
           A new posting has the same title and location as one that went away within the last 90
-          days. We link the two. We do not know why a company reposts a role.
+          days, or in the same check that the old one disappeared. We link the two. We do not know
+          why a company reposts a role.
         </dd>
         <dt className="font-semibold mt-4">Days open</dt>
         <dd className="m-0 text-ink-2">

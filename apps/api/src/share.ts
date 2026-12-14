@@ -151,6 +151,9 @@ async function metaFor(
   return meta;
 }
 
+/** og:url and og:image both point at production, whatever host served the request. */
+const CANONICAL_ORIGIN = "https://tlda.app";
+
 export function registerSharePreview(app: Hono<AppBindings>, deps: ReadDeps = {}): void {
   const handle = async (c: Ctx): Promise<Response> => {
     const index = await plainIndex(c);
@@ -160,11 +163,14 @@ export function registerSharePreview(app: Hono<AppBindings>, deps: ReadDeps = {}
     const key = m?.[2];
     const valid =
       kind && key && (kind === "company" ? SlugParamSchema : IdParamSchema).safeParse(key).success;
-    if (!kind || !key || !valid) return index; // the SPA shows its own not-found page
+    if (!kind || !key || !valid) {
+      // Malformed slug or id: the SPA shows its own not-found page, with a 404 status.
+      return new Response(index.body, { status: 404, headers: index.headers });
+    }
     try {
       const meta = await metaFor(c, deps, kind, key);
       if (!meta) return new Response(index.body, { status: 404, headers: index.headers });
-      const url = `${new URL(c.req.url).origin}/${kind}/${key}`;
+      const url = `${CANONICAL_ORIGIN}/${kind}/${key}`;
       const html = applyShareMeta(await index.text(), meta, url);
       return new Response(html, {
         headers: {

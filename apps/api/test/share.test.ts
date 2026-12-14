@@ -127,7 +127,7 @@ describe("GET /company/:slug and /posting/:id", () => {
     const expected = companyMeta("Acme", open!.n, median!.m);
     expect(html).toContain(`<title>${expected.title}</title>`);
     expect(attr(html, 'property="og:title')).toBe(expected.title);
-    expect(attr(html, 'property="og:url')).toBe("http://localhost/company/acme");
+    expect(attr(html, 'property="og:url')).toBe("https://tlda.app/company/acme");
     expect(html).toContain('<div id="root"></div>'); // still the SPA shell
     expect(html).toMatch(/<script type="module"/);
   });
@@ -135,7 +135,7 @@ describe("GET /company/:slug and /posting/:id", () => {
   it("serves a posting's title, company and days open", async () => {
     const html = await (await get("/posting/1")).text();
     expect(html).toContain("<title>Backend Engineer at Acme: open 11 days · tl;da</title>");
-    expect(attr(html, 'property="og:url')).toBe("http://localhost/posting/1");
+    expect(attr(html, 'property="og:url')).toBe("https://tlda.app/posting/1");
   });
 
   it("caches the meta (not the HTML) under the rollup day and skips D1 on a hit", async () => {
@@ -168,10 +168,10 @@ describe("GET /company/:slug and /posting/:id", () => {
     }
   });
 
-  it("a malformed slug or id gets the plain page without a lookup", async () => {
+  it("a malformed slug or id gets the plain page with status 404, without a lookup", async () => {
     for (const path of ["/company/Bad%20Slug", "/posting/abc", "/company/", "/company/a/b"]) {
       const res = await get(path);
-      expect(res.status, path).toBe(200);
+      expect(res.status, path).toBe(404);
       expect(await res.text(), path).toContain("<title>tl;da — Job Market Index</title>");
     }
     expect(cache.puts).toHaveLength(0);
