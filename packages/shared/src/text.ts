@@ -1,5 +1,5 @@
 /**
- * Text normalization and hashing shared by the Worker and the extension.
+ * Text normalization and hashing shared by the Worker and the site.
  * The resume hash is computed client-side and recomputed by the server, so both
  * sides must use exactly these functions. Uses WebCrypto (Workers, Node 22+, Chrome).
  */

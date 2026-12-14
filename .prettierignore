@@ -7,10 +7,8 @@ packages/shared/src
 packages/ui/tokens.css
 apps/api/migrations
 apps/api/wrangler.toml
-apps/extension/manifest.json
 .mcp.json
 docs
 *.md
-apps/extension/test/pages
 docs/design/canvas/*.html
 docs/design/canvas/*.json
