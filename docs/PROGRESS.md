@@ -12,8 +12,8 @@ Orchestrator: Claude (Opus). Builders and QA: subagents (Sonnet/Haiku). One bran
 | I0 · Cut | `index/i0-cut`, PR #4 | Merged | PASS (qa-engineer, 2026-12-13): typecheck, api 113 / shared 18 / site 16 / ui 5 tests, lint, site e2e 14/14, migration 0002 on fresh local D1 |
 | I1 · Ingest | `index/i1-ingest`, PR #5 | Merged | PASS (qa-engineer, 2026-12-13) + 4 findings fixed: api 174 / shared 104 tests, lint, e2e 14/14, 0003 on fresh local D1, seed:load 312 idempotent |
 | I2 · Read API + rollups | `index/i2-api`, PR #6 | Done, PR open | PASS (qa-engineer, 2026-12-13) + 4 findings fixed: api 234 / shared 205 tests, lint, e2e 14/14 |
-| I3 · Web app | — | Not started | — |
-| I4 · Ship | — | Waits for Matthew | — |
+| I3 · Web app | `index/i3-web`, PR #7 | Done, PR open | PASS (qa-engineer, 2026-12-14): site 85 / api 249 tests, e2e 77, axe 0 serious on 15 pages light+dark 360/1280, Lighthouse mobile local: `/` 98/100, company 97/100 |
+| I4 · Ship | `DEPLOY.md` | Ready; steps are Matthew's | — |
 
 ## I0 · Cut (2026-12-13)
 
@@ -55,6 +55,17 @@ Orchestrator: Claude (Opus). Builders and QA: subagents (Sonnet/Haiku). One bran
   ~120 k open postings (LIMITS.md). Also fixed: `routes` sat inside `[assets]`, so the tlda.app domain
   would never have applied.
 
+## I3 · Web app (2026-12-14)
+
+- `apps/site`: home pulse, `/company/:slug` (open/closed roles, hiring trend, pay by role, Atom link),
+  `/posting/:id` (timeline, repost chain, baseline copy), `/explore` (role/state/remote, URL-kept),
+  `/about` (method), final `/privacy` and `/terms` (no accounts, no cookies, New York law).
+- Hand-rolled SVG charts with captions and data-table fallbacks; type-only shared imports (no zod in
+  the bundle, main JS 51.5 KB gzip); route-level code splitting; local fonts; no third-party origins.
+- Worker share previews: per-company/posting `<title>` and OG tags in the HTML, 404 for unknown ids.
+- Contract: `baseline`, `repost_count` (pulse), `tracked_since` (company detail).
+- `seed:sql` for production seeding; final `DEPLOY.md`.
+
 ## Decisions
 
 - 2026-12-13 · Google sign-in removed in I0 (v1 has no accounts; feeds instead of email digests).
@@ -69,7 +80,11 @@ Orchestrator: Claude (Opus). Builders and QA: subagents (Sonnet/Haiku). One bran
 
 ## Waiting on Matthew
 
-- Nothing for I0–I3. I4 needs: `wrangler login`, D1 create (remote), `wrangler queues create tlda-crawl`, secrets, deploy.
+- Decide whether to make the GitHub repo public (portfolio; the site's "Contact on GitHub" link
+  points at `moflaky/tlda` issues and 404s for visitors while the repo is private). Constant:
+  `apps/site/src/links.ts`.
+
+- Merge PR #6 (I2) and PR #7 (I3). Then I4 per `DEPLOY.md`: `wrangler login`, D1 create (remote), `wrangler queues create tlda-crawl`, secrets, deploy.
 - Optional: `apps/api/.dev.vars` still holds old Anthropic/Stripe/Google secrets; nothing reads them now.
   Delete those lines and revoke the keys at each provider.
 - Optional: delete the stray `G:\tmp_dev.log` from an earlier session.
