@@ -3,30 +3,30 @@ import { fixtureText, mockApi } from "./mock";
 
 const ORIGIN = "http://localhost:4173";
 
-test.describe("recent feed and teasers on home", () => {
+test.describe("recent feed and sections on home", () => {
   test.beforeEach(async ({ page }) => {
     await page.clock.setFixedTime(new Date("2026-12-13T15:30:00Z"));
     await mockApi(page);
   });
 
-  test("two columns with relative times, days open on closed roles, and an as-of time", async ({
+  test("two columns with short times, days open on closed postings, and an as-of time", async ({
     page,
   }) => {
     await page.goto("/");
-    const feed = page.getByRole("region", { name: "Just opened, just closed" });
+    const feed = page.getByRole("region", { name: "Latest changes" });
     await expect(feed).toContainText("As of Dec 13, 3:05 PM UTC");
-    const opened = feed.getByRole("list", { name: "Just opened" });
-    const closed = feed.getByRole("list", { name: "Just closed" });
-    // Ten were sent; eight are shown.
-    await expect(opened.getByRole("listitem")).toHaveCount(8);
+    const opened = feed.getByRole("list", { name: "Opened" });
+    const closed = feed.getByRole("list", { name: "Closed" });
+    // Ten were sent; five are shown.
+    await expect(opened.getByRole("listitem")).toHaveCount(5);
     await expect(closed.getByRole("listitem")).toHaveCount(3);
-    await expect(opened.getByRole("listitem").first()).toContainText("20 minutes ago");
+    await expect(opened.getByRole("listitem").first()).toContainText("20m");
     await expect(opened.getByRole("link", { name: "Senior Software Engineer" })).toHaveAttribute(
       "href",
       "/posting/3000",
     );
-    await expect(closed.getByRole("listitem").first()).toContainText("open 143 days");
-    await expect(closed.getByRole("listitem").first()).toContainText("1 hour ago");
+    await expect(closed.getByRole("listitem").first()).toContainText("was open 143 days");
+    await expect(closed.getByRole("listitem").first()).toContainText("1h");
     await expect(closed.getByRole("link", { name: "Backend Engineer" })).toHaveAttribute(
       "href",
       "/posting/900",
@@ -38,77 +38,81 @@ test.describe("recent feed and teasers on home", () => {
       r.fulfill({ contentType: "application/json", body: fixtureText("recent-empty") }),
     );
     await page.goto("/");
-    await expect(page.getByText("Roles appear here as new ones are seen.")).toBeVisible();
-    await expect(page.getByText("Roles appear here after they leave a board.")).toBeVisible();
+    await expect(page.getByText("Postings appear here as new ones are seen.")).toBeVisible();
+    await expect(page.getByText("Postings appear here after they leave a board.")).toBeVisible();
   });
 
-  test("teasers link to the new pages", async ({ page }) => {
+  test("reposted lately lists the most reposted companies; pay links to the checker", async ({
+    page,
+  }) => {
     await page.goto("/");
-    const lb = page.getByRole("region", { name: "Companies, ranked" });
-    await expect(lb.getByRole("listitem")).toHaveCount(6);
-    await expect(lb).toContainText("open a median of 143 days");
-    await lb.getByRole("link", { name: "See all five lists" }).click();
-    await expect(page).toHaveURL(`${ORIGIN}/leaderboards`);
-    await page.goBack();
-    const pay = page.getByRole("region", { name: "What postings list for pay" });
-    await expect(pay).toContainText("$125K");
-    await expect(pay).toContainText("$205K");
-    await expect(pay).toContainText("from 1,280 posted ranges");
-    await pay.getByRole("link", { name: "Check pay by role and state" }).click();
+    const re = page.getByRole("region", { name: "Reposted lately" });
+    await expect(re.locator("tbody tr")).toHaveCount(2);
+    await expect(re.getByRole("link", { name: "Initech" })).toHaveAttribute(
+      "href",
+      "/company/initech",
+    );
+    const pay = page.getByRole("region", { name: "Posted pay" });
+    await pay.getByRole("link", { name: /Check pay for a role and state/ }).click();
     await expect(page).toHaveURL(`${ORIGIN}/pay`);
   });
 
-  test("the Try chips come from the most-open list", async ({ page }) => {
-    await page.goto("/");
-    // Initech is only in the leaderboards fixture, not in the pulse names.
-    await expect(
-      page
-        .getByRole("list")
-        .filter({ hasText: "Initech" })
-        .first()
-        .getByRole("link", { name: "Initech" }),
-    ).toHaveAttribute("href", "/company/initech");
-  });
-
-  test("the chips fall back to the pulse names when the lists are empty", async ({ page }) => {
+  test("an empty reposted list says so", async ({ page }) => {
     await page.route("**/v1/leaderboards", (r) =>
       r.fulfill({ contentType: "application/json", body: fixtureText("leaderboards-empty") }),
     );
     await page.goto("/");
-    const chips = page.locator("a.chip");
-    await expect(chips.filter({ hasText: "Acme Robotics" })).toHaveCount(1);
-    // Initech is only in the leaderboards fixture (it also appears in the recent feed, so scope to the chips).
-    await expect(chips.filter({ hasText: "Initech" })).toHaveCount(0);
+    await expect(
+      page.getByText("No company has reposted a posting in the last 30 days."),
+    ).toBeVisible();
   });
 });
 
 test.describe("leaderboards page", () => {
-  test("five ranked lists with words, links and bars", async ({ page }) => {
+  test("five ranked lists with words, links and bars, one tab at a time", async ({ page }) => {
     await mockApi(page);
     await page.goto("/leaderboards");
     await expect(page).toHaveTitle("Leaderboards · tl;da");
     await expect(page.locator("h1")).toHaveCount(1);
-    await expect(page.getByText("Data as of Dec 12, 2026")).toBeVisible();
-    const longest = page.getByRole("region", { name: "Longest median days open" });
-    await expect(longest.getByRole("listitem")).toHaveCount(3);
-    await expect(longest.getByRole("listitem").first()).toContainText("Globex");
-    await expect(longest.getByRole("listitem").first()).toContainText("open a median of 143 days");
+    await expect(page.getByText("Updated daily · Dec 12, 2026.")).toBeVisible();
+    const longest = page.getByRole("region", { name: "Longest median time open" });
+    await expect(longest.locator("tbody tr")).toHaveCount(3);
+    await expect(longest.locator("tbody tr").first()).toContainText("Globex");
+    await expect(longest.locator("tbody tr").first()).toContainText("open a median of 143 days");
+    await expect(longest.locator("tbody tr").first()).toContainText("143 days");
     await expect(longest.getByRole("link", { name: "Globex" })).toHaveAttribute(
       "href",
       "/company/globex",
     );
-    await expect(
-      page.getByRole("region", { name: "Most reposted roles, last 30 days" }),
-    ).toContainText("reposted 4 times in 30 days");
-    await expect(
-      page.getByRole("region", { name: "Share of open roles listing pay" }),
-    ).toContainText("91% of 287 open roles list pay");
-    await expect(page.getByRole("region", { name: "Net new roles, last 30 days" })).toContainText(
-      "8 more roles closed than opened in 30 days",
+    await expect(longest).toContainText("Market median: 34 days.");
+    await expect(page.getByRole("button", { name: "Longest median time open" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
     );
-    await expect(page.getByRole("region", { name: "Most open roles" })).toContainText(
-      "412 open roles",
+
+    const expectTab = async (name: string, text: string, list: string) => {
+      await page.getByRole("button", { name }).click();
+      await expect(page).toHaveURL(`${ORIGIN}/leaderboards?list=${list}`);
+      await expect(page.getByRole("region", { name })).toContainText(text);
+    };
+    await expectTab("Most reposted", "reposted 4 times in 30 days", "most_reposted");
+    await expectTab(
+      "Lists pay most often",
+      "91% of 287 open postings list pay",
+      "pay_transparency",
     );
+    await expectTab(
+      "Growing fastest",
+      "8 more postings closed than opened in 30 days",
+      "fastest_hiring",
+    );
+    await expectTab("Most open postings", "412 open postings", "most_open");
+  });
+
+  test("a shared address opens the chosen list", async ({ page }) => {
+    await mockApi(page);
+    await page.goto("/leaderboards?list=most_open");
+    await expect(page.getByRole("region", { name: "Most open postings" })).toBeVisible();
   });
 
   test("every list can be empty", async ({ page }) => {
@@ -129,19 +133,21 @@ test.describe("leaderboards page", () => {
     await expect(page.getByText(/The first daily summary has not run/)).toBeVisible();
   });
 
-  test("nav has Explore, Leaderboards, Pay and How it works in header and footer", async ({
+  test("nav has Leaderboards, Pay, Explore and Method in the header; the footer links the rest", async ({
     page,
   }) => {
     await mockApi(page);
     await page.goto("/");
     const main = page.getByRole("navigation", { name: "Main" });
     const footer = page.getByRole("navigation", { name: "Footer" });
-    for (const name of ["Explore", "Leaderboards", "Pay", "How it works"]) {
+    for (const name of ["Leaderboards", "Pay", "Explore", "Method"]) {
       await expect(main.getByRole("link", { name })).toBeVisible();
+    }
+    for (const name of ["Method", "Privacy", "Terms", "GitHub"]) {
       await expect(footer.getByRole("link", { name })).toBeVisible();
     }
     await main.getByRole("link", { name: "Leaderboards" }).click();
-    await expect(page.locator("h1")).toContainText("Who has the most");
+    await expect(page.locator("h1")).toHaveText("Leaderboards");
     await expect(main.getByRole("link", { name: "Leaderboards" })).toHaveAttribute(
       "aria-current",
       "page",
@@ -158,8 +164,8 @@ test.describe("pay page", () => {
     await expect(page.locator("h1")).toHaveCount(1);
     await expect(page.getByRole("heading", { name: "All roles" })).toBeVisible();
     await expect(page.getByText("From 1,280 posted ranges")).toBeVisible();
-    await expect(page.getByText("48%")).toBeVisible();
-    await expect(page.getByText("of 4,210 open roles list a pay range")).toBeVisible();
+    await expect(page.getByText("48%").first()).toBeVisible();
+    await expect(page.getByText("of 4,210 open postings list a pay range")).toBeVisible();
     await expect(page.getByText("25th percentile").locator("xpath=..")).toContainText("$125K");
 
     // Pickers are built from the options the API sent.
@@ -203,7 +209,7 @@ test.describe("pay page", () => {
     await expect(page.getByText("Fewer than 5 posted ranges", { exact: true })).toBeVisible();
     await expect(page.getByText(/Only 2 posted ranges for this choice/)).toBeVisible();
     await expect(page.getByText("25th percentile")).toHaveCount(0);
-    await expect(page.getByText(/of 8 open roles list a pay range/)).toBeVisible();
+    await expect(page.getByText(/of 8 open postings list a pay range/)).toBeVisible();
   });
 
   test("an error offers a retry", async ({ page }) => {

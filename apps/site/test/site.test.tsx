@@ -97,9 +97,9 @@ describe("legal text", () => {
 describe("about", () => {
   it("explains closed, reposted, days open, baseline and pay", () => {
     const t = text(<About />);
-    expect(t).toMatch(/missing from two checks in a row/);
+    expect(t).toMatch(/missing from two checks in a row/i);
     expect(t).toMatch(/within the last 90 days/);
-    expect(t).toMatch(/Days open/);
+    expect(t).toMatch(/Time open/);
     expect(t).toMatch(/Already open when tracking began/);
     expect(t).toMatch(/US-format amounts/);
     expect(t).toMatch(/does not judge whether a job is genuine/);

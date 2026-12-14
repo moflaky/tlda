@@ -1,14 +1,21 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { LEADERBOARD_KEYS, type Leaderboards, type Pulse } from "@tlda/shared";
+import { LEADERBOARD_KEYS, type Leaderboards } from "@tlda/shared";
 import { FEED_SHOWN, shown } from "../src/components/HomeFeeds";
 import { Ranked } from "../src/components/Ranked";
 import { rangePositions } from "../src/components/PayRange";
-import { fmtAgo, fmtStamp } from "../src/format";
-import { LB_EMPTY, LB_KEYS, leaderFigure, leaderMax, leaderWords } from "../src/leaderboards";
+import { fmtAgo, fmtAgoShort, fmtStamp } from "../src/format";
+import {
+  LB_EMPTY,
+  LB_KEYS,
+  LB_TAB_ORDER,
+  leaderFigure,
+  leaderMax,
+  leaderWords,
+  parseListKey,
+} from "../src/leaderboards";
 import { NAV } from "../src/Layout";
-import { chipCompanies } from "../src/pages/Home";
 import LeaderboardsPage from "../src/pages/Leaderboards";
 import Pay, { parsePayFilter, payQuery, payScope } from "../src/pages/Pay";
 import { routeFor, TITLES } from "../src/routes";
@@ -23,19 +30,21 @@ describe("leaderboards", () => {
   });
 
   it("puts every value in words with its unit", () => {
-    expect(leaderWords("most_open", 412, 412)).toBe("412 open roles");
-    expect(leaderWords("most_open", 1, 1)).toBe("1 open role");
+    expect(leaderWords("most_open", 412, 412)).toBe("412 open postings");
+    expect(leaderWords("most_open", 1, 1)).toBe("1 open posting");
     expect(leaderWords("longest_median", 143, 190)).toBe("open a median of 143 days");
     expect(leaderWords("most_reposted", 4, 120)).toBe("reposted 4 times in 30 days");
     expect(leaderWords("most_reposted", 1, 120)).toBe("reposted 1 time in 30 days");
-    expect(leaderWords("pay_transparency", 91.4, 287)).toBe("91% of 287 open roles list pay");
+    expect(leaderWords("pay_transparency", 91.4, 287)).toBe("91% of 287 open postings list pay");
     expect(leaderWords("fastest_hiring", 22, 412)).toBe(
-      "22 more roles opened than closed in 30 days",
+      "22 more postings opened than closed in 30 days",
     );
     expect(leaderWords("fastest_hiring", -8, 190)).toBe(
-      "8 more roles closed than opened in 30 days",
+      "8 more postings closed than opened in 30 days",
     );
-    expect(leaderWords("fastest_hiring", 0, 10)).toBe("as many roles opened as closed in 30 days");
+    expect(leaderWords("fastest_hiring", 0, 10)).toBe(
+      "as many postings opened as closed in 30 days",
+    );
   });
 
   it("formats the figure and the bar scale", () => {
@@ -58,7 +67,7 @@ describe("leaderboards", () => {
     const limited = renderToStaticMarkup(
       <Ranked id="x" listKey="most_open" list={lb.most_open} limit={3} />,
     );
-    expect(limited.match(/<li/g)).toHaveLength(3);
+    expect(limited.match(/<tr/g)).toHaveLength(3);
     const empty = renderToStaticMarkup(
       <Ranked id="x" listKey="most_reposted" list={{ label: "x", items: [] }} />,
     );
@@ -71,24 +80,13 @@ describe("leaderboards", () => {
   });
 });
 
-describe("home chips", () => {
-  const pulse = fixture<Pulse>("pulse");
-  it("use most_open when it has companies", () => {
-    const lb = fixture<Leaderboards>("leaderboards");
-    expect(chipCompanies(lb, pulse).map((c) => c.slug)).toEqual([
-      "acme-robotics",
-      "acme-labs",
-      "globex",
-      "initech",
-    ]);
-    expect(chipCompanies(lb, pulse, 2)).toHaveLength(2);
-  });
-  it("fall back to the pulse names when the list is empty or missing", () => {
-    const empty = fixture<Leaderboards>("leaderboards-empty");
-    const fromPulse = chipCompanies(null, pulse);
-    expect(fromPulse.length).toBeGreaterThan(0);
-    expect(chipCompanies(empty, pulse)).toEqual(fromPulse);
-    expect(chipCompanies(null, null)).toEqual([]);
+describe("leaderboard tabs", () => {
+  it("default to the first tab and accept only known keys", () => {
+    expect(LB_TAB_ORDER).toHaveLength(5);
+    expect([...LB_TAB_ORDER].sort()).toEqual([...LB_KEYS].sort());
+    expect(parseListKey("")).toBe("longest_median");
+    expect(parseListKey("?list=most_open")).toBe("most_open");
+    expect(parseListKey("?list=nope")).toBe("longest_median");
   });
 });
 
@@ -105,11 +103,18 @@ describe("relative times", () => {
     ["2026-12-01T15:30:00Z", "Dec 1, 2026"],
     ["nonsense", "nonsense"],
   ])("%s is %s", (iso, words) => expect(fmtAgo(iso, now)).toBe(words));
+  it("feed times are short", () => {
+    expect(fmtAgoShort("2026-12-13T15:29:40Z", now)).toBe("now");
+    expect(fmtAgoShort("2026-12-13T15:10:00Z", now)).toBe("20m");
+    expect(fmtAgoShort("2026-12-13T13:30:00Z", now)).toBe("2h");
+    expect(fmtAgoShort("2026-12-10T15:30:00Z", now)).toBe("3d");
+    expect(fmtAgoShort("2026-12-01T15:30:00Z", now)).toBe("Dec 1");
+  });
   it("stamps in UTC", () => expect(fmtStamp("2026-12-13T15:05:00Z")).toBe("Dec 13, 3:05 PM UTC"));
 });
 
 describe("recent feed", () => {
-  it("shows at most eight per column", () => {
+  it("shows at most five per column", () => {
     const items = Array.from({ length: 25 }, (_, i) => ({
       id: i,
       title: "t",
@@ -118,7 +123,7 @@ describe("recent feed", () => {
       at: "2026-12-13T00:00:00Z",
     }));
     expect(shown(items)).toHaveLength(FEED_SHOWN);
-    expect(FEED_SHOWN).toBe(8);
+    expect(FEED_SHOWN).toBe(5);
   });
 });
 
@@ -157,8 +162,8 @@ describe("pay range positions", () => {
 });
 
 describe("navigation", () => {
-  it("lists Explore, Leaderboards, Pay and How it works", () => {
-    expect(NAV.map((n) => n.label)).toEqual(["Explore", "Leaderboards", "Pay", "How it works"]);
+  it("lists Leaderboards, Pay, Explore and Method", () => {
+    expect(NAV.map((n) => n.label)).toEqual(["Leaderboards", "Pay", "Explore", "Method"]);
   });
   it("routes and titles the new pages", () => {
     expect(routeFor("/leaderboards")).toEqual({ route: "leaderboards" });

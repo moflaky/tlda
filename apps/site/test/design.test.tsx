@@ -1,16 +1,9 @@
-import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { Pulse } from "@tlda/shared";
 import { anchorFor, lastIndex, peakIndex } from "../src/charts/scale";
 import { CompanySearch, stepActive } from "../src/components/CompanySearch";
-import { rangePositions } from "../src/components/PayRange";
-import { Bar, Empty, Stat, StatGrid } from "../src/components/ui";
-import { suggestedCompanies } from "../src/pages/Home";
-
-const pulse = JSON.parse(
-  readFileSync(new URL("./fixtures/pulse.json", import.meta.url), "utf8"),
-) as Pulse;
+import { rangePositions, spanOn } from "../src/components/PayRange";
+import { AgePill, AgeStack, Bar, Empty, Fact, Facts } from "../src/components/ui";
 
 describe("stepActive (combobox keyboard)", () => {
   it("Down from none lands on the first, Up on the last", () => {
@@ -37,11 +30,12 @@ describe("combobox markup", () => {
     expect(out).toContain('role="status"');
     expect(out).not.toContain('role="listbox"');
   });
-  it("the compact variant has a hidden label and no submit button", () => {
+  it("both variants have a hidden label, the / shortcut hint and use the search look", () => {
     const compact = renderToStaticMarkup(<CompanySearch variant="compact" />);
     expect(compact).toContain('class="sr-only"');
-    expect(compact).not.toContain('type="submit"');
-    expect(out).toContain('type="submit"');
+    expect(compact).toContain('class="mini"');
+    expect(out).toContain('class="search"');
+    expect(out).toContain('aria-keyshortcuts="/"');
   });
 });
 
@@ -83,29 +77,40 @@ describe("pay range positions", () => {
   });
 });
 
-describe("suggested companies", () => {
-  it("are unique names taken from today's numbers, capped", () => {
-    const picks = suggestedCompanies(pulse, 3);
-    expect(picks.length).toBeLessThanOrEqual(3);
-    expect(new Set(picks.map((c) => c.slug)).size).toBe(picks.length);
-    expect(suggestedCompanies({ ...pulse, hiring: [], longest_open: [], slowing: [] })).toEqual([]);
+describe("range on a shared scale", () => {
+  it("places the span and median inside the track", () => {
+    const p = spanOn(100, 150, 200, 0, 400);
+    expect(p).toEqual({ left: 25, right: 50, med: 37.5 });
+    expect(spanOn(5, 5, 5, 5, 5).left).toBe(0);
   });
 });
 
 describe("shared pieces", () => {
-  it("Bar clamps to the track and hides itself from screen readers", () => {
-    const out = renderToStaticMarkup(<Bar value={500} max={100} />);
+  it("Bar clamps to the track, takes an age tone and hides itself from screen readers", () => {
+    const out = renderToStaticMarkup(<Bar value={500} max={100} tone="a4" />);
     expect(out).toContain('aria-hidden="true"');
+    expect(out).toContain('class="bar a4"');
     expect(out).toContain("width:100%");
     expect(renderToStaticMarkup(<Bar value={1} max={0} />)).toContain("width:0%");
   });
-  it("a linked Stat puts the link in the caption", () => {
+  it("AgePill prints the number and the bucket class; unknown is a dash", () => {
+    expect(renderToStaticMarkup(<AgePill days={412} />)).toContain('class="age a4">412 days');
+    expect(renderToStaticMarkup(<AgePill days={6} prefix="Open " />)).toContain("Open 6 days");
+    expect(renderToStaticMarkup(<AgePill days={null} />)).toContain("—");
+  });
+  it("AgeStack names every bucket with its count and describes the picture", () => {
+    const out = renderToStaticMarkup(<AgeStack days={[1, 2, 40, 100, 400, null]} />);
+    expect(out).toContain("Under 1 month · 2");
+    expect(out).toContain("Over 1 year · 1");
+    expect(out).toContain('role="img"');
+  });
+  it("Facts puts the label before the value in the markup", () => {
     const out = renderToStaticMarkup(
-      <StatGrid label="n">
-        <Stat label="Open now" value="12" href="/explore" />
-      </StatGrid>,
+      <Facts label="n">
+        <Fact label="open postings" value="12" tone="up" />
+      </Facts>,
     );
-    expect(out).toMatch(/<dt[^>]*><a href="\/explore"[^>]*>Open now<\/a><\/dt>/);
+    expect(out).toMatch(/<dt>open postings<\/dt><dd class="up">12<\/dd>/);
   });
   it("Empty has a title and one plain sentence", () => {
     const out = renderToStaticMarkup(<Empty>Tracking began today.</Empty>);
