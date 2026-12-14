@@ -149,7 +149,11 @@ function evaluate(text: string, c: Candidate): ParsedSalary | null {
   // A bonus, stipend or funding figure is not pay, even when it has a period ("$2,000 per year stipend").
   const near = NOT_PAY_AFTER.exec(after);
   if (near && !/\b(?:plus|and|with|or|including)\b|\+/i.test(near[1] ?? "")) return null;
-  if (!explicit && NOT_PAY_BEFORE.test(before)) return null;
+  // look back only within the current sentence: "$1,500 stipend. Base $130k-$160k" is a pay range
+  const sentence = before.slice(
+    Math.max(before.lastIndexOf("."), before.lastIndexOf("\n"), before.lastIndexOf(";")) + 1,
+  );
+  if (!explicit && NOT_PAY_BEFORE.test(sentence)) return null;
 
   let period: SalaryPeriod;
   if (explicit) period = explicit;

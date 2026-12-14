@@ -8,6 +8,8 @@ export const CRAWL = {
   maxBoardJobs: 500,
   /** Greenhouse single-job (pay) fetches per queue invocation; the Workers free plan allows 50 subrequests. */
   detailFetchesPerRun: 30,
+  /** A successful fetch with 0 postings for a company with at least this many open ones is treated as an error. */
+  emptyBoardGuardMin: 5,
   /** A posting missing from this many consecutive successful crawls is closed. */
   closeAfterMisses: 2,
   /** A new id matching a posting closed within this many days is a repost. Also bounds reopen lookups. */

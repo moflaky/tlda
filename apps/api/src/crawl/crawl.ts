@@ -199,6 +199,24 @@ export async function crawlCompany(
     stats.parseMs = list.parseMs;
 
     const existing = await loadExisting(db, company.id, now);
+    // A 200 with no postings for a board that had plenty is more likely a vendor glitch than a mass closure.
+    if (
+      list.jobs.length === 0 &&
+      existing.filter((r) => r.closed_at === null).length >= CRAWL.emptyBoardGuardMin
+    ) {
+      return await finish(
+        "error",
+        db
+          .prepare("UPDATE companies SET last_crawled_at = ?, last_status = 'error' WHERE id = ?")
+          .bind(nowIso, company.id),
+        failed,
+        [
+          db
+            .prepare("UPDATE crawl_runs SET notes = COALESCE(notes || '; ', '') || ? WHERE id = ?")
+            .bind(`empty board: ${company.slug}`, runId),
+        ],
+      );
+    }
     if (company.first_ok_at !== null) {
       const known = new Set(existing.map((r) => r.ats_job_id));
       const unknown = list.jobs.filter((j) => !known.has(j.id)).map((j) => j.id);

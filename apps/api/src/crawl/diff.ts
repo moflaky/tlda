@@ -329,14 +329,17 @@ export function diffBoard(input: DiffInput): DiffResult {
   for (const r of existing) byId.set(r.ats_job_id, r);
 
   // Repost candidates: postings closed inside the window, newest close first per (title, location).
-  const closedByKey = new Map<string, ExistingPosting>();
+  const closedByKey = new Map<string, ExistingPosting[]>();
   for (const r of existing) {
     if (r.closed_at === null || fetchedIds.has(r.ats_job_id)) continue;
-    const t = Date.parse(r.closed_at);
-    if (!(t >= cutoff)) continue;
+    if (!(Date.parse(r.closed_at) >= cutoff)) continue;
     const key = `${r.title_norm}\u0001${r.location_norm ?? ""}`;
-    const cur = closedByKey.get(key);
-    if (!cur || Date.parse(cur.closed_at!) < t) closedByKey.set(key, r);
+    const list = closedByKey.get(key);
+    if (list) list.push(r);
+    else closedByKey.set(key, [r]);
+  }
+  for (const list of closedByKey.values()) {
+    list.sort((a, b) => Date.parse(b.closed_at!) - Date.parse(a.closed_at!) || b.id - a.id);
   }
 
   // Live swaps: open postings absent from THIS crawl (just gone, or already missing once). A new id with
@@ -383,7 +386,11 @@ export function diffBoard(input: DiffInput): DiffResult {
       const f = buildFields(job, resolve(job, undefined, detail), memo);
       const key = `${f.title_norm}\u0001${f.location_norm ?? ""}`;
       const swap = absentByKey.get(key)?.find((r) => !consumed.has(r.id)) ?? null;
-      const prev = swap ?? closedByKey.get(key) ?? null;
+      const closedMatch = swap
+        ? null
+        : (closedByKey.get(key)?.find((r) => !consumed.has(r.id)) ?? null);
+      if (closedMatch) consumed.add(closedMatch.id); // one-to-one, like a live swap
+      const prev = swap ?? closedMatch;
       let prevClosedAt = prev ? (prev.closed_at ?? prev.missing_since ?? nowIso) : null;
       if (swap) {
         consumed.add(swap.id);

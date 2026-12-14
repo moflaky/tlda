@@ -348,6 +348,44 @@ describe("live swap through D1", () => {
   });
 });
 
+describe("empty board guard", () => {
+  beforeEach(reset);
+  const url = listUrl(LEVER);
+
+  it("0 postings from a board with >= 5 open: error, noted, no retry, nothing changes", async () => {
+    const company = await insertCompany(db, LEVER);
+    const base = fixture<{ id: string }[]>("lever-outreach");
+    await crawl(company, { [url]: base }, 0);
+    const snapshot = await postings("outreach");
+    const { result, runId } = await crawl(company, { [url]: [] }, 1);
+    expect(result).toMatchObject({ status: "error", retry: false });
+    expect(await postings("outreach")).toEqual(snapshot);
+    expect(await getCompany(db, "outreach")).toMatchObject({ last_status: "error" });
+    expect(
+      await one(db, "SELECT notes, companies_failed FROM crawl_runs WHERE id = ?", runId),
+    ).toEqual({
+      notes: "empty board: outreach",
+      companies_failed: 1,
+    });
+    // twice in a row still closes nothing
+    await crawl(company, { [url]: [] }, 2);
+    expect(
+      (await postings("outreach")).every((r) => r.missing_since === null && r.closed_at === null),
+    ).toBe(true);
+  });
+
+  it("with fewer than 5 open postings an empty list follows the normal close rule", async () => {
+    const company = await insertCompany(db, LEVER);
+    const base = fixture<{ id: string }[]>("lever-outreach").slice(0, 4);
+    await crawl(company, { [url]: base }, 0);
+    await crawl(company, { [url]: [] }, 1);
+    expect((await postings("outreach")).every((r) => r.missing_since !== null)).toBe(true);
+    await crawl(company, { [url]: [] }, 2);
+    expect((await postings("outreach")).every((r) => r.closed_at !== null)).toBe(true);
+    expect(await getCompany(db, "outreach")).toMatchObject({ last_status: "ok" });
+  });
+});
+
 describe("repost window boundary", () => {
   it("does not link when the previous posting closed more than 90 days earlier", async () => {
     await reset();

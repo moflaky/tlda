@@ -123,4 +123,16 @@ describe("parseSalary: things that are not pay", () => {
       max: 15_000_000,
     });
   });
+
+  it("the not-pay look-back stops at a sentence boundary", () => {
+    expect(parseSalary("A $1,500 learning stipend. Base $130k-$160k")).toMatchObject({
+      min: 13_000_000,
+      max: 16_000_000,
+    });
+    expect(parseSalary("Signing bonus; base $130,000 - $160,000")?.min).toBe(13_000_000);
+  });
+
+  it("does not read European-format amounts (v1)", () => {
+    expect(parseSalary("€70.000 - €90.000 per year")).toBeNull();
+  });
 });

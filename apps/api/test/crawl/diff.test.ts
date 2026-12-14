@@ -349,6 +349,16 @@ describe("live swaps (repost at disappearance)", () => {
   });
 });
 
+describe("closed repost targets are one-to-one", () => {
+  it("two new ids with the same role link to different closed postings, then to none", () => {
+    const j = job({ id: "x" });
+    const c1 = rowFor(j, { id: 1, ats_job_id: "c1", closed_at: ago(5) });
+    const c2 = rowFor(j, { id: 2, ats_job_id: "c2", closed_at: ago(9) });
+    const d = diff([c1, c2], [job({ id: "n1" }), job({ id: "n2" }), job({ id: "n3" })]);
+    expect(d.inserts.map((i) => i.repost_of_id)).toEqual([1, 2, null]);
+  });
+});
+
 describe("salary merge", () => {
   const sal = { min: 9_000_000, max: 11_000_000, currency: "USD", period: "year" as const };
   const stored = (over: Partial<ExistingPosting> = {}) => {
