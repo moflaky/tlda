@@ -101,6 +101,12 @@ function PulseView({ pulse }: { pulse: Pulse }) {
                   <a href={`/company/${r.company_slug}`} className="text-sm text-ink-2 w-fit py-1">
                     {r.company_name}
                   </a>
+                  {r.repost_count > 0 && (
+                    <span className="text-sm text-graphite tabular-nums">
+                      Reposted {r.repost_count}
+                      {"\u00d7"}
+                    </span>
+                  )}
                 </div>
                 <span className="font-display font-bold text-xl tabular-nums whitespace-nowrap">
                   {fmtDays(r.days_open)}

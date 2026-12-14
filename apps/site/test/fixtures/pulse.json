@@ -24,7 +24,8 @@
       "company_slug": "acme-robotics",
       "company_name": "Acme Robotics",
       "first_seen_at": "2026-02-03T09:00:00.000Z",
-      "days_open": 313
+      "days_open": 313,
+      "repost_count": 2
     },
     {
       "id": 1001,
@@ -32,7 +33,8 @@
       "company_slug": "acme-robotics",
       "company_name": "Acme Robotics",
       "first_seen_at": "2026-03-10T09:00:00.000Z",
-      "days_open": 278
+      "days_open": 278,
+      "repost_count": 0
     },
     {
       "id": 2001,
@@ -40,7 +42,8 @@
       "company_slug": "acme-labs",
       "company_name": "Acme Labs",
       "first_seen_at": "2026-04-01T09:00:00.000Z",
-      "days_open": 256
+      "days_open": 256,
+      "repost_count": 1
     }
   ],
   "hiring": [

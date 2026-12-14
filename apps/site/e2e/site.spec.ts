@@ -84,6 +84,7 @@ test.describe("home", () => {
       "/posting/1002",
     );
     await expect(longest).toContainText("313 days");
+    await expect(longest).toContainText("Reposted 2\u00d7");
     await expect(page.getByRole("region", { name: "Hiring" })).toContainText("+22");
     await expect(page.getByRole("region", { name: "Slowing" })).toContainText("−16");
     await expect(page.getByRole("region", { name: "Pay ranges listed" })).toContainText("71%");
@@ -163,6 +164,7 @@ test.describe("company", () => {
     );
     await expect(page.getByText("Board on Greenhouse")).toBeVisible();
     await expect(page.getByText("Last checked Dec 13, 2026")).toBeVisible();
+    await expect(page.getByText("Tracked since Sep 14, 2026")).toBeVisible();
 
     // 50 rows, then Load more brings the other 12.
     const rows = page

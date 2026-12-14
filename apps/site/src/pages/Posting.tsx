@@ -59,9 +59,9 @@ interface Step {
   text: ReactNode;
 }
 
-/** A posting that was open before tracking began has no "opened" or "reposted" event. */
+/** A posting that was already open when tracking began (the API says so; its first-seen date is not its start). */
 export function isBaseline(d: PostingDetail): boolean {
-  return !d.events.some((e) => e.kind === "opened" || e.kind === "reposted");
+  return d.posting.baseline;
 }
 
 export function timeline(d: PostingDetail): Step[] {

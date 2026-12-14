@@ -113,6 +113,7 @@ const detail = (events: PostingDetail["events"], over = {}): PostingDetail => ({
     state: null,
     first_seen_at: "2026-10-01T09:00:00.000Z",
     posted_at: "2026-02-03T09:00:00.000Z",
+    baseline: false,
     days_open: 100,
     closed_at: null,
     repost_count: 0,
@@ -128,8 +129,8 @@ const detail = (events: PostingDetail["events"], over = {}): PostingDetail => ({
 });
 
 describe("posting timeline", () => {
-  it("a posting with no opened event was already open when tracking began", () => {
-    const d = detail([]);
+  it("a posting flagged baseline was already open when tracking began", () => {
+    const d = detail([], { baseline: true });
     expect(isBaseline(d)).toBe(true);
     const steps = timeline(d);
     expect(steps).toHaveLength(1);
@@ -150,11 +151,9 @@ describe("posting timeline", () => {
       "reopened-3",
     ]);
   });
-  it("a repost is not baseline", () => {
-    const d = detail([
-      { kind: "reposted", at: "2026-10-01T09:00:00.000Z", detail: { previous_id: 3 } },
-    ]);
-    expect(isBaseline(d)).toBe(false);
+  it("a posting with no events but no baseline flag is not described as baseline", () => {
+    expect(isBaseline(detail([]))).toBe(false);
+    expect(timeline(detail([]))).toEqual([]);
   });
 });
 

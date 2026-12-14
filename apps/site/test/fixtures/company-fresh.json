@@ -6,7 +6,8 @@
     "ats": "lever",
     "open_count": 0,
     "last_ok_at": null,
-    "last_status": "too_large"
+    "last_status": "too_large",
+    "tracked_since": "2026-12-10T00:00:00.000Z"
   },
   "series": [],
   "salary_by_role": [],

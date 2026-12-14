@@ -87,6 +87,7 @@ function CompanyView({ d }: { d: CompanyDetail }) {
             </a>
           )}
           <span>Board on {ATS_NAMES[company.ats] ?? company.ats}</span>
+          <span>Tracked since {fmtDate(company.tracked_since)}</span>
           {company.last_ok_at && <span>Last checked {fmtDate(company.last_ok_at)}</span>}
         </p>
         {status && (

@@ -6,7 +6,8 @@
     "ats": "greenhouse",
     "open_count": 62,
     "last_ok_at": "2026-12-13T03:05:00.000Z",
-    "last_status": "ok"
+    "last_status": "ok",
+    "tracked_since": "2026-09-14T04:00:00.000Z"
   },
   "series": [
     {
