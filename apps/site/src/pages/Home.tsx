@@ -1,6 +1,7 @@
-import type { Pulse, PulseMover } from "@tlda/shared";
+import type { Leaderboards, Pulse, PulseMover } from "@tlda/shared";
 import { useApi, type ApiState } from "../api";
 import { CompanySearch } from "../components/CompanySearch";
+import { LeaderboardsTeaser, PayTeaser, RecentFeed } from "../components/HomeFeeds";
 import {
   Async,
   Bar,
@@ -31,12 +32,27 @@ export function suggestedCompanies(p: Pulse, max = 6): { slug: string; name: str
   return out;
 }
 
+/**
+ * The "Try" chips: the companies with the most open roles when that list exists, otherwise the
+ * names already in today's numbers.
+ */
+export function chipCompanies(
+  lb: Leaderboards | null,
+  pulse: Pulse | null,
+  max = 6,
+): { slug: string; name: string }[] {
+  const top = lb?.most_open.items ?? [];
+  if (top.length > 0) return top.slice(0, max).map((c) => ({ slug: c.slug, name: c.name }));
+  return pulse ? suggestedCompanies(pulse, max) : [];
+}
+
 export function Home() {
   useTitle("tl;da — Job Market Index");
   const pulse = useApi<Pulse>("/v1/pulse");
+  const lb = useApi<Leaderboards>("/v1/leaderboards");
   return (
     <>
-      <Hero pulse={pulse} />
+      <Hero pulse={pulse} lb={lb} />
       <div className={`${PAGE} flex flex-col gap-16 md:gap-20`}>
         <Async
           state={pulse}
@@ -44,7 +60,7 @@ export function Home() {
             <Loading className="h-[calc(var(--tl-space-8)*20)]" label="Loading the numbers" />
           }
         >
-          {(p) => <PulseView pulse={p} />}
+          {(p) => <PulseView pulse={p} lb={lb} />}
         </Async>
         <MethodNote />
       </div>
@@ -52,10 +68,10 @@ export function Home() {
   );
 }
 
-function Hero({ pulse }: { pulse: ApiState<Pulse> }) {
+function Hero({ pulse, lb }: { pulse: ApiState<Pulse>; lb: ApiState<Leaderboards> }) {
   const p = pulse.status === "ok" ? pulse.data : null;
   const median = p?.market?.median_days_open ?? null;
-  const picks = p ? suggestedCompanies(p) : [];
+  const picks = chipCompanies(lb.status === "ok" ? lb.data : null, p);
   return (
     <section className={`${PAGE} pt-8 md:pt-14 pb-12 md:pb-16`}>
       <div className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-12 gap-x-8">
@@ -112,7 +128,7 @@ function Hero({ pulse }: { pulse: ApiState<Pulse> }) {
   );
 }
 
-function PulseView({ pulse }: { pulse: Pulse }) {
+function PulseView({ pulse, lb }: { pulse: Pulse; lb: ApiState<Leaderboards> }) {
   if (!pulse.as_of || !pulse.market) {
     return (
       <Empty>
@@ -239,9 +255,9 @@ function PulseView({ pulse }: { pulse: Pulse }) {
         />
       </div>
 
-      {/* B2 slot: recent feed (two columns, opened / closed, relative times). Needs GET /v1/recent. */}
-      {/* B2 slot: leaderboards teaser linking /leaderboards. Needs GET /v1/leaderboards. */}
-      {/* B2 slot: pay checker teaser linking /pay. Needs GET /v1/pay. */}
+      <RecentFeed />
+      <LeaderboardsTeaser state={lb} />
+      <PayTeaser />
 
       <section aria-labelledby="pay-h">
         <SectionHeading id="pay-h" kicker="Pay">
