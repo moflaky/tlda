@@ -20,26 +20,35 @@ export function createTestDb() {
   sqlite.exec("PRAGMA foreign_keys = ON");
   for (const sql of MIGRATIONS) sqlite.exec(sql);
 
+  /**
+   * D1 binds `?1`-style parameters by number; node:sqlite only does that from an object keyed "?1".
+   * Plain `?` statements still bind positionally.
+   */
+  const args = (sql: string, params: SQLInputValue[]): SQLInputValue[] =>
+    /\?\d/.test(sql) && params.length
+      ? ([Object.fromEntries(params.map((v, i) => [`?${i + 1}`, v]))] as unknown as SQLInputValue[])
+      : params;
+
   const makeStmt = (sql: string, params: SQLInputValue[] = []) => ({
     bind: (...p: unknown[]) => makeStmt(sql, p as SQLInputValue[]),
     first: async (col?: string) => {
-      const row = sqlite.prepare(sql).get(...params) as Record<string, unknown> | undefined;
+      const row = sqlite.prepare(sql).get(...args(sql, params)) as Record<string, unknown> | undefined;
       if (!row) return null;
       return col ? row[col] : row;
     },
     all: async () => ({
-      results: sqlite.prepare(sql).all(...params),
+      results: sqlite.prepare(sql).all(...args(sql, params)),
       success: true,
       meta: {},
     }),
     run: async () => {
-      const r = sqlite.prepare(sql).run(...params);
+      const r = sqlite.prepare(sql).run(...args(sql, params));
       return { results: [], success: true, meta: { changes: Number(r.changes) } };
     },
     raw: async () =>
       sqlite
         .prepare(sql)
-        .all(...params)
+        .all(...args(sql, params))
         .map((r) => Object.values(r as object)),
   });
 

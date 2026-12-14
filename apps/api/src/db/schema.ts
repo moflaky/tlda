@@ -1,23 +1,14 @@
-// Mirrors migrations/0001_init.sql + 0002_drop_paid.sql + 0003_index.sql. The SQL files are the source of truth.
+// Mirrors migrations/0001_init.sql + 0002_drop_paid.sql + 0003_index.sql + 0004_rollups.sql. The SQL files are the source of truth.
 import {
   index,
   integer,
   primaryKey,
+  real,
   sqliteTable,
   text,
   unique,
   type AnySQLiteColumn,
 } from "drizzle-orm/sqlite-core";
-
-export const rateBuckets = sqliteTable(
-  "rate_buckets",
-  {
-    userId: text("user_id").notNull(),
-    bucket: text("bucket").notNull(),
-    count: integer("count").notNull().default(0),
-  },
-  (t) => [primaryKey({ columns: [t.userId, t.bucket] })],
-);
 
 export const companies = sqliteTable(
   "companies",
@@ -74,6 +65,9 @@ export const postings = sqliteTable(
     closedAt: text("closed_at"),
     repostOfId: integer("repost_of_id").references((): AnySQLiteColumn => postings.id),
     baseline: integer("baseline").notNull().default(0),
+    role: text("role"),
+    city: text("city"),
+    state: text("state"),
   },
   (t) => [
     unique().on(t.companyId, t.atsJobId),
@@ -106,4 +100,46 @@ export const crawlRuns = sqliteTable("crawl_runs", {
   postingsOpened: integer("postings_opened").notNull().default(0),
   postingsClosed: integer("postings_closed").notNull().default(0),
   notes: text("notes"),
+});
+
+export const companyDaily = sqliteTable(
+  "company_daily",
+  {
+    companyId: integer("company_id")
+      .notNull()
+      .references(() => companies.id),
+    day: text("day").notNull(),
+    openCount: integer("open_count").notNull(),
+    opened: integer("opened").notNull(),
+    closed: integer("closed").notNull(),
+    reposted: integer("reposted").notNull(),
+    medianDaysOpen: real("median_days_open"),
+    pctWithSalary: real("pct_with_salary"),
+    salaryByRoleJson: text("salary_by_role_json"),
+  },
+  (t) => [primaryKey({ columns: [t.companyId, t.day] })],
+);
+
+export const marketDaily = sqliteTable(
+  "market_daily",
+  {
+    day: text("day").notNull(),
+    dimension: text("dimension", { enum: ["all", "role", "state", "remote"] }).notNull(),
+    key: text("key").notNull(),
+    openCount: integer("open_count").notNull(),
+    opened: integer("opened").notNull(),
+    closed: integer("closed").notNull(),
+    medianDaysOpen: real("median_days_open"),
+    salaryP25: integer("salary_p25"),
+    salaryP50: integer("salary_p50"),
+    salaryP75: integer("salary_p75"),
+    salaryN: integer("salary_n").notNull().default(0),
+    pctWithSalary: real("pct_with_salary"),
+  },
+  (t) => [primaryKey({ columns: [t.dimension, t.key, t.day] })],
+);
+
+export const meta = sqliteTable("meta", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
 });

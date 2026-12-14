@@ -6,26 +6,32 @@ import { createTestDb } from "./helpers/db";
 const { db, dispose } = createTestDb();
 afterAll(() => dispose());
 
-describe("0003_index", () => {
-  it("leaves the index tables and the rate limiter", async () => {
+describe("0003_index + 0004_rollups", () => {
+  it("has the index tables and the rollup tables, and no D1 rate limiter", async () => {
     const { results } = await db
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
       .all<{ name: string }>();
     expect(results.map((r) => r.name)).toEqual([
       "companies",
+      "company_daily",
       "crawl_runs",
+      "market_daily",
+      "meta",
       "posting_events",
       "postings",
-      "rate_buckets",
     ]);
   });
-  it("keeps the postings indexes to the two the design allows", async () => {
+  it("keeps the postings indexes to the three the read API needs", async () => {
     const { results } = await db
       .prepare(
         "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'postings' AND sql IS NOT NULL",
       )
       .all<{ name: string }>();
-    expect(results.map((r) => r.name)).toEqual(["idx_postings_company_closed"]);
+    expect(results.map((r) => r.name).sort()).toEqual([
+      "idx_postings_company_closed",
+      "idx_postings_open_start",
+      "idx_postings_repost_of",
+    ]);
   });
   it("enforces one posting per (company, ats_job_id)", async () => {
     await db.exec(
