@@ -21,7 +21,7 @@ describe("0003_index + 0004_rollups", () => {
       "postings",
     ]);
   });
-  it("keeps the postings indexes to the three the read API needs", async () => {
+  it("keeps the postings indexes to the five the read API and recent feed need", async () => {
     const { results } = await db
       .prepare(
         "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'postings' AND sql IS NOT NULL",
@@ -30,6 +30,8 @@ describe("0003_index + 0004_rollups", () => {
     expect(results.map((r) => r.name).sort()).toEqual([
       "idx_postings_company_closed",
       "idx_postings_open_start",
+      "idx_postings_recent_closed",
+      "idx_postings_recent_opened",
       "idx_postings_repost_of",
     ]);
   });

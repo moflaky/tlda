@@ -88,6 +88,10 @@ describe("market_daily", () => {
       "role:design",
       "role:sales",
       "role:software",
+      "role_state:design|CA",
+      "role_state:sales|NY",
+      "role_state:software|CA",
+      "role_state:software|NY",
       "state:CA",
       "state:NY",
     ]);

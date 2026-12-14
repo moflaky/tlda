@@ -1,12 +1,19 @@
 /**
  * Nightly rollup: `company_daily` and `market_daily` for one UTC day, computed entirely inside D1
- * (INSERT OR REPLACE ... SELECT with window functions). The Worker only sends four statements as one
+ * (INSERT OR REPLACE ... SELECT with window functions). The Worker only sends a handful of statements as one
  * atomic batch, so the work does not count against its CPU budget. Re-running a day is idempotent.
  *
  * "Open on day D" is evaluated as of the end of D from first_seen_at / closed_at, so a re-run of an old
  * day gives the same answer unless a posting was reopened since.
  */
-import { MIN_COMPANY_ROLE_SALARY_N, MIN_MARKET_SALARY_N } from "@tlda/shared";
+import {
+  LEADERBOARD_DAYS,
+  LEADERBOARD_LIMIT,
+  LEADERBOARD_MIN_OPEN_MEDIAN,
+  LEADERBOARD_MIN_OPEN_PAY,
+  MIN_COMPANY_ROLE_SALARY_N,
+  MIN_MARKET_SALARY_N,
+} from "@tlda/shared";
 import type { Env } from "../env";
 import { now } from "../lib/clock";
 import { dayKey } from "../lib/time";
@@ -117,12 +124,13 @@ SELECT agg.company_id, ?1, agg.open_count, agg.opened, agg.closed, agg.reposted,
 FROM agg
 LEFT JOIN sal_json ON sal_json.company_id = agg.company_id`;
 
-/** Each row once per dimension it belongs to: all, role, state, remote. `cols` are the columns carried along. */
+/** Each row once per dimension it belongs to: all, role, state, remote, role_state. `cols` are the columns carried along. */
 const expand = (src: string, cols: string) => `
   SELECT 'all' AS dimension, '' AS k, ${cols} FROM ${src}
   UNION ALL SELECT 'role', role, ${cols} FROM ${src} WHERE role IS NOT NULL
   UNION ALL SELECT 'state', state, ${cols} FROM ${src} WHERE state IS NOT NULL
-  UNION ALL SELECT 'remote', CASE remote WHEN 1 THEN 'remote' ELSE 'not_remote' END, ${cols} FROM ${src} WHERE remote IS NOT NULL`;
+  UNION ALL SELECT 'remote', CASE remote WHEN 1 THEN 'remote' ELSE 'not_remote' END, ${cols} FROM ${src} WHERE remote IS NOT NULL
+  UNION ALL SELECT 'role_state', role || '|' || state, ${cols} FROM ${src} WHERE role IS NOT NULL AND state IS NOT NULL`;
 
 /** Market rollup: the same cells, per (dimension, key). */
 export const MARKET_DAILY_SQL = `INSERT OR REPLACE INTO market_daily
@@ -187,6 +195,49 @@ SELECT 'pulse_movers', json_object(
               FROM (SELECT * FROM net WHERE net < 0 ORDER BY net, slug LIMIT ${MOVERS_LIMIT}))
 )`;
 
+/**
+ * Roles and states that have a market_daily row on day ?1, for the pay checker's pickers (`meta.pay_options`).
+ * Reads one (dimension, key) range per dimension of market_daily: a few thousand rows.
+ */
+export const PAY_OPTIONS_SQL = `INSERT OR REPLACE INTO meta (key, value)
+SELECT 'pay_options', json_object(
+  'as_of', ?1,
+  'roles', (SELECT json_group_array(key) FROM (SELECT key FROM market_daily WHERE dimension = 'role' AND day = ?1 ORDER BY key)),
+  'states', (SELECT json_group_array(key) FROM (SELECT key FROM market_daily WHERE dimension = 'state' AND day = ?1 ORDER BY key))
+)`;
+
+/** One top-N list as a JSON array: `src` is `t` (day ?1) or `w` (last LEADERBOARD_DAYS days). */
+const board = (src: "t" | "w", value: string, where: string) =>
+  `(SELECT json_group_array(json_object('slug', slug, 'name', name, 'value', value, 'n', n))
+    FROM (SELECT slug, name, ${value} AS value, n FROM ${src} WHERE ${where} ORDER BY value DESC, slug LIMIT ${LEADERBOARD_LIMIT}))`;
+
+/**
+ * Company leaderboards for day ?1 into `meta.leaderboards`. Companies are walked first (CROSS JOIN pins the order) and `company_daily` is
+ * probed by its (company_id, day) primary key, so only the day's rows and the 30-day window are read (no scan of
+ * the full history). `n` is the company's open postings on the day. Retired companies are left out.
+ */
+export const LEADERBOARDS_SQL = `INSERT OR REPLACE INTO meta (key, value)
+WITH t AS (
+  SELECT c.slug, c.name, d.open_count AS n, d.median_days_open, d.pct_with_salary
+  FROM companies c CROSS JOIN company_daily d ON d.company_id = c.id AND d.day = ?1
+  WHERE c.retired_at IS NULL
+),
+w AS (
+  SELECT c.slug, c.name,
+    SUM(d.reposted) AS reposted, SUM(d.opened) - SUM(d.closed) AS net,
+    coalesce(MAX(CASE WHEN d.day = ?1 THEN d.open_count END), 0) AS n
+  FROM companies c CROSS JOIN company_daily d ON d.company_id = c.id AND d.day > date(?1, '-${LEADERBOARD_DAYS} days') AND d.day <= ?1
+  WHERE c.retired_at IS NULL GROUP BY c.id
+)
+SELECT 'leaderboards', json_object(
+  'as_of', ?1,
+  'most_open', ${board("t", "n", "n > 0")},
+  'longest_median', ${board("t", "median_days_open", `n >= ${LEADERBOARD_MIN_OPEN_MEDIAN} AND median_days_open IS NOT NULL`)},
+  'most_reposted', ${board("w", "reposted", "reposted > 0")},
+  'pay_transparency', ${board("t", "pct_with_salary", `n >= ${LEADERBOARD_MIN_OPEN_PAY} AND pct_with_salary IS NOT NULL`)},
+  'fastest_hiring', ${board("w", "net", "net > 0")}
+)`;
+
 const ROLLUP_DAY_SQL = `INSERT INTO meta (key, value) VALUES ('rollup_day', ?1)
 ON CONFLICT(key) DO UPDATE SET value = MAX(value, excluded.value)`;
 
@@ -209,6 +260,8 @@ export async function rollupDay(
   ];
   if (opts.latest ?? true) {
     stmts.push(env.DB.prepare(MOVERS_SQL).bind(day));
+    stmts.push(env.DB.prepare(LEADERBOARDS_SQL).bind(day));
+    stmts.push(env.DB.prepare(PAY_OPTIONS_SQL).bind(day));
     stmts.push(env.DB.prepare(ROLLUP_DAY_SQL).bind(day));
   }
   const results = await env.DB.batch(stmts);

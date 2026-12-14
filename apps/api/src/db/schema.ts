@@ -124,7 +124,9 @@ export const marketDaily = sqliteTable(
   "market_daily",
   {
     day: text("day").notNull(),
-    dimension: text("dimension", { enum: ["all", "role", "state", "remote"] }).notNull(),
+    dimension: text("dimension", {
+      enum: ["all", "role", "state", "remote", "role_state"],
+    }).notNull(),
     key: text("key").notNull(),
     openCount: integer("open_count").notNull(),
     opened: integer("opened").notNull(),

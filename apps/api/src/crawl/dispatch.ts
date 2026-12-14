@@ -2,6 +2,7 @@
 import { CRAWL, type CrawlMessage } from "@tlda/shared";
 import type { Env } from "../env";
 import { now } from "../lib/clock";
+import { refreshRecentFeed } from "../read/recent";
 
 export interface DispatchResult {
   runId: number | null;
@@ -13,7 +14,14 @@ export function dispatchCount(active: number): number {
   return Math.ceil(active / CRAWL.passHours);
 }
 
+/** Dispatch, then refresh `meta.recent_feed` (one row written, ~150 rows read) whatever dispatch did. */
 export async function runDispatchCron(env: Env, at: Date = now()): Promise<DispatchResult> {
+  const result = await dispatch(env, at);
+  await refreshRecentFeed(env, at);
+  return result;
+}
+
+async function dispatch(env: Env, at: Date): Promise<DispatchResult> {
   const nowIso = at.toISOString();
   const active = await env.DB.prepare(
     "SELECT COUNT(*) AS n FROM companies WHERE retired_at IS NULL",
