@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { dayKey, nextUtcMidnight } from "../src/lib/time";
-import { planOf } from "../src/lib/plan";
 import { now, setClock } from "../src/lib/clock";
 import { ulid } from "../src/lib/ids";
 import { sha256Hex } from "../src/lib/hash";
@@ -27,19 +26,6 @@ describe("nextUtcMidnight", () => {
   it("rolls over month and year", () => {
     expect(nextUtcMidnight(new Date("2026-12-31T12:00:00Z"))).toBe("2027-01-01T00:00:00.000Z");
     expect(nextUtcMidnight(new Date("2028-02-28T12:00:00Z"))).toBe("2028-02-29T00:00:00.000Z");
-  });
-});
-
-describe("planOf", () => {
-  const at = new Date("2026-12-07T12:00:00.000Z");
-  it("is free with no pass", () => expect(planOf({ pass_expires_at: null }, at)).toBe("free"));
-  it("is pass while expiry is in the future", () =>
-    expect(planOf({ pass_expires_at: "2026-12-07T12:00:00.001Z" }, at)).toBe("pass"));
-  it("is free exactly at expiry", () =>
-    expect(planOf({ pass_expires_at: "2026-12-07T12:00:00.000Z" }, at)).toBe("free"));
-  it("is free after expiry and on garbage", () => {
-    expect(planOf({ pass_expires_at: "2026-12-07T11:59:59.999Z" }, at)).toBe("free");
-    expect(planOf({ pass_expires_at: "nope" }, at)).toBe("free");
   });
 });
 

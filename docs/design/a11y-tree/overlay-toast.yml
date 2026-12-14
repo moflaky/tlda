@@ -1,8 +1,0 @@
-- button "Decode this job with tl;da": Decode
-- status:
-  - paragraph: Applied to Quota Works 81?
-  - button "Close"
-  - paragraph: We’ll add it to your tracker and check in next week.
-  - button "Yes, I applied"
-  - button "Not yet"
-  - paragraph: Shared anonymously. Change in Settings.

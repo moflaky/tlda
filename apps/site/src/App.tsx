@@ -7,7 +7,7 @@ import type { Route } from "./routes";
 
 export function App({ route }: { route: Route }) {
   return (
-    <Layout home={route === "home"}>
+    <Layout>
       {route === "home" && <Landing />}
       {route === "privacy" && <Privacy />}
       {route === "terms" && <Terms />}

@@ -4,7 +4,10 @@ import { App } from "../src/App";
 import { routeFor, type Route } from "../src/routes";
 
 const html = (route: Route) => renderToStaticMarkup(<App route={route} />);
-const text = (route: Route) => html(route).replace(/<[^>]+>/g, " ");
+const text = (route: Route) =>
+  html(route)
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ");
 
 describe("routeFor", () => {
   it.each([
@@ -16,23 +19,27 @@ describe("routeFor", () => {
   ] as const)("%s → %s", (path, route) => expect(routeFor(path)).toBe(route));
 });
 
-describe("copy rules", () => {
-  it.each(["home", "privacy", "terms"] as const)("%s never calls a job fake or real", (route) => {
-    expect(text(route)).not.toMatch(/\bfake\b/i);
-    expect(text(route)).not.toMatch(/\breal (job|post|listing)s?\b|\bjob is real\b/i);
-    expect(text(route)).not.toMatch(/\btrial\b/i);
-  });
-
-  it("pricing is one-time, never a subscription that renews", () => {
+describe("landing placeholder", () => {
+  it("names the product and says it is coming soon", () => {
     const t = text("home");
-    expect(t).toContain("$19");
-    expect(t).toMatch(/one-time · 60 days/);
-    expect(t).not.toMatch(/monthly|yearly|per month|\/mo\b/i);
+    expect(t).toContain("tl;da — Job Market Index");
+    expect(t).toContain("A free, public index of tech job postings from public job boards");
+    expect(t).toContain("Coming soon.");
   });
 
-  it("the FAQ uses native <details>", () => {
-    expect(html("home").match(/<details/g)?.length).toBeGreaterThanOrEqual(5);
+  it("has no pricing, install buttons or sign-in", () => {
+    expect(text("home")).not.toMatch(/\$\d|pricing|install|chrome|sign in|add to/i);
   });
+});
+
+describe("copy rules", () => {
+  it.each(["home", "privacy", "terms"] as const)(
+    "%s never labels a posting fake or real",
+    (route) => {
+      expect(text(route)).not.toMatch(/\bfake\b/i);
+      expect(text(route)).not.toMatch(/\breal (job|post|listing)s?\b|\bjob is real\b/i);
+    },
+  );
 });
 
 describe("no runtime network", () => {
@@ -44,23 +51,15 @@ describe("no runtime network", () => {
   );
 });
 
-describe("privacy policy matches the product (SPEC §11)", () => {
-  const t = text("privacy");
-  it.each([
-    /never store it in our database/,
-    /email address/,
-    /at least 5 people/,
-    /Share my outcomes anonymously/,
-    /Stripe/,
-    /Cloudflare/,
-    /Anthropic/,
-    /Clear history/,
-    /Delete account and all data/,
-  ])("mentions %s", (re) => expect(t).toMatch(re));
-});
+describe("interim legal text", () => {
+  it("privacy: no payments or accounts, public APIs, no tracking cookies", () => {
+    const t = text("privacy");
+    expect(t).toMatch(/no accounts and takes no payments/);
+    expect(t).toMatch(/public job-board APIs/);
+    expect(t).toMatch(/no tracking cookies/);
+  });
 
-describe("terms", () => {
-  it("is clearly marked as a draft awaiting review", () => {
+  it("terms: clearly marked as a draft awaiting review", () => {
     expect(text("terms")).toMatch(/Draft: these terms are awaiting review/);
   });
 });

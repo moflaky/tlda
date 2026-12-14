@@ -2,7 +2,7 @@ import autoprefixer from "autoprefixer";
 import tailwindcss from "tailwindcss";
 
 /**
- * tokens.css (a contract file) @imports Google Fonts. The extension bundles the fonts
+ * tokens.css (a contract file) @imports Google Fonts. The site self-hosts the fonts
  * itself (src/fonts), so drop that runtime-CDN import at build time.
  */
 const stripFontCdn = {

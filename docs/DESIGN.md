@@ -1,7 +1,9 @@
+Note (2026-12-13): screens 1–13 describe the retired extension; the tokens, components, motion and accessibility rules still apply to apps/site. See docs/pivot/INDEX-SPEC.md.
+
 # tl;da — design spec
 
 Canvas (source of truth for visuals): https://claude.ai/artifact/BMtGxfpZBZteNtRakJZeRs
-Tokens: `packages/ui/tokens.css` (light values on `:root`, dark values under `[data-theme="dark"]` and `prefers-color-scheme`). Contrast of every pair: `docs/design/contrast.md`. Screen numbers below match the canvas. The tracker redesign and dark mode mockup is `docs/design/mockups/p3-polish-tracker-dark.html`.
+Tokens: `packages/ui/tokens.css` (light values on `:root`, dark values under `[data-theme="dark"]` and `prefers-color-scheme`). Contrast of every pair: `docs/design/contrast.md`. Screen numbers below match the canvas. 
 
 ## Principles
 
@@ -96,7 +98,7 @@ Close button. Headline varies by entry: "That's today's 5 free decodes" (with re
 Pass holder at 40/day sees a fair-use variant: "That's today's 40. Resets in {time}." with no offer.
 
 ### 9 · Tracker (history)
-Mockup: `docs/design/mockups/p3-polish-tracker-dark.html` 1a–1c. Top to bottom:
+Top to bottom:
 - **Header**: back, "Tracker" + the total as a small mono number, Export as an icon button (`aria-label="Export CSV"`, Pass). Free shows a lock instead (`aria-label="Export, a Pass feature"`) that opens the upsell.
 - **Pipeline summary**: four cells, All / Saved / Applied / Interview, each a count over a label. They are `aria-pressed` buttons and the stage filter; the selected one has the highlight-soft fill and a 3px highlight bar. The counts cover the whole tracker whatever is filtered (one unfiltered pass on open, then adjusted locally on status change, delete and undo).
 - **Search + Filter**: search input (44px, placeholder "Search jobs") and a "Filter" button (count badge when active) opening a menu with **Waiting** (applied, no update for 7 days; turning it on selects the Applied stage), **High ghost risk** and **70+ fit**. They combine with the stage and each other. Active filters appear as removable tags under the search (`aria-label="Remove filter …"`).

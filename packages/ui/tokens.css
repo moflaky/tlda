@@ -1,6 +1,6 @@
 /* tl;da design tokens — "highlighter on paper". Source: design canvas, Brand board. */
 /* Fonts (Inter 400-700, Space Grotesk 500-700, JetBrains Mono 400-500) are self-hosted by each app
-   via @font-face (see apps/extension/src/styles.css). No runtime font requests. */
+   via @font-face. No runtime font requests. */
 
 :root {
   color-scheme: light;

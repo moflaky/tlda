@@ -18,8 +18,6 @@ for (const colorScheme of ["light", "dark"] as const) {
           });
           await page.goto(route);
           await page.evaluate(() => document.fonts.ready);
-          for (const d of await page.locator("details").all())
-            await d.evaluate((e) => ((e as HTMLDetailsElement).open = true));
 
           const { violations } = await new AxeBuilder({ page })
             .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
@@ -34,6 +32,13 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
   }
 }
+
+test("home shows the placeholder", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("h1")).toHaveText("tl;da — Job Market Index");
+  await expect(page).toHaveTitle(/Job Market Index/);
+  await expect(page.getByText("Coming soon.")).toBeVisible();
+});
 
 test("each route has its own title and h1", async ({ page }) => {
   for (const [route, h1] of [

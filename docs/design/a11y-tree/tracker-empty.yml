@@ -1,9 +1,0 @@
-- banner:
-  - button "Back"
-  - heading "Tracker0" [level=1]
-  - button "Export, a Pass feature"
-- main:
-  - paragraph: Your job hunt, in one list
-  - paragraph: Decode a job post and it lands here. Mark it applied and we’ll ask if you heard back.
-  - button "Open a job post"
-  - paragraph: Free plan keeps 50 jobs; anything you applied to is kept for good.

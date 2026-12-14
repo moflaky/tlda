@@ -1,26 +1,30 @@
 # tl;da — agent instructions
 
-tl;da (too long; didn't apply) is a Chrome extension that tells job seekers whether a post is worth their time: ghost-job risk with reasons (including a check of the company's own careers page), real requirements, red flags, salary signal, a fit score against their resume, and company response rates pooled from users. It also tracks applications and follows up. Free plan + a one-time $19 / 60-day Job Hunt Pass.
+tl;da (too long; didn't apply) is a free, public **Job Market Index** at tlda.app. A Cloudflare Worker
+crawls the public job-board APIs of Greenhouse, Lever and Ashby, tracks every posting over time, and
+the site shows facts nobody else publishes: how long postings stay open, which are reposted, which
+companies are hiring or slowing down, and what pay ranges postings list. It is a portfolio piece that
+costs nothing to run beyond the domain.
 
 Read these before writing code:
 
-1. `docs/SPEC.md`: architecture, API, data model, cost and abuse rules. This is the source of truth.
-2. `docs/DESIGN.md`: tokens, components, and every screen with its states.
-3. `docs/PROMPTS.md`: the model calls, their inputs, and their JSON output.
-4. The current phase file in `docs/phases/`. Work one task card at a time, in order, unless a card says it can run in parallel.
-
-The visual design lives on the design canvas: https://claude.ai/artifact/BMtGxfpZBZteNtRakJZeRs (screens are numbered 1–11; DESIGN.md uses the same numbers).
+1. `docs/pivot/INDEX-SPEC.md`: the product, data model, jobs, API, pages and phases. Source of truth.
+2. `docs/pivot/LIMITS.md`: Cloudflare free-tier limits and how the crawler is sized to them.
+3. `docs/PROGRESS.md`: what is done, in progress and waiting on Matthew.
+4. `docs/DESIGN.md`: tokens, components, motion and accessibility rules (its screens describe the
+   retired extension; the system still applies to `apps/site`).
 
 ## Repo layout
 
 ```
 apps/
-  api/          Cloudflare Worker (Hono + Drizzle + D1). Also serves apps/site build as static assets.
-  extension/    Chrome MV3 extension (React + Vite + CRXJS + Tailwind)
-  site/         Marketing SPA (Vite + React) — Phase 3
+  api/          Cloudflare Worker (Hono + Drizzle + D1): crawler crons/queue, rollups, read API.
+                Also serves the apps/site build as static assets.
+  site/         Public web app (Vite + React)
 packages/
-  shared/       Zod schemas, TS types, constants (plans, limits, prices). Imported by api + extension.
-  ui/           tokens.css + Tailwind preset shared by extension and site
+  shared/       Zod schemas, TS types, constants. Imported by api + site.
+  ui/           tokens.css + Tailwind preset
+data/           companies.json seed list (from phase I1)
 docs/
 ```
 
@@ -30,37 +34,44 @@ docs/
 pnpm install
 pnpm -r typecheck
 pnpm -r test
+pnpm lint
+pnpm e2e                         # site e2e (Playwright, axe)
 pnpm --filter api dev            # wrangler dev, local D1, http://localhost:8787
 pnpm --filter api db:migrate     # wrangler d1 migrations apply tlda --local
-pnpm --filter extension dev      # vite build --watch → load apps/extension/dist unpacked
 ```
 
-## Tools you have
+## Tools
 
-See `docs/CONNECTORS.md`. Project MCP servers (`.mcp.json`): Cloudflare (bindings, API, observability, docs), Stripe, Chrome DevTools (with extension tools), Playwright. CLIs: `wrangler`, `stripe`, `gh`, `pnpm`.
-- Prefer CLIs for repeatable steps that belong in scripts (migrations, deploys, `stripe listen`); use MCP servers for one-off setup and debugging.
-- Stripe: test mode only unless the task card says live. Never create live-mode objects on your own.
-- Cloudflare: never delete a D1 database, Worker or DNS record without asking.
-- After any extension change, rebuild, then `reload_extension` (chrome-devtools MCP) and check the side panel before calling the task done.
-- If a step needs a human (see "Human-only steps" in CONNECTORS.md), stop and list exactly what to do and which value to paste where.
+See `docs/CONNECTORS.md`. CLIs: `wrangler`, `gh`, `pnpm`. Cloudflare docs MCP for limits and APIs.
+- Cloudflare: never delete a D1 database, Worker or DNS record. No `--remote` D1 command and no
+  deploy without Matthew.
+- If a step needs a human, stop and list exactly what to do and which value to paste where.
 
 ## Rules
 
-- **Contracts first.** Request/response shapes, plan limits and model names come from `packages/shared`. Never redefine a type locally. If a contract must change, change it in `packages/shared` and note it in the task's PR summary.
-- **No model call without the gate.** Every route that calls a model goes through `guardedModelCall()` (task P1-07): validate → rate limit → quota → spend breaker → call → record cost. Writing a direct `fetch` to a model provider anywhere else is a bug.
-- **Ghost risk is rules, not AI.** Scoring lives only in `packages/shared/src/ghost.ts` with weights in `plans.ts`. Never label a job "fake" or "real" in code, copy or API fields; show the level and its reasons.
-- **No scraping of third-party job sites.** Outside data comes only from the page the user is on and the ATS vendors' public job-board APIs (Greenhouse, Lever, Ashby).
-- **Crowd stats respect the threshold.** Company outcome counts are null below `CROWD.minReports`, never per job, never with user identity.
-- **Resume text is never persisted server-side.** Not in D1, not in logs. Log hashes and token counts only.
-- **Money is integer micro-dollars** (`1_000_000 = $1`). No floats for money.
-- **Secrets** live in `.dev.vars` locally and `wrangler secret` in prod. Never in the extension bundle. The extension only knows `API_BASE_URL`.
-- **Styling** uses tokens from `packages/ui/tokens.css` via the Tailwind preset. No raw hex values in components.
-- **Accessibility:** real `<button>`/`<a>`, `aria-label` on icon-only buttons, 44px touch targets, visible focus ring.
-- Keep the extension's permissions exactly as in `apps/extension/manifest.json`. Adding a permission needs a note in the PR summary (Web Store reviewers check this).
+- **Zero spend.** Cloudflare free tier only (see LIMITS.md). No paid APIs. No AI in the product path.
+- **Facts, not verdicts.** Never label a posting "fake", "real" or "ghost" in code, copy or API fields.
+  Say what was observed: "open 143 days", "reposted 4 times".
+- **Public ATS APIs only.** Greenhouse, Lever, Ashby public job-board endpoints. Generic User-Agent
+  (no personal email), bounded concurrency, back off on 429/5xx. No scraping of other sites.
+- **No live crawling in tests.** Tests use recorded fixtures. Live dry runs are manual and small.
+- **A failed crawl never closes a posting.** Closing needs 2 consecutive successful crawls without it.
+- **Contracts first.** Request/response shapes and constants come from `packages/shared`. Never
+  redefine a type locally; change it in shared and note it in the PR summary.
+- **Writes scale with change.** Don't write rows for unchanged postings; aggregate in SQL; pages read
+  rollup tables, never raw postings per request.
+- **Money is integer minor units** per year, with the original period kept. No floats for money.
+- **No personal data in logs.** v1 has no user accounts.
+- **Secrets** live in `.dev.vars` locally and `wrangler secret` in prod. Never print them.
+- **Styling** uses tokens from `packages/ui/tokens.css` via the Tailwind preset. No raw hex.
+- **Accessibility:** real `<button>`/`<a>`, `aria-label` on icon-only buttons, 44px touch targets,
+  visible focus ring, chart table fallbacks, axe 0 serious.
+- LF line endings and valid UTF-8. Small Conventional Commits.
 
 ## Definition of done (every task)
 
-- Acceptance criteria in the task card all pass.
-- `pnpm -r typecheck` and `pnpm -r test` pass.
-- New logic has unit tests (Vitest). Worker routes are tested with `@cloudflare/vitest-pool-workers` or Hono's `app.request()`.
+- The phase's "done when" in INDEX-SPEC.md §9 passes.
+- `pnpm -r typecheck`, `pnpm -r test` and `pnpm lint` pass; `pnpm e2e` when the site changed.
+- New logic has Vitest unit tests. Worker routes are tested with Hono's `app.request()`.
+- A separate QA agent verifies the phase before it is committed as done.
 - Summary lists: what changed, how to try it, anything deferred.

@@ -9,7 +9,7 @@ const REAL_ROOTS: Record<AtsProvider, string> = {
 };
 
 /**
- * Public, read-only, no-auth list endpoints (SPEC §4.2). With ATS_BASE_URL_OVERRIDE the mock is
+ * Public, read-only, no-auth list endpoints. With ATS_BASE_URL_OVERRIDE the mock is
  * addressed as `{override}/{provider}{same path as the real API}` so one mock serves all three.
  */
 export function listEndpoint(board: Board, baseUrl?: string): string {

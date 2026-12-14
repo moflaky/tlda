@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CONTACT_EMAIL, STORE_URL } from "./links";
+import { CONTACT_EMAIL } from "./links";
 
 export function Logo() {
   return (
@@ -19,8 +19,7 @@ export function Logo() {
   );
 }
 
-export function Layout({ children, home }: { children: ReactNode; home: boolean }) {
-  const anchor = (id: string) => (home ? `#${id}` : `/#${id}`);
+export function Layout({ children }: { children: ReactNode }) {
   return (
     <>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:m-2 btn-primary">
@@ -34,20 +33,6 @@ export function Layout({ children, home }: { children: ReactNode; home: boolean 
           <Logo />
           <span className="font-display font-bold text-xl">tl;da</span>
         </a>
-        <div className="flex items-center gap-6 flex-wrap font-medium">
-          <a href={anchor("how")} className="no-underline hidden sm:inline">
-            How it works
-          </a>
-          <a href={anchor("pricing")} className="no-underline">
-            Pricing
-          </a>
-          <a href={anchor("faq")} className="no-underline">
-            FAQ
-          </a>
-          <a href={STORE_URL} className="btn-primary">
-            Add to Chrome
-          </a>
-        </div>
       </nav>
       <main id="main" tabIndex={-1} className="outline-none">
         {children}

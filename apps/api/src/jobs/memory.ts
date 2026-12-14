@@ -1,11 +1,11 @@
-/** Job memory (SPEC §4.2 step 2) and repost detection (SPEC §4.3). */
-import type { JobAnalysis, JobInput } from "@tlda/shared";
+/** Job memory and repost detection. */
+import type { JobInput } from "@tlda/shared";
 import { nowIso } from "../lib/clock";
 import { jobHash } from "./validate";
 import { normalizeCompany, normalizeTitle } from "./normalize";
 import { hamming, simhash64 } from "./simhash";
 
-/** SPEC §4.3 near-duplicate threshold (not in @tlda/shared plans.ts; flagged in report). */
+/** Near-duplicate threshold: max Hamming distance between simhashes. */
 export const REPOST_HAMMING_MAX = 6;
 
 /**
@@ -16,14 +16,13 @@ const MAX_CANDIDATES = 90;
 
 /**
  * Upserts the job and records this (url, posted_at) sighting. Idempotent for the same
- * (job_hash, url): the sighting is inserted once; decode_count counts decodes and always grows.
- * `usState` comes from the analysis when there is one (SPEC §4.1: analysis `usState`), never
- * guessed from the free-text location.
+ * (job_hash, url): the sighting is inserted once; seen_count counts sightings and always grows.
+ * `usState` is optional and never guessed from the free-text location.
  */
 export async function rememberJob(
   db: D1Database,
   job: JobInput,
-  analysis?: { job: Pick<JobAnalysis["job"], "usState"> } | null,
+  opts: { usState?: string | null } = {},
 ): Promise<{ jobHash: string }> {
   const hash = await jobHash(job.text);
   const at = nowIso();
@@ -31,11 +30,11 @@ export async function rememberJob(
   await db.batch([
     db
       .prepare(
-        `INSERT INTO jobs (job_hash, company_key, company_name, title, title_norm, simhash, us_state, first_seen_at, last_seen_at, decode_count)
+        `INSERT INTO jobs (job_hash, company_key, company_name, title, title_norm, simhash, us_state, first_seen_at, last_seen_at, seen_count)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
          ON CONFLICT(job_hash) DO UPDATE SET
            last_seen_at = excluded.last_seen_at,
-           decode_count = decode_count + 1,
+           seen_count = seen_count + 1,
            us_state = COALESCE(excluded.us_state, jobs.us_state)`,
       )
       .bind(
@@ -45,7 +44,7 @@ export async function rememberJob(
         job.title,
         normalizeTitle(job.title),
         simhash64(job.text),
-        analysis?.job.usState ?? null,
+        opts.usState ?? null,
         at,
         at,
       ),
@@ -55,29 +54,22 @@ export async function rememberJob(
          VALUES (?, ?, ?, ?, ?, ?)
          ON CONFLICT(job_hash, url) DO NOTHING`,
       )
-      .bind(
-        hash,
-        job.url,
-        job.source,
-        job.meta.postedAt ?? null,
-        job.meta.repostedLabel ? 1 : 0,
-        at,
-      ),
+      .bind(hash, job.url, job.source, job.meta.postedAt ?? null, 0, at),
   ]);
   return { jobHash: hash };
 }
 
 /**
- * repostsSeen for computeGhostRisk (SPEC §4.3).
+ * How many times this posting has been listed again.
  *
- * Call AFTER rememberJob() for the current decode, so this job's own sighting is counted.
+ * Call AFTER rememberJob() for the current posting, so its own sighting is counted.
  *
  * Cluster = this job plus every job with the same company_key + title_norm and a different
  * job_hash whose simhash is within REPOST_HAMMING_MAX bits (SQL narrows, the Worker checks Hamming).
  * Count distinct (url, posted_at) sightings across the whole cluster and subtract 1: the first
  * listing is the original, every further distinct listing is a repost.
  *
- * Examples: A at /1 -> 0. A re-decoded at /1 -> 0. A at /1 then /2 -> 1. A at /1, near-duplicate
+ * Examples: A at /1 -> 0. A seen again at /1 -> 0. A at /1 then /2 -> 1. A at /1, near-duplicate
  * A' at /3 -> 1; adding A at /2 -> 2. A different role or company -> 0.
  * Identical text under two companies shares one job_hash (jobs PK), so it is treated as one posting.
  * Note job_sightings is keyed (job_hash, url), so a new posted_at on an already-seen URL is not stored.

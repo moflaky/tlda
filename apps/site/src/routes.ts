@@ -10,7 +10,7 @@ export function routeFor(pathname: string): Route {
 }
 
 export const TITLES: Record<Route, string> = {
-  home: "tl;da — read between the lines of any job post",
+  home: "tl;da — Job Market Index",
   privacy: "Privacy policy · tl;da",
   terms: "Terms of use · tl;da",
   "not-found": "Page not found · tl;da",
