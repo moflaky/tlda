@@ -4,9 +4,10 @@ import { apiError, HttpError } from "./lib/errors";
 import { nowIso } from "./lib/clock";
 import { applyDevClock } from "./lib/devClock";
 import { handleCrawlBatch, runDispatchCron } from "./crawl";
-import { purge, report } from "./cron";
+import { runDaily } from "./cron";
+import { registerReadRoutes, type ReadDeps } from "./read";
 
-export function createApp() {
+export function createApp(deps: ReadDeps = {}) {
   const app = new Hono<{ Bindings: Env }>();
 
   app.use("*", async (c, next) => {
@@ -15,6 +16,8 @@ export function createApp() {
   });
 
   app.get("/v1/health", (c) => c.json({ ok: true, time: nowIso() }));
+
+  registerReadRoutes(app, deps);
 
   app.notFound((c) => apiError(c, "not_found", "Not found", 404));
   app.onError((err, c) => {
@@ -29,9 +32,9 @@ export function createApp() {
 const app = createApp();
 
 export const CRONS = {
-  purge: "0 8 * * *",
-  report: "15 8 * * *",
   dispatch: "5 * * * *",
+  /** Rollup (previous UTC day) -> purge -> crawl-health report. */
+  daily: "30 0 * * *",
 } as const;
 
 export async function runScheduled(
@@ -44,11 +47,8 @@ export async function runScheduled(
     case CRONS.dispatch:
       await runDispatchCron(env);
       return;
-    case CRONS.purge:
-      await purge(env);
-      return;
-    case CRONS.report:
-      await report(env);
+    case CRONS.daily:
+      await runDaily(env);
       return;
     default:
       console.warn("unknown cron", event.cron);

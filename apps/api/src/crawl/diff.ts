@@ -3,7 +3,14 @@
  * out. Pure (no D1, no clock, no network) so every row of the I1-DESIGN diff table is unit-testable.
  * Only called after a SUCCESSFUL fetch; a failed or too_large crawl never reaches it, so it closes nothing.
  */
-import { CRAWL, normalizeLocation, normalizeTitle, type PostingEventKind } from "@tlda/shared";
+import {
+  CRAWL,
+  normalizeLocation,
+  normalizeTitle,
+  roleFamily,
+  type PostingEventKind,
+  type RoleFamily,
+} from "@tlda/shared";
 import { textPay } from "./compensation";
 import { NO_SALARY, type FetchedJob, type SalaryFields } from "./types";
 
@@ -51,6 +58,10 @@ export interface PostingFields {
   salary_period: "year" | "month" | "hour" | null;
   salary_source: "structured" | "parsed" | "none";
   detail_status: "pending" | "done" | "n/a";
+  /** Derived by the shared rules from the tracked fields; not part of change_hash. */
+  role: RoleFamily;
+  city: string | null;
+  state: string | null;
   url: string;
   change_hash: string;
 }
@@ -256,9 +267,10 @@ function buildFields(job: FetchedJob, r: Resolved, memo: LocationMemo): PostingF
     memo.set(job.locationRaw, loc);
   }
   const remote: 0 | 1 | null = job.remoteHint ? 1 : loc ? (loc.remote ? 1 : 0) : null;
+  const titleNorm = normalizeTitle(job.title);
   return {
     title: job.title,
-    title_norm: normalizeTitle(job.title),
+    title_norm: titleNorm,
     department: job.department,
     location_raw: job.locationRaw,
     location_norm: loc ? loc.norm : null,
@@ -270,6 +282,9 @@ function buildFields(job: FetchedJob, r: Resolved, memo: LocationMemo): PostingF
     salary_period: r.s.period,
     salary_source: r.s.source,
     detail_status: r.detailStatus,
+    role: roleFamily(titleNorm),
+    city: loc?.city ?? null,
+    state: loc?.state ?? null,
     url: job.url,
     change_hash: r.hash,
   };

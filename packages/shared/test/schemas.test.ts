@@ -24,8 +24,7 @@ describe.each(cases)("%s", (_name, schema, valid, invalid) => {
 });
 
 describe("limits", () => {
-  it("exposes rate limits and the pay-transparency states", () => {
-    expect(S.RATE_LIMITS.perMinute).toBeLessThan(S.RATE_LIMITS.perHour);
+  it("exposes the pay-transparency states", () => {
     expect(S.PAY_TRANSPARENCY_STATES).toContain("CA");
   });
 });

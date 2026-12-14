@@ -67,9 +67,8 @@ describe("app", () => {
   it("scheduled dispatches known crons without throwing", async () => {
     const ctx = { waitUntil() {} };
     const { db, dispose } = createTestDb(); // the careers cron reads D1
-    await runScheduled({ cron: "20 * * * *" }, testEnv(db), ctx);
-    await runScheduled({ cron: "0 8 * * *" }, testEnv(db), ctx); // purge
-    await runScheduled({ cron: "15 8 * * *" }, testEnv(db), ctx); // report: no URL, skips
+    await runScheduled({ cron: "5 * * * *" }, testEnv(db), ctx); // crawl dispatch
+    await runScheduled({ cron: "30 0 * * *" }, testEnv(db), ctx); // daily: rollup, purge, report (no URL, skips)
     await runScheduled({ cron: "* * * * *" }, testEnv(db), ctx); // unknown: warns
     await dispose();
   });

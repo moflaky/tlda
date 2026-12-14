@@ -9,9 +9,9 @@ Orchestrator: Claude (Opus). Builders and QA: subagents (Sonnet/Haiku). One bran
 
 | Phase | Branch / PR | Status | QA |
 |---|---|---|---|
-| I0 · Cut | `index/i0-cut`, PR #4 | Done, PR open | PASS (qa-engineer, 2026-12-13): typecheck, api 113 / shared 18 / site 16 / ui 5 tests, lint, site e2e 14/14, migration 0002 on fresh local D1 |
-| I1 · Ingest | `index/i1-ingest`, PR #5 (stacked on #4) | Done, PR open | PASS (qa-engineer, 2026-12-13) + 4 findings fixed: api 174 / shared 104 tests, lint, e2e 14/14, 0003 on fresh local D1, seed:load 312 idempotent |
-| I2 · Read API + rollups | — | Not started | — |
+| I0 · Cut | `index/i0-cut`, PR #4 | Merged | PASS (qa-engineer, 2026-12-13): typecheck, api 113 / shared 18 / site 16 / ui 5 tests, lint, site e2e 14/14, migration 0002 on fresh local D1 |
+| I1 · Ingest | `index/i1-ingest`, PR #5 | Merged | PASS (qa-engineer, 2026-12-13) + 4 findings fixed: api 174 / shared 104 tests, lint, e2e 14/14, 0003 on fresh local D1, seed:load 312 idempotent |
+| I2 · Read API + rollups | `index/i2-api`, PR #6 | Done, PR open | PASS (qa-engineer, 2026-12-13) + 4 findings fixed: api 234 / shared 205 tests, lint, e2e 14/14 |
 | I3 · Web app | — | Not started | — |
 | I4 · Ship | — | Waits for Matthew | — |
 
@@ -42,6 +42,19 @@ Orchestrator: Claude (Opus). Builders and QA: subagents (Sonnet/Haiku). One bran
 - Scripts: `seed:load` (local), `fixtures:record`, `crawl:dry` (live, manual).
 - Follow-ups (LIMITS.md): chunked processing for too_large boards; re-measure CPU on Workers in I4.
 
+## I2 · Read API + rollups (2026-12-13)
+
+- Migration 0004: `postings.role/city/state` (rules `roleFamily` in shared), `company_daily`,
+  `market_daily` (dimensions all/role/state/remote), `meta`; `rate_buckets` dropped.
+- Daily cron `30 0 * * *`: rollup (in D1 SQL, 7-day catch-up, skipped ranges reported) → purge → crawl
+  health report. Crons used: 2 of 5.
+- `/v1` pulse, companies (+search, detail, postings), postings/:id, explore, Atom feed per company;
+  Zod schemas in shared; Cache API keyed by rollup day; Workers Rate Limiting binding on cache misses
+  (no D1 writes).
+- Measured: rollup ~1.74 M rows read/day at 47 k open postings, flat against closed history; ceiling
+  ~120 k open postings (LIMITS.md). Also fixed: `routes` sat inside `[assets]`, so the tlda.app domain
+  would never have applied.
+
 ## Decisions
 
 - 2026-12-13 · Google sign-in removed in I0 (v1 has no accounts; feeds instead of email digests).
@@ -57,4 +70,6 @@ Orchestrator: Claude (Opus). Builders and QA: subagents (Sonnet/Haiku). One bran
 ## Waiting on Matthew
 
 - Nothing for I0–I3. I4 needs: `wrangler login`, D1 create (remote), `wrangler queues create tlda-crawl`, secrets, deploy.
+- Optional: `apps/api/.dev.vars` still holds old Anthropic/Stripe/Google secrets; nothing reads them now.
+  Delete those lines and revoke the keys at each provider.
 - Optional: delete the stray `G:\tmp_dev.log` from an earlier session.

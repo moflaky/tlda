@@ -107,3 +107,50 @@ instead of one 80-90k-row day. Steady-state writes are a few thousand per day.
    notes), then adjust `maxBoardBytes` / `maxBoardJobs`; both are one-line constants.
 
 Sizes everywhere here and in the guard are counted in characters (`text.length`), not bytes. The JSON is mostly ASCII, so the difference is small.
+
+## I2: read API and rollups (measured 2026-12-13)
+
+Measured against local D1 (`pnpm --filter api db:reset && seed:load && seed:synthetic`): 312 real companies with
+65,213 invented postings (46,666 open, 150 per company on average, 4,936 closed in the last day), 30 rolled-up
+days. `rows_read` is what the local D1 reports in `meta.rows_read`; every response carries it as
+`x-d1-rows-read` on a cache miss. A cache hit reads nothing from D1. Re-measure on the deployed Worker in I4.
+
+| Endpoint (cold, cache miss) | Rows read | Notes |
+|---|---|---|
+| `GET /v1/pulse` | 50 | `meta` 2, week 7 + 1, pay-transparency 12 + 1, longest open 10 via `idx_postings_open_start` (+10 company lookups), movers come from one `meta` row. Budget was about 5k. |
+| `GET /v1/companies` (first page) | 51 | keyset on `idx_companies_name`. |
+| `GET /v1/companies?q=sta` | 312 | substring search cannot use an index; the table is tiny. Cached 10 min, rate limited. |
+| `GET /v1/companies/:slug` | 33 | company 1, `company_daily` series up to 90, latest pay-by-role cell 1. |
+| `GET /v1/companies/:slug/postings` (open, 50 per page) | 550 to 660 | all the company's open rows are read and sorted per page (about 2 per open posting, 330 open at the largest synthetic company); only one company, index-bound. |
+| `GET /v1/companies/:slug/postings?status=closed` | 204 | `idx_postings_company_closed` already ordered; 51 rows + repost chain lookups. |
+| `GET /v1/postings/:id` | 14 | posting, company, events, chain. |
+| `GET /v1/explore` (any one filter) | 31 | one contiguous `market_daily` range (primary key is `(dimension, key, day)`). |
+| `GET /v1/feeds/companies/:slug.atom` | 1,600 to 1,800 | all events of the company's postings, sorted, newest 50 kept. Cached 10 min; the heaviest read endpoint. |
+
+Daily cron (`30 0 * * *`), one rollup day: **1.74 M rows read, 340 written** (company_daily 0.57 M, market_daily
+1.15 M, movers 0.02 M), about 35% of the 5 M/day read limit. The local counter includes rows the engine reads
+back from materialized CTEs and sort buffers; whether production D1 counts those is unverified, so the number is
+treated as an upper bound. It depends on the open inventory (here 46.7 k, so about 37 x open), not on the closed history: postings are found
+only through `idx_postings_company_closed` (open set, and the range closed on or after the day). Checked two ways:
+a test asserts the query plan has no table scan and that results are identical after adding 100 k old closed
+postings, and `seed:synthetic -- --flat-check` measured 1,741,417 rows read before and 1,741,417 after adding 100 k
+closed postings. The ~5 x open target is not met: per-posting medians and pay percentiles need the open set grouped
+and sorted per group (company, then four market dimensions). Getting to ~5 x needs day-over-day histogram state
+(an I3+ change). First versions of
+the SQL read 3.3 M; grouping into `(group, days_open)` cells before the window functions, materializing the
+base once and reading only open postings with a USD range for pay cut it to this. If it ever needs to be
+lower: roll up `remote` and `state` weekly, or split the daily cron's rollup across two days of the week.
+
+**Ceiling (orchestrator, 2026-12-13):** with crawl reads (~50 k/day) and cached API traffic, the 5 M/day read
+limit allows roughly 120 k open postings (about 2.5 x the seed list's inventory) before the rollup needs the
+weekly split or histogram state. Watch `rows_read` in the D1 dashboard after I4; act at 3 M/day.
+
+Writes: migration 0004 adds two partial indexes on `postings`. `idx_postings_open_start` costs one extra row
+written when a posting with a known start is inserted and one more when it closes; `idx_postings_repost_of`
+only for reposts. A first crawl therefore writes about 4 rows per posting instead of 3 (about 370 per board),
+so the bootstrap cap of 100 first crawls a day is about 37 k rows. The rollup writes about 340 rows a day.
+
+Rate limit: the Workers Rate Limiting binding `API_LIMITER` (120 requests per 60 s per hashed IP), checked only
+on cache misses, writes nothing to D1. The old `rate_buckets` table is dropped. Cron Triggers used: 2 of 5.
+
+Pay percentiles (rollup): p25 and p75 are nearest rank over range midpoints; the median (market `salary_p50` and the company pay-by-role `median`) averages the two middle values when the count is even, rounded to a whole minor unit. Rollup catch-up runs the most recent 7 missing days; an older gap is skipped, logged and shown in the daily report (`Rollup skipped days`).

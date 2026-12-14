@@ -18,6 +18,8 @@ export interface ReportData {
   openPostings: number;
   /** Companies by last_status, e.g. too_large 3. */
   statuses: { status: string; n: number }[];
+  /** Days the rollup could not catch up after an outage (`meta.rollup_skipped`), or null. */
+  rollupSkipped: string | null;
 }
 
 export async function collectReport(env: Env, at: Date = now()): Promise<ReportData> {
@@ -57,6 +59,12 @@ export async function collectReport(env: Env, at: Date = now()): Promise<ReportD
     companies: totals?.companies ?? 0,
     openPostings: totals?.openPostings ?? 0,
     statuses: statuses.results,
+    rollupSkipped:
+      (
+        await db
+          .prepare("SELECT value FROM meta WHERE key = 'rollup_skipped'")
+          .first<{ value: string }>()
+      )?.value ?? null,
   };
 }
 
@@ -69,6 +77,7 @@ export function formatReport(r: ReportData): string {
     `Crawl: ${r.runs} runs, ${r.dispatched} boards dispatched, ${r.ok} ok, ${r.failed} failed`,
     `Postings: ${r.opened} opened, ${r.closed} closed (${r.openPostings} open across ${r.companies} companies)`,
     `Board status: ${statuses}`,
+    ...(r.rollupSkipped ? [`Rollup skipped days: ${r.rollupSkipped}`] : []),
   ].join("\n");
 }
 

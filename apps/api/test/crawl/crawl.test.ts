@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { CRAWL } from "@tlda/shared";
+import { CRAWL, normalizeLocation, roleFamily } from "@tlda/shared";
 import { crawlCompany, type Board, type CompanyRow, type CrawlDeps } from "../../src/crawl";
 import { createTestDb } from "../helpers/db";
 import {
@@ -172,6 +172,22 @@ describe("Lever board, day by day (recorded fixture)", () => {
     const d = JSON.parse(ev[0]!.detail_json!);
     expect(d.fields).toEqual(["title"]);
     expect(d.changes.title).toEqual([before!.title, "Renamed Role"]);
+  });
+
+  it("sets role, city and state from the shared rules at insert and again on an edit", async () => {
+    await crawl(company, withJobs(base), 0);
+    const rows = await postings("outreach");
+    for (const r of rows) {
+      const loc = r.location_raw ? normalizeLocation(r.location_raw) : null;
+      expect(r.role).toBe(roleFamily(r.title_norm));
+      expect(r.city).toBe(loc?.city ?? null);
+      expect(r.state).toBe(loc?.state ?? null);
+    }
+    expect(rows.some((r) => r.state !== null)).toBe(true);
+    const edited = clone(base);
+    edited[2]!.text = "Senior Product Designer";
+    await crawl(company, withJobs(edited), 1);
+    expect((await posting("outreach", base[2]!.id))!.role).toBe("design");
   });
 
   it("missing once is not closed; seen again clears it; missing twice closes at the first miss", async () => {

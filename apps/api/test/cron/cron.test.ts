@@ -1,13 +1,11 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { setClock } from "../../src/lib/clock";
 import { CRONS, runScheduled } from "../../src/index";
-import { collectReport, formatReport, purge, report } from "../../src/cron";
+import { collectReport, formatReport, purge, report, runDaily } from "../../src/cron";
 import { createTestDb, testEnv } from "../helpers/db";
 
-const NOW = "2026-12-08T08:15:00.000Z";
+const NOW = "2026-12-08T00:30:00.000Z";
 const YDAY = "2026-12-07";
-const OLD_DAY = "2026-12-01"; // more than 2 days before NOW
-const NEW_DAY = "2026-12-07";
 const URL = "https://discord.example/api/webhooks/SECRET-TOKEN";
 
 let db: D1Database;
@@ -33,7 +31,15 @@ const ids = async (sql: string) =>
 
 async function reset() {
   await db.exec("PRAGMA foreign_keys = OFF");
-  for (const t of ["rate_buckets", "posting_events", "postings", "crawl_runs", "companies"])
+  for (const t of [
+    "company_daily",
+    "market_daily",
+    "meta",
+    "posting_events",
+    "postings",
+    "crawl_runs",
+    "companies",
+  ])
     await db.exec(`DELETE FROM ${t}`);
   await db.exec("PRAGMA foreign_keys = ON");
 }
@@ -56,36 +62,47 @@ const company = (
   );
 
 describe("purge", () => {
+  const event = (posting: number, kind: string, at: string) =>
+    run("INSERT INTO posting_events (posting_id, kind, at) VALUES (?, ?, ?)", posting, kind, at);
+
   beforeEach(async () => {
     await reset();
-    for (const d of [OLD_DAY, NEW_DAY]) {
-      await run("INSERT INTO rate_buckets VALUES ('k1',?,1)", `m:${d}T10:00`);
-      await run("INSERT INTO rate_buckets VALUES ('k1',?,1)", `h:${d}T10`);
-    }
-    // the dataset, all old: must survive
     await company("acme", "ok", 1);
-    await run(
-      `INSERT INTO postings (company_id, ats_job_id, title, title_norm, url, change_hash, first_seen_at)
-       VALUES (1, 'j1', 'Eng', 'eng', 'https://x.test/1', 'h', '2026-12-01')`,
-    );
-    await run(
-      "INSERT INTO posting_events (posting_id, kind, at) VALUES (1, 'opened', '2026-12-01')",
-    );
+    for (const j of ["j1", "j2"])
+      await run(
+        `INSERT INTO postings (company_id, ats_job_id, title, title_norm, url, change_hash, first_seen_at)
+         VALUES (1, ?, 'Eng', 'eng', 'https://x.test/1', 'h', '2026-12-01')`,
+        j,
+      );
+    await run("INSERT INTO crawl_runs (started_at) VALUES ('2026-01-01T00:00:00.000Z')"); // > 180 days
+    await run("INSERT INTO crawl_runs (started_at) VALUES ('2026-12-07T00:00:00.000Z')");
+    await event(1, "opened", "2026-12-01T00:00:00.000Z");
+    await event(1, "closed", "2026-12-02T00:00:00.000Z");
+    for (let i = 0; i < 53; i++)
+      await event(1, "edited", `2026-12-03T00:${String(i).padStart(2, "0")}:00.000Z`);
+    for (let i = 0; i < 3; i++) await event(2, "edited", `2026-12-03T01:0${i}:00.000Z`);
   });
 
-  it("deletes old rate buckets and keeps everything else", async () => {
-    expect(await purge(testEnv(db))).toEqual({ rateBuckets: 2 });
-    expect(await ids("SELECT bucket AS k FROM rate_buckets")).toEqual([
-      `h:${NEW_DAY}T10`,
-      `m:${NEW_DAY}T10:00`,
-    ]);
+  it("drops old crawl runs and edit events beyond the cap, newest kept", async () => {
+    expect(await purge(testEnv(db))).toEqual({ crawlRuns: 1, editedEvents: 3 });
+    expect(await count("crawl_runs")).toBe(1);
+    const kept = await db
+      .prepare(
+        "SELECT MIN(at) AS first FROM posting_events WHERE posting_id = 1 AND kind = 'edited'",
+      )
+      .first<{ first: string }>();
+    expect(kept!.first).toBe("2026-12-03T00:03:00.000Z"); // the 3 oldest edits went
+    expect(await count("posting_events")).toBe(2 + 50 + 3);
   });
 
-  it("never touches the dataset tables", async () => {
+  it("never removes opened or closed events, postings, or companies", async () => {
     await purge(testEnv(db));
+    expect(await ids("SELECT kind AS k FROM posting_events WHERE kind != 'edited'")).toEqual([
+      "closed",
+      "opened",
+    ]);
     expect(await count("companies")).toBe(1);
-    expect(await count("postings")).toBe(1);
-    expect(await count("posting_events")).toBe(1);
+    expect(await count("postings")).toBe(2);
   });
 
   it("is idempotent", async () => {
@@ -142,6 +159,7 @@ describe("report", () => {
         { status: "ok", n: 2 },
         { status: "too_large", n: 1 },
       ],
+      rollupSkipped: null,
     });
     expect(formatReport(data)).toBe(EXPECTED);
   });
@@ -198,26 +216,60 @@ describe("report", () => {
   });
 });
 
-describe("runScheduled dispatch", () => {
-  it("runs purge on its cron and report on its cron", async () => {
+describe("report with a rollup gap", () => {
+  it("adds a line naming the skipped days", async () => {
     await reset();
-    await run("INSERT INTO rate_buckets VALUES ('k1',?,1)", `m:${OLD_DAY}T10:00`);
+    await db.exec(
+      "INSERT INTO meta (key, value) VALUES ('rollup_skipped', '2026-11-20..2026-11-28')",
+    );
+    const data = await collectReport(testEnv(db));
+    expect(data.rollupSkipped).toBe("2026-11-20..2026-11-28");
+    expect(formatReport(data)).toContain("Rollup skipped days: 2026-11-20..2026-11-28");
+  });
+});
+
+describe("daily cron", () => {
+  const ctx = { waitUntil() {} };
+
+  it("runs rollup, purge and report in order on its one cron", async () => {
+    await reset();
+    await run("INSERT INTO crawl_runs (started_at) VALUES ('2026-01-01T00:00:00.000Z')");
     const f = vi.fn(async () => new Response(null, { status: 204 }));
     vi.stubGlobal("fetch", f);
     const env = testEnv(db, { REPORT_WEBHOOK_URL: URL });
-    const ctx = { waitUntil() {} };
 
-    await runScheduled({ cron: CRONS.report }, env, ctx);
-    expect(f).toHaveBeenCalledTimes(1);
-    expect(await count("rate_buckets")).toBe(1); // report does not purge
-
-    await runScheduled({ cron: CRONS.purge }, env, ctx);
-    expect(f).toHaveBeenCalledTimes(1); // purge does not report
-    expect(await count("rate_buckets")).toBe(0);
+    await runScheduled({ cron: CRONS.daily }, env, ctx);
+    expect(f).toHaveBeenCalledTimes(1); // report
+    expect(await count("crawl_runs")).toBe(0); // purge
+    const day = await db
+      .prepare("SELECT value FROM meta WHERE key = 'rollup_day'")
+      .first<{ value: string }>();
+    expect(day!.value).toBe("2026-12-07"); // rollup for the day before NOW
     vi.unstubAllGlobals();
   });
 
-  it("uses the three documented crons", () => {
-    expect(Object.values(CRONS)).toEqual(["0 8 * * *", "15 8 * * *", "5 * * * *"]);
+  it("isolates steps: a failing rollup still purges and reports", async () => {
+    await reset();
+    await run("INSERT INTO crawl_runs (started_at) VALUES ('2026-01-01T00:00:00.000Z')");
+    const f = vi.fn(async () => new Response(null, { status: 204 }));
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const broken = testEnv(db, { REPORT_WEBHOOK_URL: URL });
+    const realPrepare = db.prepare.bind(db);
+    broken.DB = {
+      ...db,
+      prepare: (sql: string) => {
+        if (sql.includes("company_daily")) throw new Error("boom");
+        return realPrepare(sql);
+      },
+      batch: db.batch.bind(db),
+    } as unknown as D1Database;
+    const res = await runDaily(broken, { fetch: f as unknown as typeof fetch });
+    expect(res).toEqual({ rollup: false, purge: true, report: true });
+    expect(f).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(err.mock.calls)).not.toContain("SECRET-TOKEN");
+  });
+
+  it("uses the two documented crons", () => {
+    expect(Object.values(CRONS)).toEqual(["5 * * * *", "30 0 * * *"]);
   });
 });
