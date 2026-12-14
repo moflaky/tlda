@@ -54,9 +54,10 @@ DROP TABLE IF EXISTS rate_buckets;
 
 -- GET /v1/pulse "longest open": open postings ordered by when we know they started, oldest first.
 --   WHERE closed_at IS NULL AND <expr> IS NOT NULL ORDER BY <expr> LIMIT 10   (expression must match exactly)
+-- Postings with no known start (baseline without an ATS date) are left out, so the scan never walks them.
 CREATE INDEX idx_postings_open_start
   ON postings (coalesce(CASE WHEN baseline = 0 THEN first_seen_at END, posted_at))
-  WHERE closed_at IS NULL;
+  WHERE closed_at IS NULL AND coalesce(CASE WHEN baseline = 0 THEN first_seen_at END, posted_at) IS NOT NULL;
 
 -- GET /v1/postings/:id repost chain, forward direction: WHERE repost_of_id = ?  (partial: only reposts pay for it)
 CREATE INDEX idx_postings_repost_of ON postings (repost_of_id) WHERE repost_of_id IS NOT NULL;
