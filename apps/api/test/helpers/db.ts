@@ -32,7 +32,8 @@ export function createTestDb() {
   const makeStmt = (sql: string, params: SQLInputValue[] = []) => ({
     bind: (...p: unknown[]) => makeStmt(sql, p as SQLInputValue[]),
     first: async (col?: string) => {
-      const row = sqlite.prepare(sql).get(...args(sql, params)) as Record<string, unknown> | undefined;
+      const row = sqlite.prepare(sql).get(...args(sql, params)) as
+        Record<string, unknown> | undefined;
       if (!row) return null;
       return col ? row[col] : row;
     },
