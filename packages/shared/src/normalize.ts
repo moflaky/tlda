@@ -135,7 +135,10 @@ interface Part {
 }
 
 function parsePart(raw: string): Part {
-  const lower = fold(raw).replace(/\s+/g, " ").trim();
+  const lower = fold(raw)
+    .replace(/\((?:hq|headquarters|hybrid|on-?site|in-office)\)/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
   const isRemote = /\b(?:remote|work from home|wfh)\b/.test(lower);
   if (isRemote) {
     const rest = lower

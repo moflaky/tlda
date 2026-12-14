@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  boardUrl,
-  detectAts,
-  isUnsupportedAts,
-  listEndpoint,
-} from "../../src/crawl";
+import { boardUrl, detectAts, isUnsupportedAts, listEndpoint } from "../../src/crawl";
 
 describe("detectAts", () => {
   it.each([

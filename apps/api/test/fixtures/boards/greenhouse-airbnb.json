@@ -1,0 +1,1127 @@
+{
+  "jobs": [
+    {
+      "id": 8365363,
+      "internal_job_id": 3614972,
+      "title": "Account Executive (Hotels)",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-11-10T04:49:33-05:00",
+      "requisition_id": "REQ52611",
+      "location": {
+        "name": "Barcelona, Spain"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8365363?gh_jid=8365363",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Hybrid",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8345532,
+      "internal_job_id": 3607261,
+      "title": "AirCover Specialist, Claims Experience",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-11-02T03:52:24-05:00",
+      "requisition_id": "REQ53064",
+      "location": {
+        "name": "Japan"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8345532?gh_jid=8345532",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Remote",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 7789554,
+      "internal_job_id": 3407102,
+      "title": "Associate Legal Counsel, Japan",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-04-13T04:49:05-04:00",
+      "requisition_id": "REQ50497",
+      "location": {
+        "name": "Tokyo, Japan"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/7789554?gh_jid=7789554",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Hybrid",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8376045,
+      "internal_job_id": 3616663,
+      "title": "Brand Marketing Intern, France",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-11-18T12:41:29-05:00",
+      "requisition_id": "ONE",
+      "location": {
+        "name": "Paris, France"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8376045?gh_jid=8376045",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Hybrid",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8357059,
+      "internal_job_id": 3611913,
+      "title": "Business Operations and Growth Lead - DACH & CEE",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-11-06T04:52:49-05:00",
+      "requisition_id": "REQ53213",
+      "location": {
+        "name": "Berlin, Germany "
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8357059?gh_jid=8357059",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Hybrid",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8336590,
+      "internal_job_id": 3603505,
+      "title": "Campaign Manager, Mexico",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-10-30T09:30:14-04:00",
+      "requisition_id": "REQ52924",
+      "location": {
+        "name": "Mexico City, Mexico"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8336590?gh_jid=8336590",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Remote",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8381807,
+      "internal_job_id": 3617717,
+      "title": "Category Lead, Airbnb Services",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-11-12T11:40:13-05:00",
+      "requisition_id": "REQ53084",
+      "location": {
+        "name": "United States"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8381807?gh_jid=8381807",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Remote",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8376005,
+      "internal_job_id": 3616660,
+      "title": "Communications Intern, France",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-11-11T10:34:30-05:00",
+      "requisition_id": "ONE",
+      "location": {
+        "name": "Paris, France"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8376005?gh_jid=8376005",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Hybrid",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8385577,
+      "internal_job_id": 3619251,
+      "title": "Communications Manager, Trust",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-11-18T10:37:40-05:00",
+      "requisition_id": "REQ53127",
+      "location": {
+        "name": "San Francisco, United States "
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8385577?gh_jid=8385577",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Hybrid",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8316843,
+      "internal_job_id": 3595484,
+      "title": "Connectivity Partner Manager",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-10-23T13:22:56-04:00",
+      "requisition_id": "REQ52694",
+      "location": {
+        "name": "United States"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8316843?gh_jid=8316843",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Remote",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8394407,
+      "internal_job_id": 3623081,
+      "title": "Creative Director Copy, Social",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-11-17T17:48:39-05:00",
+      "requisition_id": "REQ43573",
+      "location": {
+        "name": "United States"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8394407?gh_jid=8394407",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Remote",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8360678,
+      "internal_job_id": 3613187,
+      "title": "Creative Lead, Design",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-11-25T19:39:23-05:00",
+      "requisition_id": "REQ52992",
+      "location": {
+        "name": "San Francisco, CA"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8360678?gh_jid=8360678",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Hybrid",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8367920,
+      "internal_job_id": 3615313,
+      "title": "Creative Production Lead",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-12-02T20:08:06-05:00",
+      "requisition_id": "REQ52990",
+      "location": {
+        "name": "San Francisco, CA"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8367920?gh_jid=8367920",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Hybrid",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8462246,
+      "internal_job_id": 3665400,
+      "title": "Customer Service Partner Operations Manager, Japanese Speaking ",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-12-08T10:06:54-05:00",
+      "requisition_id": "REQ53273",
+      "location": {
+        "name": "Tokyo, Japan"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8462246?gh_jid=8462246",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Remote",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8327789,
+      "internal_job_id": 3599844,
+      "title": "Emergency Response Manager, APAC",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-11-02T14:33:32-05:00",
+      "requisition_id": "REQ52748",
+      "location": {
+        "name": "Gurugram, India"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8327789?gh_jid=8327789",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Remote",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": true,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8394382,
+      "internal_job_id": 3623070,
+      "title": "Engineering Manager, External Search & AI Optimization",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-11-16T19:52:32-05:00",
+      "requisition_id": "ONE",
+      "location": {
+        "name": "Remote - USA"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8394382?gh_jid=8394382",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Remote",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 7532824,
+      "internal_job_id": 3336258,
+      "title": "Engineering Manager, Guest & Host",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-01-23T11:33:08-05:00",
+      "requisition_id": "REQ50586",
+      "location": {
+        "name": "London, United Kingdom"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/7532824?gh_jid=7532824",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Hybrid",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8238604,
+      "internal_job_id": 3564958,
+      "title": "Engineering Manager, Guest & Host (Host Listings & Quality)",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-09-29T13:12:47-04:00",
+      "requisition_id": "REQ52463",
+      "location": {
+        "name": "United States"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8238604?gh_jid=8238604",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Remote",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8393726,
+      "internal_job_id": 3622805,
+      "title": "Engineering Manager, Machine Learning",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-11-16T18:01:53-05:00",
+      "requisition_id": "REQ53089",
+      "location": {
+        "name": "San Francisco, CA"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8393726?gh_jid=8393726",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Remote",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8374941,
+      "internal_job_id": 3573978,
+      "title": "Engineering Manager, Marketing Technology",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-11-10T16:22:38-05:00",
+      "requisition_id": "TBD",
+      "location": {
+        "name": "United States - Remote"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8374941?gh_jid=8374941",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Remote",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8259504,
+      "internal_job_id": 3573879,
+      "title": "Engineering Manager, Payments ",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-10-06T15:57:58-04:00",
+      "requisition_id": "52504",
+      "location": {
+        "name": "Remote - USA"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8259504?gh_jid=8259504",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Remote",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8407574,
+      "internal_job_id": 3627987,
+      "title": "Engineering Manager, Profile & Community",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-12-07T16:58:19-05:00",
+      "requisition_id": "REQ53185",
+      "location": {
+        "name": "United States"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8407574?gh_jid=8407574",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Remote",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8330153,
+      "internal_job_id": 3600761,
+      "title": "Engineering Manager, Streaming Infrastructure",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-11-03T18:41:12-05:00",
+      "requisition_id": "REQ50870",
+      "location": {
+        "name": "USA"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8330153?gh_jid=8330153",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Remote",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8465841,
+      "internal_job_id": 3668070,
+      "title": "Gerente de Mercado, Colombia / Market Manager, Colombia",
+      "updated_at": "2026-12-10T22:29:28-05:00",
+      "first_published": "2026-12-10T18:58:58-05:00",
+      "requisition_id": "REQ53307",
+      "location": {
+        "name": "Bogotá, Colombia"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8465841?gh_jid=8465841",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Remote",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 7862110,
+      "internal_job_id": 3423673,
+      "title": "Gestionnaire, Soutien Premium",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-07-17T18:27:07-04:00",
+      "requisition_id": "MULTI",
+      "location": {
+        "name": "Canada"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/7862110?gh_jid=7862110",
+      "language": "fr",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Remote",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8444340,
+      "internal_job_id": 3651008,
+      "title": "Hotels Country Lead",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-12-04T04:35:55-05:00",
+      "requisition_id": "ONE",
+      "location": {
+        "name": "Barcelona, Madrid"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8444340?gh_jid=8444340",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Hybrid",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8444243,
+      "internal_job_id": 3650970,
+      "title": "Hotels Country Lead",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-12-04T04:35:31-05:00",
+      "requisition_id": "ONE",
+      "location": {
+        "name": "Milan, Italy"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8444243?gh_jid=8444243",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Hybrid",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8467045,
+      "internal_job_id": 3666222,
+      "title": "Law Enforcement Engagement Regional Lead, APAC",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-12-09T01:47:53-05:00",
+      "requisition_id": "REQ53255",
+      "location": {
+        "name": "Sydney, Australia"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8467045?gh_jid=8467045",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Remote",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8463123,
+      "internal_job_id": 3666222,
+      "title": "Law Enforcement Engagement Regional Lead, APAC",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-12-09T01:47:51-05:00",
+      "requisition_id": "REQ53255",
+      "location": {
+        "name": "Singapore"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8463123?gh_jid=8463123",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Remote",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8434756,
+      "internal_job_id": 3644301,
+      "title": "Lead, AML Risk Assessment & Product Governance",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-12-02T11:58:48-05:00",
+      "requisition_id": "ONE",
+      "location": {
+        "name": "United States "
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8434756?gh_jid=8434756",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Remote",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8406316,
+      "internal_job_id": 3627476,
+      "title": "Lead Counsel, Litigation",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-11-20T11:50:11-05:00",
+      "requisition_id": "REQ53251",
+      "location": {
+        "name": "San Francisco, United States "
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8406316?gh_jid=8406316",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Hybrid",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8211765,
+      "internal_job_id": 3553879,
+      "title": "Lead Platform Manager, Tech Foundations",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-09-17T21:37:46-04:00",
+      "requisition_id": "REQ52329",
+      "location": {
+        "name": "United States"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8211765?gh_jid=8211765",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Remote",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8383913,
+      "internal_job_id": 3618613,
+      "title": "Lead, Quality, Elevated Support",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-11-13T12:57:51-05:00",
+      "requisition_id": "ONE",
+      "location": {
+        "name": "United States "
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8383913?gh_jid=8383913",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Remote",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8431597,
+      "internal_job_id": 3642103,
+      "title": "Legal Intern, General Counsel",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-12-01T12:12:22-05:00",
+      "requisition_id": "MULTI",
+      "location": {
+        "name": "United States"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8431597?gh_jid=8431597",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Remote",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8431495,
+      "internal_job_id": 3642048,
+      "title": "Legal Intern, Privacy",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-12-01T20:26:51-05:00",
+      "requisition_id": "ONE",
+      "location": {
+        "name": "United States"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8431495?gh_jid=8431495",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Remote",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8360382,
+      "internal_job_id": 3613071,
+      "title": "Legal Intern, Tax",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-12-01T02:45:00-05:00",
+      "requisition_id": "ONE",
+      "location": {
+        "name": "United States"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8360382?gh_jid=8360382",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Remote",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 7716341,
+      "internal_job_id": 3389180,
+      "title": "Machine Learning Engineer, Assistance Engineering",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-03-22T20:51:17-04:00",
+      "requisition_id": "866",
+      "location": {
+        "name": "China"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/7716341?gh_jid=7716341",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Remote",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 7826337,
+      "internal_job_id": 3415587,
+      "title": "Machine Learning Engineer, Assistance Engineering",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-04-20T19:45:42-04:00",
+      "requisition_id": "REQ50514",
+      "location": {
+        "name": "Remote-USA"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/7826337?gh_jid=7826337",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Remote",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8393942,
+      "internal_job_id": 3622886,
+      "title": "Manager, Data Science - Marketplace Intelligence & Forecasting (Inference)",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-12-03T14:44:47-05:00",
+      "requisition_id": "REQ53107",
+      "location": {
+        "name": "Remote - USA"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8393942?gh_jid=8393942",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Remote",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    },
+    {
+      "id": 8316130,
+      "internal_job_id": 3595273,
+      "title": "Manager, Engineering, Dev AI",
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "first_published": "2026-10-22T19:06:18-04:00",
+      "requisition_id": "REQ52543",
+      "location": {
+        "name": "United States"
+      },
+      "absolute_url": "https://careers.airbnb.com/positions/8316130?gh_jid=8316130",
+      "language": "en",
+      "metadata": [
+        {
+          "id": 10216612,
+          "name": "Workplace Type",
+          "value": "Remote",
+          "value_type": "single_select"
+        },
+        {
+          "id": 9245691,
+          "name": "Is this job part of ACC?",
+          "value": false,
+          "value_type": "yes_no"
+        }
+      ],
+      "company_name": "Airbnb"
+    }
+  ],
+  "meta": {
+    "total": 40
+  }
+}

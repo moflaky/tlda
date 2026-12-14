@@ -1,0 +1,24 @@
+[
+  {
+    "slug": "stripe",
+    "name": "Stripe",
+    "domain": "stripe.com",
+    "ats": "greenhouse",
+    "board_token": "stripe"
+  },
+  {
+    "slug": "palantir",
+    "name": "Palantir",
+    "domain": "palantir.com",
+    "ats": "lever",
+    "board_token": "palantir"
+  },
+  { "slug": "ramp", "name": "Ramp", "domain": "ramp.com", "ats": "ashby", "board_token": "ramp" },
+  {
+    "slug": "o-brien-co",
+    "name": "O'Brien & Co",
+    "domain": "obrien.example",
+    "ats": "lever",
+    "board_token": "obrien"
+  }
+]

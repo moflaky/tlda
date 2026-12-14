@@ -53,6 +53,7 @@ describe("normalizeLocation", () => {
     ["Washington, DC", "washington, dc", false, "washington", "DC"],
     ["Austin, Texas", "austin, tx", false, "austin", "TX"],
     ["London, United Kingdom", "london, united kingdom", false, null, null],
+    ["New York, NY (HQ)", "new york, ny", false, "new york", "NY"],
     ["Berlin", "berlin", false, null, null],
     ["Zürich, Switzerland", "zurich, switzerland", false, null, null],
     ["United States", "united states", false, null, null],
