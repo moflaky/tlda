@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>B · Listings — tl;da mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=IBM+Plex+Sans+Condensed:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --paper: oklch(96.5% 0.018 85);
+    --ink: oklch(20% 0.015 60);
+    --ink-2: oklch(42% 0.02 60);
+    --rule: oklch(80% 0.02 75);
+    --up: oklch(48% 0.12 150);
+    --down: oklch(50% 0.16 28);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--paper); color: var(--ink); font: 400 15px/1.45 "IBM Plex Sans Condensed", sans-serif; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 32px; }
+  .mast { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; padding: 22px 0 14px; border-bottom: 3px double var(--ink); }
+  .mast .date, .mast nav { font: 500 12px "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2); }
+  .mast nav { text-align: right; } .mast nav a { color: inherit; text-decoration: none; margin-left: 18px; }
+  .mast h1 { font: 600 44px/1 Newsreader, serif; letter-spacing: -0.02em; text-align: center; }
+  .mast h1 small { display: block; font: 400 13px "IBM Plex Sans Condensed"; letter-spacing: 0.18em; text-transform: uppercase; margin-top: 6px; color: var(--ink-2); }
+
+  .ticker { display: flex; gap: 32px; padding: 9px 0; border-bottom: 1px solid var(--rule); font: 400 13px "IBM Plex Mono", monospace; white-space: nowrap; overflow: hidden; }
+  .ticker b { font-weight: 500; } .up { color: var(--up); } .down { color: var(--down); }
+
+  .lead { display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; padding: 36px 0 32px; border-bottom: 1px solid var(--rule); }
+  .lead h2 { font: 400 34px/1.15 Newsreader, serif; letter-spacing: -0.01em; }
+  .lead h2 b { font-weight: 600; }
+  .lead p { margin-top: 10px; color: var(--ink-2); max-width: 460px; }
+  .find { align-self: end; }
+  .find label { font: 500 12px "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2); }
+  .find .box { margin-top: 8px; display: flex; border: 1.5px solid var(--ink); background: oklch(99% 0.008 85); height: 52px; }
+  .find input { flex: 1; border: 0; background: none; padding: 0 16px; font: 400 18px Newsreader, serif; outline: 0; color: var(--ink); }
+  .find button { border: 0; background: var(--ink); color: var(--paper); font: 600 14px "IBM Plex Sans Condensed"; letter-spacing: 0.04em; text-transform: uppercase; padding: 0 22px; cursor: pointer; }
+
+  .cols { display: grid; grid-template-columns: 2fr 1fr; gap: 48px; padding: 28px 0 60px; }
+  h3 { font: 600 13px "IBM Plex Sans Condensed"; text-transform: uppercase; letter-spacing: 0.08em; padding-bottom: 8px; border-bottom: 1.5px solid var(--ink); display: flex; justify-content: space-between; }
+  h3 span { font-weight: 400; color: var(--ink-2); text-transform: none; letter-spacing: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  th { text-align: right; font: 500 11.5px "IBM Plex Mono", monospace; color: var(--ink-2); text-transform: uppercase; padding: 8px 0 6px; border-bottom: 1px solid var(--rule); }
+  th:first-child { text-align: left; }
+  td { padding: 7px 0; border-bottom: 1px dotted var(--rule); text-align: right; font-family: "IBM Plex Mono", monospace; font-size: 13.5px; }
+  td:first-child { text-align: left; font: 500 15px "IBM Plex Sans Condensed"; }
+  tr:hover td { background: oklch(93% 0.025 85); }
+  .side p { font: 400 17px/1.45 Newsreader, serif; padding: 12px 0; border-bottom: 1px dotted var(--rule); }
+  .side p b { font-weight: 600; }
+  .side small { display: block; font: 400 12px "IBM Plex Mono", monospace; color: var(--ink-2); margin-top: 3px; }
+  .note { position: fixed; right: 16px; bottom: 16px; font: 12px "IBM Plex Mono", monospace; color: var(--ink-2); background: var(--paper); border: 1px solid var(--rule); padding: 6px 10px; }
+  @media (max-width: 860px) { .lead, .cols { grid-template-columns: 1fr; gap: 24px; } .mast { grid-template-columns: 1fr; text-align: center; } .mast nav { text-align: center; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="mast">
+    <div class="date">Mon, Dec 14 2026 · Updated 19:05 UTC</div>
+    <h1>tl;da<small>The job market index</small></h1>
+    <nav><a href="#">Leaderboards</a><a href="#">Pay</a><a href="#">Method</a></nav>
+  </div>
+  <div class="ticker">
+    <span><b>STRIPE</b> 212 <span class="up">▲ 9</span></span>
+    <span><b>AIRBNB</b> 180 <span class="down">▼ 4</span></span>
+    <span><b>RAMP</b> 96 <span class="up">▲ 3</span></span>
+    <span><b>PLAID</b> 71 <span class="down">▼ 6</span></span>
+    <span><b>FIGMA</b> 133 <span class="up">▲ 1</span></span>
+    <span><b>NOTION</b> 88 <span class="down">▼ 2</span></span>
+    <span><b>ADYEN</b> 235 <span class="up">▲ 12</span></span>
+  </div>
+
+  <div class="lead">
+    <div>
+      <h2>Half of open tech postings have been up <b>48 days</b> or longer.</h2>
+      <p>51,087 postings at 312 companies, read hourly from their public job boards.</p>
+    </div>
+    <div class="find">
+      <label for="q">Find a company</label>
+      <div class="box"><input id="q" placeholder="Stripe, Airbnb, Ramp…" /><button>Look up</button></div>
+    </div>
+  </div>
+
+  <div class="cols">
+    <div>
+      <h3>Most open roles <span>change vs. 30 days ago</span></h3>
+      <table>
+        <tr><th>Company</th><th>Open</th><th>Median days</th><th>Listing pay</th><th>30d</th></tr>
+        <tr><td>Adyen</td><td>235</td><td>61</td><td>38%</td><td class="up">+12</td></tr>
+        <tr><td>Affirm</td><td>222</td><td>44</td><td>91%</td><td class="up">+5</td></tr>
+        <tr><td>Stripe</td><td>212</td><td>41</td><td>88%</td><td class="up">+9</td></tr>
+        <tr><td>Airbnb</td><td>180</td><td>52</td><td>94%</td><td class="down">−4</td></tr>
+        <tr><td>Figma</td><td>133</td><td>36</td><td>97%</td><td class="up">+1</td></tr>
+        <tr><td>Databricks</td><td>129</td><td>58</td><td>72%</td><td class="down">−7</td></tr>
+        <tr><td>Notion</td><td>88</td><td>33</td><td>90%</td><td class="down">−2</td></tr>
+      </table>
+    </div>
+    <div class="side">
+      <h3>Today</h3>
+      <p><b>Adyen</b> has had an Account Manager role posted for 1,180 days.<small>Longest open</small></p>
+      <p><b>Ramp</b> reposted Staff Product Designer for the 4th time.<small>Reposts</small></p>
+      <p>Software engineers in New York list a middle pay of <b>$185K</b>.<small>Pay · 412 ranges</small></p>
+    </div>
+  </div>
+</div>
+<p class="note">Direction B · Listings · sample numbers</p>
+</body>
+</html>

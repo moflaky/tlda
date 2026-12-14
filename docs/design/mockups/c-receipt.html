@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>C · Before you apply — tl;da mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Instrument+Serif:ital@0;1&family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --paper: oklch(97% 0.01 100);
+    --ink: oklch(21% 0.02 270);
+    --ink-2: oklch(46% 0.02 270);
+    --rule: oklch(86% 0.012 100);
+    --hl: oklch(90% 0.17 105);
+    --slip: oklch(99.5% 0.004 100);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--paper); color: var(--ink); font: 400 16px/1.5 "Bricolage Grotesque", sans-serif; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 32px; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 22px 0; }
+  .mark { font: 800 22px "Bricolage Grotesque"; letter-spacing: -0.04em; color: var(--ink); text-decoration: none; }
+  .mark i { font: italic 400 22px "Instrument Serif"; letter-spacing: 0; color: var(--ink-2); margin-left: 6px; }
+  nav a { font-size: 15px; color: var(--ink); text-decoration: none; margin-left: 22px; }
+  nav a:hover { background: var(--hl); }
+
+  .hero { display: grid; grid-template-columns: 1fr 380px; gap: 64px; align-items: center; padding: 72px 0 88px; }
+  h1 { font: 600 clamp(40px, 6vw, 76px)/0.98 "Bricolage Grotesque"; letter-spacing: -0.045em; }
+  h1 i { font: italic 400 1.08em "Instrument Serif"; letter-spacing: -0.01em; }
+  .hero p { margin-top: 18px; font-size: 18px; color: var(--ink-2); max-width: 460px; }
+  .search { margin-top: 32px; display: flex; max-width: 520px; border-bottom: 2.5px solid var(--ink); padding-bottom: 6px; }
+  .search input { flex: 1; border: 0; background: none; font: 400 24px "Bricolage Grotesque"; color: var(--ink); outline: 0; padding: 6px 0; }
+  .search input::placeholder { color: oklch(64% 0.015 270); }
+  .search button { border: 0; background: var(--ink); color: var(--paper); font: 600 15px "Bricolage Grotesque"; padding: 0 18px; border-radius: 999px; cursor: pointer; }
+
+  .slip { background: var(--slip); padding: 26px 26px 30px; font: 400 13px/1.6 "Martian Mono", monospace; transform: rotate(1.2deg);
+    box-shadow: 0 1px 2px oklch(20% 0.02 270 / 0.08), 0 18px 40px -20px oklch(20% 0.02 270 / 0.35);
+    -webkit-mask: radial-gradient(circle 6px at 50% 100%, #0000 98%, #000) 0 0 / 16px 100% repeat-x; mask: radial-gradient(circle 6px at 50% 100%, #0000 98%, #000) 0 0 / 16px 100% repeat-x; padding-bottom: 36px; }
+  .slip h2 { font: 500 13px "Martian Mono"; text-transform: uppercase; letter-spacing: 0.1em; text-align: center; padding-bottom: 12px; border-bottom: 1px dashed var(--rule); }
+  .slip .row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; }
+  .slip .row span:first-child { color: var(--ink-2); }
+  .slip .tot { border-top: 1px dashed var(--rule); margin-top: 8px; padding-top: 12px; font-weight: 500; }
+  .slip mark { background: var(--hl); color: var(--ink); padding: 0 3px; }
+  .slip small { display: block; text-align: center; margin-top: 14px; color: var(--ink-2); font-size: 11px; }
+
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 2.5px solid var(--ink); padding-bottom: 72px; }
+  .facts div { padding: 22px 28px 0 0; }
+  .facts div + div { padding-left: 28px; border-left: 1px solid var(--rule); }
+  .facts b { display: block; font: 600 44px/1 "Bricolage Grotesque"; letter-spacing: -0.04em; }
+  .facts p { margin-top: 10px; font-size: 15px; color: var(--ink-2); max-width: 260px; }
+  .facts a { display: inline-block; margin-top: 10px; font-size: 14px; color: var(--ink); text-decoration: underline; text-decoration-color: var(--hl); text-decoration-thickness: 4px; text-underline-offset: 2px; }
+  .note { position: fixed; right: 16px; bottom: 16px; font: 11px "Martian Mono", monospace; color: var(--ink-2); background: var(--paper); border: 1px solid var(--rule); padding: 6px 10px; }
+  @media (max-width: 880px) { .hero { grid-template-columns: 1fr; gap: 40px; } .facts { grid-template-columns: 1fr; } .facts div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--rule); margin-top: 18px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="mark" href="#">tl;da<i>too long; didn't apply</i></a>
+    <nav><a href="#">Leaderboards</a><a href="#">Pay</a><a href="#">How it works</a></nav>
+  </header>
+
+  <div class="hero">
+    <div>
+      <h1>Check the job <i>before</i> you write the cover letter.</h1>
+      <p>How long a company's postings stay up, which ones keep coming back, and what they list for pay.</p>
+      <div class="search"><input placeholder="Company name" aria-label="Company name" /><button>Check</button></div>
+    </div>
+    <div class="slip" aria-label="Example company summary">
+      <h2>Stripe · Dec 14</h2>
+      <div class="row"><span>Open postings</span><span>212</span></div>
+      <div class="row"><span>Median time open</span><span>41 days</span></div>
+      <div class="row"><span>Open over 6 months</span><span>17</span></div>
+      <div class="row"><span>Reposted (90d)</span><span>9</span></div>
+      <div class="row"><span>List a pay range</span><span>88%</span></div>
+      <div class="row tot"><span>Oldest open</span><span><mark>412 days</mark></span></div>
+      <small>From Stripe's public job board · checked hourly</small>
+    </div>
+  </div>
+
+  <div class="facts">
+    <div><b>48 days</b><p>Median time a tech posting has been up, across 312 companies.</p><a href="#">By role and state</a></div>
+    <div><b>1,180 days</b><p>The oldest posting we track that is still open. Adyen, Account Manager.</p><a href="#">Longest open</a></div>
+    <div><b>40%</b><p>Share of open postings that list a pay range.</p><a href="#">Check pay</a></div>
+  </div>
+</div>
+<p class="note">Direction C · Before you apply · sample numbers</p>
+</body>
+</html>

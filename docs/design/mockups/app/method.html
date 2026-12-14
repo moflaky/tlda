@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Method · tl;da mockup</title>
+<link rel="stylesheet" href="mock.css" />
+<style>
+  .prose { max-width: 620px; }
+  .prose p + p { margin-top: 12px; }
+  dl { display: grid; grid-template-columns: 170px 1fr; gap: 14px 24px; max-width: 720px; }
+  dt { font-weight: 500; } dd { color: var(--ink-2); margin: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="mark" href="home.html">tl;da</a>
+    <div class="mini"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search companies<kbd>/</kbd></div>
+    <nav><a href="leaderboards.html">Leaderboards</a><a href="pay.html">Pay</a><a href="explore.html">Explore</a><a aria-current="page" href="method.html">Method</a></nav>
+  </header>
+
+  <div class="head">
+    <h1>How this works</h1>
+    <p class="sub">What we collect, how we count, and what the colors mean.</p>
+  </div>
+
+  <section>
+    <div><h2>Where the data comes from</h2></div>
+    <div class="prose">
+      <p>312 companies publish their jobs on Greenhouse, Lever or Ashby. Those boards have public feeds. We read each one about once a day and note what changed.</p>
+      <p>We keep dates, titles, locations and posted pay. We don't keep descriptions, and we don't track people.</p>
+    </div>
+  </section>
+
+  <section>
+    <div><h2>How we count</h2></div>
+    <dl>
+      <dt>Time open</dt><dd>Days since we first saw the posting. If it was already up when we started tracking the company, we use the date the board gives.</dd>
+      <dt>Closed</dt><dd>Missing from two checks in a row. A failed check never closes anything.</dd>
+      <dt>Reposted</dt><dd>A new posting with the same title and location as one that closed in the last 90 days.</dd>
+      <dt>Posted pay</dt><dd>The range as written. Hourly or monthly pay is converted to a year.</dd>
+    </dl>
+  </section>
+
+  <section>
+    <div><h2>Colors</h2><p>Used only for these.</p></div>
+    <dl>
+      <dt><span class="age a1">6 days</span></dt><dd>Open under a month</dd>
+      <dt><span class="age a2">44 days</span></dt><dd>Open 1 to 3 months</dd>
+      <dt><span class="age a3">201 days</span></dt><dd>Open 3 to 12 months</dd>
+      <dt><span class="age a4">412 days</span></dt><dd>Open over a year</dd>
+      <dt><span class="tag re">reposted 2×</span></dt><dd>Came back after being taken down</dd>
+      <dt><span class="tag pay">$190–240K</span></dt><dd>Lists a pay range</dd>
+      <dt><span class="up mono">▲ opened</span> <span class="down mono">▼ closed</span></dt><dd>Postings that appeared or came down</dd>
+    </dl>
+  </section>
+
+  <section>
+    <div><h2>What this isn't</h2></div>
+    <div class="prose"><p>A long time open doesn't mean a job isn't real, and a repost doesn't mean anything is wrong. Some roles are always hiring. We show what's on the board and leave the reading to you.</p></div>
+  </section>
+
+  <footer><span class="grow">Questions or a company to add? Open an issue on GitHub.</span><a href="#">Privacy</a><a href="#">Terms</a><a href="#">GitHub</a></footer>
+</div>
+<p class="note">Method · mockup A + color</p>
+</body>
+</html>
