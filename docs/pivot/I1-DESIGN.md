@@ -19,7 +19,7 @@ LIMITS.md. Builders follow this; changes go through the orchestrator.
 - Generic User-Agent `tlda-index/1.0 (+https://tlda.app/about)`. No email, no personal data.
 - Greenhouse list **without** `content=true` (small body). Lever `mode=json`. Ashby with
   `includeCompensation=true`. 15 s timeout. Body cap stays.
-- Parse-time guard: if the body exceeds `CRAWL.maxBoardBytes` (start 3 MB, tune from the dry run), skip
+- Parse-time guard: if the body exceeds `CRAWL.maxBoardBytes` (1.5 MB) or `CRAWL.maxBoardJobs` (500) postings, both set from the dry run (see LIMITS.md). The size check counts characters, not bytes: a fine proxy for JSON that is mostly ASCII, skip
   parsing, set `last_status = 'too_large'`, close nothing.
 - **Details for pay (Greenhouse only):** for new postings, fetch the single-job endpoint
   (`/v1/boards/{token}/jobs/{id}?pay_transparency=true`) for up to `CRAWL.detailFetchesPerRun` (start
@@ -46,10 +46,12 @@ its postings closed in the last 90 days (for repost and reopen checks). Compare 
 | Known id, unchanged | **no write** | — |
 | Known open id seen again after one miss | `missing_since = NULL` | — |
 | Known open id absent, `missing_since IS NULL` | `missing_since = now` | — |
+| Successful fetch with **0 postings** while the company has >= `CRAWL.emptyBoardGuardMin` (5) open | nothing written to postings; `last_status = error`, run note "empty board", no retry | - |
 | Known open id absent, `missing_since` set (2nd consecutive successful miss) | `closed_at = missing_since` | `closed` |
 | Id of a closed posting reappears | `closed_at = NULL`, `missing_since = NULL` | `reopened` |
 
-- A failed or `too_large` crawl changes no posting.
+- A failed, empty-board-guarded or `too_large` crawl changes no posting. With fewer than 5 open postings an empty list follows the normal close rule.
+- Pay in non-US number formats (`€70.000`, `70 000 €`) is not parsed in v1.
 - Live swaps: if several absent postings match, the most recently first-seen is paired first; each old posting is
   consumed by at most one new posting per crawl. A live swap wins over an already-closed match.
 - Bootstrap: dispatch includes at most `CRAWL.maxFirstCrawlsPerDay` companies that have never crawled successfully

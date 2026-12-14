@@ -51,7 +51,7 @@ Local `wrangler dev` does not enforce CPU or subrequest limits: measure, don't t
 | Queue ops | 300 msgs × 3 + retries ≈ 1,000 | 10,000 | ~10× (≈ 3,000 boards before this binds) |
 | Consumer invocations | 300 | 100,000 requests | large |
 | Crons used | dispatch (hourly), rollup (nightly), report + purge (daily) | 5 | 1–2 spare |
-| D1 rows written | new + changed + closed postings and their events; est. 5–15k/day | 100,000 | to be measured in I1 |
+| D1 rows written | Measured (I1 dry run): first crawl about 280 rows per board (3 per posting), unchanged re-crawl 2 per board. Bootstrap capped at 100 first crawls/day (about 30k rows); steady state about 600 rows/day from the 2-row floor plus changes, est. 5–15k with Greenhouse detail enrichment | 100,000 | ample once bootstrapped |
 | D1 rows read | each crawl reads its company's open postings (~150) ≈ 45k + rollups + API | 5,000,000 | large if every API query is indexed and cached |
 | D1 storage | ~1 KB/posting row without description; capped descriptions dropped 90 d after close | 500 MB | years at 300 boards |
 
@@ -68,7 +68,7 @@ fetch or D1 time. Re-check on a deployed Worker (`wrangler tail` CPU time) in I4
 
 | Measure | Value |
 |---|---|
-| List body size, Greenhouse (n=9) | median 72 KB, p95 3.2 MB (spacex, 3,484 postings). Orchestrator's 188-board verification: median 40 KB, p95 507 KB, max 3.3 MB. |
+| List body size, Greenhouse (n=9, sizes are characters, a fine proxy for bytes) | median 72 KB, p95 3.2 MB (spacex, 3,484 postings). Orchestrator's 188-board verification: median 40 KB, p95 507 KB, max 3.3 MB. |
 | List body size, Lever (n=4) | median 1.0 MB, max 1.4 MB. Verification (n=10): median 1.4 MB, p95 12 MB. |
 | List body size, Ashby with compensation (n=7) | median 0.76 MB, p95 15 MB (openai). Verification: median 406 KB, p95 3.4 MB. |
 | Parse + diff, steady state (unchanged board), median / p95 of boards under the cap | Greenhouse 1.2 / 8.5 ms (405 postings is the p95 board), Lever 2.8 / 3.4 ms, Ashby 0.9 / 2.4 ms |
@@ -105,3 +105,5 @@ instead of one 80-90k-row day. Steady-state writes are a few thousand per day.
 2. **Workers CPU may differ from the Node proxy.** All timings above are Node on a laptop. Re-measure in
    production after I4 (`wrangler tail` CPU time, observability, and a CPU / too_large line in the `crawl_runs`
    notes), then adjust `maxBoardBytes` / `maxBoardJobs`; both are one-line constants.
+
+Sizes everywhere here and in the guard are counted in characters (`text.length`), not bytes. The JSON is mostly ASCII, so the difference is small.
