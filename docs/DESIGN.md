@@ -1,61 +1,80 @@
-Note (2026-12-13): screens 1–13 describe the retired extension; the tokens, components, motion and accessibility rules still apply to apps/site. See docs/pivot/INDEX-SPEC.md.
+Note (2026-12-14): this file describes the public site (`apps/site`), a "data desk" look. Screens 1–13 at the bottom describe the retired extension and are kept for history only.
 
 # tl;da — design spec
 
-Canvas (source of truth for visuals): https://claude.ai/artifact/BMtGxfpZBZteNtRakJZeRs
-Tokens: `packages/ui/tokens.css` (light values on `:root`, dark values under `[data-theme="dark"]` and `prefers-color-scheme`). Contrast of every pair: `docs/design/contrast.md`. Screen numbers below match the canvas. 
+Tokens: `packages/ui/tokens.css` (light values on `:root`, dark values under `[data-theme="dark"]` and `prefers-color-scheme`). Contrast of every pair: `docs/design/contrast.md`. Product: `docs/pivot/INDEX-SPEC.md`. Brief: `docs/pivot/I5-DESIGN.md`.
 
 ## Principles
 
-1. **Highlight, don't decorate.** Yellow (`--tl-highlight`) only marks what matters: the score, key phrases, the upgrade action. Everything else is ink on paper.
-2. **Verdict first.** Every screen opens with the answer, then the evidence.
-3. **Plain talk.** Translate HR-speak. Never invent numbers; unknowns render as `[X]`.
-4. **Match = blue, Flag = orange,** always paired with an icon (✓, –, !) so color is never the only signal.
+1. **A story, not a dashboard.** Pages read top to bottom like a newspaper data desk: kicker, headline sentence with the number inside it, one line of dek, then the evidence. Big type, hairline rules, plenty of white space.
+2. **One accent.** Vermilion (`--tl-accent`) marks the key number and the main actions, nothing else. Chart series use one blue (`--tl-series`). Everything else is ink on warm paper.
+3. **Facts, not verdicts.** Show dates and counts ("open 143 days", "reposted 4 times"). Never call a posting fake, real or ghost.
+4. **Company search is the main action.** It is the biggest control on the home page and is one tap away on every other page (header).
+5. **Never colour alone.** Every bar, dot and line has its number printed beside it; every chart has a table.
+
+## Tokens
+
+| Group | Tokens |
+|---|---|
+| Surfaces | `paper` (page, warm newsprint), `card` (inputs, menus), `frame` (feature bands, footer), `skeleton` |
+| Text | `ink` (text, heavy rules), `ink-2` (secondary), `graphite` (labels, axis text, 4.5:1 on paper) |
+| Lines | `rule` (hairlines, gridlines), `rule-strong` (input outlines, 3:1) |
+| Accent | `accent`, `accent-ink` (small accent text, hover), `accent-soft` (wash), `on-accent` (text on a solid accent), `marker` (translucent highlighter behind the key number) |
+| Series | `series`, `series-ink`, `series-soft` (area fill) |
+| Status | `warn`, `good` (non-text) |
+| Type | `font-display` Fraunces (headlines, big numbers), `font-ui` Inter (body), `font-mono` JetBrains Mono (kickers, dates, axis text) |
+| Scale | `xs 12`, `sm 14`, `md 16`, `lg 18`, `xl 21`, `2xl 28`, `3xl 36`; fluid `text-section` 28–40, `text-hero` 36–72, `text-stat` 40–64 |
+| Shape | radius `control 6`, `card 10`, `chip 999`; 4px spacing grid; `page` 1200px, `prose` 680px; `touch` 44px |
+
+Fonts are self-hosted from `apps/site/src/fonts` (latin subset woff2, `font-display: swap`, no third-party origins): Fraunces 400 and 700, Inter 400/500/600, JetBrains Mono 500.
 
 ## Dark mode
 
-Same tokens, a second set of values, so components never change. **Settings › Appearance** has System / Light / Dark (default System). The choice is stored in `chrome.storage.local` and mirrored to `localStorage`; `public/theme-boot.js`, a blocking classic script in the panel's `<head>`, reads the mirror and sets `data-theme` on `<html>` before first paint (no flash). System sets no attribute and `prefers-color-scheme` in `tokens.css` decides; Light and Dark pin it. Dev builds take `?theme=dark|light` on any `?state=` URL.
-
-- **The highlighter.** Yellow stays the brand accent. Behind text it is `--tl-marker` (solid yellow in light, 32% yellow in dark, so the text stays readable); text on a *solid* yellow fill (buttons, chips, the pill's ";" tile) is `--tl-on-highlight`, dark in both themes. Never paint `--tl-highlight` behind running text.
-- **Inverted surfaces.** `bg-ink` surfaces (pill, toasts, primary buttons, the upsell card) flip with the theme: light with dark text in dark mode.
-- **New tokens:** `--tl-marker`, `--tl-on-highlight`, `--tl-warn` (medium-risk amber text), `--tl-good` (Offer dot), `--tl-shadow-menu`.
-- **Google sign-in button** is Google's own variant per theme (`--brand-google-btn-*` in `styles.css`): white / neutral outline in light, `#131314` fill, `#8E918F` outline, `#E3E3E3` text in dark.
-- **Content script.** The pill and toast live in a Shadow DOM root with the same tokens (`:root` rewritten to `:host`), so they follow the *job site's* `prefers-color-scheme`, not the panel's setting.
-- **Contrast.** Every drawn text pair is at least 4.5:1 (UI parts and large text 3:1) in both themes; `packages/ui/test/contrast.test.ts` fails the build otherwise and regenerates `docs/design/contrast.md`.
+Same tokens, a second set of values, so components never change. `prefers-color-scheme: dark` applies unless `<html data-theme="light">` is set; `[data-theme="dark"]` pins dark. Dark keeps the hierarchy: warm near-black paper, cream ink, a brighter vermilion (`on-accent` flips to dark ink) and a lighter blue. Every drawn pair is at least 4.5:1 (UI parts 3:1) in both themes; `packages/ui/test/contrast.test.ts` fails the build otherwise and regenerates `docs/design/contrast.md`.
 
 ## Layout
 
-- Side panel content width 400px (Chrome may render narrower; layout must work from 320px up).
-- Panel structure: 52px header bar (white, bottom rule) → scrollable body on paper with 20–24px padding → optional sticky footer action.
-- Cards: white, 1px `--tl-rule`, radius 14, padding 16–18. No shadows (pill is the only exception).
+- Page container `max-w-page` (1200px) with 16px gutters on a phone and 32px from `md`. Reading text is capped at `max-w-prose`. Heroes use a 12-column grid with the text in the first 10 columns; charts and number strips break out to the full width.
+- Header: a heavy 2px ink rule under it. Wordmark left, compact company search in the middle (every page except home, where the hero search replaces it), nav right (Explore, How it works; Part B2 adds Leaderboards and Pay). On a phone the search drops to its own row.
+- Sections open with a 2px ink rule, an optional kicker, then a serif heading (`SectionHeading`). Lists are separated by hairlines, not boxed in cards.
+- Footer: 2px ink rule on `frame`, wordmark, one sentence, links.
 
-## Components (build in `apps/extension/src/ui/`)
+## Components (`apps/site/src/components`, `apps/site/src/charts`)
 
 | Component | Spec |
 |---|---|
-| `Header` | Variants: brand (wordmark + plan badge + History + Settings icon buttons), back (‹ + title + optional right action). Icon buttons 36–40px, `aria-label` required. |
-| `Wordmark` | "tl;" + "da" with a highlighter underlay on "da" (`linear-gradient(transparent 58%, var(--tl-marker) 58%)`), Space Grotesk 700. |
-| `Button` | `primary` (ink bg, white text), `secondary` (white, 1px ink border), `highlight` (yellow bg, ink text), `ghost`. Heights 44 (default) / 48 / 52 (hero action). Radius 8, Inter 600 15px. |
-| `PlanBadge` | Free: outline. Pass: highlight fill, label "Pass · 41 days left". Chip radius. |
-| `UsageMeter` | 8px track `--tl-rule`, ink fill, caption below in 12px graphite. |
-| `ScoreRing` | SVG ring r=50, stroke 12, track `--tl-rule`, value `--tl-match`, number in Space Grotesk 700. Sizes 96 and 120. `aria-label="Fit score 74 out of 100"`. Score < 50: value ring `--tl-graphite`. |
-| `RequirementRow` | Icon (✓ match / – partial graphite / ! flag) + text + MUST (ink chip) or NICE (outline chip). Partial appends "· partial". |
-| `FlagChip` + meaning | Chip with quoted phrase: warn/high → flag-soft bg + flag-ink text; positive → match-soft + match-ink; info → outline. Meaning in 13px ink-2 below. |
-| `SalaryCard` | Range in JetBrains Mono 600 22px; badge "Listed" (outline) or "Inferred" (highlight); note in 12px graphite. |
-| `UpsellCard` | Ink background, white text, PASS badge, highlight button. |
-| `GhostRiskCard` | Gallery component, kept for reference; the side panel no longer renders it. Its content is the Ghost reasons pane (below). It has **no heading**: the old "Is this job real?" title broke the never-"real" rule and the verdict strip already says "Ghost risk". Level chip: **Low** (match-soft bg, match-ink text, ✓ icon), **Medium** (highlight bg, ink text, ! icon), **High** (flag-soft bg, flag-ink text, ⚠ icon), **Not enough info** (outline, ? icon). Signal rows: raising signals first, each an icon (▲ raises risk in flag-ink, ▼ lowers in match-ink) + the signal's `detail` sentence. Link "How we check" → short explainer sheet. `careers.status = pending`: last row shows a spinner and "Checking Acme's careers page…". Never the words "fake" or "real job". |
-| `CompanyStatsCard` | Content of the Company pane (the side panel shows it under the "Company" row, with no "Will Acme answer?" heading; the long name stays out of the row). Three numbers in JetBrains Mono: applied · heard back · interviews, plus a response-rate bar. Caption "From 38 tl;da users, last 6 months". States: numbers · below threshold ("Not enough tl;da data yet. Mark when you apply to help the next person.") · locked (numbers blurred-out placeholders "—", text "Share one outcome to unlock response rates, or get the Pass", button "How it works"). |
-| `VerdictStrip` (side panel) | One bordered card, full width of the content column. Top: three equal cells, each a value over a mono caption: **Fit** (64px ring, number as real text; "··" while reading, "—" without a resume), **Ghost risk** (level chip: Low / Medium / High / Unknown, "Checking…" while the careers check runs), **Salary** (range + caption "Listed"; or "Not listed" + caption "Inferred $120k–$150k" or "No estimate"). Bottom band: one line, the model's stance (highlighted) + a detail built in the client from `requirements` and `gaps` ("You meet 4 of 6 musts; Kubernetes is the gap."), and the `StatusMenu` chip. The band turns flag-soft when fit < 50 and ghost risk is high. Without a resume: "Add your resume to get a fit score" + "Add resume". Every slot has its final height from the first paint. |
-| `GistRow` (side panel) | One line per section inside one bordered card: label (Inter 600 13px) + gist (13px ink-2, one line, ellipsis, ≤ 8 words, built client-side from structured data) + chevron. A real `<button aria-expanded aria-controls>`, 44px tall, whole row tappable, focus ring drawn inside the row. **Single-open accordion**: opening one closes the previous; the pane (paper background) holds the section content. A row with nothing to expand ("None found. Nice.", "None to watch" (only good news or notes), 0 ghost reasons, no salary note) is a plain, non-interactive row with no chevron. Attention accent: flag-ink text for the part that needs a look, 4px flag rule on the left edge for alert rows. Pending: label + skeleton bar, same height. |
-| `StatusMenu` | Opens a menu of all statuses (Saved, Applied, Interviewing, Offer, Rejected, No response, Withdrawn), each with its status dot and a ✓ on the current one. Two triggers. `chip` (result screen): bordered chip, "Applied · Dec 4". Colors: applied ink outline; interviewing/offer match-soft; rejected/no response graphite. `inline` (tracker row): dot + word + chevron, no box; 20px tall with a 44px tap area. Dots (tokens only): Saved hollow graphite ring, Applied `--tl-match`, Interviewing `--tl-highlight`, Offer `--tl-good`, Rejected `--tl-flag`, No response and Withdrawn `--tl-graphite`. The menu is portalled and fixed (never clipped by a card), flips upward near the bottom, `--tl-shadow-menu`. |
-| `PopMenu` | Same floating-menu behaviour for actions: the row's ⋯ menu and the Filter menu. `menuitem`s close it; `menuitemcheckbox`es (Filter) stay open. Arrow keys, Home/End, Escape returns focus to the trigger. |
-| `ApplyToast` (content script) | Shadow-DOM, bottom-right above the pill, 320px card: "Applied to {company}?" + Yes (primary) / Not yet (ghost). Auto-dismiss 8 s. Never blocks the site's own apply flow. |
-| `FollowUpCard` | Top of the panel body: "Heard back from {company}?" + "{title} · applied {n} days ago" + three buttons Interview / Rejected / Nothing yet. Dismiss × snoozes 3 days. Stacks max 3, then "+ N more in Tracker". |
-| `Skeleton` | Rounded bars `--tl-rule` / `--tl-skeleton`; no shimmer in Phase 1, subtle pulse in Phase 3. |
-| `StepList` | Progress list: done (blue check), active (spinner ring), pending (empty circle, graphite text). |
-| `Pill` (content script) | Shadow-DOM root. 40px tall, radius 999, ink bg (inverts in a dark site), card-coloured "Decode" text, 18px yellow ";" tile (dark glyph via `--tl-on-highlight`), `--tl-shadow-pill`. Fixed bottom-right 24px. Hidden while side panel decode is running. |
+| `Kicker` / `Eyebrow` | JetBrains Mono 12px uppercase, 0.12em tracking, `graphite` (or `accent-ink` when `accent`). Sits above a headline. |
+| Headline | `.display`: Fraunces 700, tight tracking. The key number inside a headline gets `text-accent` and `.mark-under`. |
+| `CompanySearch` | ARIA 1.2 combobox with list popup. `hero`: 66px field, 2px ink border, search icon, "Look up" button. `compact`: 44px field for the header. Typeahead from `/v1/companies?q=`, 250ms debounce, up to 8 options; Down/Up move (wrapping), Enter opens the active or first match, Escape closes; `aria-activedescendant` points at the active option; a polite status line announces the count. Options are at least 44px. |
+| Chips | `.chip`: pill, 44px, 1px outline; used for "Try" company suggestions. |
+| `StatGrid` + `Stat` | The key-number strip: 2px ink rules above and below, hairlines between. Number in Fraunces `text-stat`, caption beneath. With `href`, the caption is a link stretched over the whole cell. |
+| Ranked list | Rank numeral, title and company, a `Bar` showing the value, and the value in serif. The number is always printed. |
+| `Bar` | Decorative 12px track in `frame`, fill in `accent` or `series`. `aria-hidden`; the number is beside it. |
+| `PayRange` | A bar from p25 to p75 with the median marked, then the three figures as text and the count `n`. |
+| `ChartFigure` | `figure` with a top ink rule, a "Chart" kicker, a serif title and a plain note. |
+| `LineChart` | Annotated: latest value labelled on the line ("62 now") with an accent dot, peak called out when far enough from the latest point, light gridlines, ink baseline, mono axis text. No legend. |
+| `BarChart` | Opened up (series blue), closed down (graphite). Series are named on the chart with their totals. No legend. |
+| `DataTable` | The table fallback for every chart, behind a "Show data" disclosure. |
+| `Empty` | Designed empty state: dashed outline, a small line-that-stops mark, a serif title ("Not enough data yet"), one plain sentence that says what is missing or when it will arrive. |
+| `ErrorState` | `role="alert"`, accent-soft panel with a left accent rule, plain message, "Try again" button. |
+| `Skeleton` / `Loading` | Fixed-height placeholders so the page does not jump; subtle pulse only when motion is allowed. |
+| Buttons | `.btn-primary` (accent fill, `on-accent` text), `.btn-dark` (ink fill), `.btn-outline` (1px ink). 44px minimum height. |
 
-## Screens and states
+## Motion
+
+Charts draw their line in 700ms and bars grow in 600ms, only under `prefers-reduced-motion: no-preference`. Nothing else moves.
+
+## Accessibility
+
+Real `<button>` and `<a>`; `aria-label` on icon-only buttons; 44px touch targets; the focus ring is a 2px paper gap plus a 2px ink ring (`--tl-focus`), visible on paper, cards and accent fills; every chart has a table fallback; one `h1` per page; skip link; axe reports 0 violations in both themes at 360 and 1280px (`pnpm e2e`).
+
+## Copy rules
+
+Plain, short sentences. Put the number inside the sentence ("Tech roles stay open a median of 34 days."). Say what was observed, with its date or count: "open 143 days", "reposted 4 times", "as of Dec 12, 2026". Never call a posting "fake", "real" or "ghost", and never guess why a company posted a role. Empty states say what is missing and when it will arrive, not just "no data". No exclamation marks.
+
+## Retired extension: screens and states
+
+_Kept for history. The extension is retired; do not build these._
 
 Each screen lists the data it needs and every state an agent must build.
 
@@ -135,15 +154,3 @@ Clock icon tile, "Free decodes are busy today", local reset time from `resetsAt`
 | `plan_required` | Screen 8, tailoring headline |
 | `free_paused` | Screen 11 |
 | `service_paused`, `model_error` | Banner: "tl;da is having trouble right now. Nothing was charged." |
-
-## Marketing site (Phase 3)
-
-Single page, sections: nav, hero (headline, highlighted mock post + dark score card), How it works (3 steps), "We speak fluent HR" phrase table, privacy band (ink background), pricing with Monthly/Yearly toggle, FAQ (`<details>`), final CTA, footer (Privacy, Terms, Contact). Routes `/privacy` and `/terms`. Must work at 360px width.
-
-## Copy rules
-
-Plain verbs, second person, no exclamation marks except "Nice." on no-flags. Never call the free tier "trial". Never call a job "fake" or "real"; say "ghost risk" and show the reasons. Say "decode", not "analysis". Numbers we don't know are written as a range labeled "inferred" or as `[X]`.
-
-**Word budgets.** Section headline ≤ 6 words, bullet ≤ 12, verdict ≤ 15, row gist ≤ 8. Don't repeat a number or icon in words ("1 of 5 free today", not "1 of 5 free decodes used today"). The model's copy fields are bounded in words, not characters (see PROMPTS.md), and the client builds anything it can from structured data instead of asking the model for prose.
-
-**Layout width.** The side panel can be dragged wider than 400px. Backgrounds that frame the screen (header, sticky footer) always span the full panel; their content, and the page content, stay in a readable 400px column (centred, side padding grows). Check at 320, 400 and 700px.
