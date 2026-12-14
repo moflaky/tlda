@@ -104,7 +104,7 @@ test.describe("leaderboards page", () => {
       page.getByRole("region", { name: "Share of open roles listing pay" }),
     ).toContainText("91% of 287 open roles list pay");
     await expect(page.getByRole("region", { name: "Net new roles, last 30 days" })).toContainText(
-      "8 fewer roles open than 30 days ago",
+      "8 more roles closed than opened in 30 days",
     );
     await expect(page.getByRole("region", { name: "Most open roles" })).toContainText(
       "412 open roles",

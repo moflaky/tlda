@@ -29,8 +29,12 @@ describe("leaderboards", () => {
     expect(leaderWords("most_reposted", 4, 120)).toBe("reposted 4 times in 30 days");
     expect(leaderWords("most_reposted", 1, 120)).toBe("reposted 1 time in 30 days");
     expect(leaderWords("pay_transparency", 91.4, 287)).toBe("91% of 287 open roles list pay");
-    expect(leaderWords("fastest_hiring", 22, 412)).toBe("22 more roles open than 30 days ago");
-    expect(leaderWords("fastest_hiring", -8, 190)).toBe("8 fewer roles open than 30 days ago");
+    expect(leaderWords("fastest_hiring", 22, 412)).toBe(
+      "22 more roles opened than closed in 30 days",
+    );
+    expect(leaderWords("fastest_hiring", -8, 190)).toBe(
+      "8 more roles closed than opened in 30 days",
+    );
     expect(leaderWords("fastest_hiring", 0, 10)).toBe("as many roles opened as closed in 30 days");
   });
 

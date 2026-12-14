@@ -35,7 +35,7 @@ export function leaderWords(key: LeaderboardKey, value: number, n: number): stri
       return `${Math.round(value)}% of ${plural(n, "open role")} list pay`;
     case "fastest_hiring":
       if (value === 0) return "as many roles opened as closed in 30 days";
-      return `${fmtInt(Math.abs(value))} ${value > 0 ? "more" : "fewer"} roles open than 30 days ago`;
+      return `${fmtInt(Math.abs(value))} more roles ${value > 0 ? "opened than closed" : "closed than opened"} in 30 days`;
   }
 }
 
