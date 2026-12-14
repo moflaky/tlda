@@ -39,8 +39,9 @@ its postings closed in the last 90 days (for repost and reopen checks). Compare 
 | Case | Write | Event |
 |---|---|---|
 | New id, no match | insert posting (`first_seen_at = now`, `baseline = 1` only on the company's first successful crawl) | `opened` |
-| New id, a posting of the same company with equal `title_norm` and `location_norm` closed ≤ 90 days ago | insert with `repost_of_id` = most recently closed match | `reposted` (detail: previous id, days since close) |
-| New id matching an *open* posting | insert, no link (several openings for one role are normal) | `opened` |
+| New id, same company and equal `title_norm` + `location_norm` as a posting **absent from this successful crawl** (just gone, or already `missing_since`) | insert with `repost_of_id` = that posting; the old posting is closed in the same batch (`closed_at` = its `missing_since`, or now) | `reposted` on the new one (detail: previous id, days since close) + `closed` on the old one |
+| New id, same key as a posting closed <= 90 days ago | insert with `repost_of_id` = most recently closed match | `reposted` (detail: previous id, days since close) |
+| New id matching a posting that is still *present* on the board | insert, no link (several openings for one role are normal) | `opened` |
 | Known id, tracked fields changed | update fields + `change_hash` | `edited` (detail: changed field names with old → new for title/location/department/salary; nothing else) |
 | Known id, unchanged | **no write** | — |
 | Known open id seen again after one miss | `missing_since = NULL` | — |
@@ -49,6 +50,10 @@ its postings closed in the last 90 days (for repost and reopen checks). Compare 
 | Id of a closed posting reappears | `closed_at = NULL`, `missing_since = NULL` | `reopened` |
 
 - A failed or `too_large` crawl changes no posting.
+- Live swaps: if several absent postings match, the most recently first-seen is paired first; each old posting is
+  consumed by at most one new posting per crawl. A live swap wins over an already-closed match.
+- Bootstrap: dispatch includes at most `CRAWL.maxFirstCrawlsPerDay` companies that have never crawled successfully
+  per UTC day, so the baseline load is spread over days (write budget, see LIMITS.md).
 - Tracked fields for `change_hash`: title, department, location_raw, employment_type, salary min/max/
   currency/period. Not descriptions, not ATS `updated_at` (it changes on trivial edits).
 - `title_norm`: lowercase, strip requisition ids / codes in brackets or after `#`/`-` like `R12345`,

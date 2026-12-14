@@ -320,6 +320,34 @@ describe("Lever board, day by day (recorded fixture)", () => {
   });
 });
 
+describe("live swap through D1", () => {
+  it("old id vanishes and a new id appears in the same crawl: linked, old closed in one batch", async () => {
+    await reset();
+    const company = await insertCompany(db, LEVER);
+    const base = fixture<{ id: string; text: string }[]>("lever-outreach");
+    const url = listUrl(LEVER);
+    await crawl(company, { [url]: base }, 0);
+    const old = base[3]!;
+    const swapped = base.map((j) => (j.id === old.id ? { ...clone(old), id: "swap-new-id" } : j));
+    await crawl(company, { [url]: swapped }, 1);
+    const oldRow = await posting("outreach", old.id);
+    const newRow = await posting("outreach", "swap-new-id");
+    expect(oldRow).toMatchObject({ closed_at: at(1).toISOString() });
+    expect(newRow).toMatchObject({ repost_of_id: oldRow!.id, baseline: 0 });
+    expect(
+      (await events("outreach"))
+        .map((e) => `${e.ats_job_id === old.id ? "old" : "new"}:${e.kind}`)
+        .sort(),
+    ).toEqual(["new:reposted", "old:closed"]);
+    expect(
+      (await one<{ open_count: number }>(
+        db,
+        "SELECT open_count FROM companies WHERE slug='outreach'",
+      ))!.open_count,
+    ).toBe(base.length);
+  });
+});
+
 describe("repost window boundary", () => {
   it("does not link when the previous posting closed more than 90 days earlier", async () => {
     await reset();

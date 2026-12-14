@@ -28,12 +28,13 @@ export interface ExistingPosting {
   change_hash: string;
   missing_since: string | null;
   closed_at: string | null;
+  first_seen_at: string;
 }
 
 export const EXISTING_COLUMNS =
   "id, ats_job_id, title, title_norm, department, location_raw, location_norm, employment_type, " +
   "salary_min, salary_max, salary_currency, salary_period, salary_source, detail_status, change_hash, " +
-  "missing_since, closed_at";
+  "missing_since, closed_at, first_seen_at";
 
 /** A posting's tracked and derived columns, ready to bind. */
 export interface PostingFields {
@@ -338,6 +339,21 @@ export function diffBoard(input: DiffInput): DiffResult {
     if (!cur || Date.parse(cur.closed_at!) < t) closedByKey.set(key, r);
   }
 
+  // Live swaps: open postings absent from THIS crawl (just gone, or already missing once). A new id with
+  // the same title and location takes the most recently first-seen one; each is consumed at most once.
+  const absentByKey = new Map<string, ExistingPosting[]>();
+  for (const r of existing) {
+    if (r.closed_at !== null || fetchedIds.has(r.ats_job_id)) continue;
+    const key = `${r.title_norm}\u0001${r.location_norm ?? ""}`;
+    const list = absentByKey.get(key);
+    if (list) list.push(r);
+    else absentByKey.set(key, [r]);
+  }
+  for (const list of absentByKey.values()) {
+    list.sort((a, b) => Date.parse(b.first_seen_at) - Date.parse(a.first_seen_at) || b.id - a.id);
+  }
+  const consumed = new Set<number>();
+
   const memo: LocationMemo = new Map();
   const out: DiffResult = {
     inserts: [],
@@ -366,7 +382,16 @@ export function diffBoard(input: DiffInput): DiffResult {
     if (!row) {
       const f = buildFields(job, resolve(job, undefined, detail), memo);
       const key = `${f.title_norm}\u0001${f.location_norm ?? ""}`;
-      const prev = closedByKey.get(key) ?? null;
+      const swap = absentByKey.get(key)?.find((r) => !consumed.has(r.id)) ?? null;
+      const prev = swap ?? closedByKey.get(key) ?? null;
+      let prevClosedAt = prev ? (prev.closed_at ?? prev.missing_since ?? nowIso) : null;
+      if (swap) {
+        consumed.add(swap.id);
+        out.closes.push(swap.id);
+        out.stats.closed++;
+        out.events.push({ job: swap.ats_job_id, kind: "closed", at: prevClosedAt!, detail: null });
+      }
+      if (!prev) prevClosedAt = null;
       out.inserts.push({
         ...f,
         ats_job_id: job.id,
@@ -385,7 +410,7 @@ export function diffBoard(input: DiffInput): DiffResult {
           at: nowIso,
           detail: JSON.stringify({
             previous_id: prev.id,
-            days_since_close: Math.floor((now.getTime() - Date.parse(prev.closed_at!)) / DAY_MS),
+            days_since_close: Math.floor((now.getTime() - Date.parse(prevClosedAt!)) / DAY_MS),
           }),
         });
       } else if (!baselineCrawl) {
@@ -421,7 +446,7 @@ export function diffBoard(input: DiffInput): DiffResult {
 
   // Open postings that were not on the board this time.
   for (const row of existing) {
-    if (row.closed_at !== null || fetchedIds.has(row.ats_job_id)) continue;
+    if (row.closed_at !== null || fetchedIds.has(row.ats_job_id) || consumed.has(row.id)) continue;
     const misses = row.missing_since === null ? 1 : 2;
     if (misses >= CRAWL.closeAfterMisses) {
       out.closes.push(row.id);

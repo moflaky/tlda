@@ -56,6 +56,7 @@ function rowFor(j: FetchedJob, over: Partial<ExistingPosting> = {}): ExistingPos
     change_hash: "",
     missing_since: null,
     closed_at: null,
+    first_seen_at: ago(30),
   };
   base.change_hash = changeHash({
     ...f,
@@ -277,6 +278,74 @@ describe("diff table", () => {
     const d = diff([], [job({ id: "a1" }), job({ id: "a1", title: "Other" })]);
     expect(d.inserts).toHaveLength(1);
     expect(d.stats.seen).toBe(1);
+  });
+});
+
+describe("live swaps (repost at disappearance)", () => {
+  const old = job({ id: "old1" });
+  it("same crawl: the old id vanishes and a new id appears -> reposted, old closed now", () => {
+    const row = rowFor(old, { id: 7 });
+    const d = diff([row], [job({ id: "new1" })]);
+    expect(d.inserts[0]!.repost_of_id).toBe(7);
+    expect(d.closes).toEqual([7]);
+    expect(d.markMissing).toEqual([]);
+    expect(d.events).toEqual([
+      { job: "old1", kind: "closed", at: NOW.toISOString(), detail: null },
+      {
+        job: "new1",
+        kind: "reposted",
+        at: NOW.toISOString(),
+        detail: JSON.stringify({ previous_id: 7, days_since_close: 0 }),
+      },
+    ]);
+    expect(d.openCount).toBe(1);
+    expect(d.stats).toMatchObject({ closed: 1, reposted: 1, opened: 1 });
+  });
+
+  it("already missing once: closed at its missing_since, days counted from then", () => {
+    const row = rowFor(old, { id: 7, missing_since: ago(2) });
+    const d = diff([row], [job({ id: "new1" })]);
+    expect(d.closes).toEqual([7]);
+    expect(d.events[0]).toEqual({ job: "old1", kind: "closed", at: ago(2), detail: null });
+    expect(JSON.parse(d.events[1]!.detail!)).toEqual({ previous_id: 7, days_since_close: 2 });
+  });
+
+  it("a new id matching a posting that is still present stays opened, no link", () => {
+    const d = diff([rowFor(old, { id: 7 })], [old, job({ id: "new1" })]);
+    expect(d.inserts[0]!.repost_of_id).toBeNull();
+    expect(d.closes).toEqual([]);
+    expect(d.events).toEqual([
+      { job: "new1", kind: "opened", at: NOW.toISOString(), detail: null },
+    ]);
+  });
+
+  it("two openings with the same title, one still present: only the absent one is paired", () => {
+    const a = rowFor(job({ id: "a" }), { id: 1 });
+    const b = rowFor(job({ id: "b" }), { id: 2 });
+    const d = diff([a, b], [job({ id: "b" }), job({ id: "new1" })]);
+    expect(d.inserts[0]!.repost_of_id).toBe(1);
+    expect(d.closes).toEqual([1]);
+  });
+
+  it("pairs one to one, most recently first-seen old posting first", () => {
+    const a = rowFor(job({ id: "a" }), { id: 1, first_seen_at: ago(50) });
+    const b = rowFor(job({ id: "b" }), { id: 2, first_seen_at: ago(5) });
+    const d = diff([a, b], [job({ id: "n1" }), job({ id: "n2" }), job({ id: "n3" })]);
+    expect(d.inserts.map((i) => i.repost_of_id)).toEqual([2, 1, null]);
+    expect(d.closes.sort()).toEqual([1, 2]);
+    expect(d.events.filter((e) => e.kind === "opened").map((e) => e.job)).toEqual(["n3"]);
+  });
+
+  it("a different location does not pair; the old posting just goes missing", () => {
+    const d = diff([rowFor(old, { id: 7 })], [job({ id: "new1", locationRaw: "Austin, TX" })]);
+    expect(d.inserts[0]!.repost_of_id).toBeNull();
+    expect(d.markMissing).toEqual([7]);
+  });
+
+  it("prefers a live swap over an already-closed match", () => {
+    const closed = rowFor(job({ id: "c" }), { id: 3, closed_at: ago(5) });
+    const d = diff([closed, rowFor(old, { id: 7 })], [job({ id: "new1" })]);
+    expect(d.inserts[0]!.repost_of_id).toBe(7);
   });
 });
 
