@@ -6,24 +6,35 @@ import { createTestDb } from "./helpers/db";
 const { db, dispose } = createTestDb();
 afterAll(() => dispose());
 
-describe("0002_drop_paid", () => {
-  it("leaves only the tables the index still reads", async () => {
+describe("0003_index", () => {
+  it("leaves the index tables and the rate limiter", async () => {
     const { results } = await db
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
       .all<{ name: string }>();
     expect(results.map((r) => r.name)).toEqual([
-      "careers_checks",
-      "company_boards",
-      "job_sightings",
-      "jobs",
+      "companies",
+      "crawl_runs",
+      "posting_events",
+      "postings",
       "rate_buckets",
     ]);
   });
-  it("renames jobs.decode_count to seen_count", async () => {
-    const { results } = await db.prepare("PRAGMA table_info(jobs)").all<{ name: string }>();
-    const cols = results.map((r) => r.name);
-    expect(cols).toContain("seen_count");
-    expect(cols).not.toContain("decode_count");
+  it("keeps the postings indexes to the two the design allows", async () => {
+    const { results } = await db
+      .prepare(
+        "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'postings' AND sql IS NOT NULL",
+      )
+      .all<{ name: string }>();
+    expect(results.map((r) => r.name)).toEqual(["idx_postings_company_closed"]);
+  });
+  it("enforces one posting per (company, ats_job_id)", async () => {
+    await db.exec(
+      "INSERT INTO companies (slug, name, ats, board_token, added_at) VALUES ('a','A','lever','a','2026-12-01')",
+    );
+    const ins =
+      "INSERT INTO postings (company_id, ats_job_id, title, title_norm, url, change_hash, first_seen_at) VALUES (1,'x','T','t','u','h','2026-12-01')";
+    await db.exec(ins);
+    await expect(db.exec(ins)).rejects.toThrow();
   });
 });
 

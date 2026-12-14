@@ -1,0 +1,607 @@
+{
+  "jobs": [
+    {
+      "id": 8332467,
+      "internal_job_id": 3601697,
+      "title": "Account Executive, AI Sales",
+      "updated_at": "2026-11-19T12:12:30-05:00",
+      "first_published": "2026-11-06T10:32:55-05:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "San Francisco, CA"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8332467",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8138044,
+      "internal_job_id": 3522152,
+      "title": "Account Executive, AI Sales",
+      "updated_at": "2026-11-19T12:12:23-05:00",
+      "first_published": "2026-09-18T13:27:51-04:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "San Francisco, CA"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8138044",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8274927,
+      "internal_job_id": 3580185,
+      "title": "Account Executive, Amer Platform (Growth Velocity)",
+      "updated_at": "2026-11-19T13:15:43-05:00",
+      "first_published": "2026-11-19T13:15:43-05:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "Chicago, San Francisco, New York "
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8274927",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8215824,
+      "internal_job_id": 3555560,
+      "title": "Account Executive - Bridge",
+      "updated_at": "2026-11-19T12:12:27-05:00",
+      "first_published": "2026-10-15T11:50:50-04:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "SF, NYC, CHI, ATL, SEA"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8215824",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8077887,
+      "internal_job_id": 3499744,
+      "title": "Account Executive, Bridge ",
+      "updated_at": "2026-11-19T12:12:22-05:00",
+      "first_published": "2026-07-22T13:15:53-04:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "SF, NYC, SEA, CHI"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8077887",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8441541,
+      "internal_job_id": 3649366,
+      "title": "Account Executive, China (Grower)",
+      "updated_at": "2026-12-09T01:17:58-05:00",
+      "first_published": "2026-12-06T19:17:18-05:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "Singapore"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8441541",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8123027,
+      "internal_job_id": 3518194,
+      "title": "Account Executive, Commercial (Grower)",
+      "updated_at": "2026-11-23T12:17:03-05:00",
+      "first_published": "2026-08-11T19:45:35-04:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "Chicago"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8123027",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8345653,
+      "internal_job_id": 3607312,
+      "title": "Account Executive (Commercial Grower, Japan)",
+      "updated_at": "2026-11-19T12:10:21-05:00",
+      "first_published": "2026-11-16T20:52:35-05:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "Tokyo"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8345653",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8379538,
+      "internal_job_id": 3257131,
+      "title": "Account Executive, Commercial Hunter",
+      "updated_at": "2026-11-23T12:04:03-05:00",
+      "first_published": "2026-11-11T12:03:29-05:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "Chicago"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8379538",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 7277406,
+      "internal_job_id": 3257131,
+      "title": "Account Executive, Commercial (Hunter)",
+      "updated_at": "2026-11-23T15:17:33-05:00",
+      "first_published": "2025-12-03T11:34:54-05:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "Chicago "
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=7277406",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8411021,
+      "internal_job_id": 3546875,
+      "title": "Account Executive, Commercial Scaled Grower",
+      "updated_at": "2026-11-23T09:37:30-05:00",
+      "first_published": "2026-11-23T05:29:30-05:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "Dublin"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8411021",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8352489,
+      "internal_job_id": 3610144,
+      "title": "Account Executive, Commercial & SMB (India)",
+      "updated_at": "2026-11-19T12:10:22-05:00",
+      "first_published": "2026-11-10T22:43:54-05:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "Bangalore"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8352489",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8201690,
+      "internal_job_id": 3549665,
+      "title": "Account Executive, DACH, Commercial (Existing Business)",
+      "updated_at": "2026-12-01T09:38:48-05:00",
+      "first_published": "2026-09-14T13:14:36-04:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "Dublin or Germany (Berlin or Remote)"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8201690",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8319488,
+      "internal_job_id": 3596638,
+      "title": "Account Executive- Enterprise Grower",
+      "updated_at": "2026-11-19T12:10:18-05:00",
+      "first_published": "2026-11-02T04:45:37-05:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "London"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8319488",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 7993151,
+      "internal_job_id": 3467410,
+      "title": "Account Executive, Enterprise (Grower)",
+      "updated_at": "2026-12-11T08:56:15-05:00",
+      "first_published": "2026-06-09T13:38:22-04:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "US-New York, US-Chicago"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=7993151",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8431967,
+      "internal_job_id": 3642354,
+      "title": "Account Executive, Enterprise (Grower) ",
+      "updated_at": "2026-12-07T11:33:19-05:00",
+      "first_published": "2026-12-07T11:14:44-05:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "US-San Francisco"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8431967",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8288561,
+      "internal_job_id": 3415406,
+      "title": "Account Executive - Enterprise Grower (DACH Market) ",
+      "updated_at": "2026-11-19T12:09:52-05:00",
+      "first_published": "2026-10-16T05:07:26-04:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "Germany"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8288561",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8284962,
+      "internal_job_id": 3583362,
+      "title": "Account Executive - Enterprise (Grower) - French Speaking ",
+      "updated_at": "2026-11-19T12:10:16-05:00",
+      "first_published": "2026-10-23T11:52:26-04:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "Paris"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8284962",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8110261,
+      "internal_job_id": 3513250,
+      "title": "Account Executive, Enterprise - Hunter",
+      "updated_at": "2026-12-10T12:35:47-05:00",
+      "first_published": "2026-08-06T12:45:57-04:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "San Francisco, Seattle, Remote"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8110261",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 7930343,
+      "internal_job_id": 3445959,
+      "title": "Account Executive, Enterprise - Hunter",
+      "updated_at": "2026-12-03T12:12:40-05:00",
+      "first_published": "2026-11-23T18:38:04-05:00",
+      "requisition_id": null,
+      "location": {
+        "name": "US-SF, US-Seattle, US-West-Remote"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=7930343",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 7825578,
+      "internal_job_id": 3415406,
+      "title": "Account Executive, Enterprise Hunter (DACH Market)  ",
+      "updated_at": "2026-11-19T12:09:53-05:00",
+      "first_published": "2026-04-28T10:29:58-04:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "Germany"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=7825578",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 7528816,
+      "internal_job_id": 3334802,
+      "title": "Account Executive, Enterprise Hunter Japan",
+      "updated_at": "2026-11-19T12:09:51-05:00",
+      "first_published": "2026-01-11T08:34:20-05:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "Tokyo"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=7528816",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8420599,
+      "internal_job_id": 3635101,
+      "title": "Account Executive, Enterprise, Irish Market ",
+      "updated_at": "2026-11-30T07:09:18-05:00",
+      "first_published": "2026-11-30T07:09:18-05:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "Dublin"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8420599",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8348835,
+      "internal_job_id": 3608604,
+      "title": "Account Executive Enterprise (Korean-speaking, Singapore based)",
+      "updated_at": "2026-11-19T12:10:21-05:00",
+      "first_published": "2026-11-04T03:29:25-05:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "Singapore"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8348835",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8431965,
+      "internal_job_id": 3642353,
+      "title": "Account Executive, Enterprise Marketplaces (Grower)",
+      "updated_at": "2026-12-10T14:55:38-05:00",
+      "first_published": "2026-12-10T14:55:38-05:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "Remote"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8431965",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 7576967,
+      "internal_job_id": 3349900,
+      "title": "Account Executive, Enterprise Platforms (Grower)",
+      "updated_at": "2026-11-19T12:12:20-05:00",
+      "first_published": "2026-02-05T11:07:19-05:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "San Francisco, CA; Chicago, IL & New York, NY"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=7576967",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 7961609,
+      "internal_job_id": 3456795,
+      "title": "Account Executive, Enterprise Platforms, Hunter",
+      "updated_at": "2026-12-09T14:48:11-05:00",
+      "first_published": "2026-06-11T11:29:40-04:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "New York, NY; San Francisco, CA; Seattle, WA; Chicago, IL"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=7961609",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8041894,
+      "internal_job_id": 3485709,
+      "title": "Account Executive, Enterprise Platforms, Tier 2 Grower",
+      "updated_at": "2026-11-19T12:12:22-05:00",
+      "first_published": "2026-07-10T11:45:25-04:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "New York, NY; San Francisco, CA"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8041894",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8348731,
+      "internal_job_id": 3608569,
+      "title": "Account Executive, Enterprise (Southeast Asia)",
+      "updated_at": "2026-11-19T12:10:21-05:00",
+      "first_published": "2026-11-04T03:30:33-05:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "Singapore"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8348731",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8119697,
+      "internal_job_id": 3516886,
+      "title": "Account Executive, Existing Business (Central Eastern Europe)",
+      "updated_at": "2026-12-11T09:37:38-05:00",
+      "first_published": "2026-08-14T11:26:20-04:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "Poland OR Romania OR Dublin"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8119697",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8286680,
+      "internal_job_id": 3583851,
+      "title": "Account Executive, Existing Business, French",
+      "updated_at": "2026-11-19T12:10:16-05:00",
+      "first_published": "2026-10-16T04:43:36-04:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "Dublin"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8286680",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8241322,
+      "internal_job_id": 3565988,
+      "title": "Account Executive, Existing Business, Iberia ",
+      "updated_at": "2026-11-19T12:10:10-05:00",
+      "first_published": "2026-10-06T13:25:20-04:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "Dublin"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8241322",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8048193,
+      "internal_job_id": 3488258,
+      "title": "Account Executive, Financial Services, Existing Business",
+      "updated_at": "2026-11-23T08:57:35-05:00",
+      "first_published": "2026-07-13T11:54:32-04:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "London"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8048193",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8446427,
+      "internal_job_id": 3652764,
+      "title": "Account Executive, Fraud & Risk",
+      "updated_at": "2026-12-08T10:03:50-05:00",
+      "first_published": "2026-12-08T10:03:24-05:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "Dublin"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8446427",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8392755,
+      "internal_job_id": 3622419,
+      "title": "Account Executive, Funded Startups (CEE) ",
+      "updated_at": "2026-11-19T12:10:24-05:00",
+      "first_published": "2026-11-18T07:46:06-05:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "Dublin"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8392755",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8271659,
+      "internal_job_id": 3578651,
+      "title": "Account Executive, Funded Startups DACH",
+      "updated_at": "2026-12-02T18:50:13-05:00",
+      "first_published": "2026-10-16T12:54:28-04:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "Berlin"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8271659",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8349777,
+      "internal_job_id": 3609018,
+      "title": "Account Executive, Large Users Platforms (China Market)",
+      "updated_at": "2026-11-24T03:43:57-05:00",
+      "first_published": "2026-11-04T03:39:00-05:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "Singapore"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8349777",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8122192,
+      "internal_job_id": 3517902,
+      "title": "Account Executive - LATAM",
+      "updated_at": "2026-11-19T12:09:59-05:00",
+      "first_published": "2026-08-21T14:22:44-04:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "Mexico City, Mexico"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8122192",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8323732,
+      "internal_job_id": 3496180,
+      "title": "Account Executive, Money Management- Issuing and Treasury",
+      "updated_at": "2026-11-19T12:09:57-05:00",
+      "first_published": "2026-10-25T20:42:46-04:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "Singapore"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8323732",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    },
+    {
+      "id": 8328106,
+      "internal_job_id": 3599966,
+      "title": "Account Executive, New Business - SMB - French",
+      "updated_at": "2026-11-23T10:42:34-05:00",
+      "first_published": "2026-11-23T10:42:34-05:00",
+      "requisition_id": "See Opening ID",
+      "location": {
+        "name": "Dublin"
+      },
+      "absolute_url": "https://stripe.com/jobs/search?gh_jid=8328106",
+      "language": "en",
+      "metadata": null,
+      "company_name": "Stripe"
+    }
+  ],
+  "meta": {
+    "total": 40
+  }
+}

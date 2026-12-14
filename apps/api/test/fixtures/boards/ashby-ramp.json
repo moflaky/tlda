@@ -1,0 +1,3993 @@
+{
+  "apiVersion": "1",
+  "jobs": [
+    {
+      "id": "34413f8d-26bf-4bbc-8ade-eb309a0e2245",
+      "title": " Software Engineer, Security, Cloud",
+      "department": "Engineering",
+      "team": "Backend",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [
+        {
+          "location": "Remote (Canada)",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Canada"
+            }
+          }
+        },
+        {
+          "location": "Remote (US)",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "United States"
+            }
+          }
+        },
+        {
+          "location": "Miami, FL",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "Florida",
+              "addressCountry": "USA",
+              "addressLocality": "Miami"
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2026-04-07T17:12:35.753+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/34413f8d-26bf-4bbc-8ade-eb309a0e2245",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/34413f8d-26bf-4bbc-8ade-eb309a0e2245/application",
+      "compensation": {
+        "compensationTierSummary": "$211.4K – $290.6K • Offers Equity",
+        "scrapeableCompensationSalarySummary": "$211.4K - $290.6K",
+        "compensationTiers": [
+          {
+            "id": "5f7a903e-36e4-492c-ac09-f2745d717daa",
+            "tierSummary": "$211.4K – $290.6K • Offers Equity",
+            "title": null,
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "3481c194-45fd-4b89-8592-e8f4d4b51f20",
+                "summary": "$211.4K – $290.6K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 211400,
+                "maxValue": 290600
+              },
+              {
+                "id": "feaef96f-559f-4df8-a38c-3eee072a8d74",
+                "summary": "Offers Equity",
+                "compensationType": "EquityPercentage",
+                "interval": "NONE",
+                "currencyCode": null,
+                "minValue": null,
+                "maxValue": null
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": 211400,
+            "maxValue": 290600
+          },
+          {
+            "compensationType": "EquityPercentage",
+            "interval": "NONE",
+            "currencyCode": null,
+            "minValue": null,
+            "maxValue": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "f564dcf9-9390-4a3f-896f-8047a5086040",
+      "title": "Software Engineer, Android",
+      "department": "Engineering",
+      "team": "Mobile",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [
+        {
+          "location": "Remote (Canada)",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Canada"
+            }
+          }
+        },
+        {
+          "location": "San Francisco, CA",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "California ",
+              "addressCountry": "USA",
+              "addressLocality": "San Fransisco"
+            }
+          }
+        },
+        {
+          "location": "Remote (US)",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "United States"
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2025-07-31T21:58:34.674+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/f564dcf9-9390-4a3f-896f-8047a5086040",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/f564dcf9-9390-4a3f-896f-8047a5086040/application",
+      "compensation": {
+        "compensationTierSummary": "$189K – $330K • Offers Equity",
+        "scrapeableCompensationSalarySummary": "$189K - $330K",
+        "compensationTiers": [
+          {
+            "id": "0283497e-f83b-42ef-9a0a-6215891aa062",
+            "tierSummary": "$189K – $330K • Offers Equity",
+            "title": null,
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "8d3064c5-4a45-4c4a-b26c-157ec697171c",
+                "summary": "Offers Equity",
+                "compensationType": "EquityPercentage",
+                "interval": "NONE",
+                "currencyCode": null,
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "104095ff-c915-4e77-b3fa-5472d81297ef",
+                "summary": "$189K – $330K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 189000,
+                "maxValue": 330000
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "EquityPercentage",
+            "interval": "NONE",
+            "currencyCode": null,
+            "minValue": null,
+            "maxValue": null
+          },
+          {
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": 189000,
+            "maxValue": 330000
+          }
+        ]
+      }
+    },
+    {
+      "id": "707d5f91-bcf7-42b2-a0e6-8130bf13e56b",
+      "title": "Account Executive | Strategic ",
+      "department": "Sales",
+      "team": "Account Executive",
+      "employmentType": "FullTime",
+      "location": "San Francisco, CA",
+      "secondaryLocations": [],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2026-08-11T17:13:52.073+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/707d5f91-bcf7-42b2-a0e6-8130bf13e56b",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/707d5f91-bcf7-42b2-a0e6-8130bf13e56b/application",
+      "compensation": {
+        "compensationTierSummary": "$383K – $425K • Offers Equity • Offers Commission • Multiple Ranges",
+        "scrapeableCompensationSalarySummary": "$383K - $425K",
+        "compensationTiers": [
+          {
+            "id": "fe9f3dcb-e85c-4d66-8be4-a464a5797ebe",
+            "tierSummary": "OTE $425K • Offers Equity • Offers Commission",
+            "title": "SF/NY",
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "a747d86c-a9d1-4075-a63b-70eedcd25e21",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "cd7a1056-a9dc-48fb-8f6f-b915ecdc0b32",
+                "summary": "Offers Commission",
+                "compensationType": "Commission",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "c4bb05e3-4c2e-4b4e-8d52-5e38b21991fe",
+                "summary": "OTE $425K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 425000,
+                "maxValue": 425000
+              }
+            ]
+          },
+          {
+            "id": "abfb4298-ff01-4d32-9881-957deec881d5",
+            "tierSummary": "OTE $383K • Offers Equity • Offers Commission",
+            "title": "Nationwide",
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "5f7f96e5-eeb3-44d5-8caf-088f8967d130",
+                "summary": "Offers Commission",
+                "compensationType": "Commission",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "6c040139-09f8-4f03-b64b-6f03502c40da",
+                "summary": "OTE $383K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 383000,
+                "maxValue": 383000
+              },
+              {
+                "id": "73b7cb4b-b31d-4f79-ae80-e3c8236fca6f",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "EquityCashValue",
+            "minValue": null,
+            "maxValue": null,
+            "interval": "1 YEAR"
+          },
+          {
+            "compensationType": "Commission",
+            "minValue": null,
+            "maxValue": null,
+            "interval": "1 YEAR"
+          },
+          {
+            "minValue": 383000,
+            "maxValue": 425000,
+            "currencyCode": "USD",
+            "interval": "1 YEAR",
+            "compensationType": "Salary"
+          }
+        ]
+      }
+    },
+    {
+      "id": "4859cd5e-f2a9-44d7-81f7-8bfc0e62369f",
+      "title": "Software Engineer, iOS",
+      "department": "Engineering",
+      "team": "Software Engineering - Industry",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [
+        {
+          "location": "Remote (Canada)",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Canada"
+            }
+          }
+        },
+        {
+          "location": "San Francisco, CA",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "California ",
+              "addressCountry": "USA",
+              "addressLocality": "San Fransisco"
+            }
+          }
+        },
+        {
+          "location": "Remote (US)",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "United States"
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2025-07-31T21:50:51.242+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/4859cd5e-f2a9-44d7-81f7-8bfc0e62369f",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/4859cd5e-f2a9-44d7-81f7-8bfc0e62369f/application",
+      "compensation": {
+        "compensationTierSummary": "$189K – $330K • Offers Equity",
+        "scrapeableCompensationSalarySummary": "$189K - $330K",
+        "compensationTiers": [
+          {
+            "id": "65be7456-6f35-43c6-aa22-aa7cfaf63a95",
+            "tierSummary": "$189K – $330K • Offers Equity",
+            "title": null,
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "bc631399-4938-442b-8edb-f517a4719090",
+                "summary": "Offers Equity",
+                "compensationType": "EquityPercentage",
+                "interval": "NONE",
+                "currencyCode": null,
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "075f33a8-5bc7-4d9a-8ec8-ed8f95a79c67",
+                "summary": "$189K – $330K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 189000,
+                "maxValue": 330000
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "EquityPercentage",
+            "interval": "NONE",
+            "currencyCode": null,
+            "minValue": null,
+            "maxValue": null
+          },
+          {
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": 189000,
+            "maxValue": 330000
+          }
+        ]
+      }
+    },
+    {
+      "id": "b55447c0-4adc-42eb-9ca2-f88fd44e0e5b",
+      "title": "Partner Development Representative | Accounting ",
+      "department": "Sales",
+      "team": "Channel Sales",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [
+        {
+          "location": "Remote (US)",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "United States"
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2026-09-30T22:45:28.341+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/b55447c0-4adc-42eb-9ca2-f88fd44e0e5b",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/b55447c0-4adc-42eb-9ca2-f88fd44e0e5b/application",
+      "compensation": {
+        "compensationTierSummary": "$110K – $120K • Offers Equity • Offers Commission • Total OTE with 70/30 split",
+        "scrapeableCompensationSalarySummary": "$110K - $120K",
+        "compensationTiers": [
+          {
+            "id": "bffa61b5-4dd5-4a37-98f5-fc6a56bdbb1e",
+            "tierSummary": "$110K – $120K • Offers Equity • Offers Commission • Total OTE with 70/30 split",
+            "title": null,
+            "additionalInformation": "Total OTE with 70/30 split",
+            "components": [
+              {
+                "id": "b536990e-72a3-49b5-8b00-e1ce42417d3a",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "91b97903-f009-496d-9649-8e26e9b31d8d",
+                "summary": "$110K – $120K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 110000,
+                "maxValue": 120000
+              },
+              {
+                "id": "ec356f5e-5dea-42be-baf8-cfc037429e07",
+                "summary": "Offers Commission",
+                "compensationType": "Commission",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "EquityCashValue",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": null,
+            "maxValue": null
+          },
+          {
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": 110000,
+            "maxValue": 120000
+          },
+          {
+            "compensationType": "Commission",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": null,
+            "maxValue": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "60ed4fac-3833-4495-9b0f-75e6dfe4b36c",
+      "title": "Manager, Account Executive | Mid-Market",
+      "department": "Sales",
+      "team": "Account Executive",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [
+        {
+          "location": "San Francisco, CA",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "California ",
+              "addressCountry": "USA",
+              "addressLocality": "San Fransisco"
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2026-09-10T00:03:38.552+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/60ed4fac-3833-4495-9b0f-75e6dfe4b36c",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/60ed4fac-3833-4495-9b0f-75e6dfe4b36c/application",
+      "compensation": {
+        "compensationTierSummary": "$390K • Offers Equity • 45/55 split",
+        "scrapeableCompensationSalarySummary": "$390K",
+        "compensationTiers": [
+          {
+            "id": "847cf3ba-41c2-4331-9f6c-7889019f8981",
+            "tierSummary": "OTE $390K • Offers Equity • 45/55 split",
+            "title": "SF/NY",
+            "additionalInformation": "45/55 split",
+            "components": [
+              {
+                "id": "edfbbb4c-4dbf-4359-b4fd-83a91d707833",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "f924711e-093a-48fd-9a4d-368ede8eb029",
+                "summary": "OTE $390K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 390000,
+                "maxValue": 390000
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "EquityCashValue",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": null,
+            "maxValue": null
+          },
+          {
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": 390000,
+            "maxValue": 390000
+          }
+        ]
+      }
+    },
+    {
+      "id": "b9568fb8-a47e-4738-87fb-a6d88c3a505f",
+      "title": "Account Manager | Commercial",
+      "department": "Sales",
+      "team": "Account Manager",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [
+        {
+          "location": "San Francisco, CA",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "California ",
+              "addressCountry": "USA",
+              "addressLocality": "San Fransisco"
+            }
+          }
+        },
+        {
+          "location": "Denver, CO",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "Colorado",
+              "addressCountry": "United States",
+              "addressLocality": "Denver"
+            }
+          }
+        },
+        {
+          "location": "Miami, FL",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "Florida",
+              "addressCountry": "USA",
+              "addressLocality": "Miami"
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2025-12-10T14:44:21.253+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/b9568fb8-a47e-4738-87fb-a6d88c3a505f",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/b9568fb8-a47e-4738-87fb-a6d88c3a505f/application",
+      "compensation": {
+        "compensationTierSummary": "$176K – $195K • Offers Equity • Offers Commission • Multiple Ranges",
+        "scrapeableCompensationSalarySummary": "$176K - $195K",
+        "compensationTiers": [
+          {
+            "id": "eb6269bc-c162-4fde-87ef-234fe3046814",
+            "tierSummary": "OTE $195K • Offers Equity • Offers Commission",
+            "title": "NY/SF",
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "af228559-d655-4089-ab0a-cb5639a3195c",
+                "summary": "Offers Commission",
+                "compensationType": "Commission",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "e71dd729-71c3-4b16-9c9b-b7ce6b895899",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "5967792b-f3e2-4cf3-a86c-15c6c2f1d2c4",
+                "summary": "OTE $195K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 195000,
+                "maxValue": 195000
+              }
+            ]
+          },
+          {
+            "id": "c7c2a021-4ed0-476f-9ff9-6e12cb95adb7",
+            "tierSummary": "OTE $176K • Offers Equity • Offers Commission",
+            "title": "Nationwide",
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "e8cff34a-dcc2-4e87-8394-b7e3ec1b0cbb",
+                "summary": "Offers Commission",
+                "compensationType": "Commission",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "41b902bc-725e-4d50-94eb-b6312d340d6b",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "3557ebfd-c79d-45d6-af60-4bc3beb66046",
+                "summary": "OTE $176K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 176000,
+                "maxValue": 176000
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "Commission",
+            "minValue": null,
+            "maxValue": null,
+            "interval": "1 YEAR"
+          },
+          {
+            "compensationType": "EquityCashValue",
+            "minValue": null,
+            "maxValue": null,
+            "interval": "1 YEAR"
+          },
+          {
+            "minValue": 176000,
+            "maxValue": 195000,
+            "currencyCode": "USD",
+            "interval": "1 YEAR",
+            "compensationType": "Salary"
+          }
+        ]
+      }
+    },
+    {
+      "id": "eca54d0e-232a-4c3e-bfcc-d6c6add393f5",
+      "title": "Product Designer",
+      "department": "Design",
+      "team": "Design",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2026-02-09T20:22:43.425+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/eca54d0e-232a-4c3e-bfcc-d6c6add393f5",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/eca54d0e-232a-4c3e-bfcc-d6c6add393f5/application",
+      "compensation": {
+        "compensationTierSummary": "$188K – $440K • Offers Equity",
+        "scrapeableCompensationSalarySummary": "$188K - $440K",
+        "compensationTiers": [
+          {
+            "id": "cbf88d17-a6dc-433a-bd2f-abe1014ddf9f",
+            "tierSummary": "Estimated Base Salary $188K – $440K • Offers Equity",
+            "title": null,
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "1c2c9452-c209-4d91-a643-5e0ec534242a",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "72bf1870-84cf-47c1-a104-fb3a2a6e5c5e",
+                "summary": "Estimated Base Salary $188K – $440K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 188000,
+                "maxValue": 440000
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "EquityCashValue",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": null,
+            "maxValue": null
+          },
+          {
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": 188000,
+            "maxValue": 440000
+          }
+        ]
+      }
+    },
+    {
+      "id": "fc971889-db1d-4a20-a25e-f282f9296936",
+      "title": "University Grad | Customer Experience Associate",
+      "department": "Customer Experience",
+      "team": "Customer Experience",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [
+        {
+          "location": "San Francisco, CA",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "California ",
+              "addressCountry": "USA",
+              "addressLocality": "San Fransisco"
+            }
+          }
+        },
+        {
+          "location": "Remote (US)",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "United States"
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2026-11-06T15:56:23.780+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/fc971889-db1d-4a20-a25e-f282f9296936",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/fc971889-db1d-4a20-a25e-f282f9296936/application",
+      "compensation": {
+        "compensationTierSummary": "$60K – $70K • Offers Equity • This role will be paid hourly with a minimum hourly expectation.",
+        "scrapeableCompensationSalarySummary": "$60K - $70K",
+        "compensationTiers": [
+          {
+            "id": "369b0676-ad89-479e-8140-d728ccbc4c66",
+            "tierSummary": "$60K – $70K • Offers Equity • This role will be paid hourly with a minimum hourly expectation.",
+            "title": null,
+            "additionalInformation": "This role will be paid hourly with a minimum hourly expectation.",
+            "components": [
+              {
+                "id": "befac08c-ec9f-49a8-a25c-211bab30581b",
+                "summary": "Offers Equity",
+                "compensationType": "EquityPercentage",
+                "interval": "NONE",
+                "currencyCode": null,
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "e793ae09-1aeb-4701-bff2-e2b4788924bf",
+                "summary": "$60K – $70K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 60000,
+                "maxValue": 70000
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "EquityPercentage",
+            "interval": "NONE",
+            "currencyCode": null,
+            "minValue": null,
+            "maxValue": null
+          },
+          {
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": 60000,
+            "maxValue": 70000
+          }
+        ]
+      }
+    },
+    {
+      "id": "29d188c7-0529-4bc8-a04a-57902df2a7ae",
+      "title": "Partner Development Representative | Private Equity",
+      "department": "Sales",
+      "team": "Channel Sales",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [
+        {
+          "location": "San Francisco, CA",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "California ",
+              "addressCountry": "USA",
+              "addressLocality": "San Fransisco"
+            }
+          }
+        },
+        {
+          "location": "Remote (US)",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "United States"
+            }
+          }
+        },
+        {
+          "location": "Miami, FL",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "Florida",
+              "addressCountry": "USA",
+              "addressLocality": "Miami"
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2026-07-29T20:23:40.144+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/29d188c7-0529-4bc8-a04a-57902df2a7ae",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/29d188c7-0529-4bc8-a04a-57902df2a7ae/application",
+      "compensation": {
+        "compensationTierSummary": "$110K – $120K • Offers Equity • Offers Commission • Total OTE with 70/30 split",
+        "scrapeableCompensationSalarySummary": "$110K - $120K",
+        "compensationTiers": [
+          {
+            "id": "da691990-dbc9-4a03-9f45-c0840c1ac3d0",
+            "tierSummary": "OTE $110K – $120K • Offers Equity • Offers Commission • Total OTE with 70/30 split",
+            "title": null,
+            "additionalInformation": "Total OTE with 70/30 split",
+            "components": [
+              {
+                "id": "88f1c3d7-b012-4a44-902b-9b24c5fe067a",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "d96901b2-4914-4b84-be55-ad3f3c3fcbf1",
+                "summary": "Offers Commission",
+                "compensationType": "Commission",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "dbdf6f3d-bd55-4136-ba4f-e882143d94b5",
+                "summary": "OTE $110K – $120K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 110000,
+                "maxValue": 120000
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "EquityCashValue",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": null,
+            "maxValue": null
+          },
+          {
+            "compensationType": "Commission",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": null,
+            "maxValue": null
+          },
+          {
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": 110000,
+            "maxValue": 120000
+          }
+        ]
+      }
+    },
+    {
+      "id": "d84bbf19-572a-499c-9c87-0c154ce85caf",
+      "title": "Account Manager | Mid-Market",
+      "department": "Sales",
+      "team": "Account Manager",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [
+        {
+          "location": "San Francisco, CA",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "California ",
+              "addressCountry": "USA",
+              "addressLocality": "San Fransisco"
+            }
+          }
+        },
+        {
+          "location": "Remote (US)",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "United States"
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Remote",
+      "publishedAt": "2026-09-23T16:15:40.412+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/d84bbf19-572a-499c-9c87-0c154ce85caf",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/d84bbf19-572a-499c-9c87-0c154ce85caf/application",
+      "compensation": {
+        "compensationTierSummary": "$234K – $260K • Offers Equity • Multiple Ranges",
+        "scrapeableCompensationSalarySummary": "$234K - $260K",
+        "compensationTiers": [
+          {
+            "id": "20889b3a-dfec-454e-9928-12b5de126b87",
+            "tierSummary": "OTE $260K • Offers Equity • The OTE range above has a 60/40 split",
+            "title": "NYC / SF",
+            "additionalInformation": "The OTE range above has a 60/40 split",
+            "components": [
+              {
+                "id": "42ba253e-ef4d-4819-89f4-762edfeccb79",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "34639ea5-6015-4c6b-a438-7c7b49bc11a6",
+                "summary": "OTE $260K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 260000,
+                "maxValue": 260000
+              }
+            ]
+          },
+          {
+            "id": "67289cf1-ebc9-4685-91f1-ad0678b69d0c",
+            "tierSummary": "OTE $234K • Offers Equity • The OTE range above has a 60/40 split",
+            "title": "Remote (US)",
+            "additionalInformation": "The OTE range above has a 60/40 split",
+            "components": [
+              {
+                "id": "63118d18-3f25-4a90-a6c4-9b7352d9cd5c",
+                "summary": "OTE $234K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 234000,
+                "maxValue": 234000
+              },
+              {
+                "id": "67889179-3aa3-44dc-8178-ee6054aac616",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "EquityCashValue",
+            "minValue": null,
+            "maxValue": null,
+            "interval": "1 YEAR"
+          },
+          {
+            "minValue": 234000,
+            "maxValue": 260000,
+            "currencyCode": "USD",
+            "interval": "1 YEAR",
+            "compensationType": "Salary"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cdc3cb5a-8c6d-4820-86cf-5f9daa2b41fc",
+      "title": "Product Marketing Manager - General (All Levels)",
+      "department": "Marketing",
+      "team": "Product Marketing",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [
+        {
+          "location": "San Francisco, CA",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "California ",
+              "addressCountry": "USA",
+              "addressLocality": "San Fransisco"
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2026-11-12T19:03:49.958+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/cdc3cb5a-8c6d-4820-86cf-5f9daa2b41fc",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/cdc3cb5a-8c6d-4820-86cf-5f9daa2b41fc/application",
+      "compensation": {
+        "compensationTierSummary": "$195K – $250K • Offers Equity",
+        "scrapeableCompensationSalarySummary": "$195K - $250K",
+        "compensationTiers": [
+          {
+            "id": "8be8c31b-e71c-465f-aa0d-a7ea80270c7d",
+            "tierSummary": "Target base salary $195K – $250K • Offers Equity",
+            "title": null,
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "eee774fa-123f-49cb-a6b5-ff14d5caa2a7",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "b14d3e42-550b-4c59-8848-5da2c4211b05",
+                "summary": "Target base salary $195K – $250K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 195000,
+                "maxValue": 250000
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "EquityCashValue",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": null,
+            "maxValue": null
+          },
+          {
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": 195000,
+            "maxValue": 250000
+          }
+        ]
+      }
+    },
+    {
+      "id": "415997bf-a1c2-472d-ad54-04bd0d95259b",
+      "title": "Senior Engineer, Backend, Vendor Management",
+      "department": "Engineering",
+      "team": "Engineering",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2026-11-12T15:58:17.049+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/415997bf-a1c2-472d-ad54-04bd0d95259b",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/415997bf-a1c2-472d-ad54-04bd0d95259b/application",
+      "compensation": {
+        "compensationTierSummary": "$204K – $280K • Offers Equity",
+        "scrapeableCompensationSalarySummary": "$204K - $280K",
+        "compensationTiers": [
+          {
+            "id": "a2ea4162-2481-4618-bbd0-a7b5ae80ea1c",
+            "tierSummary": "$204K – $280K • Offers Equity",
+            "title": null,
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "ecb5c745-a6b7-4ff6-9434-b533d60b802b",
+                "summary": "$204K – $280K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 204000,
+                "maxValue": 280000
+              },
+              {
+                "id": "4ed00e93-e062-4cb7-8c79-abec54d11d41",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": 204000,
+            "maxValue": 280000
+          },
+          {
+            "compensationType": "EquityCashValue",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": null,
+            "maxValue": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "09a9381c-677b-40a5-9ff1-027bd4302c13",
+      "title": "Customer Activation Manager | Enterprise",
+      "department": "Sales",
+      "team": "Customer Success Management",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [
+        {
+          "location": "San Francisco, CA",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "California ",
+              "addressCountry": "USA",
+              "addressLocality": "San Fransisco"
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2025-03-27T22:17:14.532+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/09a9381c-677b-40a5-9ff1-027bd4302c13",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/09a9381c-677b-40a5-9ff1-027bd4302c13/application",
+      "compensation": {
+        "compensationTierSummary": "$182K – $278K • Offers Equity • Multiple Ranges",
+        "scrapeableCompensationSalarySummary": "$182K - $278K",
+        "compensationTiers": [
+          {
+            "id": "8e4ce154-d674-4507-8421-5d9482713262",
+            "tierSummary": "The listed range is the total OTE which includes a 70/30 split $182K – $250K • Offers Equity",
+            "title": "Nationwide",
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "51180cd5-5328-4a2f-8071-cd623dcb6d4a",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "a98e647d-e472-458e-8b7c-24319188f75d",
+                "summary": "The listed range is the total OTE which includes a 70/30 split $182K – $250K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 182000,
+                "maxValue": 250000
+              }
+            ]
+          },
+          {
+            "id": "a1c66f0b-e3bc-47c3-b9c5-f0d840504d30",
+            "tierSummary": "The listed range is the total OTE which includes a 70/30 split $202K – $278K • Offers Equity",
+            "title": "NYC/SF",
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "d9b84d17-3ee1-4687-852d-4a089ade0039",
+                "summary": "The listed range is the total OTE which includes a 70/30 split $202K – $278K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 202000,
+                "maxValue": 278000
+              },
+              {
+                "id": "d71b2263-645d-43f7-ad66-b5e3ef5e349b",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "EquityCashValue",
+            "minValue": null,
+            "maxValue": null,
+            "interval": "1 YEAR"
+          },
+          {
+            "minValue": 182000,
+            "maxValue": 278000,
+            "currencyCode": "USD",
+            "interval": "1 YEAR",
+            "compensationType": "Salary"
+          }
+        ]
+      }
+    },
+    {
+      "id": "8086c65e-b4cc-4bdd-8f1f-5bdf03130ff4",
+      "title": "Customer Activation Manager | Mid-Market",
+      "department": "Sales",
+      "team": "Customer Success Management",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [
+        {
+          "location": "San Francisco, CA",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "California ",
+              "addressCountry": "USA",
+              "addressLocality": "San Fransisco"
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2026-02-19T14:50:34.267+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/8086c65e-b4cc-4bdd-8f1f-5bdf03130ff4",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/8086c65e-b4cc-4bdd-8f1f-5bdf03130ff4/application",
+      "compensation": {
+        "compensationTierSummary": "$142K – $216K • Offers Equity • Offers Commission",
+        "scrapeableCompensationSalarySummary": "$142K - $216K",
+        "compensationTiers": [
+          {
+            "id": "c66515d6-7167-456b-a637-3b9cbd1644c2",
+            "tierSummary": "The listed range is the full OTE including a 70/30 base to commission split. $142K – $216K • Offers Equity • Offers Commission",
+            "title": null,
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "a4753f36-38bb-4318-9318-49c283c09267",
+                "summary": "Offers Commission",
+                "compensationType": "Commission",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "dc38aea9-a350-425e-88fe-e60a08a05ee3",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "2dd17e11-46f8-43c1-883e-63a938cad1fd",
+                "summary": "The listed range is the full OTE including a 70/30 base to commission split. $142K – $216K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 142000,
+                "maxValue": 216000
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "Commission",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": null,
+            "maxValue": null
+          },
+          {
+            "compensationType": "EquityCashValue",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": null,
+            "maxValue": null
+          },
+          {
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": 142000,
+            "maxValue": 216000
+          }
+        ]
+      }
+    },
+    {
+      "id": "8c004352-f162-4d89-858f-75a649e77ec4",
+      "title": "Account Executive | Commercial",
+      "department": "Sales",
+      "team": "Account Executive",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [
+        {
+          "location": "San Francisco, CA",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "California ",
+              "addressCountry": "USA",
+              "addressLocality": "San Fransisco"
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2025-10-09T20:16:19.133+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/8c004352-f162-4d89-858f-75a649e77ec4",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/8c004352-f162-4d89-858f-75a649e77ec4/application",
+      "compensation": {
+        "compensationTierSummary": "$216K – $240K • Offers Equity • Offers Commission • Multiple Ranges",
+        "scrapeableCompensationSalarySummary": "$216K - $240K",
+        "compensationTiers": [
+          {
+            "id": "5ae10db4-fa1d-487f-beb5-175c2e260af1",
+            "tierSummary": "OTE $240K • Offers Equity • Offers Commission",
+            "title": "SF/NY",
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "e8214043-9874-461e-93e3-0c05bdb7dcfe",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "97adc0a6-8273-4de2-85f8-23bd1d183143",
+                "summary": "Offers Commission",
+                "compensationType": "Commission",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "4004fc3f-97ca-4d86-aa66-1033369dd47f",
+                "summary": "OTE $240K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 240000,
+                "maxValue": 240000
+              }
+            ]
+          },
+          {
+            "id": "ab0d33d3-55d1-4c8f-9e24-506b084e95a5",
+            "tierSummary": "OTE $216K • Offers Equity • Offers Commission",
+            "title": "Nationwide",
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "b7de1d8d-ced3-4111-a1d4-2a8757f0a75e",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "32dd8ba6-3a17-4264-ada6-f0bb120af195",
+                "summary": "Offers Commission",
+                "compensationType": "Commission",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "42ddb721-e9f2-43bb-aca4-6447a7ca6bf4",
+                "summary": "OTE $216K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 216000,
+                "maxValue": 216000
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "EquityCashValue",
+            "minValue": null,
+            "maxValue": null,
+            "interval": "1 YEAR"
+          },
+          {
+            "compensationType": "Commission",
+            "minValue": null,
+            "maxValue": null,
+            "interval": "1 YEAR"
+          },
+          {
+            "minValue": 216000,
+            "maxValue": 240000,
+            "currencyCode": "USD",
+            "interval": "1 YEAR",
+            "compensationType": "Salary"
+          }
+        ]
+      }
+    },
+    {
+      "id": "94d79eed-34db-42c8-b47c-5edef335b7f2",
+      "title": "Customer Activation Manager | Scaled",
+      "department": "Sales",
+      "team": "Customer Success Management",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [
+        {
+          "location": "San Francisco, CA",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "California ",
+              "addressCountry": "USA",
+              "addressLocality": "San Fransisco"
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2026-08-10T16:22:34.383+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/94d79eed-34db-42c8-b47c-5edef335b7f2",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/94d79eed-34db-42c8-b47c-5edef335b7f2/application",
+      "compensation": {
+        "compensationTierSummary": "$98K – $149K • Offers Equity • Offers Commission • Multiple Ranges",
+        "scrapeableCompensationSalarySummary": "$98K - $149K",
+        "compensationTiers": [
+          {
+            "id": "6fe7424c-49e8-433e-8b4d-b824d073ed10",
+            "tierSummary": "OTE $109K – $149K • Offers Commission • 70/30 Split",
+            "title": "NY/SF",
+            "additionalInformation": "70/30 Split",
+            "components": [
+              {
+                "id": "a010f822-7e95-41ce-948b-50cb765b19af",
+                "summary": "Offers Commission",
+                "compensationType": "Commission",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "417a4c88-a791-4546-a3c6-d2b6080e815d",
+                "summary": "OTE $109K – $149K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 109000,
+                "maxValue": 149000
+              }
+            ]
+          },
+          {
+            "id": "2191d07e-8bf9-4560-bf13-704d737aff8a",
+            "tierSummary": "OTE $98K – $134K • Offers Equity • Offers Commission • 70/30 Split",
+            "title": "Nationwide",
+            "additionalInformation": "70/30 Split",
+            "components": [
+              {
+                "id": "200f21fc-6c42-47d7-9c3d-de4837817581",
+                "summary": "Offers Commission",
+                "compensationType": "Commission",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "1ee5b42c-6739-45a9-8391-f65310fd5773",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "3d594dfe-165e-4acb-a9c3-f1a39f04aa09",
+                "summary": "OTE $98K – $134K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 98000,
+                "maxValue": 134000
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "Commission",
+            "minValue": null,
+            "maxValue": null,
+            "interval": "1 YEAR"
+          },
+          {
+            "minValue": 98000,
+            "maxValue": 149000,
+            "currencyCode": "USD",
+            "interval": "1 YEAR",
+            "compensationType": "Salary"
+          },
+          {
+            "compensationType": "EquityCashValue",
+            "minValue": null,
+            "maxValue": null,
+            "interval": "1 YEAR"
+          }
+        ]
+      }
+    },
+    {
+      "id": "7fd0e6c9-202b-44ad-9742-4284b69b88a1",
+      "title": "Technical Consultant | Enterprise",
+      "department": "Sales",
+      "team": "Solutions Consulting",
+      "employmentType": "FullTime",
+      "location": "Remote (US)",
+      "secondaryLocations": [
+        {
+          "location": "Remote (Canada)",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Canada"
+            }
+          }
+        },
+        {
+          "location": "San Francisco, CA",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "California ",
+              "addressCountry": "USA",
+              "addressLocality": "San Fransisco"
+            }
+          }
+        },
+        {
+          "location": "New York, NY (HQ)",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "NY",
+              "addressCountry": "USA",
+              "addressLocality": "New York City"
+            }
+          }
+        },
+        {
+          "location": "Miami, FL",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "Florida",
+              "addressCountry": "USA",
+              "addressLocality": "Miami"
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Remote",
+      "publishedAt": "2026-09-15T21:58:39.274+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/7fd0e6c9-202b-44ad-9742-4284b69b88a1",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/7fd0e6c9-202b-44ad-9742-4284b69b88a1/application",
+      "compensation": {
+        "compensationTierSummary": "$195K – $363K • Offers Equity • Offers Commission • Multiple Ranges",
+        "scrapeableCompensationSalarySummary": "$195K - $363K",
+        "compensationTiers": [
+          {
+            "id": "8400803b-c461-4cf3-b1f9-bb52cd2891f7",
+            "tierSummary": "OTE $217K – $298K • Offers Equity • Offers Commission • 75/25 split",
+            "title": "NYC/SF",
+            "additionalInformation": "75/25 split",
+            "components": [
+              {
+                "id": "8378d9bf-5b12-4f72-bbfa-98229b844353",
+                "summary": "Offers Equity",
+                "compensationType": "EquityPercentage",
+                "interval": "NONE",
+                "currencyCode": null,
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "cbba0642-1155-4bfa-83cc-7f483bd4f220",
+                "summary": "Offers Commission",
+                "compensationType": "Commission",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "7083a0ad-4d8d-482d-9c1a-7888c841a14f",
+                "summary": "OTE $217K – $298K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 217000,
+                "maxValue": 298000
+              }
+            ]
+          },
+          {
+            "id": "1fb77bc9-28e1-4252-8016-ed000b1fe795",
+            "tierSummary": "OTE $195K – $268K • Offers Equity • Offers Commission • 75/25 split",
+            "title": "Nationwide",
+            "additionalInformation": "75/25 split",
+            "components": [
+              {
+                "id": "137ec6b3-742b-44a8-b0a8-05049f8497a7",
+                "summary": "Offers Equity",
+                "compensationType": "EquityPercentage",
+                "interval": "NONE",
+                "currencyCode": null,
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "d2b1033a-55a3-403c-bc2c-f7ca872be4bc",
+                "summary": "Offers Commission",
+                "compensationType": "Commission",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "3b698846-5609-436e-b4f2-aca84fa85b69",
+                "summary": "OTE $195K – $268K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 195000,
+                "maxValue": 268000
+              }
+            ]
+          },
+          {
+            "id": "98dd7bfc-81f3-4a24-bbe0-ce823e76c94d",
+            "tierSummary": "OTE $264K – $363K • Offers Equity • Offers Commission • 75/25 split",
+            "title": "Canada",
+            "additionalInformation": "75/25 split",
+            "components": [
+              {
+                "id": "614551a8-ccc2-481d-bd79-e57059239a39",
+                "summary": "Offers Commission",
+                "compensationType": "Commission",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "7b236cb7-f5d1-4f0a-92ec-b8591495da02",
+                "summary": "OTE $264K – $363K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 264000,
+                "maxValue": 363000
+              },
+              {
+                "id": "523c59c5-6c2c-49d5-a28b-429efb8ba1be",
+                "summary": "Offers Equity",
+                "compensationType": "EquityPercentage",
+                "interval": "NONE",
+                "currencyCode": null,
+                "minValue": null,
+                "maxValue": null
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "EquityPercentage",
+            "minValue": null,
+            "maxValue": null,
+            "interval": "1 YEAR"
+          },
+          {
+            "compensationType": "Commission",
+            "minValue": null,
+            "maxValue": null,
+            "interval": "1 YEAR"
+          },
+          {
+            "minValue": 195000,
+            "maxValue": 363000,
+            "currencyCode": "USD",
+            "interval": "1 YEAR",
+            "compensationType": "Salary"
+          }
+        ]
+      }
+    },
+    {
+      "id": "3f94674f-6af8-4e10-9631-77b1b0a410bf",
+      "title": "Account Executive | Commercial - Canada",
+      "department": "Sales",
+      "team": "Account Executive",
+      "employmentType": "FullTime",
+      "location": "Toronto, ON",
+      "secondaryLocations": [],
+      "isRemote": false,
+      "workplaceType": "OnSite",
+      "publishedAt": "2026-08-06T16:05:16.694+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/3f94674f-6af8-4e10-9631-77b1b0a410bf",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/3f94674f-6af8-4e10-9631-77b1b0a410bf/application",
+      "compensation": {
+        "compensationTierSummary": "CA$166.6K – CA$182K • Offers Equity • Offers Commission • 50/50 split",
+        "scrapeableCompensationSalarySummary": "CA$166.6K - CA$182K",
+        "compensationTiers": [
+          {
+            "id": "5b0930f6-45a3-4c8d-b487-cdef35051185",
+            "tierSummary": "OTE CA$166.6K – CA$182K • Offers Equity • Offers Commission • 50/50 split",
+            "title": "Canada",
+            "additionalInformation": "50/50 split",
+            "components": [
+              {
+                "id": "d6344c2f-2464-4295-8bab-bcdcc4dacdb6",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "CAD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "ae11858b-2930-4c5a-b40b-4d711a04e0ca",
+                "summary": "Offers Commission",
+                "compensationType": "Commission",
+                "interval": "1 YEAR",
+                "currencyCode": "CAD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "374fa418-672e-4ead-ac96-d79af81a56e0",
+                "summary": "OTE CA$166.6K – CA$182K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "CAD",
+                "minValue": 166600,
+                "maxValue": 182000
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "EquityCashValue",
+            "interval": "1 YEAR",
+            "currencyCode": "CAD",
+            "minValue": null,
+            "maxValue": null
+          },
+          {
+            "compensationType": "Commission",
+            "interval": "1 YEAR",
+            "currencyCode": "CAD",
+            "minValue": null,
+            "maxValue": null
+          },
+          {
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "CAD",
+            "minValue": 166600,
+            "maxValue": 182000
+          }
+        ]
+      }
+    },
+    {
+      "id": "29b679a8-9990-48c1-b91e-001c566ced27",
+      "title": "Solutions Consultant | Enterprise ",
+      "department": "Sales",
+      "team": "Solutions Consulting",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [
+        {
+          "location": "San Francisco, CA",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "California ",
+              "addressCountry": "USA",
+              "addressLocality": "San Fransisco"
+            }
+          }
+        },
+        {
+          "location": "Remote (US)",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "United States"
+            }
+          }
+        },
+        {
+          "location": "Miami, FL",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "Florida",
+              "addressCountry": "USA",
+              "addressLocality": "Miami"
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2026-09-03T21:55:28.736+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/29b679a8-9990-48c1-b91e-001c566ced27",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/29b679a8-9990-48c1-b91e-001c566ced27/application",
+      "compensation": {
+        "compensationTierSummary": "$195K – $298K • Offers Equity • Offers Equity • Offers Commission • Multiple Ranges",
+        "scrapeableCompensationSalarySummary": "$195K - $298K",
+        "compensationTiers": [
+          {
+            "id": "a48f22a7-7c63-45f5-a9b7-43192df4b3ac",
+            "tierSummary": "OTE $217K – $298K • Offers Equity • Offers Commission • 75/25 split",
+            "title": "SF/NY",
+            "additionalInformation": "75/25 split",
+            "components": [
+              {
+                "id": "fcc16410-7cd1-49ed-8d36-4b3d0461907d",
+                "summary": "Offers Equity",
+                "compensationType": "EquityPercentage",
+                "interval": "NONE",
+                "currencyCode": null,
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "67d6ee22-e79b-4141-b3a7-f110f60825d3",
+                "summary": "Offers Commission",
+                "compensationType": "Commission",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "b71f72d1-75a1-4fd8-83bd-647b70c8fb87",
+                "summary": "OTE $217K – $298K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 217000,
+                "maxValue": 298000
+              }
+            ]
+          },
+          {
+            "id": "b76706b4-cc97-4d63-8d6f-6f7ab69057d1",
+            "tierSummary": "OTE $195K – $268K • Offers Equity • Offers Commission • 75/25 split",
+            "title": "Nationwide",
+            "additionalInformation": "75/25 split",
+            "components": [
+              {
+                "id": "1bb6771b-3ba2-4280-9d59-742990be3e57",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "364bcee9-8e45-4bde-b2eb-fd03b4b73204",
+                "summary": "Offers Commission",
+                "compensationType": "Commission",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "e1871648-2396-4641-ac8a-a50bedaec39a",
+                "summary": "OTE $195K – $268K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 195000,
+                "maxValue": 268000
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "EquityPercentage",
+            "minValue": null,
+            "maxValue": null,
+            "interval": "1 YEAR"
+          },
+          {
+            "compensationType": "Commission",
+            "minValue": null,
+            "maxValue": null,
+            "interval": "1 YEAR"
+          },
+          {
+            "minValue": 195000,
+            "maxValue": 298000,
+            "currencyCode": "USD",
+            "interval": "1 YEAR",
+            "compensationType": "Salary"
+          },
+          {
+            "compensationType": "EquityCashValue",
+            "minValue": null,
+            "maxValue": null,
+            "interval": "1 YEAR"
+          }
+        ]
+      }
+    },
+    {
+      "id": "40f43993-21e8-4db1-a9f4-7a3e6098a9ba",
+      "title": "Customer Experience Associate (Evening Shift)",
+      "department": "Customer Experience",
+      "team": "Customer Experience",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [
+        {
+          "location": "San Francisco, CA",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "California ",
+              "addressCountry": "USA",
+              "addressLocality": "San Fransisco"
+            }
+          }
+        },
+        {
+          "location": "Remote (US)",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "United States"
+            }
+          }
+        },
+        {
+          "location": "Denver, CO",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "Colorado",
+              "addressCountry": "United States",
+              "addressLocality": "Denver"
+            }
+          }
+        },
+        {
+          "location": "Miami, FL",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "Florida",
+              "addressCountry": "USA",
+              "addressLocality": "Miami"
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2026-11-06T15:57:51.702+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/40f43993-21e8-4db1-a9f4-7a3e6098a9ba",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/40f43993-21e8-4db1-a9f4-7a3e6098a9ba/application",
+      "compensation": {
+        "compensationTierSummary": "$60K – $70K • Offers Equity • This role will be paid hourly with a minimum hourly expectation.",
+        "scrapeableCompensationSalarySummary": "$60K - $70K",
+        "compensationTiers": [
+          {
+            "id": "20708d6a-a255-4274-8843-99052e22fbcd",
+            "tierSummary": "$60K – $70K • Offers Equity • This role will be paid hourly with a minimum hourly expectation.",
+            "title": null,
+            "additionalInformation": "This role will be paid hourly with a minimum hourly expectation.",
+            "components": [
+              {
+                "id": "3c1a5b58-169d-4443-b041-1960839e56fe",
+                "summary": "$60K – $70K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 60000,
+                "maxValue": 70000
+              },
+              {
+                "id": "25dd0094-2945-4a2c-a2db-a4f586d1e6cf",
+                "summary": "Offers Equity",
+                "compensationType": "EquityPercentage",
+                "interval": "NONE",
+                "currencyCode": null,
+                "minValue": null,
+                "maxValue": null
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": 60000,
+            "maxValue": 70000
+          },
+          {
+            "compensationType": "EquityPercentage",
+            "interval": "NONE",
+            "currencyCode": null,
+            "minValue": null,
+            "maxValue": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "f5b60cf1-c0ec-42c1-89db-ece853e998ab",
+      "title": "Software Engineer, Growth Platform",
+      "department": "Engineering",
+      "team": "Growth Engineering and Product",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [
+        {
+          "location": "San Francisco, CA",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "California ",
+              "addressCountry": "USA",
+              "addressLocality": "San Fransisco"
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2025-09-29T22:46:04.471+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/f5b60cf1-c0ec-42c1-89db-ece853e998ab",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/f5b60cf1-c0ec-42c1-89db-ece853e998ab/application",
+      "compensation": {
+        "compensationTierSummary": "$168K – $275.1K • Offers Equity",
+        "scrapeableCompensationSalarySummary": "$168K - $275.1K",
+        "compensationTiers": [
+          {
+            "id": "4f5a33eb-6286-4a9b-b9d9-2d67cfee028b",
+            "tierSummary": "$168K – $275.1K • Offers Equity",
+            "title": null,
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "11426a99-4b3f-4904-9d27-b493fb7f6ac0",
+                "summary": "Offers Equity",
+                "compensationType": "EquityPercentage",
+                "interval": "NONE",
+                "currencyCode": null,
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "ae464a11-b9a3-486a-97ee-394d4db0c586",
+                "summary": "$168K – $275.1K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 168000,
+                "maxValue": 275100
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "EquityPercentage",
+            "interval": "NONE",
+            "currencyCode": null,
+            "minValue": null,
+            "maxValue": null
+          },
+          {
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": 168000,
+            "maxValue": 275100
+          }
+        ]
+      }
+    },
+    {
+      "id": "7c26780b-7923-42d5-8111-9825ff996966",
+      "title": "Software Engineer, Security, Product",
+      "department": "Engineering",
+      "team": "Backend",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2026-01-20T21:47:15.308+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/7c26780b-7923-42d5-8111-9825ff996966",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/7c26780b-7923-42d5-8111-9825ff996966/application",
+      "compensation": {
+        "compensationTierSummary": "$257,800 – $354,550 • Offers Equity",
+        "scrapeableCompensationSalarySummary": "$257,800 - $354,550",
+        "compensationTiers": [
+          {
+            "id": "b2f79ec0-f5c6-4438-bb4e-90d999871d10",
+            "tierSummary": "$257,800 – $354,550 • Offers Equity",
+            "title": null,
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "64db0f5f-178d-4404-9ed7-e281748847f4",
+                "summary": "$257,800 – $354,550",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 257800,
+                "maxValue": 354550
+              },
+              {
+                "id": "d4f936c7-0a83-4e9c-81f6-a073776a152e",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": 257800,
+            "maxValue": 354550
+          },
+          {
+            "compensationType": "EquityCashValue",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": null,
+            "maxValue": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "afe866c3-3725-4416-9e5f-530ed89b295d",
+      "title": "Manager, Scaled Customer Activation Strategy & Operations",
+      "department": "Sales",
+      "team": "Customer Success Management",
+      "employmentType": "FullTime",
+      "location": "San Francisco, CA",
+      "secondaryLocations": [
+        {
+          "location": "New York, NY (HQ)",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "NY",
+              "addressCountry": "USA",
+              "addressLocality": "New York City"
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2026-06-29T22:26:00.004+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/afe866c3-3725-4416-9e5f-530ed89b295d",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/afe866c3-3725-4416-9e5f-530ed89b295d/application",
+      "compensation": {
+        "compensationTierSummary": "$146,600 – $233,975 • Offers Equity • Offers Commission • Multiple Ranges",
+        "scrapeableCompensationSalarySummary": "$146,600 - $233,975",
+        "compensationTiers": [
+          {
+            "id": "bf32b57a-5fef-4b76-8c0d-d20124e5517d",
+            "tierSummary": "OTE $162,800 – $233,975 • Offers Equity • Offers Commission • 70/30 split",
+            "title": "SF/NY",
+            "additionalInformation": "70/30 split",
+            "components": [
+              {
+                "id": "e1fbcd4e-9153-4896-b48d-7d81375511c7",
+                "summary": "Offers Commission",
+                "compensationType": "Commission",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "00f6efdb-9852-481b-aa00-46df1568a738",
+                "summary": "OTE $162,800 – $233,975",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 162800,
+                "maxValue": 233975
+              },
+              {
+                "id": "7bc5cb4f-c19d-4b0b-9a4c-cd765e0fd5be",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              }
+            ]
+          },
+          {
+            "id": "57622fda-3c3f-4379-a477-1a85aba3cbb2",
+            "tierSummary": "OTE $146,600 – $210,950 • Offers Equity • Offers Commission • 70/30 split",
+            "title": "Nationwide",
+            "additionalInformation": "70/30 split",
+            "components": [
+              {
+                "id": "7a91ccc1-3428-4490-ac9d-5a461b170163",
+                "summary": "OTE $146,600 – $210,950",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 146600,
+                "maxValue": 210950
+              },
+              {
+                "id": "d5a646d3-0094-4b54-af4b-3cf6aecd0e11",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "1d219643-7915-4fe7-9ad2-70acbc8e45b9",
+                "summary": "Offers Commission",
+                "compensationType": "Commission",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "Commission",
+            "minValue": null,
+            "maxValue": null,
+            "interval": "1 YEAR"
+          },
+          {
+            "minValue": 146600,
+            "maxValue": 233975,
+            "currencyCode": "USD",
+            "interval": "1 YEAR",
+            "compensationType": "Salary"
+          },
+          {
+            "compensationType": "EquityCashValue",
+            "minValue": null,
+            "maxValue": null,
+            "interval": "1 YEAR"
+          }
+        ]
+      }
+    },
+    {
+      "id": "40295bb5-3b56-4544-b7fb-5c1b20383525",
+      "title": "Account Manager | Strategic",
+      "department": "Sales",
+      "team": "Account Manager",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [
+        {
+          "location": "San Francisco, CA",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "California ",
+              "addressCountry": "USA",
+              "addressLocality": "San Fransisco"
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2026-10-08T22:52:16.432+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/40295bb5-3b56-4544-b7fb-5c1b20383525",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/40295bb5-3b56-4544-b7fb-5c1b20383525/application",
+      "compensation": {
+        "compensationTierSummary": "$306K – $340K • Offers Equity • Multiple Ranges",
+        "scrapeableCompensationSalarySummary": "$306K - $340K",
+        "compensationTiers": [
+          {
+            "id": "a5c52bd6-12cc-4f8f-a7eb-68ba1a0c1474",
+            "tierSummary": "OTE $340K • Offers Equity • 60/40 Split",
+            "title": "SF/NY",
+            "additionalInformation": "60/40 Split",
+            "components": [
+              {
+                "id": "153e3930-746c-47cb-8fe2-d94844005657",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "eade6eed-7839-4099-8e2a-481327805e48",
+                "summary": "OTE $340K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 340000,
+                "maxValue": 340000
+              }
+            ]
+          },
+          {
+            "id": "b4114c09-ccad-4a02-95d8-10978d3afb48",
+            "tierSummary": "OTE $306K • Offers Equity • 60/40 Split",
+            "title": "Nationwide",
+            "additionalInformation": "60/40 Split",
+            "components": [
+              {
+                "id": "bede8306-5ee5-4d2f-afb1-6d91499faeb3",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "85ee32ff-9bf8-4883-9fc7-3b08e644d8f6",
+                "summary": "OTE $306K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 306000,
+                "maxValue": 306000
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "EquityCashValue",
+            "minValue": null,
+            "maxValue": null,
+            "interval": "1 YEAR"
+          },
+          {
+            "minValue": 306000,
+            "maxValue": 340000,
+            "currencyCode": "USD",
+            "interval": "1 YEAR",
+            "compensationType": "Salary"
+          }
+        ]
+      }
+    },
+    {
+      "id": "95f450a1-0d38-4d58-9aac-9d7e655adc36",
+      "title": "Software Engineer, Security, Privacy",
+      "department": "Engineering",
+      "team": "Backend",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [
+        {
+          "location": "San Francisco, CA",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "California ",
+              "addressCountry": "USA",
+              "addressLocality": "San Fransisco"
+            }
+          }
+        },
+        {
+          "location": "Remote (US)",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "United States"
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2026-01-20T21:47:19.654+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/95f450a1-0d38-4d58-9aac-9d7e655adc36",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/95f450a1-0d38-4d58-9aac-9d7e655adc36/application",
+      "compensation": {
+        "compensationTierSummary": "$184.8K – $374.9K • Offers Equity",
+        "scrapeableCompensationSalarySummary": "$184.8K - $374.9K",
+        "compensationTiers": [
+          {
+            "id": "032d3a30-b8c3-45e0-837b-cee5be402daa",
+            "tierSummary": "$184.8K – $374.9K • Offers Equity",
+            "title": null,
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "58d1a583-3618-4d04-babf-1a10b1448f92",
+                "summary": "$184.8K – $374.9K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 184800,
+                "maxValue": 374900
+              },
+              {
+                "id": "466b5c1f-2f39-426a-a875-a592b5226313",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": 184800,
+            "maxValue": 374900
+          },
+          {
+            "compensationType": "EquityCashValue",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": null,
+            "maxValue": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "440606b5-1923-4f9d-a0ed-c126445b9477",
+      "title": "Channel Partner Manager, Accounting  ",
+      "department": "Sales",
+      "team": "Channel Sales",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [
+        {
+          "location": "San Francisco, CA",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "California ",
+              "addressCountry": "USA",
+              "addressLocality": "San Fransisco"
+            }
+          }
+        },
+        {
+          "location": "Remote (US)",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "United States"
+            }
+          }
+        },
+        {
+          "location": "Miami, FL",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "Florida",
+              "addressCountry": "USA",
+              "addressLocality": "Miami"
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2026-10-09T23:32:30.531+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/440606b5-1923-4f9d-a0ed-c126445b9477",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/440606b5-1923-4f9d-a0ed-c126445b9477/application",
+      "compensation": {
+        "compensationTierSummary": "$140K – $214K • Offers Equity • Offers Commission • Multiple Ranges",
+        "scrapeableCompensationSalarySummary": "$140K - $214K",
+        "compensationTiers": [
+          {
+            "id": "a2e0125d-8a0a-4460-85f6-d6f8d770ff86",
+            "tierSummary": "OTE - Consists of a 70/30 split. $156K – $214K • Offers Equity • Offers Commission • 70/30 split",
+            "title": "NYC/SF",
+            "additionalInformation": "70/30 split",
+            "components": [
+              {
+                "id": "d4052ddf-27ca-4e8c-8fdb-0a16217d1dda",
+                "summary": "Offers Commission",
+                "compensationType": "Commission",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "e4933d24-f309-432d-ac22-3fabf146e787",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "1433f20a-34a3-4fbe-b0e8-c5a0a756ea0f",
+                "summary": "OTE - Consists of a 70/30 split. $156K – $214K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 156000,
+                "maxValue": 214000
+              }
+            ]
+          },
+          {
+            "id": "f8fc1ff1-b43d-469e-ac0b-42fd5865052b",
+            "tierSummary": "OTE - Consists of a 70/30 split. $140K – $193K • Offers Equity • Offers Commission • 70/30 split",
+            "title": "Nationwide",
+            "additionalInformation": "70/30 split",
+            "components": [
+              {
+                "id": "cf06dcc9-7ea4-413a-8a20-5dd15092af14",
+                "summary": "Offers Commission",
+                "compensationType": "Commission",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "2a6f4beb-0215-4af1-842d-dd40b7a73707",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "e22ade6f-ada9-47da-999b-fa4e5850fd5a",
+                "summary": "OTE - Consists of a 70/30 split. $140K – $193K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 140000,
+                "maxValue": 193000
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "Commission",
+            "minValue": null,
+            "maxValue": null,
+            "interval": "1 YEAR"
+          },
+          {
+            "compensationType": "EquityCashValue",
+            "minValue": null,
+            "maxValue": null,
+            "interval": "1 YEAR"
+          },
+          {
+            "minValue": 140000,
+            "maxValue": 214000,
+            "currencyCode": "USD",
+            "interval": "1 YEAR",
+            "compensationType": "Salary"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ee493d8f-c75e-4ca4-b665-1576e835f522",
+      "title": "Lead Recruiter | Design",
+      "department": "People & Talent",
+      "team": "Talent",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2026-06-15T19:10:56.634+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/ee493d8f-c75e-4ca4-b665-1576e835f522",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/ee493d8f-c75e-4ca4-b665-1576e835f522/application",
+      "compensation": {
+        "compensationTierSummary": "$158K – $230K • Offers Equity",
+        "scrapeableCompensationSalarySummary": "$158K - $230K",
+        "compensationTiers": [
+          {
+            "id": "26e92efc-e7c7-4d51-976d-814f5cf62f40",
+            "tierSummary": "$158K – $230K • Offers Equity",
+            "title": null,
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "c65b0397-2b4a-48e4-bc0e-3d4aa9fae0cb",
+                "summary": "Offers Equity",
+                "compensationType": "EquityPercentage",
+                "interval": "NONE",
+                "currencyCode": null,
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "c0240998-bbf8-4af5-8a7f-b07ad4101a05",
+                "summary": "$158K – $230K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 158000,
+                "maxValue": 230000
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "EquityPercentage",
+            "interval": "NONE",
+            "currencyCode": null,
+            "minValue": null,
+            "maxValue": null
+          },
+          {
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": 158000,
+            "maxValue": 230000
+          }
+        ]
+      }
+    },
+    {
+      "id": "c63ba7d7-5290-4d9b-b002-40b2873b66f6",
+      "title": "Partner Consultant, Accounting",
+      "department": "Sales",
+      "team": "Solutions Consulting",
+      "employmentType": "FullTime",
+      "location": "Remote (US)",
+      "secondaryLocations": [
+        {
+          "location": "Remote (Canada)",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Canada"
+            }
+          }
+        },
+        {
+          "location": "San Francisco, CA",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "California ",
+              "addressCountry": "USA",
+              "addressLocality": "San Fransisco"
+            }
+          }
+        },
+        {
+          "location": "New York, NY (HQ)",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "NY",
+              "addressCountry": "USA",
+              "addressLocality": "New York City"
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Remote",
+      "publishedAt": "2026-09-02T17:17:20.841+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/c63ba7d7-5290-4d9b-b002-40b2873b66f6",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/c63ba7d7-5290-4d9b-b002-40b2873b66f6/application",
+      "compensation": {
+        "compensationTierSummary": "$151K – $231K • Offers Equity • Multiple Ranges",
+        "scrapeableCompensationSalarySummary": "$151K - $231K",
+        "compensationTiers": [
+          {
+            "id": "0b5fd9ee-d854-4f2d-86c1-d25f29ec217d",
+            "tierSummary": "Nationwide $151K – $207K • Offers Equity • 75/25 split",
+            "title": "Nationwide",
+            "additionalInformation": "75/25 split",
+            "components": [
+              {
+                "id": "6caa652e-133f-4227-8dce-81e40c5d0b8a",
+                "summary": "Nationwide $151K – $207K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 151000,
+                "maxValue": 207000
+              },
+              {
+                "id": "39be0254-ad5d-40d3-9dde-b39f70ca76b9",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              }
+            ]
+          },
+          {
+            "id": "c05439e3-89cc-4872-8873-0cff7f04ed41",
+            "tierSummary": "SF/NY $168K – $231K • Offers Equity • 75/25 split",
+            "title": "SF/NY",
+            "additionalInformation": "75/25 split",
+            "components": [
+              {
+                "id": "913d13fc-d2b7-47f1-9d23-45a89948eabc",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "5c4f5675-8d4e-405b-8ab3-9763325b3773",
+                "summary": "SF/NY $168K – $231K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 168000,
+                "maxValue": 231000
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "minValue": 151000,
+            "maxValue": 231000,
+            "currencyCode": "USD",
+            "interval": "1 YEAR",
+            "compensationType": "Salary"
+          },
+          {
+            "compensationType": "EquityCashValue",
+            "minValue": null,
+            "maxValue": null,
+            "interval": "1 YEAR"
+          }
+        ]
+      }
+    },
+    {
+      "id": "03e2d4e1-73ad-4f09-a058-2eb9ce34c2bc",
+      "title": "Technical Consultant | Mid-Market",
+      "department": "Sales",
+      "team": "Solutions Consulting",
+      "employmentType": "FullTime",
+      "location": "Remote (US)",
+      "secondaryLocations": [
+        {
+          "location": "Remote (Canada)",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Canada"
+            }
+          }
+        },
+        {
+          "location": "San Francisco, CA",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "California ",
+              "addressCountry": "USA",
+              "addressLocality": "San Fransisco"
+            }
+          }
+        },
+        {
+          "location": "New York, NY (HQ)",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "NY",
+              "addressCountry": "USA",
+              "addressLocality": "New York City"
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Remote",
+      "publishedAt": "2026-07-07T20:47:09.753+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/03e2d4e1-73ad-4f09-a058-2eb9ce34c2bc",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/03e2d4e1-73ad-4f09-a058-2eb9ce34c2bc/application",
+      "compensation": {
+        "compensationTierSummary": "$151K – $231K • Offers Equity • Multiple Ranges",
+        "scrapeableCompensationSalarySummary": "$151K - $231K",
+        "compensationTiers": [
+          {
+            "id": "a89b527f-87d2-44d2-8af3-e43c9284a75f",
+            "tierSummary": "OTE $168K – $231K • Offers Equity • 75/25 Split",
+            "title": "SF/NY",
+            "additionalInformation": "75/25 Split",
+            "components": [
+              {
+                "id": "8c3db90b-4041-4272-9809-b18aba962e19",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "74258ff5-a991-4379-88b2-4357ecc67c99",
+                "summary": "OTE $168K – $231K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 168000,
+                "maxValue": 231000
+              }
+            ]
+          },
+          {
+            "id": "846be204-731f-42fc-b204-65fbb3ab428e",
+            "tierSummary": "OTE $151K – $207K • Offers Equity • 75/25 Split",
+            "title": "Nationwide",
+            "additionalInformation": "75/25 Split",
+            "components": [
+              {
+                "id": "3eb9e8e8-697b-4608-9b96-edc93fdd18ec",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "f2fef6cd-9b44-4e4f-b2aa-c150240784ce",
+                "summary": "OTE $151K – $207K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 151000,
+                "maxValue": 207000
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "EquityCashValue",
+            "minValue": null,
+            "maxValue": null,
+            "interval": "1 YEAR"
+          },
+          {
+            "minValue": 151000,
+            "maxValue": 231000,
+            "currencyCode": "USD",
+            "interval": "1 YEAR",
+            "compensationType": "Salary"
+          }
+        ]
+      }
+    },
+    {
+      "id": "100c09be-f179-406f-893e-8a212f32c642",
+      "title": "Technical Consultant | Commercial",
+      "department": "Sales",
+      "team": "Solutions Consulting",
+      "employmentType": "FullTime",
+      "location": "Remote (US)",
+      "secondaryLocations": [
+        {
+          "location": "Remote (Canada)",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Canada"
+            }
+          }
+        },
+        {
+          "location": "San Francisco, CA",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "California ",
+              "addressCountry": "USA",
+              "addressLocality": "San Fransisco"
+            }
+          }
+        },
+        {
+          "location": "New York, NY (HQ)",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "NY",
+              "addressCountry": "USA",
+              "addressLocality": "New York City"
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Remote",
+      "publishedAt": "2026-11-03T22:33:38.811+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/100c09be-f179-406f-893e-8a212f32c642",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/100c09be-f179-406f-893e-8a212f32c642/application",
+      "compensation": {
+        "compensationTierSummary": "$124,560 – $190,300 • Offers Equity • Multiple Ranges",
+        "scrapeableCompensationSalarySummary": "$124,560 - $190,300",
+        "compensationTiers": [
+          {
+            "id": "7f78b283-fa9d-4e56-98ee-492c06be4f71",
+            "tierSummary": "OTE $138,400 – $190,300 • Offers Equity",
+            "title": "SF/NY",
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "29c29a0c-eb56-4207-8f61-4ed0fbe6744f",
+                "summary": "OTE $138,400 – $190,300",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 138400,
+                "maxValue": 190300
+              },
+              {
+                "id": "81e50a30-20ba-49d7-ab66-e90fc0f7a013",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              }
+            ]
+          },
+          {
+            "id": "49681858-c0a9-486a-91ee-0303d0e40424",
+            "tierSummary": "OTE $124,560 – $171,270 • Offers Equity",
+            "title": "Nationwide",
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "542bd335-d0ea-4020-b3f3-20b50942d2dd",
+                "summary": "OTE $124,560 – $171,270",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 124560,
+                "maxValue": 171270
+              },
+              {
+                "id": "35ba650b-189a-4585-8c71-8afa7a5aec55",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "minValue": 124560,
+            "maxValue": 190300,
+            "currencyCode": "USD",
+            "interval": "1 YEAR",
+            "compensationType": "Salary"
+          },
+          {
+            "compensationType": "EquityCashValue",
+            "minValue": null,
+            "maxValue": null,
+            "interval": "1 YEAR"
+          }
+        ]
+      }
+    },
+    {
+      "id": "624cd0cc-7471-4c9a-99be-56b90809d2ce",
+      "title": "Technical Recruiter | Engineering ",
+      "department": "People & Talent",
+      "team": "People & Talent",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2026-05-07T21:54:56.273+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/624cd0cc-7471-4c9a-99be-56b90809d2ce",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/624cd0cc-7471-4c9a-99be-56b90809d2ce/application",
+      "compensation": {
+        "compensationTierSummary": "$158K – $230K • Offers Equity",
+        "scrapeableCompensationSalarySummary": "$158K - $230K",
+        "compensationTiers": [
+          {
+            "id": "6d09e414-f763-43cc-a0ba-267193302b43",
+            "tierSummary": "Target Base Salary $158K – $230K • Offers Equity",
+            "title": "SF/NY",
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "6f0f82e1-c27c-43ac-a2ec-6ae17be0a6a8",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "27ba0540-a4b7-4da6-9912-f7f7a913a03a",
+                "summary": "Target Base Salary $158K – $230K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 158000,
+                "maxValue": 230000
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "EquityCashValue",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": null,
+            "maxValue": null
+          },
+          {
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": 158000,
+            "maxValue": 230000
+          }
+        ]
+      }
+    },
+    {
+      "id": "f0f95d20-fb64-4c06-86ff-6142e937fe0b",
+      "title": "Senior Customer Activation Manager | Scaled",
+      "department": "Sales",
+      "team": "Customer Success Management",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [
+        {
+          "location": "San Francisco, CA",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "California ",
+              "addressCountry": "USA",
+              "addressLocality": "San Fransisco"
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2026-08-10T16:22:38.329+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/f0f95d20-fb64-4c06-86ff-6142e937fe0b",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/f0f95d20-fb64-4c06-86ff-6142e937fe0b/application",
+      "compensation": {
+        "compensationTierSummary": "$116K – $177K • Offers Equity • Offers Commission • Multiple Ranges",
+        "scrapeableCompensationSalarySummary": "$116K - $177K",
+        "compensationTiers": [
+          {
+            "id": "cd2e79d2-2389-4473-8eaf-3fa9d3e4f1cd",
+            "tierSummary": "OTE $120K – $177K • Offers Equity • Offers Commission • 70/30 Split",
+            "title": "NY/SF",
+            "additionalInformation": "70/30 Split",
+            "components": [
+              {
+                "id": "f27d6227-0261-48f8-9ba9-781db8cf782f",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "86f8d864-9f44-4b40-9932-8ab02a93709c",
+                "summary": "Offers Commission",
+                "compensationType": "Commission",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "ad2b9536-063f-4269-811c-b0f426ab88d4",
+                "summary": "OTE $120K – $177K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 120000,
+                "maxValue": 177000
+              }
+            ]
+          },
+          {
+            "id": "18cd617e-62af-45ce-8a74-eb850adf7c10",
+            "tierSummary": "OTE $116K – $159K • Offers Equity • Offers Commission • 70/30 Split",
+            "title": "Nationwide",
+            "additionalInformation": "70/30 Split",
+            "components": [
+              {
+                "id": "55b77b64-2554-4e81-a58d-bc6cd64701ea",
+                "summary": "Offers Commission",
+                "compensationType": "Commission",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "65af7985-3ca8-4a9e-8418-b30667b4a537",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "4e55bfab-cb6b-4f50-953b-2ec0f5efeb9b",
+                "summary": "OTE $116K – $159K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 116000,
+                "maxValue": 159000
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "EquityCashValue",
+            "minValue": null,
+            "maxValue": null,
+            "interval": "1 YEAR"
+          },
+          {
+            "compensationType": "Commission",
+            "minValue": null,
+            "maxValue": null,
+            "interval": "1 YEAR"
+          },
+          {
+            "minValue": 116000,
+            "maxValue": 177000,
+            "currencyCode": "USD",
+            "interval": "1 YEAR",
+            "compensationType": "Salary"
+          }
+        ]
+      }
+    },
+    {
+      "id": "d204e136-2749-42de-82b4-88a0dd352090",
+      "title": "Applied AI Engineer",
+      "department": "Engineering",
+      "team": "Applied AI",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [
+        {
+          "location": "San Francisco, CA",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "California ",
+              "addressCountry": "USA",
+              "addressLocality": "San Fransisco"
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2026-01-12T16:46:17.571+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/d204e136-2749-42de-82b4-88a0dd352090",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/d204e136-2749-42de-82b4-88a0dd352090/application",
+      "compensation": {
+        "compensationTierSummary": "$204.4K – $352K • Offers Equity",
+        "scrapeableCompensationSalarySummary": "$204.4K - $352K",
+        "compensationTiers": [
+          {
+            "id": "31086a43-aadf-4b3a-9a66-a17cadbf4887",
+            "tierSummary": "$204.4K – $352K • Offers Equity",
+            "title": null,
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "3c24fa0a-60ad-4d33-9164-f21029e6db33",
+                "summary": "Offers Equity",
+                "compensationType": "EquityPercentage",
+                "interval": "NONE",
+                "currencyCode": null,
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "5f3eef33-0732-4321-991d-15398f79532e",
+                "summary": "$204.4K – $352K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 204400,
+                "maxValue": 352000
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "EquityPercentage",
+            "interval": "NONE",
+            "currencyCode": null,
+            "minValue": null,
+            "maxValue": null
+          },
+          {
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": 204400,
+            "maxValue": 352000
+          }
+        ]
+      }
+    },
+    {
+      "id": "cce684de-191d-4a8a-bc42-7ded3ccd47af",
+      "title": "Business Development Representative - Canada",
+      "department": "Sales",
+      "team": "Industry SDR",
+      "employmentType": "FullTime",
+      "location": "Toronto, ON",
+      "secondaryLocations": [],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2026-08-10T20:09:27.474+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/cce684de-191d-4a8a-bc42-7ded3ccd47af",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/cce684de-191d-4a8a-bc42-7ded3ccd47af/application",
+      "compensation": {
+        "compensationTierSummary": "CA$90K – CA$100K • Offers Equity • Offers Commission • 70/30 split",
+        "scrapeableCompensationSalarySummary": "CA$90K - CA$100K",
+        "compensationTiers": [
+          {
+            "id": "e6dfdcad-fe59-4e1f-b859-33ed8fc48dc3",
+            "tierSummary": "OTE CA$90K – CA$100K • Offers Equity • Offers Commission • 70/30 split",
+            "title": null,
+            "additionalInformation": "70/30 split",
+            "components": [
+              {
+                "id": "45140cb3-2b81-4f1b-ab1c-7e034681b921",
+                "summary": "OTE CA$90K – CA$100K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "CAD",
+                "minValue": 90000,
+                "maxValue": 100000
+              },
+              {
+                "id": "0b2896f0-5ccc-4967-b84d-75a820c016f3",
+                "summary": "Offers Commission",
+                "compensationType": "Commission",
+                "interval": "1 YEAR",
+                "currencyCode": "CAD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "4c51c4d9-05c1-4ca3-9815-96256cddbe28",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "CAD",
+                "minValue": null,
+                "maxValue": null
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "CAD",
+            "minValue": 90000,
+            "maxValue": 100000
+          },
+          {
+            "compensationType": "Commission",
+            "interval": "1 YEAR",
+            "currencyCode": "CAD",
+            "minValue": null,
+            "maxValue": null
+          },
+          {
+            "compensationType": "EquityCashValue",
+            "interval": "1 YEAR",
+            "currencyCode": "CAD",
+            "minValue": null,
+            "maxValue": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "6c1c3192-2508-4805-9dbb-08a4f581b44d",
+      "title": "Sales Development Representative | Public Sector",
+      "department": "Sales",
+      "team": "Industry SDR",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [
+        {
+          "location": "San Francisco, CA",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "California ",
+              "addressCountry": "USA",
+              "addressLocality": "San Fransisco"
+            }
+          }
+        },
+        {
+          "location": "Washington, D.C.",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "Washington D.C.",
+              "addressCountry": "United States",
+              "addressLocality": "Washington D.C."
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2026-10-27T20:09:06.102+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/6c1c3192-2508-4805-9dbb-08a4f581b44d",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/6c1c3192-2508-4805-9dbb-08a4f581b44d/application",
+      "compensation": {
+        "compensationTierSummary": "$110K – $130K • Offers Equity • Offers Commission",
+        "scrapeableCompensationSalarySummary": "$110K - $130K",
+        "compensationTiers": [
+          {
+            "id": "11e5b53d-140a-430e-aaf9-8f05c95681c7",
+            "tierSummary": "$110K – $130K • Offers Equity • Offers Commission",
+            "title": null,
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "89f1400b-8bdb-4e6d-af00-f42e7dd96b3a",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "b4b1d015-3abd-4516-b434-1661e9893a1b",
+                "summary": "$110K – $130K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 110000,
+                "maxValue": 130000
+              },
+              {
+                "id": "00ec2a93-68c6-4332-827a-e5b38612731a",
+                "summary": "Offers Commission",
+                "compensationType": "Commission",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "EquityCashValue",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": null,
+            "maxValue": null
+          },
+          {
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": 110000,
+            "maxValue": 130000
+          },
+          {
+            "compensationType": "Commission",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": null,
+            "maxValue": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "8fa367de-71ba-409e-befd-175a163acb1b",
+      "title": "Software Engineer, Backend, Identity",
+      "department": "Engineering",
+      "team": "Backend",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2026-03-27T20:01:22.099+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/8fa367de-71ba-409e-befd-175a163acb1b",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/8fa367de-71ba-409e-befd-175a163acb1b/application",
+      "compensation": {
+        "compensationTierSummary": "$168K – $284.9K • Offers Equity",
+        "scrapeableCompensationSalarySummary": "$168K - $284.9K",
+        "compensationTiers": [
+          {
+            "id": "da7b4ef3-7642-483a-b218-742b4e74cd7e",
+            "tierSummary": "Target Base Salary $168K – $284.9K • Offers Equity",
+            "title": "Nationwide",
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "b968bb82-856a-466a-9d7d-7dcea17a3d1f",
+                "summary": "Target Base Salary $168K – $284.9K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 168000,
+                "maxValue": 284900
+              },
+              {
+                "id": "338c54e8-9ca5-41dc-9387-ef25c40c92d7",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": 168000,
+            "maxValue": 284900
+          },
+          {
+            "compensationType": "EquityCashValue",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": null,
+            "maxValue": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "e577622f-6657-4e53-8941-b3a774b04448",
+      "title": "Data Scientist",
+      "department": "Data",
+      "team": "Data",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [
+        {
+          "location": "San Francisco, CA",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "California ",
+              "addressCountry": "USA",
+              "addressLocality": "San Fransisco"
+            }
+          }
+        },
+        {
+          "location": "Remote (US)",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "United States"
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2026-06-03T17:53:31.348+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/e577622f-6657-4e53-8941-b3a774b04448",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/e577622f-6657-4e53-8941-b3a774b04448/application",
+      "compensation": {
+        "compensationTierSummary": "$137,120 – $297,330 • Offers Equity • Multiple Ranges",
+        "scrapeableCompensationSalarySummary": "$137,120 - $297,330",
+        "compensationTiers": [
+          {
+            "id": "5f530922-a60d-46a5-ba96-45c9706cdb35",
+            "tierSummary": "Target Base Salary $137,120 – $297,330 • Offers Equity",
+            "title": "SF/NY",
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "5eb45892-212f-4eb4-a982-e0f5a7ab5ca7",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "150d1a97-a8ab-4dda-a0f8-6f62a23b5068",
+                "summary": "Target Base Salary $137,120 – $297,330",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 137120,
+                "maxValue": 297330
+              }
+            ]
+          },
+          {
+            "id": "6d20dc1f-9dbb-45bb-b24e-1d15331762bb",
+            "tierSummary": "Target Base Salary $137,120 – $297,330 • Offers Equity",
+            "title": "Nationwide",
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "270dc27b-fa59-4b03-98cc-f0b60c1f46a1",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "8cd6336a-dba0-4fc5-b4f4-98417879a5e9",
+                "summary": "Target Base Salary $137,120 – $297,330",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 137120,
+                "maxValue": 297330
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "EquityCashValue",
+            "minValue": null,
+            "maxValue": null,
+            "interval": "1 YEAR"
+          },
+          {
+            "minValue": 137120,
+            "maxValue": 297330,
+            "currencyCode": "USD",
+            "interval": "1 YEAR",
+            "compensationType": "Salary"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ab74a687-4545-47c9-870d-bfd7e7cde576",
+      "title": "Customer Activation Manager | Enterprise Bill Pay & Procurement ",
+      "department": "Sales",
+      "team": "Customer Success Management",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [
+        {
+          "location": "Remote (Canada)",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Canada"
+            }
+          }
+        },
+        {
+          "location": "San Francisco, CA",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "California ",
+              "addressCountry": "USA",
+              "addressLocality": "San Fransisco"
+            }
+          }
+        },
+        {
+          "location": "Remote (US)",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "United States"
+            }
+          }
+        },
+        {
+          "location": "Miami, FL",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "Florida",
+              "addressCountry": "USA",
+              "addressLocality": "Miami"
+            }
+          }
+        },
+        {
+          "location": "Washington, D.C.",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "Washington D.C.",
+              "addressCountry": "United States",
+              "addressLocality": "Washington D.C."
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2026-09-15T22:24:08.782+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/ab74a687-4545-47c9-870d-bfd7e7cde576",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/ab74a687-4545-47c9-870d-bfd7e7cde576/application",
+      "compensation": {
+        "compensationTierSummary": "$115K – $212.5K • Offers Equity • Offers Commission • 70/30 Split",
+        "scrapeableCompensationSalarySummary": "$115K - $212.5K",
+        "compensationTiers": [
+          {
+            "id": "efbcd9ee-cf13-46ec-b110-6cf6c24285f7",
+            "tierSummary": "The listed range is the total OTE which includes a 70/30 split $115K – $212.5K • Offers Equity • Offers Commission • 70/30 Split",
+            "title": "Customer Activation Manager | Enterprise",
+            "additionalInformation": "70/30 Split",
+            "components": [
+              {
+                "id": "f2576a4d-ddd6-4de5-9769-3d5e700e20f7",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "ab1b0946-5a8c-4efa-a233-8c9ecf76878e",
+                "summary": "Offers Commission",
+                "compensationType": "Commission",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "a45d6053-44c0-414e-a921-77d7fde86d96",
+                "summary": "The listed range is the total OTE which includes a 70/30 split $115K – $212.5K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 115000,
+                "maxValue": 212500
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "EquityCashValue",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": null,
+            "maxValue": null
+          },
+          {
+            "compensationType": "Commission",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": null,
+            "maxValue": null
+          },
+          {
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": 115000,
+            "maxValue": 212500
+          }
+        ]
+      }
+    },
+    {
+      "id": "97898101-f97b-47c8-a991-267afc517ae5",
+      "title": "Senior Customer Activation Manager, Partnerships ",
+      "department": "Sales",
+      "team": "Customer Success Management",
+      "employmentType": "FullTime",
+      "location": "New York, NY (HQ)",
+      "secondaryLocations": [
+        {
+          "location": "San Francisco, CA",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "California ",
+              "addressCountry": "USA",
+              "addressLocality": "San Fransisco"
+            }
+          }
+        },
+        {
+          "location": "Toronto, ON",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "Ontario",
+              "addressCountry": "Canada",
+              "addressLocality": "Toronto"
+            }
+          }
+        }
+      ],
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2026-08-10T20:47:02.283+00:00",
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/ramp/97898101-f97b-47c8-a991-267afc517ae5",
+      "applyUrl": "https://jobs.ashbyhq.com/ramp/97898101-f97b-47c8-a991-267afc517ae5/application",
+      "compensation": {
+        "compensationTierSummary": "$145K – $269K • Offers Equity • Offers Commission • Multiple Ranges",
+        "scrapeableCompensationSalarySummary": "$145K - $269K",
+        "compensationTiers": [
+          {
+            "id": "bfa0cf99-a5e6-457f-b85f-a568f5892b41",
+            "tierSummary": "OTE $162K – $269K • Offers Equity • Offers Commission • OTE is on a 70/30 split",
+            "title": "SF/NY",
+            "additionalInformation": "OTE is on a 70/30 split",
+            "components": [
+              {
+                "id": "9acec8d1-0b16-4e4f-b54f-ac4351432bb4",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "b52278fa-f778-4045-9caf-91b9e4091eef",
+                "summary": "Offers Commission",
+                "compensationType": "Commission",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "8e2688dd-55f9-4b7a-9038-6e909084aa43",
+                "summary": "OTE $162K – $269K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 162000,
+                "maxValue": 269000
+              }
+            ]
+          },
+          {
+            "id": "9e0cba86-f2f3-4627-9f7e-8234a46f86c3",
+            "tierSummary": "OTE $145K – $242K • Offers Equity • Offers Commission • OTE is on a 70/30 split",
+            "title": "Nationwide",
+            "additionalInformation": "OTE is on a 70/30 split",
+            "components": [
+              {
+                "id": "b0f7d01d-18b6-4bd5-bf5b-93a008ce388a",
+                "summary": "Offers Equity",
+                "compensationType": "EquityCashValue",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "e17727e9-97cd-4598-8dd2-f253ddb9408e",
+                "summary": "Offers Commission",
+                "compensationType": "Commission",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "d9ee6456-b0c8-449d-a72a-c2d01b974ba8",
+                "summary": "OTE $145K – $242K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 145000,
+                "maxValue": 242000
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "EquityCashValue",
+            "minValue": null,
+            "maxValue": null,
+            "interval": "1 YEAR"
+          },
+          {
+            "compensationType": "Commission",
+            "minValue": null,
+            "maxValue": null,
+            "interval": "1 YEAR"
+          },
+          {
+            "minValue": 145000,
+            "maxValue": 269000,
+            "currencyCode": "USD",
+            "interval": "1 YEAR",
+            "compensationType": "Salary"
+          }
+        ]
+      }
+    }
+  ]
+}

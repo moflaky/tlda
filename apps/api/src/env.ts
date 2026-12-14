@@ -1,5 +1,9 @@
+import type { CrawlMessage } from "@tlda/shared";
+
 export interface Env {
   DB: D1Database;
+  /** Producer for the crawl queue `tlda-crawl` (wrangler.toml). */
+  CRAWL_QUEUE: Queue<CrawlMessage>;
   // secrets (`wrangler secret put`) or .dev.vars
   IP_HASH_SALT: string;
   TURNSTILE_SITE_KEY?: string;

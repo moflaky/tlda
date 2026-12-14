@@ -9,8 +9,8 @@ Orchestrator: Claude (Opus). Builders and QA: subagents (Sonnet/Haiku). One bran
 
 | Phase | Branch / PR | Status | QA |
 |---|---|---|---|
-| I0 · Cut | `index/i0-cut` | Done, PR open | PASS (qa-engineer, 2026-12-13): typecheck, api 113 / shared 18 / site 16 / ui 5 tests, lint, site e2e 14/14, migration 0002 on fresh local D1 |
-| I1 · Ingest | `index/i1-ingest` | In progress | — |
+| I0 · Cut | `index/i0-cut`, PR #4 | Done, PR open | PASS (qa-engineer, 2026-12-13): typecheck, api 113 / shared 18 / site 16 / ui 5 tests, lint, site e2e 14/14, migration 0002 on fresh local D1 |
+| I1 · Ingest | `index/i1-ingest`, PR #5 (stacked on #4) | Done, PR open | PASS (qa-engineer, 2026-12-13) + 4 findings fixed: api 174 / shared 104 tests, lint, e2e 14/14, 0003 on fresh local D1, seed:load 312 idempotent |
 | I2 · Read API + rollups | — | Not started | — |
 | I3 · Web app | — | Not started | — |
 | I4 · Ship | — | Waits for Matthew | — |
@@ -30,6 +30,18 @@ Orchestrator: Claude (Opus). Builders and QA: subagents (Sonnet/Haiku). One bran
   replaces `ALLOW_DEV_AUTH`; secrets left: IP_HASH_SALT, TURNSTILE_*, REPORT_WEBHOOK_URL.
 - Docs: new README, CLAUDE.md, interim DEPLOY.md, `docs/pivot/LIMITS.md`.
 
+## I1 · Ingest (2026-12-13)
+
+- Migration 0003: `companies`, `postings`, `posting_events`, `crawl_runs` (old careers/job tables dropped).
+- `data/companies.json`: 312 verified boards (Greenhouse 188, Ashby 101, Lever 23).
+- `src/crawl/`: hourly dispatch cron → Queue `tlda-crawl` → consumer crawls one board; pure diff engine
+  (opened, edited, closed after 2 successful misses, reopened, reposted incl. same-crawl swaps), empty-
+  board guard, Greenhouse pay detail fetches (≤ 30/run), rules salary parser in shared.
+- Caps from the live 20-board dry run: 1.5 MB / 500 jobs per board (`too_large` otherwise; spacex,
+  openai, cohere today, est. 25–35 of 312), 100 first crawls/day (bootstrap 3–4 days).
+- Scripts: `seed:load` (local), `fixtures:record`, `crawl:dry` (live, manual).
+- Follow-ups (LIMITS.md): chunked processing for too_large boards; re-measure CPU on Workers in I4.
+
 ## Decisions
 
 - 2026-12-13 · Google sign-in removed in I0 (v1 has no accounts; feeds instead of email digests).
@@ -38,9 +50,11 @@ Orchestrator: Claude (Opus). Builders and QA: subagents (Sonnet/Haiku). One bran
   is cron → Queue (one message per company) → consumer crawls one board. See LIMITS.md, I1-DESIGN.md.
 - 2026-12-13 · Repost = same company, same normalized title + location, new ATS id, previous closed
   ≤ 90 days. No simhash in v1 (descriptions mostly not fetched). Descriptions are never stored.
+- 2026-12-13 · Baseline postings (present on a board's first crawl) get no `opened` event and are
+  excluded from days-open medians.
 - 2026-12-13 · PR #3 (legal pages for the paid product) closed with Matthew's OK.
 
 ## Waiting on Matthew
 
-- Nothing for I0–I3. I4 needs: `wrangler login`, D1 create (remote), Queue create, secrets, deploy.
+- Nothing for I0–I3. I4 needs: `wrangler login`, D1 create (remote), `wrangler queues create tlda-crawl`, secrets, deploy.
 - Optional: delete the stray `G:\tmp_dev.log` from an earlier session.
