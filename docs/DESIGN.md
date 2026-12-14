@@ -1,64 +1,74 @@
-Note (2026-12-14): this file describes the public site (`apps/site`), a "data desk" look. Screens 1–13 at the bottom describe the retired extension and are kept for history only.
+Note (2026-12-14): this file describes the public site (`apps/site`), direction A "Lookup". The static mockups in `docs/design/mockups/app/` are the visual spec. Screens 1–13 at the bottom describe the retired extension and are kept for history only.
 
 # tl;da — design spec
 
-Tokens: `packages/ui/tokens.css` (light values on `:root`, dark values under `[data-theme="dark"]` and `prefers-color-scheme`). Contrast of every pair: `docs/design/contrast.md`. Product: `docs/pivot/INDEX-SPEC.md`. Brief: `docs/pivot/I5-DESIGN.md`.
+Tokens: `packages/ui/tokens.css` (light values on `:root`, dark values under `[data-theme="dark"]` and `prefers-color-scheme`). Contrast of every pair: `docs/design/contrast.md`. Product: `docs/pivot/INDEX-SPEC.md`.
 
 ## Principles
 
-1. **A story, not a dashboard.** Pages read top to bottom like a newspaper data desk: kicker, headline sentence with the number inside it, one line of dek, then the evidence. Big type, hairline rules, plenty of white space.
-2. **One accent.** Vermilion (`--tl-accent`) marks the key number and the main actions, nothing else. Chart series use one blue (`--tl-series`). Everything else is ink on warm paper.
-3. **Facts, not verdicts.** Show dates and counts ("open 143 days", "reposted 4 times"). Never call a posting fake, real or ghost.
-4. **Company search is the main action.** It is the biggest control on the home page and is one tap away on every other page (header).
-5. **Never colour alone.** Every bar, dot and line has its number printed beside it; every chart has a table.
+1. **Look it up.** The home page is one sentence, one search box and one meta line, then a few quiet sections. No marketing copy.
+2. **Ink on paper; color only where it means something.** One blue accent for links, focus and the search box. Every other color carries a fact (see below).
+3. **Facts, not verdicts.** Show dates and counts ("open 143 days", "reposted 4 times"). Never call a posting fake, real or ghost. Say "each board checked daily".
+4. **Company search is the main action.** Biggest control on home, one tap away in the header on every other page, `/` focuses it.
+5. **Never color alone.** Every pill prints its number, every chart has a table.
 
 ## Tokens
 
 | Group | Tokens |
 |---|---|
-| Surfaces | `paper` (page, warm newsprint), `card` (inputs, menus), `frame` (feature bands, footer), `skeleton` |
-| Text | `ink` (text, heavy rules), `ink-2` (secondary), `graphite` (labels, axis text, 4.5:1 on paper) |
-| Lines | `rule` (hairlines, gridlines), `rule-strong` (input outlines, 3:1) |
-| Accent | `accent`, `accent-ink` (small accent text, hover), `accent-soft` (wash), `on-accent` (text on a solid accent), `marker` (translucent highlighter behind the key number) |
-| Series | `series`, `series-ink`, `series-soft` (area fill) |
-| Status | `warn`, `good` (non-text) |
-| Type | `font-display` Fraunces (headlines, big numbers), `font-ui` Inter (body), `font-mono` JetBrains Mono (kickers, dates, axis text) |
-| Scale | `xs 12`, `sm 14`, `md 16`, `lg 18`, `xl 21`, `2xl 28`, `3xl 36`; fluid `text-section` 28–40, `text-hero` 36–72, `text-stat` 40–64 |
-| Shape | radius `control 6`, `card 10`, `chip 999`; 4px spacing grid; `page` 1200px, `prose` 680px; `touch` 44px |
+| Surfaces | `paper` (page), `paper-2` (row hover, bar tracks, quiet chips), `card` (inputs, menus, segmented control) |
+| Text | `ink`, `ink-2` (secondary), `ink-3` (labels, axis text; 4.5:1 on paper) |
+| Lines | `rule` (hairlines, gridlines; never carries information alone), `line` (input outlines, 3:1) |
+| Accent | `accent` (links, focus, search, chart line), `accent-soft` (active row, focus halo, chart fill) |
+| Age | `new` / `mid` / `old` / `long` with `-bg` washes |
+| Facts | `repost` (+ `-bg`), `pay` (+ `-bg`, `-line`; same green as `new`), `up` (opened, green), `down` (closed, rust) |
+| Type | `font-sans` Geist, `font-mono` Geist Mono (numbers, dates, table headings) |
+| Scale | `xs 12`, `sm 13`, `base 14`, `md 15.5` (body), `lg 17`, `xl 26`, `2xl 30`, `3xl 40`; fluid `h1` 26–34, `hero` 30–42 |
+| Shape | radius `tag 6`, `control 10`, `card 12`, `chip 999`; 4px grid; `page` 1080px, `prose` 620px, label column 210px; `touch` 44px |
 
-Fonts are self-hosted from `apps/site/src/fonts` (latin subset woff2, `font-display: swap`, no third-party origins): Fraunces 400 and 700, Inter 400/500/600, JetBrains Mono 500.
+Colors are `oklch()`. Fonts are self-hosted in `apps/site/src/fonts` (latin woff2, `font-display: swap`, no third-party origins): Geist 400/500/600, Geist Mono 400/500.
+
+## Semantic color rules
+
+| Meaning | Rule |
+|---|---|
+| Age of a posting | `a1` under 1 month (green), `a2` 1–3 months (blue), `a3` 3–12 months (amber), `a4` 1 year or more (rust). Bucket logic lives in `src/age.ts` (`ageBucket`, `ageDistribution`), tested. Shown as a pill with a dot and the number (`AgePill`), as bar colors and as the stacked bar. |
+| Reposted | violet tag, "reposted 2×" |
+| Pay | green tag with the range when listed, grey "not listed" tag; pay ranges are a green bar with a median marker |
+| Opened / closed | ▲ green / ▼ rust; chart bars the same |
+| Link, focus, search | the one blue accent |
 
 ## Dark mode
 
-Same tokens, a second set of values, so components never change. `prefers-color-scheme: dark` applies unless `<html data-theme="light">` is set; `[data-theme="dark"]` pins dark. Dark keeps the hierarchy: warm near-black paper, cream ink, a brighter vermilion (`on-accent` flips to dark ink) and a lighter blue. Every drawn pair is at least 4.5:1 (UI parts 3:1) in both themes; `packages/ui/test/contrast.test.ts` fails the build otherwise and regenerates `docs/design/contrast.md`.
+Same tokens, a second set of values, with the same meanings. `prefers-color-scheme: dark` applies unless `<html data-theme="light">` is set; `[data-theme="dark"]` pins dark (there is no visible toggle yet). Every drawn pair is at least 4.5:1 (UI parts 3:1) in both themes; `packages/ui/test/contrast.test.ts` fails the build otherwise and regenerates `docs/design/contrast.md`.
 
 ## Layout
 
-- Page container `max-w-page` (1200px) with 16px gutters on a phone and 32px from `md`. Reading text is capped at `max-w-prose`. Heroes use a 12-column grid with the text in the first 10 columns; charts and number strips break out to the full width.
-- Header: a heavy 2px ink rule under it. Wordmark left, compact company search in the middle (every page except home, where the hero search replaces it), nav right (Explore, How it works; Part B2 adds Leaderboards and Pay). On a phone the search drops to its own row.
-- Sections open with a 2px ink rule, an optional kicker, then a serif heading (`SectionHeading`). Lists are separated by hairlines, not boxed in cards.
-- Footer: 2px ink rule on `frame`, wordmark, one sentence, links.
+- Page container `max-w-page` (1080px), 20px gutters on a phone, 28px from `sm`.
+- Header: no border on home, a hairline elsewhere. Wordmark left ("tl;da job market index" on home), mini search (inner pages), nav right: Leaderboards, Pay, Explore, Method. On a phone the nav and search wrap onto their own rows.
+- Page head: crumb, one `h1`, a plain sub line.
+- Sections use the label-column grid: 210px label (h2 plus one quiet line) and the content, one column on a phone. Hairline between sections.
+- Footer: hairline, one sentence ("Each board checked daily."), links (Method, Privacy, Terms, GitHub).
 
-## Components (`apps/site/src/components`, `apps/site/src/charts`)
+## Components (`apps/site/src/components`, `apps/site/src/charts`, classes in `src/styles.css`)
 
 | Component | Spec |
 |---|---|
-| `Kicker` / `Eyebrow` | JetBrains Mono 12px uppercase, 0.12em tracking, `graphite` (or `accent-ink` when `accent`). Sits above a headline. |
-| Headline | `.display`: Fraunces 700, tight tracking. The key number inside a headline gets `text-accent` and `.mark-under`. |
-| `CompanySearch` | ARIA 1.2 combobox with list popup. `hero`: 66px field, 2px ink border, search icon, "Look up" button. `compact`: 44px field for the header. Typeahead from `/v1/companies?q=`, 250ms debounce, up to 8 options; Down/Up move (wrapping), Enter opens the active or first match, Escape closes; `aria-activedescendant` points at the active option; a polite status line announces the count. Options are at least 44px. |
-| Chips | `.chip`: pill, 44px, 1px outline; used for "Try" company suggestions. |
-| `StatGrid` + `Stat` | The key-number strip: 2px ink rules above and below, hairlines between. Number in Fraunces `text-stat`, caption beneath. With `href`, the caption is a link stretched over the whole cell. |
-| Ranked list | Rank numeral, title and company, a `Bar` showing the value, and the value in serif. The number is always printed. |
-| `Bar` | Decorative 12px track in `frame`, fill in `accent` or `series`. `aria-hidden`; the number is beside it. |
-| `PayRange` | A bar from p25 to p75 with the median marked, then the three figures as text and the count `n`. |
-| `ChartFigure` | `figure` with a top ink rule, a "Chart" kicker, a serif title and a plain note. |
-| `LineChart` | Annotated: latest value labelled on the line ("62 now") with an accent dot, peak called out when far enough from the latest point, light gridlines, ink baseline, mono axis text. No legend. |
-| `BarChart` | Opened up (series blue), closed down (graphite). Series are named on the chart with their totals. No legend. |
-| `DataTable` | The table fallback for every chart, behind a "Show data" disclosure. |
-| `Empty` | Designed empty state: dashed outline, a small line-that-stops mark, a serif title ("Not enough data yet"), one plain sentence that says what is missing or when it will arrive. |
-| `ErrorState` | `role="alert"`, accent-soft panel with a left accent rule, plain message, "Try again" button. |
-| `Skeleton` / `Loading` | Fixed-height placeholders so the page does not jump; subtle pulse only when motion is allowed. |
-| Buttons | `.btn-primary` (accent fill, `on-accent` text), `.btn-dark` (ink fill), `.btn-outline` (1px ink). 44px minimum height. |
+| `CompanySearch` | ARIA 1.2 combobox with list popup. `hero` 58px field with soft shadow, `compact` 44px for the header; `/` hint (`kbd`) and shortcut. Typeahead from `/v1/companies?q=`, 250ms debounce, up to 8 options (name and open count); Down/Up wrap, Enter opens, Escape closes. Options at least 44px. |
+| `AgePill` / `.age` | Mono pill, dot plus number, colored by bucket. |
+| `.tag` | Mono 12px chip: `re` (reposted), `pay`, `nopay`. |
+| `Bar` / `.bar` | 6px track, fill tone by age bucket, `pay`, `up`, `down` or `acc`; `aria-hidden`, number beside it. |
+| `AgeStack` / `.stack` | One stacked bar of open postings by age with a legend that prints each count. Shown on a company page when its whole open list is loaded. |
+| `PayRange` / `RangeBar` | Green span from p25 to p75 with the median marked; figures printed under it (`large` for the pay page). `spanOn` shares one scale across table rows. |
+| `Facts` / `Fact` | Inline key facts (big mono number over a small label), not cards. |
+| `.seg` | Segmented control of real buttons with `aria-pressed` (company Open/Closed, explore tabs, leaderboard tabs). 44px buttons. |
+| `SelectField` | Labelled native `select` in the `.select` look, 44px. |
+| `Section`, `PageHead` | The label-column grid and the page head. |
+| Tables (`.tbl`) | Hairline rows, mono headings in `ink-3`, hover wash, 44px rows. |
+| `LineChart` / `BarChart` | Blue line with soft fill and a "now" label; opened/closed as paired green and rust bars with a legend that prints totals. Dashed gridlines. |
+| `DataTable` | The table fallback for every chart, behind "Show data". |
+| `Empty`, `ErrorState`, `Loading` | Dashed panel with a title and one sentence; `role="alert"` panel with "Try again"; fixed-height placeholders with a pulse only when motion is allowed. |
+| `.btn` | Ink fill, paper text, 44px. |
 
 ## Motion
 
@@ -66,11 +76,11 @@ Charts draw their line in 700ms and bars grow in 600ms, only under `prefers-redu
 
 ## Accessibility
 
-Real `<button>` and `<a>`; `aria-label` on icon-only buttons; 44px touch targets; the focus ring is a 2px paper gap plus a 2px ink ring (`--tl-focus`), visible on paper, cards and accent fills; every chart has a table fallback; one `h1` per page; skip link; axe reports 0 violations in both themes at 360 and 1280px (`pnpm e2e`).
+Real `<button>` and `<a>`; `aria-label` on icon-only buttons; 44px touch targets; the focus ring is a 2px paper gap plus a 2px accent ring (`--tl-focus`); inline links in text are underlined; every chart has a table fallback; one `h1` per page; skip link; axe reports 0 violations in both themes at 360 and 1280px (`pnpm e2e`).
 
 ## Copy rules
 
-Plain, short sentences. Put the number inside the sentence ("Tech roles stay open a median of 34 days."). Say what was observed, with its date or count: "open 143 days", "reposted 4 times", "as of Dec 12, 2026". Never call a posting "fake", "real" or "ghost", and never guess why a company posted a role. Empty states say what is missing and when it will arrive, not just "no data". No exclamation marks.
+Plain, short sentences. Say what was observed, with its date or count: "open 143 days", "reposted 4 times", "as of Dec 12, 2026". Say "postings" for counts. Never call a posting "fake", "real" or "ghost", and never guess why a company posted a role. Empty states say what is missing and when it will arrive. No exclamation marks.
 
 ## Retired extension: screens and states
 
