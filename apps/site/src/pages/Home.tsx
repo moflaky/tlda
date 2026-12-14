@@ -95,10 +95,10 @@ function PulseView({ pulse }: { pulse: Pulse }) {
                 className="px-5 py-3 flex items-center justify-between gap-4 flex-wrap"
               >
                 <div className="min-w-0 flex flex-col">
-                  <a href={`/posting/${r.id}`} className="font-semibold text-ink link w-fit">
+                  <a href={`/posting/${r.id}`} className="font-semibold text-ink link w-fit py-1">
                     {r.title}
                   </a>
-                  <a href={`/company/${r.company_slug}`} className="text-sm text-ink-2 w-fit">
+                  <a href={`/company/${r.company_slug}`} className="text-sm text-ink-2 w-fit py-1">
                     {r.company_name}
                   </a>
                 </div>
@@ -173,7 +173,7 @@ function Movers({
           {items.map((c) => (
             <li key={c.slug} className="px-5 py-3 flex items-center justify-between gap-4">
               <div className="min-w-0 flex flex-col">
-                <a href={`/company/${c.slug}`} className="font-semibold text-ink link w-fit">
+                <a href={`/company/${c.slug}`} className="font-semibold text-ink link w-fit py-1">
                   {c.name}
                 </a>
                 <span className="text-sm text-graphite">
