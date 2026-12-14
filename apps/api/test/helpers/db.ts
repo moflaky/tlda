@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
+import type { CrawlMessage } from "@tlda/shared";
 import type { Env } from "../../src/env";
 
 const MIGRATIONS_DIR = new URL("../../migrations/", import.meta.url);
@@ -42,6 +43,8 @@ export function createTestDb() {
         .map((r) => Object.values(r as object)),
   });
 
+  /** Statement count of every db.batch() call, in order: tests assert how much a crawl wrote. */
+  const batches: number[] = [];
   let batchQueue: Promise<void> = Promise.resolve();
   const db = {
     prepare: (sql: string) => makeStmt(sql),
@@ -51,6 +54,7 @@ export function createTestDb() {
     },
     // D1 batches are atomic and never interleave; serialize them like the real thing.
     batch: (stmts: ReturnType<typeof makeStmt>[]) => {
+      batches.push(stmts.length);
       const run = async () => {
         sqlite.exec("BEGIN");
         try {
@@ -72,9 +76,19 @@ export function createTestDb() {
     },
   } as unknown as D1Database;
 
-  return { db, dispose: async () => sqlite.close() };
+  return { db, batches, dispose: async () => sqlite.close() };
+}
+
+/** A recording stand-in for the crawl queue producer. */
+export function fakeQueue() {
+  const sent: CrawlMessage[] = [];
+  const queue = {
+    send: async (m: CrawlMessage) => void sent.push(m),
+    sendBatch: async (ms: { body: CrawlMessage }[]) => void sent.push(...ms.map((m) => m.body)),
+  } as unknown as Queue<CrawlMessage>;
+  return { queue, sent };
 }
 
 export function testEnv(db: D1Database, over: Partial<Env> = {}): Env {
-  return { DB: db, IP_HASH_SALT: "salt", ...over };
+  return { DB: db, CRAWL_QUEUE: fakeQueue().queue, IP_HASH_SALT: "salt", ...over };
 }

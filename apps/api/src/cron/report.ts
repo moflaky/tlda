@@ -4,15 +4,20 @@ import { dayKey } from "../lib/time";
 
 const DAY_MS = 86_400_000;
 
-/** Minimal health report. It becomes crawl health in I1. */
+/** Crawl health for the UTC day that just ended. */
 export interface ReportData {
   day: string;
-  /** Postings first seen or re-seen that day. */
-  jobsSeen: number;
-  /** Total postings remembered. */
-  jobsTotal: number;
-  /** Careers-board checks recorded that day, by status. */
-  careers: { status: string; n: number }[];
+  runs: number;
+  dispatched: number;
+  ok: number;
+  failed: number;
+  opened: number;
+  closed: number;
+  /** Active (not retired) companies and the postings currently open. */
+  companies: number;
+  openPostings: number;
+  /** Companies by last_status, e.g. too_large 3. */
+  statuses: { status: string; n: number }[];
 }
 
 export async function collectReport(env: Env, at: Date = now()): Promise<ReportData> {
@@ -20,32 +25,48 @@ export async function collectReport(env: Env, at: Date = now()): Promise<ReportD
   const day = dayKey(new Date(at.getTime() - DAY_MS)); // the UTC day that just ended
   const like = `${day}%`;
 
-  const seen = await db
-    .prepare("SELECT COUNT(*) AS n FROM jobs WHERE last_seen_at LIKE ?")
-    .bind(like)
-    .first<{ n: number }>();
-  const total = await db.prepare("SELECT COUNT(*) AS n FROM jobs").first<{ n: number }>();
-  const careers = await db
+  const runs = await db
     .prepare(
-      "SELECT status, COUNT(*) AS n FROM careers_checks WHERE checked_at LIKE ? GROUP BY status ORDER BY n DESC, status",
+      `SELECT COUNT(*) AS runs, COALESCE(SUM(companies_dispatched), 0) AS dispatched,
+        COALESCE(SUM(companies_ok), 0) AS ok, COALESCE(SUM(companies_failed), 0) AS failed,
+        COALESCE(SUM(postings_opened), 0) AS opened, COALESCE(SUM(postings_closed), 0) AS closed
+       FROM crawl_runs WHERE started_at LIKE ?`,
     )
     .bind(like)
+    .first<Omit<ReportData, "day" | "companies" | "openPostings" | "statuses">>();
+  const totals = await db
+    .prepare(
+      "SELECT COUNT(*) AS companies, COALESCE(SUM(open_count), 0) AS openPostings FROM companies WHERE retired_at IS NULL",
+    )
+    .first<{ companies: number; openPostings: number }>();
+  const statuses = await db
+    .prepare(
+      `SELECT last_status AS status, COUNT(*) AS n FROM companies
+       WHERE last_status IS NOT NULL AND retired_at IS NULL GROUP BY last_status ORDER BY n DESC, status`,
+    )
     .all<{ status: string; n: number }>();
 
   return {
     day,
-    jobsSeen: seen?.n ?? 0,
-    jobsTotal: total?.n ?? 0,
-    careers: careers.results,
+    runs: runs?.runs ?? 0,
+    dispatched: runs?.dispatched ?? 0,
+    ok: runs?.ok ?? 0,
+    failed: runs?.failed ?? 0,
+    opened: runs?.opened ?? 0,
+    closed: runs?.closed ?? 0,
+    companies: totals?.companies ?? 0,
+    openPostings: totals?.openPostings ?? 0,
+    statuses: statuses.results,
   };
 }
 
 export function formatReport(r: ReportData): string {
-  const careers = r.careers.length ? r.careers.map((x) => `${x.status} ${x.n}`).join(", ") : "none";
+  const statuses = r.statuses.length ? r.statuses.map((x) => `${x.status} ${x.n}`).join(", ") : "none";
   return [
     `**tl;da report for ${r.day}**`,
-    `Postings seen: ${r.jobsSeen} (of ${r.jobsTotal} remembered)`,
-    `Board checks: ${careers}`,
+    `Crawl: ${r.runs} runs, ${r.dispatched} boards dispatched, ${r.ok} ok, ${r.failed} failed`,
+    `Postings: ${r.opened} opened, ${r.closed} closed (${r.openPostings} open across ${r.companies} companies)`,
+    `Board status: ${statuses}`,
   ].join("\n");
 }
 

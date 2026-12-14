@@ -6,8 +6,6 @@ import { createTestDb, testEnv } from "../helpers/db";
 
 const NOW = "2026-12-08T08:15:00.000Z";
 const YDAY = "2026-12-07";
-const PAST = "2026-12-01T00:00:00.000Z";
-const FUTURE = "2027-01-01T00:00:00.000Z";
 const OLD_DAY = "2026-12-01"; // more than 2 days before NOW
 const NEW_DAY = "2026-12-07";
 const URL = "https://discord.example/api/webhooks/SECRET-TOKEN";
@@ -34,53 +32,55 @@ const ids = async (sql: string) =>
   ((await db.prepare(sql).all<{ k: string }>()).results ?? []).map((r) => r.k).sort();
 
 async function reset() {
-  for (const t of ["rate_buckets", "company_boards", "careers_checks", "job_sightings", "jobs"])
+  await db.exec("PRAGMA foreign_keys = OFF");
+  for (const t of ["rate_buckets", "posting_events", "postings", "crawl_runs", "companies"])
     await db.exec(`DELETE FROM ${t}`);
+  await db.exec("PRAGMA foreign_keys = ON");
 }
 
-const job = (hash: string, title: string, lastSeen: string) =>
+const company = (slug: string, status: string | null, open: number, retired: string | null = null) =>
   run(
-    "INSERT INTO jobs VALUES (?, 'acme', 'Acme', ?, ?, '0000', NULL, ?, ?, 1)",
-    hash,
-    title,
-    title.toLowerCase(),
-    PAST,
-    lastSeen,
+    `INSERT INTO companies (slug, name, ats, board_token, added_at, last_status, open_count, retired_at)
+     VALUES (?, ?, 'lever', ?, '2026-12-01', ?, ?, ?)`,
+    slug,
+    slug,
+    slug,
+    status,
+    open,
+    retired,
   );
 
 describe("purge", () => {
   beforeEach(async () => {
     await reset();
-    await run("INSERT INTO company_boards VALUES ('b-old',NULL,NULL,'none',?,?)", PAST, PAST);
-    await run("INSERT INTO company_boards VALUES ('b-new',NULL,NULL,'none',?,?)", PAST, FUTURE);
     for (const d of [OLD_DAY, NEW_DAY]) {
       await run("INSERT INTO rate_buckets VALUES ('k1',?,1)", `m:${d}T10:00`);
       await run("INSERT INTO rate_buckets VALUES ('k1',?,1)", `h:${d}T10`);
     }
-    // job memory, all old: must survive
-    await job("j1", "Eng", PAST);
-    await run("INSERT INTO job_sightings VALUES ('j1','https://x.test/1','lever',NULL,0,?)", PAST);
+    // the dataset, all old: must survive
+    await company("acme", "ok", 1);
     await run(
-      `INSERT INTO careers_checks (job_hash, company_key, status, checked_at, next_check_at)
-       VALUES ('j1','acme','found_open',?,NULL)`,
-      PAST,
+      `INSERT INTO postings (company_id, ats_job_id, title, title_norm, url, change_hash, first_seen_at)
+       VALUES (1, 'j1', 'Eng', 'eng', 'https://x.test/1', 'h', '2026-12-01')`,
+    );
+    await run(
+      "INSERT INTO posting_events (posting_id, kind, at) VALUES (1, 'opened', '2026-12-01')",
     );
   });
 
-  it("deletes expired boards and old rate buckets, and keeps everything else", async () => {
-    expect(await purge(testEnv(db))).toEqual({ companyBoards: 1, rateBuckets: 2 });
-    expect(await ids("SELECT company_key AS k FROM company_boards")).toEqual(["b-new"]);
+  it("deletes old rate buckets and keeps everything else", async () => {
+    expect(await purge(testEnv(db))).toEqual({ rateBuckets: 2 });
     expect(await ids("SELECT bucket AS k FROM rate_buckets")).toEqual([
       `h:${NEW_DAY}T10`,
       `m:${NEW_DAY}T10:00`,
     ]);
   });
 
-  it("never touches the job-memory tables", async () => {
+  it("never touches the dataset tables", async () => {
     await purge(testEnv(db));
-    expect(await count("jobs")).toBe(1);
-    expect(await count("job_sightings")).toBe(1);
-    expect(await count("careers_checks")).toBe(1);
+    expect(await count("companies")).toBe(1);
+    expect(await count("postings")).toBe(1);
+    expect(await count("posting_events")).toBe(1);
   });
 
   it("is idempotent", async () => {
@@ -93,26 +93,31 @@ describe("purge", () => {
 describe("report", () => {
   async function seedYesterday() {
     await reset();
-    await job("j1", "Eng", `${YDAY}T08:00:00.000Z`);
-    await job("j2", "Eng 2", `${YDAY}T09:00:00.000Z`);
-    await job("j3", "Eng 3", "2026-12-06T09:00:00.000Z");
-    const cc = (h: string, s: string, at: string) =>
+    await company("a", "ok", 10);
+    await company("b", "too_large", 0);
+    await company("c", "ok", 5);
+    await company("gone", "missing", 7, "2026-12-05"); // retired: not counted
+    const r = (at: string, disp: number, ok: number, failed: number, o: number, c: number) =>
       run(
-        "INSERT INTO careers_checks (job_hash, company_key, status, checked_at) VALUES (?, 'acme', ?, ?)",
-        h,
-        s,
+        `INSERT INTO crawl_runs (started_at, companies_dispatched, companies_ok, companies_failed,
+         postings_opened, postings_closed) VALUES (?, ?, ?, ?, ?, ?)`,
         at,
+        disp,
+        ok,
+        failed,
+        o,
+        c,
       );
-    await cc("j1", "found_open", `${YDAY}T08:00:00.000Z`);
-    await cc("j2", "found_open", `${YDAY}T09:00:00.000Z`);
-    await cc("j3", "not_found", `${YDAY}T10:00:00.000Z`);
-    await cc("j4", "closed", "2026-12-06T10:00:00.000Z");
+    await r(`${YDAY}T08:05:00.000Z`, 13, 12, 1, 20, 4);
+    await r(`${YDAY}T09:05:00.000Z`, 13, 13, 0, 2, 1);
+    await r("2026-12-06T09:05:00.000Z", 13, 13, 0, 99, 99); // another day
   }
 
   const EXPECTED = [
     "**tl;da report for 2026-12-07**",
-    "Postings seen: 2 (of 3 remembered)",
-    "Board checks: found_open 2, not_found 1",
+    "Crawl: 2 runs, 26 boards dispatched, 25 ok, 1 failed",
+    "Postings: 22 opened, 5 closed (15 open across 3 companies)",
+    "Board status: ok 2, too_large 1",
   ].join("\n");
 
   it("collects counts for the day that just ended", async () => {
@@ -120,11 +125,17 @@ describe("report", () => {
     const data = await collectReport(testEnv(db));
     expect(data).toEqual({
       day: YDAY,
-      jobsSeen: 2,
-      jobsTotal: 3,
-      careers: [
-        { status: "found_open", n: 2 },
-        { status: "not_found", n: 1 },
+      runs: 2,
+      dispatched: 26,
+      ok: 25,
+      failed: 1,
+      opened: 22,
+      closed: 5,
+      companies: 3,
+      openPostings: 15,
+      statuses: [
+        { status: "ok", n: 2 },
+        { status: "too_large", n: 1 },
       ],
     });
     expect(formatReport(data)).toBe(EXPECTED);
@@ -177,15 +188,15 @@ describe("report", () => {
     const res = await report(testEnv(db, { REPORT_WEBHOOK_URL: URL }), {
       fetch: f as unknown as typeof fetch,
     });
-    expect(res.payload!.content).toContain("Postings seen: 0 (of 0 remembered)");
-    expect(res.payload!.content).toContain("Board checks: none");
+    expect(res.payload!.content).toContain("Crawl: 0 runs, 0 boards dispatched");
+    expect(res.payload!.content).toContain("Board status: none");
   });
 });
 
 describe("runScheduled dispatch", () => {
   it("runs purge on its cron and report on its cron", async () => {
     await reset();
-    await run("INSERT INTO company_boards VALUES ('b-old',NULL,NULL,'none',?,?)", PAST, PAST);
+    await run("INSERT INTO rate_buckets VALUES ('k1',?,1)", `m:${OLD_DAY}T10:00`);
     const f = vi.fn(async () => new Response(null, { status: 204 }));
     vi.stubGlobal("fetch", f);
     const env = testEnv(db, { REPORT_WEBHOOK_URL: URL });
@@ -193,11 +204,15 @@ describe("runScheduled dispatch", () => {
 
     await runScheduled({ cron: CRONS.report }, env, ctx);
     expect(f).toHaveBeenCalledTimes(1);
-    expect(await count("company_boards")).toBe(1); // report does not purge
+    expect(await count("rate_buckets")).toBe(1); // report does not purge
 
     await runScheduled({ cron: CRONS.purge }, env, ctx);
     expect(f).toHaveBeenCalledTimes(1); // purge does not report
-    expect(await count("company_boards")).toBe(0);
+    expect(await count("rate_buckets")).toBe(0);
     vi.unstubAllGlobals();
+  });
+
+  it("uses the three documented crons", () => {
+    expect(Object.values(CRONS)).toEqual(["0 8 * * *", "15 8 * * *", "5 * * * *"]);
   });
 });
