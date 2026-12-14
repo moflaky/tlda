@@ -1,15 +1,17 @@
-import { CONTACT_EMAIL } from "../links";
+import { PAGE } from "../components/ui";
+import { GITHUB_ISSUES } from "../links";
+import { useTitle } from "../nav";
 
-/** Interim text. Rewritten in I3 when the index has pages to describe. */
-export function Privacy() {
+export default function Privacy() {
+  useTitle("Privacy policy · tl;da");
   return (
-    <article className="mx-auto max-w-prose px-6 py-16 prose-legal">
+    <article className={`${PAGE} max-w-prose pt-8 md:pt-12 prose-legal`}>
       <h1 className="m-0 font-display font-bold text-section leading-tight">Privacy policy</h1>
-      <p className="text-sm text-graphite">Interim text. Last updated: [date of publication]</p>
+      <p className="text-sm text-graphite">Last updated 2026-12-13</p>
 
       <p>
-        tl;da is a free, public index of tech job postings. It has no accounts and takes no
-        payments, so it holds no personal data about you.
+        tl;da is a free, public index of tech job postings. It has no accounts, no payments, no
+        cookies, no tracking and no ads. It holds no personal data about you.
       </p>
 
       <h2>Where the data comes from</h2>
@@ -20,20 +22,21 @@ export function Privacy() {
 
       <h2>What this site stores about you</h2>
       <ul>
-        <li>The site sets no tracking cookies and runs no analytics or ad scripts.</li>
+        <li>The site sets no cookies and runs no analytics or ad scripts.</li>
         <li>
-          Our server may keep short-lived request counters, keyed by a salted hash of your IP
-          address rather than the address itself, to limit abuse.
+          Cloudflare hosts the site. Its standard server logs apply, under Cloudflare’s own privacy
+          policy.
         </li>
         <li>
-          <b>Cloudflare</b> hosts the site and its database, so it handles requests as our
-          infrastructure provider.
+          To limit abuse, a request counter is keyed by a salted hash of your IP address. The
+          address itself is never stored.
         </li>
+        <li>Your searches and filters stay in your browser and the page address.</li>
       </ul>
 
       <h2>Contact</h2>
       <p>
-        Questions or requests: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+        Questions or requests: <a href={GITHUB_ISSUES}>open an issue on GitHub</a>.
       </p>
     </article>
   );
