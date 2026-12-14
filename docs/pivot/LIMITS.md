@@ -154,3 +154,39 @@ Rate limit: the Workers Rate Limiting binding `API_LIMITER` (120 requests per 60
 on cache misses, writes nothing to D1. The old `rate_buckets` table is dropped. Cron Triggers used: 2 of 5.
 
 Pay percentiles (rollup): p25 and p75 are nearest rank over range midpoints; the median (market `salary_p50` and the company pay-by-role `median`) averages the two middle values when the count is even, rounded to a whole minor unit. Rollup catch-up runs the most recent 7 missing days; an older gap is skipped, logged and shown in the daily report (`Rollup skipped days`).
+
+## I5: leaderboards, pay checker, recent feed (measured 2026-12-14)
+
+Same local D1 and synthetic market as I2 (312 companies, 65,213 postings, 30 rolled-up days), measured per
+statement with `meta.rows_read` / `rows_written` on the last rolled-up day.
+
+| Job | Rows read | Rows written | Notes |
+|---|---|---|---|
+| Nightly `market_daily` rollup, now with `role_state` | 1.457 M (was 1.15 M) | 146 (120 `role_state` rows, was about 28 total) | One more `UNION ALL` branch of `expand()` over the base and range sets. Keys exist only for postings with both a role and a state; real data will add a few hundred rows a day at most (16 roles x 51 states = 816 ceiling). |
+| Nightly `company_daily` rollup | 0.567 M | 312 | unchanged |
+| Nightly leaderboards (`meta.leaderboards`) | 13.9 k | 1 | Companies are walked and `company_daily` is probed by its (company_id, day) primary key (`CROSS JOIN` pins the order); only the day's rows and the 30-day window are read, not the history. About 3 KB JSON. |
+| Nightly pay options (`meta.pay_options`) | 0.7 k | 1 | role and state keys of the day. |
+| Nightly total, one day | about 2.06 M (was 1.74 M), 41% of the 5 M/day read limit | about 460 | Still under the act-at-3 M/day line in the I2 ceiling note; the extra 0.32 M is the role_state branch. If it matters: roll up `role_state` weekly, or only for roles and states with enough open postings. |
+| Hourly recent feed (`meta.recent_feed`) | 100 | 1 | Two index seeks with LIMIT 25 (`idx_postings_recent_opened`, `idx_postings_recent_closed`), the join to `companies` on those 50 rows. 2.4 k reads and 24 writes a day. |
+
+| Endpoint (cold) | Rows read | Notes |
+|---|---|---|
+| `GET /v1/leaderboards` | 1 | one `meta` row. TTL_ROLLUP. |
+| `GET /v1/pay` | 2 | latest `market_daily` row by (dimension, key, day) primary key + `meta.pay_options`. TTL_ROLLUP. |
+| `GET /v1/recent` | 1 | one `meta` row, never `postings`. TTL_LIVE. |
+
+### New indexes and their write cost (migration 0005)
+
+Both are partial indexes on `postings`, each serving one query.
+
+- `idx_postings_recent_opened (first_seen_at) WHERE baseline = 0`: neither column changes after insert, so it costs
+  **one extra row written per non-baseline posting insert** and nothing on later updates. Baseline postings (the
+  first crawl of a board, most of the volume) are not in it, so the first-crawl cost stays at about 4 rows per
+  posting.
+- `idx_postings_recent_closed (closed_at) WHERE closed_at IS NOT NULL`: **one extra row when a posting closes,
+  one more if it is later reopened** (the entry is deleted). Nothing for open postings.
+
+Steady-state add: about 1 row per new posting and 1 per closed posting, a few hundred rows a day at today's
+inventory. Applying the migration to a database that already has postings builds both indexes once (one row per
+matching posting) and rebuilds `market_daily` (copy of a few thousand rows); run it in a quiet hour.
+Retired companies are not filtered out of the recent feed (a filter would break the LIMIT seek).
