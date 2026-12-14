@@ -16,14 +16,6 @@
       "type": "http",
       "url": "https://docs.mcp.cloudflare.com/mcp"
     },
-    "chrome-devtools": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "chrome-devtools-mcp@latest",
-        "--categoryExtensions"
-      ]
-    },
     "playwright": {
       "command": "npx",
       "args": [
