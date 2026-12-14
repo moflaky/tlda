@@ -5,7 +5,11 @@ import { fixtureText, mockApi } from "./mock";
 const ORIGIN = "http://localhost:4173";
 
 /** Every page and state. `wait` is text that only shows once its data has rendered. */
-const PAGES: { path: string; wait: string | RegExp }[] = [
+const PAGES: {
+  path: string;
+  wait: string | RegExp;
+  before?: (page: Page) => Promise<void>;
+}[] = [
   { path: "/", wait: "Longest-open roles" },
   { path: "/company/acme-robotics", wait: "Hiring trend" },
   { path: "/company/fresh-co", wait: "Not enough data yet" },
@@ -13,6 +17,19 @@ const PAGES: { path: string; wait: string | RegExp }[] = [
   { path: "/posting/1002", wait: "Already open when tracking began" },
   { path: "/explore", wait: "Median days open" },
   { path: "/explore?state=WY", wait: "Fewer than 5 postings with pay listed" },
+  { path: "/leaderboards", wait: "open a median of 143 days" },
+  {
+    path: "/leaderboards",
+    wait: "Nothing to rank yet",
+    before: async (page) => {
+      await page.route("**/v1/leaderboards", (r) =>
+        r.fulfill({ contentType: "application/json", body: fixtureText("leaderboards-sparse") }),
+      );
+    },
+  },
+  { path: "/pay", wait: "From 1,280 posted ranges" },
+  { path: "/pay?role=software&state=TX", wait: "From 37 posted ranges" },
+  { path: "/pay?role=design&state=WY", wait: "Only 2 posted ranges" },
   { path: "/about", wait: "How the index is made" },
   { path: "/privacy", wait: "Privacy policy" },
   { path: "/terms", wait: "Terms of use" },
@@ -34,11 +51,12 @@ for (const colorScheme of ["light", "dark"] as const) {
     test.describe(`${colorScheme} ${width}px`, () => {
       test.use({ colorScheme, viewport: { width, height: 800 } });
 
-      for (const { path, wait } of PAGES) {
-        test(`${path}: no axe violations, one h1, no horizontal scroll, no other origin`, async ({
+      for (const { path, wait, before } of PAGES) {
+        test(`${path}${before ? " (empty)" : ""}: no axe violations, one h1, no horizontal scroll, no other origin`, async ({
           page,
         }) => {
           await mockApi(page);
+          await before?.(page);
           const external: string[] = [];
           page.on("request", (r) => {
             if (!r.url().startsWith(ORIGIN)) external.push(r.url());
