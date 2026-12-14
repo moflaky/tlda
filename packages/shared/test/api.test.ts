@@ -49,6 +49,7 @@ describe("response schemas", () => {
       state: null,
       first_seen_at: "2026-12-01T00:00:00.000Z",
       posted_at: null,
+      baseline: false,
       days_open: null,
       closed_at: null,
       repost_count: 0,

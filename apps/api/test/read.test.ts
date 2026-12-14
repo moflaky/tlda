@@ -92,6 +92,7 @@ describe("GET /v1/pulse", () => {
     // posting 5 is a baseline posting with an ATS date of 2026-11-20; posting 4 has no known start;
     // posting 9 was first seen after the rolled-up day but is open now
     expect(pulse.longest_open.map((p) => p.id)).toEqual([5, 1, 2, 10, 11, 12, 3, 7, 9]);
+    expect(pulse.longest_open.every((p) => Number.isInteger(p.repost_count))).toBe(true);
     expect(pulse.longest_open[0]).toMatchObject({
       company_slug: "acme",
       company_name: "Acme",
@@ -190,6 +191,8 @@ describe("GET /v1/companies/:slug", () => {
     expect(res.status).toBe(200);
     const detail = CompanyDetailSchema.parse(body);
     expect(detail.company).toMatchObject({ slug: "acme", name: "Acme", open_count: 6 });
+    // no successful first check recorded in the fixture: falls back to added_at
+    expect(detail.company.tracked_since).toBe("2026-11-01T00:00:00.000Z");
     expect(detail.series).toEqual([
       {
         day: DAY,
@@ -231,6 +234,10 @@ describe("GET /v1/companies/:slug/postings", () => {
       salary: { min: 9_000_000, max: 11_000_000, currency: "USD", period: "year" },
     });
     expect(page.items.find((p) => p.id === 4)!.salary).toBeNull();
+    // posting 5 was open at baseline (ATS date known); posting 1 was seen opening
+    expect(page.items.find((p) => p.id === 5)).toMatchObject({ baseline: true });
+    expect(page.items.find((p) => p.id === 5)!.posted_at).not.toBeNull();
+    expect(page.items.find((p) => p.id === 1)).toMatchObject({ baseline: false });
     expect(page.next_cursor).toBeNull();
   });
 
@@ -316,6 +323,7 @@ describe("GET /v1/postings/:id", () => {
       repost_count: 1,
       days_open: 1,
     });
+    expect(detail.posting.baseline).toBe(false);
     expect(detail.events).toEqual([
       {
         kind: "reposted",
@@ -334,6 +342,15 @@ describe("GET /v1/postings/:id", () => {
     expect(first.repost_chain.map((l: { id: number }) => l.id)).toEqual([6, 7]);
     expect(first.posting.repost_count).toBe(0);
     expect(first.events.map((e: { kind: string }) => e.kind)).toEqual(["opened", "closed"]);
+  });
+
+  it("tracked_since prefers the first successful check", async () => {
+    await db.exec(
+      "UPDATE companies SET first_ok_at = '2026-11-03T04:00:00.000Z' WHERE slug = 'bolt'",
+    );
+    const { body } = await json("/v1/companies/bolt");
+    expect(CompanyDetailSchema.parse(body).company.tracked_since).toBe("2026-11-03T04:00:00.000Z");
+    await db.exec("UPDATE companies SET first_ok_at = NULL WHERE slug = 'bolt'");
   });
 
   it("has an empty chain for a posting that was never reposted", async () => {

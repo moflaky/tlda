@@ -9,13 +9,15 @@ routes = [
   { pattern = "tlda.app", custom_domain = true },
 ]
 
-# Serve the site SPA from the same Worker. Only /v1/* reaches the Hono app;
-# every other path is a static file, or index.html via the SPA fallback. Build it first:
+# Serve the site SPA from the same Worker. /v1/* and the two share-preview pages reach the Hono app
+# (src/share.ts rewrites <title> and the OG tags on /company/* and /posting/*, fetching index.html through the
+# ASSETS binding); every other path is a static file, or index.html via the SPA fallback. Build it first:
 # `pnpm --filter site build` (the api `predev` script does this for `wrangler dev`).
 [assets]
 directory = "../site/dist"
+binding = "ASSETS"
 not_found_handling = "single-page-application"
-run_worker_first = ["/v1/*"]
+run_worker_first = ["/v1/*", "/company/*", "/posting/*"]
 
 # `wrangler dev` would otherwise report the custom domain above as the request host.
 # Keep dev on localhost.

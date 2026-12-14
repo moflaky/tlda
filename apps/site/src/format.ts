@@ -1,0 +1,81 @@
+import type { Salary } from "@tlda/shared";
+
+const dateFmt = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+});
+const shortFmt = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
+const intFmt = new Intl.NumberFormat("en-US");
+
+/** `2026-12-10` or a full ISO timestamp to "Dec 10, 2026" (UTC). Anything unparsable comes back as given. */
+export function fmtDate(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const t = Date.parse(iso.length === 10 ? `${iso}T00:00:00Z` : iso);
+  return Number.isNaN(t) ? iso : dateFmt.format(t);
+}
+
+/** "Dec 10" for chart axes. */
+export function fmtShortDate(iso: string): string {
+  const t = Date.parse(`${iso.slice(0, 10)}T00:00:00Z`);
+  return Number.isNaN(t) ? iso : shortFmt.format(t);
+}
+
+export const fmtInt = (n: number): string => intFmt.format(n);
+
+export function plural(n: number, one: string, many = `${one}s`): string {
+  return `${fmtInt(n)} ${n === 1 ? one : many}`;
+}
+
+/** "45 days", "1 day", or a dash when unknown. */
+export function fmtDays(n: number | null | undefined): string {
+  return n === null || n === undefined ? "—" : plural(Math.round(n), "day");
+}
+
+/** Signed difference with a real minus sign: "+12", "−8", "0". */
+export function fmtNet(n: number): string {
+  if (n > 0) return `+${fmtInt(n)}`;
+  if (n < 0) return `−${fmtInt(-n)}`;
+  return "0";
+}
+
+export function fmtPct(n: number | null | undefined): string {
+  return n === null || n === undefined ? "—" : `${Math.round(n)}%`;
+}
+
+/** Minor units (cents) to "$120K". Compact so a range fits a table cell. */
+export function fmtMoney(minor: number, currency: string | null = "USD"): string {
+  const code = currency && /^[A-Z]{3}$/.test(currency) ? currency : "USD";
+  try {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: code,
+      notation: "compact",
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 1,
+    }).format(minor / 100);
+  } catch {
+    return `$${intFmt.format(Math.round(minor / 100))}`;
+  }
+}
+
+/** "$120K–$150K", one end when only one is known, or null. Values are per year. */
+export function fmtPay(salary: Salary | null | undefined): string | null {
+  if (!salary || (salary.min === null && salary.max === null)) return null;
+  const lo = salary.min === null ? null : fmtMoney(salary.min, salary.currency);
+  const hi = salary.max === null ? null : fmtMoney(salary.max, salary.currency);
+  if (lo && hi) return lo === hi ? lo : `${lo}–${hi}`;
+  return (lo ?? hi) as string;
+}
+
+/** The ATS name as the vendor spells it. */
+export const ATS_NAMES: Record<string, string> = {
+  greenhouse: "Greenhouse",
+  lever: "Lever",
+  ashby: "Ashby",
+};

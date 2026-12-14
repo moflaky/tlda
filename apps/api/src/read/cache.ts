@@ -1,4 +1,4 @@
-import type { MiddlewareHandler } from "hono";
+import type { Context, MiddlewareHandler } from "hono";
 import type { AppBindings } from "../env";
 import { now } from "../lib/clock";
 import { HttpError } from "../lib/errors";
@@ -63,21 +63,48 @@ function defaultCache(): CacheLike | null {
   return c?.default ?? null;
 }
 
+const versions = new WeakMap<D1Database, () => Promise<string>>();
+
+/** The memoized rollup version for one database (shared by the read routes and the share previews). */
+export function versionFor(db: D1Database): () => Promise<string> {
+  let version = versions.get(db);
+  if (!version) versions.set(db, (version = rollupVersion(db)));
+  return version;
+}
+
+export function cacheFor(deps: ReadDeps): CacheLike | null {
+  return deps.cache === undefined ? defaultCache() : deps.cache;
+}
+
+/** Per-IP read limit (no-op when no limiter is configured). Throws a 429 HttpError over the limit. */
+export async function enforceLimit(c: Context<AppBindings>, deps: ReadDeps): Promise<void> {
+  const limiter =
+    deps.limiter === undefined
+      ? c.env.API_LIMITER
+        ? (k: string) => c.env.API_LIMITER!.limit({ key: k }).then((o) => o.success)
+        : null
+      : deps.limiter;
+  if (!limiter) return;
+  const ip = c.req.header("cf-connecting-ip") ?? "unknown";
+  const id = (await sha256Hex(ip + (c.env.IP_HASH_SALT ?? ""))).slice(0, 32);
+  if (!(await limiter(id))) {
+    c.header("retry-after", "60");
+    throw new HttpError("rate_limited", "Too many requests. Try again in a minute.", 429);
+  }
+}
+
 /**
  * Cache API in front of read routes (`makeCached(deps)(ttl, params)` gives the middleware for one route). Key = path + the route's known query params + `rv=<rollup_day>`, so a new
  * rollup day makes new keys and nothing needs purging. The rate limit runs only on a miss: a hit costs
  * neither D1 nor a limiter call. Only 200 responses are stored.
  */
 export function makeCached(deps: ReadDeps) {
-  const versions = new WeakMap<D1Database, () => Promise<string>>();
   return (ttl: number, params: readonly string[] = []): MiddlewareHandler<AppBindings> =>
     async (c, next) => {
       const db = c.env.DB;
-      let version = versions.get(db);
-      if (!version) versions.set(db, (version = rollupVersion(db)));
-      const rv = await version();
+      const rv = await versionFor(db)();
 
-      const cache = deps.cache === undefined ? defaultCache() : deps.cache;
+      const cache = cacheFor(deps);
       const key = cacheKey(c.req.url, params, rv);
       const browser = `public, max-age=${BROWSER_MAX_AGE}, s-maxage=${ttl}`;
 
@@ -89,20 +116,7 @@ export function makeCached(deps: ReadDeps) {
         return res;
       }
 
-      const limiter =
-        deps.limiter === undefined
-          ? c.env.API_LIMITER
-            ? (k: string) => c.env.API_LIMITER!.limit({ key: k }).then((o) => o.success)
-            : null
-          : deps.limiter;
-      if (limiter) {
-        const ip = c.req.header("cf-connecting-ip") ?? "unknown";
-        const id = (await sha256Hex(ip + (c.env.IP_HASH_SALT ?? ""))).slice(0, 32);
-        if (!(await limiter(id))) {
-          c.header("retry-after", "60");
-          throw new HttpError("rate_limited", "Too many requests. Try again in a minute.", 429);
-        }
-      }
+      await enforceLimit(c, deps);
 
       const rd = reader(db);
       c.set("reader", rd);

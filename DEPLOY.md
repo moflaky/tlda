@@ -1,59 +1,105 @@
-# Deploy checklist (tlda.app)
+# Deploy (tlda.app)
 
-Interim: final steps are written in phase I4. Nothing here has been run for real yet.
+One Worker serves the web app at `https://tlda.app` and the read API at `https://tlda.app/v1/*`, runs
+the hourly crawl dispatch and the daily rollup, and consumes the `tlda-crawl` queue. Everything fits the
+Cloudflare free plan (`docs/pivot/LIMITS.md`). **(Matthew)** marks steps only you run. Run commands
+from the repo root unless a step says `apps/api`.
 
-One Worker serves the web app at `https://tlda.app` and the read API at `https://tlda.app/v1/*`. Run from the repo root. **(Matthew)** marks steps you run.
+## 0. Before you start
 
-## Prerequisites
+- PRs for I2 and I3 are merged into `main`, and `git switch main && git pull` is done.
+- `pnpm install`, then `npx wrangler login` **(Matthew)** and check `npx wrangler whoami` shows the
+  account that owns the `tlda.app` zone.
 
-- **(Matthew)** Cloudflare account with the `tlda.app` zone (Active), then `npx wrangler login` and `pnpm install`.
+## 1. Database and queue (once) **(Matthew)**
 
-## 1. Database
-
-- **(Matthew)** `pnpm --filter api exec wrangler d1 create tlda`, then paste the `database_id` into
-  `apps/api/wrangler.toml` in place of `REPLACE_AFTER_wrangler_d1_create`.
-- **(Matthew)** `pnpm --filter api exec wrangler d1 migrations apply tlda --remote`
-
-## 2. Secrets
-
-**(Matthew)** From `apps/api`. Wrangler prompts for each value, so it stays out of shell history:
+From `apps/api`:
 
 ```
-pnpm exec wrangler secret put IP_HASH_SALT        # random value
-pnpm exec wrangler secret put TURNSTILE_SITE_KEY
-pnpm exec wrangler secret put TURNSTILE_SECRET
-pnpm exec wrangler secret put REPORT_WEBHOOK_URL
+npx wrangler d1 create tlda
 ```
 
-## 3. Build and check
+Paste the printed `database_id` into `apps/api/wrangler.toml` in place of
+`REPLACE_AFTER_wrangler_d1_create` and commit it (`chore(api): production D1 id`; the id is not a
+secret).
 
 ```
+npx wrangler queues create tlda-crawl
+npx wrangler d1 migrations apply tlda --remote
+```
+
+## 2. Company list (once, and again whenever `data/companies.json` changes) **(Matthew)**
+
+```
+pnpm --filter api seed:sql            # writes apps/api/.wrangler/tmp/seed.sql, touches no database
+```
+
+From `apps/api`: `npx wrangler d1 execute tlda --remote --file .wrangler/tmp/seed.sql`
+
+The upsert never resets crawl state, so re-running it is safe.
+
+## 3. Secrets **(Matthew)**
+
+From `apps/api`. Wrangler prompts for the value, so it stays out of shell history.
+
+```
+npx wrangler secret put IP_HASH_SALT        # required: any long random string
+npx wrangler secret put REPORT_WEBHOOK_URL  # optional: a Discord/Slack webhook for the daily crawl-health report
+```
+
+Turnstile keys are not needed in v1 (nothing writes).
+
+## 4. Build, check, deploy
+
+```
+pnpm -r typecheck && pnpm -r test
 pnpm --filter site build
 pnpm --filter api deploy:check        # must print "deploy:check ok"
-pnpm -r typecheck && pnpm -r test
 ```
 
-## 4. Deploy
+**(Matthew)** From `apps/api`: `npx wrangler deploy`. It binds `tlda.app` (DNS record + certificate),
+registers both crons, the queue consumer and the rate limiter.
 
-**(Matthew)** From `apps/api`: `npx wrangler deploy`. This creates the DNS records and certificates for
-`tlda.app` and `api.tlda.app`, and registers the cron triggers.
-
-## 5. Smoke test
-
-**(Matthew)** Each should return 200, then open the home page in light and dark themes:
+## 5. Smoke test **(Matthew)**
 
 ```
 curl -fsS https://tlda.app/v1/health
+curl -fsS https://tlda.app/v1/pulse
 curl -fsSI https://tlda.app/
 ```
 
-## 6. Backups
+Then open `https://tlda.app` in light and dark. Until the first rollup the pages show "Not enough data
+yet": the crawl starts at the next `:05`, first crawls are capped at 100 boards a day (all 312 take
+3–4 days), and the first rollup runs at 00:30 UTC.
 
-**(Matthew)** Before any remote migration. Keep backups out of git:
-`pnpm --filter api exec wrangler d1 export tlda --remote --output backup-YYYY-MM-DD.sql`
+## 6. First week: watch the free-tier numbers
 
-## 7. Rollback
+- `npx wrangler tail` during a `:05` dispatch: look for `exceededCpu` on queue invocations. If a board
+  hits it repeatedly, lower `CRAWL.maxBoardBytes` / `maxBoardJobs` in `packages/shared` and redeploy.
+- Cloudflare dashboard → D1 → `tlda` → Metrics: rows read (act at 3 M/day) and rows written
+  (act at 80 k/day). Queues → `tlda-crawl`: operations (limit 10 k/day).
+- The daily report (if the webhook is set) lists boards ok / failed / too large and skipped rollup days.
+- Record the real CPU and row numbers in `docs/pivot/LIMITS.md` ("Measured").
+- Lighthouse (mobile) on `/` and one company page: target ≥ 95 performance and accessibility.
 
-**(Matthew)** `pnpm --filter api exec wrangler rollback` (previous version, or pass a version id).
-It swaps code and vars only. It does not undo D1 migrations or data: restore the export or ship a
+## 7. Backups
+
+- D1 Time Travel keeps 7 days of point-in-time restore on the free plan (automatic):
+  `npx wrangler d1 time-travel info tlda` / `restore`.
+- **(Matthew)** Before any remote migration, and monthly: from `apps/api`,
+  `npx wrangler d1 export tlda --remote --output ../../backups/tlda-YYYY-MM-DD.sql` (`backups/` is
+  git-ignored; keep copies off the machine).
+
+## 8. Later migrations
+
+Back up (§7), then from `apps/api`: `npx wrangler d1 migrations apply tlda --remote`, then deploy.
+
+## 9. Rollback **(Matthew)**
+
+From `apps/api`: `npx wrangler rollback` (previous version, or pass a version id). This swaps code and
+vars only; it does not undo D1 migrations or data. Restore with Time Travel or the export, or ship a
 forward-fixing migration.
+
+## Never
+
+Delete the D1 database, the Worker, the queue or DNS records from scripts. No paid plan, no paid APIs.

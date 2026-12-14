@@ -1,0 +1,25 @@
+{
+  "posting": {
+    "id": 1002,
+    "title": "Staff Backend Engineer",
+    "url": "https://boards.example.com/acme/jobs/1002",
+    "department": "Engineering",
+    "location": "New York, NY",
+    "remote": false,
+    "role": "software",
+    "state": "NY",
+    "first_seen_at": "2026-10-01T09:00:00.000Z",
+    "posted_at": "2026-02-03T09:00:00.000Z",
+    "baseline": true,
+    "days_open": 313,
+    "closed_at": null,
+    "repost_count": 0,
+    "salary": null,
+    "company_slug": "acme-robotics",
+    "company_name": "Acme Robotics",
+    "employment_type": "Full time",
+    "missing_since": null
+  },
+  "events": [],
+  "repost_chain": []
+}

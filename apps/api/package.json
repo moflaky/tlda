@@ -15,6 +15,7 @@
     "deploy:check": "tsx scripts/deployCheck.ts",
     "fixtures:record": "tsx scripts/recordFixtures.ts",
     "seed:load": "tsx scripts/seedLoad.ts",
+    "seed:sql": "tsx scripts/seedLoad.ts --sql-only",
     "crawl:dry": "tsx scripts/crawlDry.ts",
     "backfill:derived": "tsx scripts/backfillDerived.ts",
     "seed:synthetic": "tsx scripts/seedSynthetic.ts"

@@ -23,32 +23,32 @@ const rnd = () => {
 const pick = <T>(xs: readonly T[]): T => xs[Math.floor(rnd() * xs.length)]!;
 
 const TITLES = [
-  "software engineer",
-  "senior software engineer",
-  "staff software engineer",
-  "backend engineer",
-  "frontend engineer",
-  "data engineer",
-  "data scientist",
-  "machine learning engineer",
-  "site reliability engineer",
-  "security engineer",
-  "ios engineer",
-  "product designer",
-  "product manager",
-  "senior product manager",
-  "account executive",
-  "sales development representative",
-  "product marketing manager",
-  "customer success manager",
-  "support engineer",
-  "program manager",
-  "financial analyst",
-  "technical recruiter",
-  "corporate counsel",
-  "engineering manager",
-  "solutions engineer",
-  "business operations manager",
+  "Software Engineer",
+  "Senior Software Engineer",
+  "Staff Software Engineer",
+  "Backend Engineer",
+  "Frontend Engineer",
+  "Data Engineer",
+  "Data Scientist",
+  "Machine Learning Engineer",
+  "Site Reliability Engineer",
+  "Security Engineer",
+  "iOS Engineer",
+  "Product Designer",
+  "Product Manager",
+  "Senior Product Manager",
+  "Account Executive",
+  "Sales Development Representative",
+  "Product Marketing Manager",
+  "Customer Success Manager",
+  "Support Engineer",
+  "Program Manager",
+  "Financial Analyst",
+  "Technical Recruiter",
+  "Corporate Counsel",
+  "Engineering Manager",
+  "Solutions Engineer",
+  "Business Operations Manager",
 ];
 const LOCATIONS = [
   "San Francisco, CA",
@@ -131,14 +131,14 @@ try {
       const loc = pick(LOCATIONS);
       const seen = now - Math.floor(rnd() * 120) * DAY_MS - Math.floor(rnd() * DAY_MS);
       const baseline = rnd() < 0.3 ? 1 : 0;
-      const d = deriveFields(title, loc);
+      const d = deriveFields(title.toLowerCase(), loc);
       const pay = rnd() < 0.4;
       const min = pay ? (60 + Math.floor(rnd() * 140)) * 1_000_00 : null;
       batch.push({
         company_id: id,
         ats_job_id: `s${i}`,
         title,
-        title_norm: title,
+        title_norm: title.toLowerCase(),
         location_raw: loc,
         location_norm: loc.toLowerCase(),
         remote: loc.startsWith("Remote") ? 1 : 0,

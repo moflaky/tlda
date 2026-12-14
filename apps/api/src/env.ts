@@ -2,6 +2,8 @@ import type { CrawlMessage } from "@tlda/shared";
 
 export interface Env {
   DB: D1Database;
+  /** The built site (wrangler.toml `[assets] binding`). Used by the share previews; absent in unit tests. */
+  ASSETS?: Fetcher;
   /** Producer for the crawl queue `tlda-crawl` (wrangler.toml). */
   CRAWL_QUEUE: Queue<CrawlMessage>;
   /** Workers Rate Limiting binding for the read API (wrangler.toml `[[ratelimits]]`). Absent in some local setups. */

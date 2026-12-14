@@ -13,6 +13,7 @@
     "e2e": "playwright test -c e2e/playwright.config.ts"
   },
   "dependencies": {
+    "@tlda/shared": "workspace:*",
     "@tlda/ui": "workspace:^",
     "react": "18",
     "react-dom": "18"

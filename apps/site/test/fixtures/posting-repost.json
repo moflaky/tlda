@@ -1,0 +1,59 @@
+{
+  "posting": {
+    "id": 1001,
+    "title": "Senior Software Engineer",
+    "url": "https://boards.example.com/acme/jobs/1001",
+    "department": "Engineering",
+    "location": "New York, NY",
+    "remote": false,
+    "role": "software",
+    "state": "NY",
+    "first_seen_at": "2026-11-02T09:00:00.000Z",
+    "posted_at": null,
+    "baseline": false,
+    "days_open": 41,
+    "closed_at": null,
+    "repost_count": 1,
+    "salary": {
+      "min": 15000000,
+      "max": 19000000,
+      "currency": "USD",
+      "period": "year",
+      "source": "structured"
+    },
+    "company_slug": "acme-robotics",
+    "company_name": "Acme Robotics",
+    "employment_type": "Full time",
+    "missing_since": null
+  },
+  "events": [
+    {
+      "kind": "reposted",
+      "at": "2026-11-02T09:00:00.000Z",
+      "detail": {
+        "previous_id": 900,
+        "days_since_close": 6
+      }
+    },
+    {
+      "kind": "edited",
+      "at": "2026-11-20T09:00:00.000Z",
+      "detail": {
+        "fields": ["title", "salary"],
+        "changes": {}
+      }
+    }
+  ],
+  "repost_chain": [
+    {
+      "id": 900,
+      "first_seen_at": "2026-09-01T09:00:00.000Z",
+      "closed_at": "2026-10-27T09:00:00.000Z"
+    },
+    {
+      "id": 1001,
+      "first_seen_at": "2026-11-02T09:00:00.000Z",
+      "closed_at": null
+    }
+  ]
+}

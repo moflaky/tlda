@@ -13,3 +13,4 @@ apps/api/scripts/.eval-spend.json
 
 apps/site/e2e/artifacts/
 docs/design/states/
+backups/

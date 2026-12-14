@@ -1,13 +1,21 @@
-import { StrictMode } from "react";
+import { StrictMode, useCallback } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
-import { routeFor, TITLES } from "./routes";
+import { useLinkInterception, useLocation } from "./nav";
 import "./styles.css";
 
-const route = routeFor(window.location.pathname);
-document.title = TITLES[route];
+function Root() {
+  const { pathname } = useLocation();
+  const afterNavigate = useCallback(() => {
+    window.scrollTo(0, 0);
+    document.getElementById("main")?.focus({ preventScroll: true });
+  }, []);
+  useLinkInterception(afterNavigate);
+  return <App pathname={pathname} />;
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App route={route} />
+    <Root />
   </StrictMode>,
 );

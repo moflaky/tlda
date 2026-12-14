@@ -1,0 +1,19 @@
+{
+  "items": [
+    {
+      "slug": "acme-robotics",
+      "name": "Acme Robotics",
+      "domain": "acme.example",
+      "ats": "greenhouse",
+      "open_count": 62
+    },
+    {
+      "slug": "acme-labs",
+      "name": "Acme Labs",
+      "domain": null,
+      "ats": "ashby",
+      "open_count": 1
+    }
+  ],
+  "next_cursor": null
+}
