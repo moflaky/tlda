@@ -3,6 +3,12 @@ main = "src/index.ts"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
 
+# Production custom domain. Needs tlda.app on this Cloudflare account; see DEPLOY.md.
+# The API lives at tlda.app/v1 on this same Worker. The [dev] block below keeps local dev on localhost.
+routes = [
+  { pattern = "tlda.app", custom_domain = true },
+]
+
 # Serve the site SPA from the same Worker. Only /v1/* reaches the Hono app;
 # every other path is a static file, or index.html via the SPA fallback. Build it first:
 # `pnpm --filter site build` (the api `predev` script does this for `wrangler dev`).
@@ -10,12 +16,6 @@ compatibility_flags = ["nodejs_compat"]
 directory = "../site/dist"
 not_found_handling = "single-page-application"
 run_worker_first = ["/v1/*"]
-
-# Production custom domain. Needs tlda.app on this Cloudflare account; see DEPLOY.md.
-# The API lives at tlda.app/v1 on this same Worker. The [dev] block below keeps local dev on localhost.
-routes = [
-  { pattern = "tlda.app", custom_domain = true },
-]
 
 # `wrangler dev` would otherwise report the custom domain above as the request host.
 # Keep dev on localhost.
