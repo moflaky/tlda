@@ -58,11 +58,43 @@ Local `wrangler dev` does not enforce CPU or subrequest limits: measure, don't t
 N (companies dispatched per hourly run) = ceil(active companies / 24). Final numbers from the I1 dry run
 go in the table below.
 
-## Measured (fill in during I1)
+## Measured (I1 dry run, 2026-12-13)
 
-| Measure | Value | Date |
-|---|---|---|
-| Median / p95 board body size by ATS | | |
-| Median / p95 CPU per board (parse + diff) | | |
-| D1 rows written per full pass | | |
-| Boards marked `too_large` | | |
+`pnpm --filter api crawl:dry -- --limit 20 --include spacex,openai`: 20 real boards from `data/companies.json`
+(9 Greenhouse, 4 Lever, 7 Ashby, chosen to include the two largest), crawled once live into local D1, then
+re-crawled from the saved bodies (no network) to measure the steady state. Times are **Node on a Windows
+laptop, a proxy for Workers CPU, not the same thing**; they cover `JSON.parse` + normalizing + the diff, not
+fetch or D1 time. Re-check on a deployed Worker (`wrangler tail` CPU time) in I4.
+
+| Measure | Value |
+|---|---|
+| List body size, Greenhouse (n=9) | median 72 KB, p95 3.2 MB (spacex, 3,484 postings). Orchestrator's 188-board verification: median 40 KB, p95 507 KB, max 3.3 MB. |
+| List body size, Lever (n=4) | median 1.0 MB, max 1.4 MB. Verification (n=10): median 1.4 MB, p95 12 MB. |
+| List body size, Ashby with compensation (n=7) | median 0.76 MB, p95 15 MB (openai). Verification: median 406 KB, p95 3.4 MB. |
+| Parse + diff, steady state (unchanged board), median / p95 of boards under the cap | Greenhouse 1.2 / 8.5 ms (405 postings is the p95 board), Lever 2.8 / 3.4 ms, Ashby 0.9 / 2.4 ms |
+| Parse + diff, first crawl of a board (baseline), median / p95 of boards under the cap | Greenhouse 1.5 / 14.8 ms, Lever 7.5 / 12.4 ms, Ashby 1.5 / 5.0 ms. One-off per board; a few will overrun 10 ms once. |
+| Uncapped extremes (steady state) | spacex 57 ms, openai 93 ms, cohere (2.1 MB) 8 ms |
+| Cost model | JSON.parse about 2-3 ms per MB (Lever, Ashby), 10-12 ms per MB for Greenhouse lists (many small objects); diff about 7 us per posting steady, 25-30 us per new posting. |
+| D1 rows written, first crawl | median 212 / p95 1,217 per board (3 rows per posting: row + two indexes; baseline postings write no event). 17 boards: 4,768 rows. |
+| D1 rows written, unchanged re-crawl | 2 per board (company + run); Greenhouse boards add up to ~30 while details are still pending (one row per enriched posting). |
+| D1 rows written, full first pass over all 312 boards | **est. 80-90k** (about 280 per board x ~290 boards under the cap). Close to the 100k/day limit: see the follow-up below. |
+| Boards marked `too_large` | 3 of 20 in this sample (spacex, openai, cohere), 2 of them chosen on purpose. **Estimate for the 312: 25-35 (8-11%)**: Lever about 9 of 23, Ashby about 12 of 101, Greenhouse about 8 of 188. Not measured board by board (that needs a full 312-board pass). |
+
+### What was set from these numbers
+
+- `CRAWL.maxBoardBytes` 3,000,000 -> **1,500,000**, and a new `CRAWL.maxBoardJobs` = **500**. A bytes cap alone
+  does not work across vendors: Greenhouse lists are small per posting but many (spacex is 3.2 MB and
+  3,484 postings, 57 ms), while Lever and Ashby bodies are large with few postings. At these caps the
+  steady-state p95 parse + diff of the admitted boards is about 8 ms (Greenhouse) and 3 ms (Lever, Ashby).
+- Greenhouse detail fetches: 30 per run, one list call + 30 = 31 subrequests, well under 50.
+- A board over a cap is skipped and shown on the crawl report as `too_large`; nothing is closed.
+
+### Follow-ups this found
+
+1. **Bootstrap writes.** The first pass writes roughly 80-90k rows, most of a day's 100k. Load the seed in
+   2-3 batches on different days (or dispatch at a lower N for the first two days) so the baseline never
+   shares a day with a full steady-state pass. Steady-state writes are a few thousand per day.
+2. **Lever pagination.** Lever list bodies are the largest; its `skip`/`limit` parameters would let a big
+   board be crawled as chained queue messages instead of marked `too_large`. Out of scope for I1.
+3. **Big Ashby / Greenhouse boards** (openai, spacex) could be crawled by chaining messages the same way.
+4. **Re-measure on Workers** before trusting the 10 ms numbers; the constants are one-line changes.
