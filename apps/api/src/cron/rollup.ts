@@ -21,8 +21,16 @@ export const MOVERS_LIMIT = 10;
 /** The day a posting's duration starts: our first sighting, or the ATS date for a posting that was already open at baseline. */
 export const START_EXPR = "coalesce(CASE WHEN baseline = 0 THEN first_seen_at END, posted_at)";
 
-/** Postings open at the end of day ?1 or with an event on it (?2 is the next day). Shared by both rollups. */
-const BASE = `base AS (
+/**
+ * Postings open at the end of day ?1 or closed on or after it (?2 is the next day), found through the
+ * (company_id, closed_at) index: one seek per company for the open set, one range for the recently closed,
+ * so the cost follows the open inventory, not the ever-growing closed history. `days_open` is set only for open
+ * postings with a known start, so the median windows below count exactly those. Shared by both rollups.
+ */
+const POSTING_COLS =
+  "p.id, p.company_id, p.role, p.state, p.remote, p.salary_min, p.salary_max, p.salary_currency, " +
+  "p.baseline, p.first_seen_at, p.posted_at, p.closed_at, p.repost_of_id";
+const BASE = `base AS MATERIALIZED (
   SELECT id, company_id, role, state, remote, salary_min, salary_max, salary_currency,
     (closed_at IS NULL OR closed_at >= ?2) AS is_open,
     (baseline = 0 AND first_seen_at >= ?1) AS is_opened,
@@ -31,36 +39,67 @@ const BASE = `base AS (
     (salary_min IS NOT NULL OR salary_max IS NOT NULL) AS has_pay,
     coalesce(salary_currency = 'USD', 0) AND salary_min IS NOT NULL AND salary_max IS NOT NULL AS has_range,
     (salary_min + salary_max) / 2 AS mid,
-    CASE WHEN ${START_EXPR} IS NULL THEN NULL
-      ELSE max(0, CAST(julianday(?1) - julianday(substr(${START_EXPR}, 1, 10)) AS INTEGER)) END AS days_open
-  FROM postings
-  WHERE first_seen_at < ?2 AND (closed_at IS NULL OR closed_at >= ?1)
+    CASE WHEN (closed_at IS NULL OR closed_at >= ?2) AND ${START_EXPR} IS NOT NULL
+      THEN max(0, CAST(julianday(?1) - julianday(substr(${START_EXPR}, 1, 10)) AS INTEGER)) END AS days_open
+  FROM (
+    SELECT ${POSTING_COLS} FROM postings p
+      WHERE p.company_id IN (SELECT id FROM companies) AND p.closed_at IS NULL
+    UNION ALL
+    SELECT ${POSTING_COLS} FROM postings p
+      WHERE p.company_id IN (SELECT id FROM companies) AND p.closed_at >= ?1
+  )
+  WHERE first_seen_at < ?2
 )`;
 
-const COMPANY_DAILY_SQL = `INSERT OR REPLACE INTO company_daily
+/** Open postings with a USD range: the only rows the pay percentiles need. */
+const RANGES = `rng AS MATERIALIZED (
+  SELECT id, company_id, role, state, remote, mid, salary_min, salary_max FROM base WHERE is_open AND has_range
+)`;
+
+/**
+ * Counts are grouped into (group, days_open) cells first and the median is read off the running total of
+ * the cells, so the sort-heavy window work runs over cells, not over every posting. The value at rank r is
+ * the smallest days_open whose running total reaches r; the median averages ranks (n+1)/2 and (n+2)/2
+ * (the same value twice when n is odd). Cells with no days_open (closed that day, unknown start) add 0.
+ */
+const RUNNING = (group: string) => `SELECT *,
+    SUM(c) OVER (PARTITION BY ${group} ORDER BY days_open) AS cum,
+    SUM(c) OVER (PARTITION BY ${group}) AS n
+  FROM cells`;
+const MEDIAN = `CASE WHEN MAX(n) > 0 THEN
+      (MIN(CASE WHEN cum >= (n + 1) / 2 THEN days_open END) + MIN(CASE WHEN cum >= (n + 2) / 2 THEN days_open END)) / 2.0
+    END`;
+
+export const COMPANY_DAILY_SQL = `INSERT OR REPLACE INTO company_daily
   (company_id, day, open_count, opened, closed, reposted, median_days_open, pct_with_salary, salary_by_role_json)
 WITH ${BASE},
-agg AS (
-  SELECT company_id,
-    SUM(is_open) AS open_count,
-    SUM(CASE WHEN is_open AND has_pay THEN 1 ELSE 0 END) AS with_pay,
+${RANGES},
+cells AS (
+  SELECT company_id, days_open,
+    SUM(is_open) AS n_open,
+    SUM(CASE WHEN is_open AND has_pay THEN 1 ELSE 0 END) AS n_pay,
     SUM(is_opened) AS opened,
     SUM(is_closed) AS closed,
-    SUM(is_reposted) AS reposted
-  FROM base GROUP BY company_id
+    SUM(is_reposted) AS reposted,
+    COUNT(days_open) AS c
+  FROM base GROUP BY company_id, days_open
 ),
-dmed AS (
-  SELECT company_id, days_open,
-    ROW_NUMBER() OVER (PARTITION BY company_id ORDER BY days_open) AS rn,
-    COUNT(*) OVER (PARTITION BY company_id) AS n
-  FROM base WHERE is_open AND days_open IS NOT NULL
+running AS (${RUNNING("company_id")}),
+agg AS (
+  SELECT company_id,
+    SUM(n_open) AS open_count,
+    SUM(n_pay) AS with_pay,
+    SUM(opened) AS opened,
+    SUM(closed) AS closed,
+    SUM(reposted) AS reposted,
+    ${MEDIAN} AS m
+  FROM running GROUP BY company_id
 ),
-med AS (SELECT company_id, AVG(days_open) AS m FROM dmed WHERE rn IN ((n + 1) / 2, (n + 2) / 2) GROUP BY company_id),
 sal AS (
   SELECT company_id, role, mid, salary_min, salary_max,
     ROW_NUMBER() OVER (PARTITION BY company_id, role ORDER BY mid, id) AS rn,
     COUNT(*) OVER (PARTITION BY company_id, role) AS n
-  FROM base WHERE is_open AND has_range AND role IS NOT NULL
+  FROM rng WHERE role IS NOT NULL
 ),
 sal_role AS (
   SELECT company_id, role, MAX(n) AS n, MIN(salary_min) AS low, MAX(salary_max) AS high,
@@ -72,42 +111,49 @@ sal_json AS (
     json_group_array(json_object('role', role, 'n', n, 'low', low, 'median', median, 'high', high)) AS j
   FROM (SELECT * FROM sal_role ORDER BY company_id, role) GROUP BY company_id
 )
-SELECT agg.company_id, ?1, agg.open_count, agg.opened, agg.closed, agg.reposted, med.m,
+SELECT agg.company_id, ?1, agg.open_count, agg.opened, agg.closed, agg.reposted, agg.m,
   CASE WHEN agg.open_count > 0 THEN ROUND(100.0 * agg.with_pay / agg.open_count, 1) END,
   sal_json.j
 FROM agg
-LEFT JOIN med ON med.company_id = agg.company_id
 LEFT JOIN sal_json ON sal_json.company_id = agg.company_id`;
 
-const MARKET_DAILY_SQL = `INSERT OR REPLACE INTO market_daily
+/** Each row once per dimension it belongs to: all, role, state, remote. `cols` are the columns carried along. */
+const expand = (src: string, cols: string) => `
+  SELECT 'all' AS dimension, '' AS k, ${cols} FROM ${src}
+  UNION ALL SELECT 'role', role, ${cols} FROM ${src} WHERE role IS NOT NULL
+  UNION ALL SELECT 'state', state, ${cols} FROM ${src} WHERE state IS NOT NULL
+  UNION ALL SELECT 'remote', CASE remote WHEN 1 THEN 'remote' ELSE 'not_remote' END, ${cols} FROM ${src} WHERE remote IS NOT NULL`;
+
+/** Market rollup: the same cells, per (dimension, key). */
+export const MARKET_DAILY_SQL = `INSERT OR REPLACE INTO market_daily
   (day, dimension, key, open_count, opened, closed, median_days_open, salary_p25, salary_p50, salary_p75, salary_n, pct_with_salary)
 WITH ${BASE},
-expanded AS (
-  SELECT 'all' AS dimension, '' AS k, base.* FROM base
-  UNION ALL SELECT 'role', role, base.* FROM base WHERE role IS NOT NULL
-  UNION ALL SELECT 'state', state, base.* FROM base WHERE state IS NOT NULL
-  UNION ALL SELECT 'remote', CASE remote WHEN 1 THEN 'remote' ELSE 'not_remote' END, base.* FROM base WHERE remote IS NOT NULL
+${RANGES},
+cells AS (
+  SELECT dimension, k, days_open,
+    SUM(is_open) AS n_open,
+    SUM(CASE WHEN is_open AND has_pay THEN 1 ELSE 0 END) AS n_pay,
+    SUM(is_opened) AS opened,
+    SUM(is_closed) AS closed,
+    COUNT(days_open) AS c
+  FROM (${expand("base", "is_open, is_opened, is_closed, has_pay, days_open")})
+  GROUP BY dimension, k, days_open
 ),
+running AS (${RUNNING("dimension, k")}),
 agg AS (
   SELECT dimension, k,
-    SUM(is_open) AS open_count,
-    SUM(CASE WHEN is_open AND has_pay THEN 1 ELSE 0 END) AS with_pay,
-    SUM(is_opened) AS opened,
-    SUM(is_closed) AS closed
-  FROM expanded GROUP BY dimension, k
+    SUM(n_open) AS open_count,
+    SUM(n_pay) AS with_pay,
+    SUM(opened) AS opened,
+    SUM(closed) AS closed,
+    ${MEDIAN} AS m
+  FROM running GROUP BY dimension, k
 ),
-dmed AS (
-  SELECT dimension, k, days_open,
-    ROW_NUMBER() OVER (PARTITION BY dimension, k ORDER BY days_open) AS rn,
-    COUNT(*) OVER (PARTITION BY dimension, k) AS n
-  FROM expanded WHERE is_open AND days_open IS NOT NULL
-),
-med AS (SELECT dimension, k, AVG(days_open) AS m FROM dmed WHERE rn IN ((n + 1) / 2, (n + 2) / 2) GROUP BY dimension, k),
 sal AS (
   SELECT dimension, k, mid,
     ROW_NUMBER() OVER (PARTITION BY dimension, k ORDER BY mid, id) AS rn,
     COUNT(*) OVER (PARTITION BY dimension, k) AS n
-  FROM expanded WHERE is_open AND has_range
+  FROM (${expand("rng", "id, mid")})
 ),
 salp AS (
   SELECT dimension, k, MAX(n) AS n,
@@ -116,18 +162,17 @@ salp AS (
     MAX(CASE WHEN rn = (3 * n + 3) / 4 THEN mid END) AS p75
   FROM sal GROUP BY dimension, k
 )
-SELECT ?1, agg.dimension, agg.k, agg.open_count, agg.opened, agg.closed, med.m,
+SELECT ?1, agg.dimension, agg.k, agg.open_count, agg.opened, agg.closed, agg.m,
   CASE WHEN salp.n >= ${MIN_MARKET_SALARY_N} THEN salp.p25 END,
   CASE WHEN salp.n >= ${MIN_MARKET_SALARY_N} THEN salp.p50 END,
   CASE WHEN salp.n >= ${MIN_MARKET_SALARY_N} THEN salp.p75 END,
   COALESCE(salp.n, 0),
   CASE WHEN agg.open_count > 0 THEN ROUND(100.0 * agg.with_pay / agg.open_count, 1) END
 FROM agg
-LEFT JOIN med ON med.dimension = agg.dimension AND med.k = agg.k
 LEFT JOIN salp ON salp.dimension = agg.dimension AND salp.k = agg.k`;
 
 /** Net opened minus closed per company over the last MOVERS_DAYS days up to and including ?1. */
-const MOVERS_SQL = `INSERT OR REPLACE INTO meta (key, value)
+export const MOVERS_SQL = `INSERT OR REPLACE INTO meta (key, value)
 WITH net AS (
   SELECT c.slug, c.name, SUM(d.opened) AS opened, SUM(d.closed) AS closed, SUM(d.opened) - SUM(d.closed) AS net
   FROM company_daily d JOIN companies c ON c.id = d.company_id
@@ -152,7 +197,7 @@ export async function rollupDay(
   env: Env,
   day: string,
   opts: { latest?: boolean } = {},
-): Promise<void> {
+): Promise<{ rowsRead: number; rowsWritten: number }> {
   const next = nextDay(day);
   const stmts = [
     env.DB.prepare(COMPANY_DAILY_SQL).bind(day, next),
@@ -162,7 +207,10 @@ export async function rollupDay(
     stmts.push(env.DB.prepare(MOVERS_SQL).bind(day));
     stmts.push(env.DB.prepare(ROLLUP_DAY_SQL).bind(day));
   }
-  await env.DB.batch(stmts);
+  const results = await env.DB.batch(stmts);
+  const sum = (k: "rows_read" | "rows_written") =>
+    results.reduce((n, r) => n + ((r.meta as Record<string, number> | undefined)?.[k] ?? 0), 0);
+  return { rowsRead: sum("rows_read"), rowsWritten: sum("rows_written") };
 }
 
 export interface RollupResult {
@@ -184,7 +232,13 @@ export async function rollup(env: Env, at: Date = now()): Promise<RollupResult> 
       days.push(d);
   }
   days.push(target);
-  for (const day of days) await rollupDay(env, day, { latest: true });
-  console.log("rollup", JSON.stringify({ days: days.length, last: target }));
+  let rowsRead = 0;
+  let rowsWritten = 0;
+  for (const day of days) {
+    const r = await rollupDay(env, day, { latest: true });
+    rowsRead += r.rowsRead;
+    rowsWritten += r.rowsWritten;
+  }
+  console.log("rollup", JSON.stringify({ days: days.length, last: target, rowsRead, rowsWritten }));
   return { days };
 }
