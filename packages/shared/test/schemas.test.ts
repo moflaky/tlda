@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { ZodType } from "zod";
 import * as S from "../src";
 
-const iso = "2026-12-07T12:00:00.000Z";
 // [name, schema, valid, invalid]
 const cases: Array<[string, ZodType, unknown, unknown]> = [
   ["AtsProvider", S.AtsProviderSchema, "ashby", "workday"],
