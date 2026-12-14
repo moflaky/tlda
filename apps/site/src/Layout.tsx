@@ -21,14 +21,16 @@ export function Logo() {
   );
 }
 
-/** Main navigation. Part B2 adds Leaderboards and Pay here once those pages exist. */
+/** Main navigation, header and footer. */
 export const NAV = [
   { href: "/explore", label: "Explore" },
+  { href: "/leaderboards", label: "Leaderboards" },
+  { href: "/pay", label: "Pay" },
   { href: "/about", label: "How it works" },
 ];
 
 const FOOTER_LINKS = [
-  { href: "/about", label: "How it works" },
+  ...NAV,
   { href: "/privacy", label: "Privacy" },
   { href: "/terms", label: "Terms" },
   { href: GITHUB_ISSUES, label: "Contact on GitHub" },
@@ -42,7 +44,7 @@ export function Layout({ children, pathname = "/" }: { children: ReactNode; path
         Skip to content
       </a>
       <header className="border-b-2 border-ink">
-        <div className={`${PAGE} py-2 flex items-center flex-wrap gap-x-6 gap-y-1`}>
+        <div className={`${PAGE} py-2 flex items-center flex-wrap gap-x-4 md:gap-x-6 gap-y-1`}>
           <a href="/" className="flex items-center gap-2 no-underline min-h-touch">
             <Logo />
             <span className="display text-2xl leading-none">tl;da</span>
@@ -53,7 +55,7 @@ export function Layout({ children, pathname = "/" }: { children: ReactNode; path
             </div>
           )}
           <nav aria-label="Main" className="ml-auto">
-            <ul className="m-0 p-0 list-none flex items-center gap-1">
+            <ul className="m-0 p-0 list-none flex items-center flex-wrap justify-end md:gap-1">
               {NAV.map((n) => {
                 const current = pathname === n.href;
                 return (
@@ -61,7 +63,7 @@ export function Layout({ children, pathname = "/" }: { children: ReactNode; path
                     <a
                       href={n.href}
                       aria-current={current ? "page" : undefined}
-                      className={`inline-flex items-center min-h-touch px-3 font-medium no-underline hover:text-accent-ink ${
+                      className={`inline-flex items-center min-h-touch px-2 md:px-3 text-sm md:text-md font-medium no-underline hover:text-accent-ink ${
                         current ? "text-ink border-b-2 border-accent" : "text-ink-2"
                       }`}
                     >
