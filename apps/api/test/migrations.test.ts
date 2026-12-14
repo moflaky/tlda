@@ -21,7 +21,9 @@ describe("0003_index", () => {
   });
   it("keeps the postings indexes to the two the design allows", async () => {
     const { results } = await db
-      .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'postings' AND sql IS NOT NULL")
+      .prepare(
+        "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'postings' AND sql IS NOT NULL",
+      )
       .all<{ name: string }>();
     expect(results.map((r) => r.name)).toEqual(["idx_postings_company_closed"]);
   });
@@ -29,7 +31,8 @@ describe("0003_index", () => {
     await db.exec(
       "INSERT INTO companies (slug, name, ats, board_token, added_at) VALUES ('a','A','lever','a','2026-12-01')",
     );
-    const ins = "INSERT INTO postings (company_id, ats_job_id, title, title_norm, url, change_hash, first_seen_at) VALUES (1,'x','T','t','u','h','2026-12-01')";
+    const ins =
+      "INSERT INTO postings (company_id, ats_job_id, title, title_norm, url, change_hash, first_seen_at) VALUES (1,'x','T','t','u','h','2026-12-01')";
     await db.exec(ins);
     await expect(db.exec(ins)).rejects.toThrow();
   });

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { CRAWL } from "@tlda/shared";
 import { crawlCompany, type Board, type CompanyRow, type CrawlDeps } from "../../src/crawl";
@@ -55,10 +56,7 @@ async function crawl(
 }
 
 const postings = (slug: string) =>
-  all<
-    Record<string, any>
-  > // eslint-disable-line @typescript-eslint/no-explicit-any
-  (
+  all<Record<string, any>>(
     db,
     "SELECT p.* FROM postings p JOIN companies c ON c.id = p.company_id WHERE c.slug = ? ORDER BY p.ats_job_id",
     slug,
@@ -72,10 +70,7 @@ const events = (slug: string) =>
     slug,
   );
 const posting = (slug: string, jobId: string) =>
-  one<
-    Record<string, any>
-  > // eslint-disable-line @typescript-eslint/no-explicit-any
-  (
+  one<Record<string, any>>(
     db,
     `SELECT p.* FROM postings p JOIN companies c ON c.id = p.company_id WHERE c.slug = ? AND p.ats_job_id = ?`,
     slug,

@@ -61,7 +61,9 @@ export async function collectReport(env: Env, at: Date = now()): Promise<ReportD
 }
 
 export function formatReport(r: ReportData): string {
-  const statuses = r.statuses.length ? r.statuses.map((x) => `${x.status} ${x.n}`).join(", ") : "none";
+  const statuses = r.statuses.length
+    ? r.statuses.map((x) => `${x.status} ${x.n}`).join(", ")
+    : "none";
   return [
     `**tl;da report for ${r.day}**`,
     `Crawl: ${r.runs} runs, ${r.dispatched} boards dispatched, ${r.ok} ok, ${r.failed} failed`,

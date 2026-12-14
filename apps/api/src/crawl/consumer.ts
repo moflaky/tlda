@@ -33,6 +33,7 @@ export async function handleCrawlBatch(
           baseUrl: deps.baseUrl ?? env.ATS_BASE_URL_OVERRIDE,
           signal: deps.signal ?? (() => AbortSignal.timeout(CRAWL.fetchTimeoutMs)),
           maxBytes: deps.maxBytes,
+          maxJobs: deps.maxJobs,
           detailBudget: deps.detailBudget,
           detailConcurrency: deps.detailConcurrency,
         },

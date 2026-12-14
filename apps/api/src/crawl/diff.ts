@@ -220,15 +220,42 @@ function textFromJob(job: FetchedJob): SalaryFields {
   return textPay(job.salaryText);
 }
 
-function buildFields(
+interface Resolved {
+  s: SalaryFields;
+  detailStatus: "pending" | "done" | "n/a";
+  hash: string;
+}
+
+/** Pay, detail status and change hash from raw fields only: cheap, so unchanged postings skip normalizing. */
+function resolve(
   job: FetchedJob,
   row: ExistingPosting | undefined,
   detail: DetailOutcome | undefined,
-): PostingFields {
+): Resolved {
   const { s, detailStatus } = salaryFor(job, row, detail);
-  const loc = job.locationRaw ? normalizeLocation(job.locationRaw) : null;
+  const hash = changeHash({
+    title: job.title,
+    department: job.department,
+    location_raw: job.locationRaw,
+    employment_type: job.employmentType,
+    salary_min: s.min,
+    salary_max: s.max,
+    salary_currency: s.currency,
+    salary_period: s.period,
+  });
+  return { s, detailStatus, hash };
+}
+
+type LocationMemo = Map<string, ReturnType<typeof normalizeLocation>>;
+
+function buildFields(job: FetchedJob, r: Resolved, memo: LocationMemo): PostingFields {
+  let loc: ReturnType<typeof normalizeLocation> | null = null;
+  if (job.locationRaw) {
+    loc = memo.get(job.locationRaw) ?? normalizeLocation(job.locationRaw);
+    memo.set(job.locationRaw, loc);
+  }
   const remote: 0 | 1 | null = job.remoteHint ? 1 : loc ? (loc.remote ? 1 : 0) : null;
-  const f: PostingFields = {
+  return {
     title: job.title,
     title_norm: normalizeTitle(job.title),
     department: job.department,
@@ -236,17 +263,15 @@ function buildFields(
     location_norm: loc ? loc.norm : null,
     remote,
     employment_type: job.employmentType,
-    salary_min: s.min,
-    salary_max: s.max,
-    salary_currency: s.currency,
-    salary_period: s.period,
-    salary_source: s.source,
-    detail_status: detailStatus,
+    salary_min: r.s.min,
+    salary_max: r.s.max,
+    salary_currency: r.s.currency,
+    salary_period: r.s.period,
+    salary_source: r.s.source,
+    detail_status: r.detailStatus,
     url: job.url,
-    change_hash: "",
+    change_hash: r.hash,
   };
-  f.change_hash = changeHash(f);
-  return f;
 }
 
 const salaryOf = (t: {
@@ -313,6 +338,7 @@ export function diffBoard(input: DiffInput): DiffResult {
     if (!cur || Date.parse(cur.closed_at!) < t) closedByKey.set(key, r);
   }
 
+  const memo: LocationMemo = new Map();
   const out: DiffResult = {
     inserts: [],
     updates: [],
@@ -338,7 +364,7 @@ export function diffBoard(input: DiffInput): DiffResult {
     const detail = details.get(job.id);
 
     if (!row) {
-      const f = buildFields(job, undefined, detail);
+      const f = buildFields(job, resolve(job, undefined, detail), memo);
       const key = `${f.title_norm}\u0001${f.location_norm ?? ""}`;
       const prev = closedByKey.get(key) ?? null;
       out.inserts.push({
@@ -380,9 +406,10 @@ export function diffBoard(input: DiffInput): DiffResult {
       if (row.missing_since !== null) out.clearMissing.push(row.id);
     }
 
-    const next = buildFields(job, row, detail);
-    const enriching = row.detail_status === "pending" && next.detail_status !== "pending";
-    if (next.change_hash === row.change_hash && !enriching) continue; // unchanged: no write
+    const res = resolve(job, row, detail);
+    const enriching = row.detail_status === "pending" && res.detailStatus !== "pending";
+    if (res.hash === row.change_hash && !enriching) continue; // unchanged: no write, nothing normalized
+    const next = buildFields(job, res, memo);
     const edit = editDetail(row, next, !enriching);
     if (enriching) out.stats.enriched++;
     if (edit && next.change_hash !== row.change_hash) {

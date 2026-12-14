@@ -25,7 +25,8 @@ const BOARDS = [
 const URLS = {
   greenhouse: (t: string) => `https://boards-api.greenhouse.io/v1/boards/${t}/jobs`,
   lever: (t: string) => `https://api.lever.co/v0/postings/${t}?mode=json`,
-  ashby: (t: string) => `https://api.ashbyhq.com/posting-api/job-board/${t}?includeCompensation=true`,
+  ashby: (t: string) =>
+    `https://api.ashbyhq.com/posting-api/job-board/${t}?includeCompensation=true`,
 };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -106,7 +107,8 @@ async function main() {
           "descriptionPlain",
           "additionalPlain",
         ]);
-        if (typeof o.descriptionPlain === "string") o.descriptionPlain = o.descriptionPlain.slice(0, 2000);
+        if (typeof o.descriptionPlain === "string")
+          o.descriptionPlain = o.descriptionPlain.slice(0, 2000);
         return o;
       });
       write(
@@ -132,10 +134,10 @@ async function main() {
           "compensation",
         ]),
       );
-      write(
-        `ashby-${b.token}.json`,
-        { apiVersion: (body as Obj).apiVersion ?? "1", jobs: trim(jobs, (j) => !!j.compensation) },
-      );
+      write(`ashby-${b.token}.json`, {
+        apiVersion: (body as Obj).apiVersion ?? "1",
+        jobs: trim(jobs, (j) => !!j.compensation),
+      });
     }
     await sleep(1000);
   }

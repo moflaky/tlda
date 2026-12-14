@@ -147,7 +147,8 @@ export async function fetchBoardList(board: Board, ctx: FetchCtx): Promise<ListR
     if (signal) init.signal = signal;
     const res = await ctx.fetch(listEndpoint(board, ctx.baseUrl), init);
     if (res.status === 404) return { status: "missing" };
-    if (!res.ok) return { status: "error", retryable: retryable(res.status), httpStatus: res.status };
+    if (!res.ok)
+      return { status: "error", retryable: retryable(res.status), httpStatus: res.status };
     // A declared length far over the cap is too large without reading it (compressed length is smaller).
     const declared = Number(res.headers.get("content-length") ?? 0);
     if (declared > max * 4) {
@@ -160,6 +161,9 @@ export async function fetchBoardList(board: Board, ctx: FetchCtx): Promise<ListR
     const jobs = PARSERS[board.provider](JSON.parse(text), board);
     const parseMs = performance.now() - t0;
     if (!jobs) return { status: "error", retryable: false, httpStatus: res.status };
+    if (jobs.length > (ctx.maxJobs ?? CRAWL.maxBoardJobs)) {
+      return { status: "too_large", bytes: text.length };
+    }
     return { status: "ok", jobs, bytes: text.length, parseMs };
   } catch {
     return { status: "error", retryable: true, httpStatus: null }; // timeout, network, bad JSON

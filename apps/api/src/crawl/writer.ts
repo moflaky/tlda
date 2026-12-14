@@ -69,9 +69,29 @@ const EVENT_SQL = `INSERT INTO posting_events (posting_id, kind, at, detail_json
 SELECT p.id, json_extract(e.value, '$.kind'), json_extract(e.value, '$.at'), json_extract(e.value, '$.detail')
 FROM json_each(?) e JOIN postings p ON p.company_id = ? AND p.ats_job_id = json_extract(e.value, '$.job')`;
 
-const UPDATE_SQL = `UPDATE postings SET title = ?, title_norm = ?, department = ?, location_raw = ?,
-location_norm = ?, remote = ?, employment_type = ?, salary_min = ?, salary_max = ?, salary_currency = ?,
-salary_period = ?, salary_source = ?, detail_status = ?, url = ?, change_hash = ? WHERE id = ?`;
+const UPDATE_COLS = [
+  "title",
+  "title_norm",
+  "department",
+  "location_raw",
+  "location_norm",
+  "remote",
+  "employment_type",
+  "salary_min",
+  "salary_max",
+  "salary_currency",
+  "salary_period",
+  "salary_source",
+  "detail_status",
+  "url",
+  "change_hash",
+] as const;
+
+/** All edited / enriched rows in one statement (UPDATE ... FROM a JSON list), keyed by posting id. */
+const UPDATE_SQL = `UPDATE postings SET ${UPDATE_COLS.map((c) => `${c} = j.${c}`).join(", ")}
+FROM (SELECT json_extract(value, '$.id') AS id, ${UPDATE_COLS.map((c) => `json_extract(value, '$.${c}') AS ${c}`).join(", ")}
+      FROM json_each(?)) AS j
+WHERE postings.id = j.id`;
 
 const BY_IDS = "WHERE id IN (SELECT value FROM json_each(?))";
 
@@ -90,33 +110,14 @@ export function postingStatements(
   if (diff.inserts.length) {
     s.push(db.prepare(INSERT_SQL).bind(companyId, JSON.stringify(diff.inserts)));
   }
-  for (const u of diff.updates) {
-    s.push(
-      db
-        .prepare(UPDATE_SQL)
-        .bind(
-          u.title,
-          u.title_norm,
-          u.department,
-          u.location_raw,
-          u.location_norm,
-          u.remote,
-          u.employment_type,
-          u.salary_min,
-          u.salary_max,
-          u.salary_currency,
-          u.salary_period,
-          u.salary_source,
-          u.detail_status,
-          u.url,
-          u.change_hash,
-          u.id,
-        ),
-    );
+  if (diff.updates.length) {
+    s.push(db.prepare(UPDATE_SQL).bind(JSON.stringify(diff.updates)));
   }
   if (diff.markMissing.length) {
     s.push(
-      db.prepare(`UPDATE postings SET missing_since = ? ${BY_IDS}`).bind(nowIso, ids(diff.markMissing)),
+      db
+        .prepare(`UPDATE postings SET missing_since = ? ${BY_IDS}`)
+        .bind(nowIso, ids(diff.markMissing)),
     );
   }
   if (diff.clearMissing.length) {

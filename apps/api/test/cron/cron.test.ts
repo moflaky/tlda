@@ -38,7 +38,12 @@ async function reset() {
   await db.exec("PRAGMA foreign_keys = ON");
 }
 
-const company = (slug: string, status: string | null, open: number, retired: string | null = null) =>
+const company = (
+  slug: string,
+  status: string | null,
+  open: number,
+  retired: string | null = null,
+) =>
   run(
     `INSERT INTO companies (slug, name, ats, board_token, added_at, last_status, open_count, retired_at)
      VALUES (?, ?, 'lever', ?, '2026-12-01', ?, ?, ?)`,

@@ -15,6 +15,8 @@ export interface FetchCtx {
   baseUrl?: string;
   /** Body size guard in characters; defaults to CRAWL.maxBoardBytes. */
   maxBytes?: number;
+  /** Postings guard; defaults to CRAWL.maxBoardJobs. */
+  maxJobs?: number;
 }
 
 /** Pay as stored: integer minor units per year, with the period the source stated. */

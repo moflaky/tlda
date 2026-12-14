@@ -86,7 +86,13 @@ export function ashbyPay(compensation: unknown): SalaryFields | null {
       if (!isObj(c) || c.compensationType !== "Salary") continue;
       const period = typeof c.interval === "string" ? ASHBY_INTERVALS[c.interval] : undefined;
       if (!period) continue;
-      const s = build(major(c.minValue), major(c.maxValue), cur(c.currencyCode), period, "structured");
+      const s = build(
+        major(c.minValue),
+        major(c.maxValue),
+        cur(c.currencyCode),
+        period,
+        "structured",
+      );
       if (s) return s;
     }
   }
@@ -115,7 +121,8 @@ const ENTITIES: Record<string, string> = {
 const decode = (s: string): string =>
   s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
     if (e[0] === "#") {
-      const code = e[1]?.toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      const code =
+        e[1]?.toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
       return Number.isFinite(code) && code > 0 && code < 0x110000 ? String.fromCodePoint(code) : m;
     }
     return ENTITIES[e.toLowerCase()] ?? m;
@@ -128,7 +135,7 @@ export function htmlToText(html: string): string {
       .replace(/<(?:br|\/p|\/li|\/h\d|\/div)[^>]*>/gi, "\n")
       .replace(/<[^>]+>/g, " "),
   )
-    .replace(/[ \t ]+/g, " ")
+    .replace(/[ \t\u00a0]+/g, " ")
     .replace(/\n\s*/g, "\n")
     .trim();
 }

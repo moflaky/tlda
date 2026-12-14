@@ -2,8 +2,10 @@ import { z } from "zod";
 
 /** Crawler constants. Sizing reasons are in docs/pivot/LIMITS.md and docs/pivot/I1-DESIGN.md. */
 export const CRAWL = {
-  /** Parse-time guard: a list body above this many characters is skipped (`too_large`). Tune from the dry run. */
-  maxBoardBytes: 3_000_000,
+  /** Parse-time guard: a list body above this many characters is skipped (`too_large`). Set from the I1 dry run, see LIMITS.md. */
+  maxBoardBytes: 1_500_000,
+  /** Second guard, after parsing: diff cost grows with the number of postings (about 17 us each, Node). */
+  maxBoardJobs: 500,
   /** Greenhouse single-job (pay) fetches per queue invocation; the Workers free plan allows 50 subrequests. */
   detailFetchesPerRun: 30,
   /** A posting missing from this many consecutive successful crawls is closed. */

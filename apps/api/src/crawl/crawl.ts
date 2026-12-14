@@ -30,6 +30,7 @@ export interface CrawlDeps {
   /** A fresh timeout signal per fetch. */
   signal?: (() => AbortSignal | undefined) | undefined;
   maxBytes?: number | undefined;
+  maxJobs?: number | undefined;
   detailBudget?: number | undefined;
   detailConcurrency?: number | undefined;
 }
@@ -39,7 +40,7 @@ export interface CrawlStats {
   jobs: number;
   /** JSON.parse + normalizing the list. */
   parseMs: number;
-  /** parse + diff + building statements. */
+  /** parse + diff (the pure CPU work; D1 and fetch time are not included). */
   parseDiffMs: number;
   /** D1 rows written by the postings batch, company and run rows included. */
   rowsWritten: number;
@@ -93,7 +94,11 @@ function runStatement(
 }
 
 /** Run `fn` over `items` with at most `limit` in flight. */
-async function pool<T>(items: T[], limit: number, fn: (item: T) => Promise<boolean>): Promise<void> {
+async function pool<T>(
+  items: T[],
+  limit: number,
+  fn: (item: T) => Promise<boolean>,
+): Promise<void> {
   let next = 0;
   let stop = false;
   const worker = async () => {
@@ -124,6 +129,7 @@ export async function crawlCompany(
     ...(deps.signal ? { signal: deps.signal } : {}),
     ...(deps.baseUrl ? { baseUrl: deps.baseUrl } : {}),
     ...(deps.maxBytes ? { maxBytes: deps.maxBytes } : {}),
+    ...(deps.maxJobs ? { maxJobs: deps.maxJobs } : {}),
   };
   const finish = async (
     status: CompanyCrawlStatus,
@@ -179,7 +185,9 @@ export async function crawlCompany(
       return await finish(
         "too_large",
         db
-          .prepare("UPDATE companies SET last_crawled_at = ?, last_status = 'too_large' WHERE id = ?")
+          .prepare(
+            "UPDATE companies SET last_crawled_at = ?, last_status = 'too_large' WHERE id = ?",
+          )
           .bind(nowIso, company.id),
         failed,
       );
@@ -220,8 +228,8 @@ export async function crawlCompany(
       baselineCrawl: company.first_ok_at === null,
       ats: company.ats,
     });
-    const statements = postingStatements(db, company.id, diff, nowIso);
     stats.parseDiffMs = list.parseMs + (performance.now() - t0);
+    const statements = postingStatements(db, company.id, diff, nowIso); // not timed: client-side only
     Object.assign(stats, {
       opened: diff.stats.opened,
       closed: diff.stats.closed,

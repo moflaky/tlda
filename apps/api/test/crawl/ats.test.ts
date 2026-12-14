@@ -155,6 +155,20 @@ describe("fetchBoardList: failure modes", () => {
     expect(r).toMatchObject({ status: "too_large" });
   });
 
+  it("a board with more postings than maxJobs is too_large after parsing", async () => {
+    const body = fixture("greenhouse-stripe");
+    const r = await fetchBoardList(GH, {
+      fetch: mockAts({ [listUrl(GH)]: body }).fetch,
+      maxJobs: body.jobs.length - 1,
+    });
+    expect(r.status).toBe("too_large");
+    const ok = await fetchBoardList(GH, {
+      fetch: mockAts({ [listUrl(GH)]: body }).fetch,
+      maxJobs: body.jobs.length,
+    });
+    expect(ok.status).toBe("ok");
+  });
+
   it("a declared content-length far over the cap is too_large without reading the body", async () => {
     let read = false;
     const fetch = async () => {

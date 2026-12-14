@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { readFileSync } from "node:fs";
 import {
   detailEndpoint,
@@ -8,7 +9,6 @@ import {
 } from "../../src/crawl";
 
 export const fixture = <T = any>(name: string): T =>
-  // eslint-disable-line @typescript-eslint/no-explicit-any
   JSON.parse(readFileSync(new URL(`../fixtures/boards/${name}.json`, import.meta.url), "utf8"));
 
 export const GH: Board = { provider: "greenhouse", token: "stripe" };
