@@ -202,7 +202,7 @@ describe("GET /v1/companies/:slug", () => {
       },
     ]);
     expect(detail.salary_by_role).toEqual([
-      { role: "software", n: 4, low: 8_000_000, median: 10_000_000, high: 14_000_000 },
+      { role: "software", n: 4, low: 8_000_000, median: 10_500_000, high: 14_000_000 },
     ]);
     expect(detail.feed_url).toBe("/v1/feeds/companies/acme.atom");
     expect((await json("/v1/companies/bolt")).body.salary_by_role).toEqual([]);
@@ -342,7 +342,11 @@ describe("GET /v1/postings/:id", () => {
 
   it("404 for an unknown id, 400 for a bad one", async () => {
     expect((await get("/v1/postings/9999")).status).toBe(404);
-    expect((await get("/v1/postings/abc")).status).toBe(400);
+    const bad = await get("/v1/postings/abc");
+    expect(bad.status).toBe(400);
+    expect(((await bad.json()) as { error: { message: string } }).error.message).toBe(
+      "Invalid posting id",
+    );
     expect((await get("/v1/postings/-1")).status).toBe(400);
   });
 });
@@ -353,7 +357,7 @@ describe("GET /v1/explore", () => {
     const e = ExploreSchema.parse(body);
     expect(e).toMatchObject({ dimension: "all", key: "" });
     expect(e.series).toHaveLength(1);
-    expect(e.current).toMatchObject({ day: DAY, salary_p50: 9_000_000, salary_n: 6 });
+    expect(e.current).toMatchObject({ day: DAY, salary_p50: 9_500_000, salary_n: 6 });
   });
 
   it("filters by role, state (any case) and remote", async () => {

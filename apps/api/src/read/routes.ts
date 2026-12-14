@@ -52,9 +52,10 @@ function parse<S extends z.ZodType>(schema: S, input: Record<string, unknown>): 
 }
 
 /** Any single value (a path parameter) through a Zod schema. A failure is a 400. */
-function check<S extends z.ZodType>(schema: S, input: unknown): z.infer<S> {
+function check<S extends z.ZodType>(schema: S, input: unknown, friendly?: string): z.infer<S> {
   const r = schema.safeParse(input);
   if (!r.success) {
+    if (friendly) throw new HttpError("bad_request", friendly, 400);
     const issue = r.error.issues[0];
     const where = issue?.path.length ? `${issue.path.join(".")}: ` : "";
     throw new HttpError("bad_request", `${where}${issue?.message ?? "Invalid request"}`, 400);
@@ -482,7 +483,7 @@ export function registerReadRoutes(app: Hono<AppBindings>, deps: ReadDeps = {}):
     const rd = c.var.reader;
     const file = c.req.param("file");
     if (!file.endsWith(".atom")) throw new HttpError("not_found", "Not found", 404);
-    const slug = check(SlugParamSchema, file.slice(0, -".atom".length));
+    const slug = check(SlugParamSchema, file.slice(0, -".atom".length), "Invalid company slug");
     const company = await companyBySlug(rd, slug);
     const events = await rd.all<{
       id: number;
@@ -537,11 +538,11 @@ export function registerReadRoutes(app: Hono<AppBindings>, deps: ReadDeps = {}):
 }
 
 function parseSlug(c: Ctx): string {
-  return check(SlugParamSchema, c.req.param("slug"));
+  return check(SlugParamSchema, c.req.param("slug"), "Invalid company slug");
 }
 
 function parseId(c: Ctx): number {
-  return check(IdParamSchema, c.req.param("id"));
+  return check(IdParamSchema, c.req.param("id"), "Invalid posting id");
 }
 
 function parseDetail(json: string | null): unknown {
