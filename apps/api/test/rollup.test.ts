@@ -1,0 +1,189 @@
+import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
+import { rollup, rollupDay } from "../src/cron";
+import { setClock } from "../src/lib/clock";
+import { AFTER, DAY, seedMarket } from "./helpers/market";
+import { createTestDb, testEnv } from "./helpers/db";
+
+const { db, dispose } = createTestDb();
+const env = testEnv(db);
+afterAll(() => dispose());
+afterEach(() => setClock());
+
+const M = 1_000_000;
+const rows = async <T = Record<string, unknown>>(sql: string, ...p: unknown[]) =>
+  (
+    await db
+      .prepare(sql)
+      .bind(...p)
+      .all<T>()
+  ).results;
+
+beforeEach(async () => {
+  await seedMarket(db);
+});
+
+describe("company_daily", () => {
+  it("computes counts, median days open, pay share and pay by role (hand-computed fixture)", async () => {
+    await rollup(env, new Date(AFTER));
+    const got = await rows("SELECT * FROM company_daily ORDER BY company_id");
+    expect(got).toEqual([
+      {
+        company_id: 1,
+        day: DAY,
+        open_count: 6, // 1,2,3,4,5,7; 6 closed that day, 8 closed before, 9 is after
+        opened: 1, // 7 only: 4 and 5 are baseline
+        closed: 1, // 6
+        reposted: 1, // 7
+        median_days_open: 5, // 0,2,5,10,20 (posting 4 has no known start; baseline 5 uses posted_at)
+        pct_with_salary: 66.7, // 1,2,3,7 of 6
+        salary_by_role_json: JSON.stringify([
+          { role: "software", n: 4, low: 8 * M, median: 10 * M, high: 14 * M },
+        ]),
+      },
+      {
+        company_id: 2,
+        day: DAY,
+        open_count: 3,
+        opened: 0,
+        closed: 0,
+        reposted: 0,
+        median_days_open: 4,
+        pct_with_salary: 66.7,
+        salary_by_role_json: null, // software has n = 2 < 3
+      },
+    ]);
+  });
+});
+
+describe("market_daily", () => {
+  const key = (dimension: string, k: string) =>
+    rows(
+      "SELECT * FROM market_daily WHERE day = ? AND dimension = ? AND key = ?",
+      DAY,
+      dimension,
+      k,
+    ).then((r) => r[0]);
+
+  beforeEach(async () => {
+    await rollup(env, new Date(AFTER));
+  });
+
+  it("writes exactly the expected dimension rows", async () => {
+    const keys = await rows<{ dimension: string; key: string }>(
+      "SELECT dimension, key FROM market_daily ORDER BY dimension, key",
+    );
+    expect(keys.map((r) => `${r.dimension}:${r.key}`)).toEqual([
+      "all:",
+      "remote:not_remote",
+      "remote:remote",
+      "role:design",
+      "role:sales",
+      "role:software",
+      "state:CA",
+      "state:NY",
+    ]);
+  });
+
+  it("all: medians, nearest-rank percentiles over range midpoints, pay share", async () => {
+    expect(await key("all", "")).toEqual({
+      day: DAY,
+      dimension: "all",
+      key: "",
+      open_count: 9,
+      opened: 1,
+      closed: 1,
+      median_days_open: 4, // 0,2,4,4,4,5,10,20 -> mean of the two middle values
+      salary_p25: 7 * M, // n = 6: mids 5,7,9,10,11,13 M; ranks 2, 3, 5
+      salary_p50: 9 * M,
+      salary_p75: 11 * M,
+      salary_n: 6,
+      pct_with_salary: 66.7,
+    });
+  });
+
+  it("publishes percentiles at exactly 5 ranges and hides them below that", async () => {
+    expect(await key("remote", "not_remote")).toMatchObject({
+      open_count: 6,
+      opened: 1,
+      closed: 1,
+      salary_n: 5,
+      salary_p25: 7 * M,
+      salary_p50: 10 * M,
+      salary_p75: 11 * M,
+    });
+    expect(await key("state", "CA")).toMatchObject({
+      open_count: 4,
+      median_days_open: 7.5, // 0,5,10,20
+      salary_n: 3,
+      salary_p25: null,
+      salary_p50: null,
+      salary_p75: null,
+      pct_with_salary: 75,
+    });
+  });
+
+  it("excludes baseline postings without an ATS date from medians but counts them as open", async () => {
+    expect(await key("role", "design")).toMatchObject({
+      open_count: 2,
+      median_days_open: 20, // posting 5 only; posting 4 has no start
+      salary_n: 0,
+      pct_with_salary: 0,
+    });
+  });
+
+  it("splits remote from not remote and leaves unknown out", async () => {
+    expect(await key("remote", "remote")).toMatchObject({ open_count: 1, median_days_open: 5 });
+  });
+
+  it("is idempotent: a re-run gives the same rows and adds none", async () => {
+    const before = await rows("SELECT * FROM market_daily ORDER BY dimension, key, day");
+    const beforeCo = await rows("SELECT * FROM company_daily ORDER BY company_id, day");
+    await rollup(env, new Date(AFTER));
+    expect(await rows("SELECT * FROM market_daily ORDER BY dimension, key, day")).toEqual(before);
+    expect(await rows("SELECT * FROM company_daily ORDER BY company_id, day")).toEqual(beforeCo);
+  });
+});
+
+describe("meta and movers", () => {
+  const meta = async (k: string) =>
+    (await rows<{ value: string }>("SELECT value FROM meta WHERE key = ?", k))[0]?.value;
+
+  it("records rollup_day and never moves it backwards", async () => {
+    await rollup(env, new Date(AFTER));
+    expect(await meta("rollup_day")).toBe(DAY);
+    await rollupDay(env, "2026-12-09", { latest: true });
+    expect(await meta("rollup_day")).toBe(DAY);
+  });
+
+  it("catches up missed days, oldest first, up to a week", async () => {
+    await db.exec("INSERT INTO meta (key, value) VALUES ('rollup_day', '2026-12-07')");
+    const res = await rollup(env, new Date(AFTER));
+    expect(res.days).toEqual(["2026-12-08", "2026-12-09", "2026-12-10"]);
+    const days = await rows<{ day: string }>("SELECT DISTINCT day FROM company_daily ORDER BY day");
+    expect(days.map((d) => d.day)).toEqual(res.days);
+  });
+
+  it("derives the 30-day hiring and slowing lists from company_daily", async () => {
+    const ins = (co: number, day: string, o: number, c: number) =>
+      db
+        .prepare(
+          "INSERT INTO company_daily (company_id, day, open_count, opened, closed, reposted) VALUES (?, ?, 0, ?, ?, 0)",
+        )
+        .bind(co, day, o, c)
+        .run();
+    await ins(2, "2026-12-01", 10, 2); // Bolt: +8 inside the window
+    await ins(1, "2026-12-04", 0, 5); // Acme: -5 (+1 -1 on the day itself)
+    await ins(2, "2026-11-01", 99, 0); // outside the window: ignored
+    await rollup(env, new Date(AFTER));
+    const movers = JSON.parse((await meta("pulse_movers"))!);
+    expect(movers.as_of).toBe(DAY);
+    expect(movers.hiring).toEqual([{ slug: "bolt", name: "Bolt", opened: 10, closed: 2, net: 8 }]);
+    expect(movers.slowing).toEqual([{ slug: "acme", name: "Acme", opened: 1, closed: 6, net: -5 }]);
+  });
+
+  it("uses the injectable clock for the target day", async () => {
+    setClock(AFTER);
+    const res = await rollup(env);
+    expect(res.days).toEqual([DAY]);
+  });
+});
