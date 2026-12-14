@@ -89,12 +89,19 @@ fetch or D1 time. Re-check on a deployed Worker (`wrangler tail` CPU time) in I4
 - Greenhouse detail fetches: 30 per run, one list call + 30 = 31 subrequests, well under 50.
 - A board over a cap is skipped and shown on the crawl report as `too_large`; nothing is closed.
 
-### Follow-ups this found
+### Bootstrap
 
-1. **Bootstrap writes.** The first pass writes roughly 80-90k rows, most of a day's 100k. Load the seed in
-   2-3 batches on different days (or dispatch at a lower N for the first two days) so the baseline never
-   shares a day with a full steady-state pass. Steady-state writes are a few thousand per day.
-2. **Lever pagination.** Lever list bodies are the largest; its `skip`/`limit` parameters would let a big
-   board be crawled as chained queue messages instead of marked `too_large`. Out of scope for I1.
-3. **Big Ashby / Greenhouse boards** (openai, spacex) could be crawled by chaining messages the same way.
-4. **Re-measure on Workers** before trusting the 10 ms numbers; the constants are one-line changes.
+`CRAWL.maxFirstCrawlsPerDay` = 100: the dispatcher sends at most 100 never-crawled companies per UTC day (the
+rest of each hour's N is filled with already-crawled, stalest companies). A first crawl writes about 280 rows,
+so that is at most about 30k first-crawl writes a day, and loading the 312-board seed takes about 3-4 days
+instead of one 80-90k-row day. Steady-state writes are a few thousand per day.
+
+## Follow-ups
+
+1. **`too_large` boards need chunked processing.** spacex, openai and cohere were over the caps in the sample;
+   the estimate is 25-35 of 312 (8-11%). Lever has `skip`/`limit` pagination, so a big Lever board can be crawled
+   as chained queue messages. Greenhouse and Ashby have no pagination: they need a streaming / partial parse, or a
+   note that a paid Workers plan (more CPU per invocation) is the way to cover them. Out of scope for I1.
+2. **Workers CPU may differ from the Node proxy.** All timings above are Node on a laptop. Re-measure in
+   production after I4 (`wrangler tail` CPU time, observability, and a CPU / too_large line in the `crawl_runs`
+   notes), then adjust `maxBoardBytes` / `maxBoardJobs`; both are one-line constants.

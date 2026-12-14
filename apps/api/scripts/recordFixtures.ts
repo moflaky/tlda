@@ -5,7 +5,9 @@
  * test/fixtures/boards/. Greenhouse also gets a handful of single-job detail responses (pay_transparency).
  * Tests read these files and never touch the network.
  */
+import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { CRAWL } from "@tlda/shared";
 
 type Obj = Record<string, unknown>;
@@ -49,8 +51,10 @@ function trim<T>(jobs: T[], hasPay: (j: T) => boolean): T[] {
   const rest = jobs.filter((j) => !paid.includes(j));
   return [...paid, ...rest].slice(0, MAX_JOBS);
 }
+const written: string[] = [];
 const write = (name: string, data: unknown) => {
   writeFileSync(new URL(name, OUT), JSON.stringify(data, null, 1) + "\n", "utf8");
+  written.push(fileURLToPath(new URL(name, OUT)));
   console.log("wrote", name);
 };
 
@@ -140,6 +144,13 @@ async function main() {
       });
     }
     await sleep(1000);
+  }
+  // The repo checks formatting with prettier; format what was written so no manual step is needed.
+  if (written.length) {
+    spawnSync("pnpm", ["exec", "prettier", "--write", ...written.map((f) => `"${f}"`)], {
+      stdio: "inherit",
+      shell: true,
+    });
   }
 }
 
