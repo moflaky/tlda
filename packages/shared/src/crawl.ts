@@ -20,6 +20,11 @@ export const CRAWL = {
   /** Queue consumer: redeliveries after the first attempt, and the delay before each. */
   maxRetries: 2,
   retryDelaySeconds: 600,
+  /**
+   * Companies never crawled successfully that may be dispatched per UTC day. A first crawl writes about 3 rows
+   * per posting (about 280 per board), so this keeps bootstrap writes near 30k a day of the 100k limit.
+   */
+  maxFirstCrawlsPerDay: 100,
   /** Hours over which one full pass over all active companies is spread (N = ceil(active / this)). */
   passHours: 24,
 } as const;

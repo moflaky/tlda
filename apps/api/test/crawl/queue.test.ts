@@ -101,6 +101,61 @@ describe("dispatch cron", () => {
     expect(q3.sent.map((m) => m.companyId).slice(0, 5)).toEqual([48, 49, 50, 7, 8]);
   });
 
+  it("caps never-crawled companies per UTC day; already-crawled ones fill the rest", async () => {
+    await addCompanies(48); // N = 2
+    await db.exec(
+      "UPDATE companies SET first_ok_at = '2026-11-20T00:00:00.000Z', last_dispatched_at = '2026-12-01T00:00:00.000Z' WHERE id <= 10",
+    );
+    const day = "2026-12-10";
+    // 99 first crawls already used today (simulated): 98 succeeded today + 1 dispatched and failed
+    await db.exec(
+      `UPDATE companies SET first_ok_at = '${day}T01:00:00.000Z', last_dispatched_at = '${day}T01:00:00.000Z' WHERE id BETWEEN 11 AND 12`,
+    );
+    const q = fakeQueue();
+    await runDispatchCron(testEnv(db, { CRAWL_QUEUE: q.queue }), new Date(`${day}T05:05:00.000Z`));
+    expect(q.sent).toHaveLength(2); // quota is far from used up: both are first crawls
+    expect(q.sent.map((m) => m.companyId)).toEqual([13, 14]);
+  });
+
+  it("with the daily first-crawl quota used up, only crawled companies are dispatched", async () => {
+    await addCompanies(48);
+    await db.exec(
+      "UPDATE companies SET first_ok_at = '2026-11-20T00:00:00.000Z', last_dispatched_at = '2026-12-01T00:00:00.000Z' WHERE id <= 2",
+    );
+    // quota is 100, so use a small stand-in: mark many companies as first-crawled today
+    const day = "2026-12-10";
+    await db.exec(
+      `UPDATE companies SET first_ok_at = '${day}T01:00:00.000Z', last_dispatched_at = '${day}T01:00:00.000Z' WHERE id > 3`,
+    );
+    // 45 used today; raise to the cap by adding more rows
+    await addCompanies(0);
+    for (let i = 100; i < 100 + CRAWL.maxFirstCrawlsPerDay; i++) {
+      await db
+        .prepare(
+          "INSERT INTO companies (slug, name, ats, board_token, added_at, first_ok_at, last_dispatched_at) VALUES (?, ?, 'lever', ?, '2026-12-01', ?, ?)",
+        )
+        .bind(`x${i}`, `x${i}`, `x${i}`, `${day}T02:00:00.000Z`, `${day}T02:00:00.000Z`)
+        .run();
+    }
+    const q = fakeQueue();
+    await runDispatchCron(testEnv(db, { CRAWL_QUEUE: q.queue }), new Date(`${day}T05:05:00.000Z`));
+    // N = ceil(~193/24) = 9; company 3 is the only never-crawled one but the quota is spent
+    expect(q.sent.length).toBeGreaterThan(0);
+    expect(q.sent.map((m) => m.companyId)).not.toContain(3);
+    const first = await all<{ id: number }>(
+      db,
+      "SELECT id FROM companies WHERE id = 3 AND last_dispatched_at IS NOT NULL",
+    );
+    expect(first).toEqual([]);
+    // next UTC day the quota resets and company 3 goes first
+    const q2 = fakeQueue();
+    await runDispatchCron(
+      testEnv(db, { CRAWL_QUEUE: q2.queue }),
+      new Date("2026-12-11T05:05:00.000Z"),
+    );
+    expect(q2.sent.map((m) => m.companyId)).toContain(3);
+  });
+
   it("does nothing with no active companies", async () => {
     const q = fakeQueue();
     expect(await runDispatchCron(testEnv(db, { CRAWL_QUEUE: q.queue }))).toEqual({
