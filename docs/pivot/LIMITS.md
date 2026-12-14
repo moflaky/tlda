@@ -130,8 +130,13 @@ days. `rows_read` is what the local D1 reports in `meta.rows_read`; every respon
 Daily cron (`30 0 * * *`), one rollup day: **1.74 M rows read, 340 written** (company_daily 0.57 M, market_daily
 1.15 M, movers 0.02 M), about 35% of the 5 M/day read limit. The local counter includes rows the engine reads
 back from materialized CTEs and sort buffers; whether production D1 counts those is unverified, so the number is
-treated as an upper bound. What it depends on: open inventory (here 46.7 k), not on the closed history, because
-the postings are found through `idx_postings_company_closed` (open set and recently closed). First versions of
+treated as an upper bound. It depends on the open inventory (here 46.7 k, so about 37 x open), not on the closed history: postings are found
+only through `idx_postings_company_closed` (open set, and the range closed on or after the day). Checked two ways:
+a test asserts the query plan has no table scan and that results are identical after adding 100 k old closed
+postings, and `seed:synthetic -- --flat-check` measured 1,741,417 rows read before and 1,741,417 after adding 100 k
+closed postings. The ~5 x open target is not met: per-posting medians and pay percentiles need the open set grouped
+and sorted per group (company, then four market dimensions). Getting to ~5 x needs day-over-day histogram state
+(an I3+ change). First versions of
 the SQL read 3.3 M; grouping into `(group, days_open)` cells before the window functions, materializing the
 base once and reading only open postings with a USD range for pay cut it to this. If it ever needs to be
 lower: roll up `remote` and `state` weekly, or split the daily cron's rollup across two days of the week.

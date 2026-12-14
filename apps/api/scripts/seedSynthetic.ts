@@ -191,6 +191,25 @@ try {
   console.log(
     `seeded ${total} postings for ${companies.length} companies; rolled up the 30 days before ${today}`,
   );
+
+  if (process.argv.includes("--flat-check")) {
+    // Rollup reads must follow the open inventory, not the closed history: add 100k old closed postings, re-measure.
+    const day = dayKey(new Date(now - DAY_MS));
+    const before = await rollupDay(env, day, { latest: true });
+    await db
+      .prepare(
+        `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 100000)
+         INSERT INTO postings (company_id, ats_job_id, title, title_norm, url, change_hash, first_seen_at, closed_at, role, state, remote)
+         SELECT 1 + i % ${companies.length}, 'old' || i, 'T', 't', 'u', 'h', '2020-01-01T00:00:00.000Z', '2020-03-01T00:00:00.000Z', 'software', 'CA', 0 FROM n`,
+      )
+      .run();
+    const after = await rollupDay(env, day, { latest: true });
+    console.log(
+      `flat-check: rollup rows read ${before.rowsRead} before, ${after.rowsRead} after +100k closed`,
+    );
+    if (after.rowsRead > before.rowsRead * 1.02)
+      throw new Error("rollup reads grew with closed history");
+  }
 } finally {
   await dispose();
 }

@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
-import { rollup, rollupDay } from "../src/cron";
+import { COMPANY_DAILY_SQL, MARKET_DAILY_SQL, rollup, rollupDay } from "../src/cron";
 import { setClock } from "../src/lib/clock";
 import { AFTER, DAY, seedMarket } from "./helpers/market";
 import { createTestDb, testEnv } from "./helpers/db";
@@ -185,5 +185,42 @@ describe("meta and movers", () => {
     setClock(AFTER);
     const res = await rollup(env);
     expect(res.days).toEqual([DAY]);
+  });
+});
+
+describe("scales with open inventory, not closed history", () => {
+  const plan = async (sql: string, ...p: unknown[]) =>
+    (
+      await db
+        .prepare(`EXPLAIN QUERY PLAN ${sql}`)
+        .bind(...p)
+        .all<{ detail: string }>()
+    ).results.map((r) => r.detail);
+
+  it("finds postings only through the (company_id, closed_at) index, never a table scan", async () => {
+    for (const sql of [COMPANY_DAILY_SQL, MARKET_DAILY_SQL]) {
+      const lines = await plan(sql, DAY, "2026-12-11");
+      const postings = lines.filter((l) => /\bpostings\b|\bSCAN p\b|\bSEARCH p\b/.test(l));
+      expect(postings.length).toBeGreaterThan(0);
+      expect(
+        postings.every((l) => /SEARCH p USING INDEX idx_postings_company_closed/.test(l)),
+      ).toBe(true);
+    }
+  });
+
+  it("gives identical rollups after 100k old closed postings are added", async () => {
+    await rollup(env, new Date(AFTER));
+    const snap = async () => ({
+      c: await rows("SELECT * FROM company_daily ORDER BY company_id, day"),
+      m: await rows("SELECT * FROM market_daily ORDER BY dimension, key, day"),
+    });
+    const before = await snap();
+    await db.exec(
+      `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 100000)
+       INSERT INTO postings (company_id, ats_job_id, title, title_norm, url, change_hash, first_seen_at, closed_at, role, state, remote)
+       SELECT 1 + i % 2, 'old' || i, 'T', 't', 'u', 'h', '2026-01-01T00:00:00.000Z', '2026-03-01T00:00:00.000Z', 'software', 'CA', 0 FROM n`,
+    );
+    await rollup(env, new Date(AFTER));
+    expect(await snap()).toEqual(before);
   });
 });
