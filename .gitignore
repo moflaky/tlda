@@ -12,3 +12,4 @@ apps/api/scripts/.eval-spend.json
 *.pem
 
 apps/site/e2e/artifacts/
+docs/design/states/
