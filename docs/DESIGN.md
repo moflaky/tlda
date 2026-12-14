@@ -1,3 +1,5 @@
+Note (2026-12-13): screens 1–13 describe the retired extension; the tokens, components, motion and accessibility rules still apply to apps/site. See docs/pivot/INDEX-SPEC.md.
+
 # tl;da — design spec
 
 Canvas (source of truth for visuals): https://claude.ai/artifact/BMtGxfpZBZteNtRakJZeRs
