@@ -2,10 +2,13 @@ import { fmtInt, fmtShortDate } from "../format";
 import { labelIndices, niceMax } from "./scale";
 import { useWidth } from "./useWidth";
 
-const H = 160;
-const M = { l: 44, r: 12, t: 8, b: 26 };
+const H = 180;
+const M = { l: 40, r: 16, t: 8, b: 26 };
 
-/** Daily opened (up) and closed (down) counts around a zero line. */
+/**
+ * Daily opened (up) and closed (down) counts around a zero line. The two series are named on the
+ * chart itself, next to the bars, so there is no separate legend.
+ */
 export function BarChart({
   days,
   up,
@@ -26,6 +29,8 @@ export function BarChart({
   const slot = iw / Math.max(1, days.length);
   const bw = Math.max(1, slot - (slot > 4 ? 1.5 : 0.5));
   const bx = (i: number) => M.l + i * slot + (slot - bw) / 2;
+  const sumUp = up.reduce((a, b) => a + b, 0);
+  const sumDown = down.reduce((a, b) => a + b, 0);
   return (
     <div ref={ref} className="w-full">
       <svg
@@ -40,13 +45,20 @@ export function BarChart({
           const yy = mid - (t / top) * half;
           return (
             <g key={t}>
-              <line x1={M.l} x2={width - M.r} y1={yy} y2={yy} className="stroke-rule" />
+              <line
+                x1={M.l}
+                x2={width - M.r}
+                y1={yy}
+                y2={yy}
+                className={t === 0 ? "stroke-ink" : "stroke-rule"}
+                strokeWidth={t === 0 ? 1.5 : 1}
+              />
               <text
                 x={M.l - 8}
                 y={yy}
                 textAnchor="end"
                 dominantBaseline="middle"
-                className="fill-graphite text-xs tabular-nums"
+                className="fill-graphite font-mono text-xs tabular-nums"
               >
                 {t < 0 ? `−${fmtInt(-t)}` : fmtInt(t)}
               </text>
@@ -58,34 +70,48 @@ export function BarChart({
           const dn = ((down[i] ?? 0) / top) * half;
           return (
             <g key={day}>
-              {u > 0 && <rect x={bx(i)} y={mid - u} width={bw} height={u} className="fill-match" />}
-              {dn > 0 && <rect x={bx(i)} y={mid} width={bw} height={dn} className="fill-ink-2" />}
+              {u > 0 && (
+                <rect x={bx(i)} y={mid - u} width={bw} height={u} className="fill-series" />
+              )}
+              {dn > 0 && (
+                <rect x={bx(i)} y={mid} width={bw} height={dn} className="fill-graphite" />
+              )}
             </g>
           );
         })}
-        <line x1={M.l} x2={width - M.r} y1={mid} y2={mid} className="stroke-rule-strong" />
         {labelIndices(days.length, width < 480 ? 3 : 5).map((i, k, all) => (
           <text
             key={i}
             x={M.l + i * slot + slot / 2}
             y={H - 6}
             textAnchor={k === 0 ? "start" : k === all.length - 1 ? "end" : "middle"}
-            className="fill-graphite text-xs"
+            className="fill-graphite font-mono text-xs"
           >
             {fmtShortDate(days[i]!)}
           </text>
         ))}
+        {/* Direct labels, haloed with the page color so bars never hide them. */}
+        <text
+          x={M.l + 6}
+          y={M.t + 14}
+          className="fill-series-ink text-xs font-semibold"
+          stroke="var(--tl-paper)"
+          strokeWidth={4}
+          paintOrder="stroke"
+        >
+          Opened {fmtInt(sumUp)}
+        </text>
+        <text
+          x={M.l + 6}
+          y={H - M.b - 8}
+          className="fill-ink-2 text-xs font-semibold"
+          stroke="var(--tl-paper)"
+          strokeWidth={4}
+          paintOrder="stroke"
+        >
+          Closed {fmtInt(sumDown)}
+        </text>
       </svg>
-      <p className="m-0 mt-2 flex gap-4 text-sm text-graphite">
-        <span className="inline-flex items-center gap-2">
-          <span aria-hidden="true" className="inline-block w-3 h-3 bg-match" />
-          Opened
-        </span>
-        <span className="inline-flex items-center gap-2">
-          <span aria-hidden="true" className="inline-block w-3 h-3 bg-ink-2" />
-          Closed
-        </span>
-      </p>
     </div>
   );
 }

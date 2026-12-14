@@ -1,4 +1,4 @@
-import { PAGE } from "../components/ui";
+import { Eyebrow, PAGE } from "../components/ui";
 import { GITHUB_ISSUES } from "../links";
 import { useTitle } from "../nav";
 
@@ -6,8 +6,9 @@ export default function Privacy() {
   useTitle("Privacy policy · tl;da");
   return (
     <article className={`${PAGE} max-w-prose pt-8 md:pt-12 prose-legal`}>
-      <h1 className="m-0 font-display font-bold text-section leading-tight">Privacy policy</h1>
-      <p className="text-sm text-graphite">Last updated 2026-12-13</p>
+      <Eyebrow accent>Legal</Eyebrow>
+      <h1 className="mt-3 mb-2 display text-section leading-tight">Privacy policy</h1>
+      <p className="text-sm font-mono text-graphite">Last updated 2026-12-13</p>
 
       <p>
         tl;da is a free, public index of tech job postings. It has no accounts, no payments, no

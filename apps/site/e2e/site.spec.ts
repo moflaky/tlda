@@ -72,11 +72,22 @@ test.describe("home", () => {
     await mockApi(page);
     await page.goto("/");
     await expect(page).toHaveTitle(/Job Market Index/);
-    await expect(page.locator("h1")).toHaveText("How long do tech jobs stay open?");
+    await expect(page.locator("h1")).toHaveText("Tech roles stay open a median of 34 days.");
     await expect(page.getByText("Data as of Dec 12, 2026")).toBeVisible();
     const open = page.getByRole("term").filter({ hasText: "Open now" });
     await expect(open.locator("xpath=..")).toContainText("4,210");
-    await expect(page.getByText("612", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "612 roles opened. 498 closed." }),
+    ).toBeVisible();
+    const strip = page
+      .getByRole("list", { name: "Market numbers" })
+      .or(page.getByLabel("Market numbers"));
+    await expect(strip.getByRole("link", { name: "Median listed pay" })).toHaveAttribute(
+      "href",
+      "/explore",
+    );
+    await expect(strip).toContainText("$160K");
+    await expect(strip).toContainText("48%");
     const longest = page.getByRole("region", { name: "Longest-open roles" });
     await expect(longest.getByRole("listitem")).toHaveCount(3);
     await expect(longest.getByRole("link", { name: "Staff Backend Engineer" })).toHaveAttribute(
@@ -95,11 +106,14 @@ test.describe("home", () => {
   test("search is debounced, finds companies and opens one", async ({ page }) => {
     const log = await mockApi(page);
     await page.goto("/");
-    const box = page.getByRole("searchbox", { name: "Search companies" });
+    const box = page.getByRole("combobox", { name: "Search companies" });
     await box.pressSequentially("acm", { delay: 40 });
-    const results = page.getByRole("search").getByRole("link");
+    const results = page.getByRole("option");
     await expect(results).toHaveCount(2);
-    await expect(page.getByRole("status").filter({ hasText: "2 companies found" })).toBeVisible();
+    await expect(box).toHaveAttribute("aria-expanded", "true");
+    await expect(
+      page.locator("[role=status]").filter({ hasText: "2 companies found" }),
+    ).toHaveCount(1);
     // Typed in quick succession: one request, not three.
     expect(log.filter((l) => l.startsWith("/v1/companies?q="))).toEqual(["/v1/companies?q=acm"]);
     await results.first().click();
@@ -107,11 +121,51 @@ test.describe("home", () => {
     await expect(page.locator("h1")).toHaveText("Acme Robotics");
   });
 
+  test("search works from the keyboard: arrows, Enter, Escape", async ({ page }) => {
+    await mockApi(page);
+    await page.goto("/");
+    const box = page.getByRole("combobox", { name: "Search companies" });
+    await box.fill("acm");
+    await expect(page.getByRole("option")).toHaveCount(2);
+    await box.press("ArrowDown");
+    await expect(page.getByRole("option").first()).toHaveAttribute("aria-selected", "true");
+    const active = await box.getAttribute("aria-activedescendant");
+    expect(active).toBe(await page.getByRole("option").first().getAttribute("id"));
+    await box.press("ArrowDown");
+    await expect(page.getByRole("option").nth(1)).toHaveAttribute("aria-selected", "true");
+    await box.press("ArrowUp");
+    await expect(page.getByRole("option").first()).toHaveAttribute("aria-selected", "true");
+    await box.press("Escape");
+    await expect(page.getByRole("option")).toHaveCount(0);
+    await expect(box).toHaveAttribute("aria-expanded", "false");
+    await box.press("ArrowDown");
+    await expect(page.getByRole("option")).toHaveCount(2);
+    await box.press("Enter");
+    await expect(page).toHaveURL(`${ORIGIN}/company/acme-robotics`);
+    await expect(page.locator("h1")).toHaveText("Acme Robotics");
+  });
+
+  test("the header search finds a company from another page", async ({ page }) => {
+    await mockApi(page);
+    await page.goto("/explore");
+    const box = page.getByRole("combobox", { name: "Search companies" });
+    await box.fill("acm");
+    await page.getByRole("listbox").getByRole("option").first().click();
+    await expect(page).toHaveURL(`${ORIGIN}/company/acme-robotics`);
+  });
+
+  test("suggested companies link to their pages", async ({ page }) => {
+    await mockApi(page);
+    await page.goto("/");
+    const chip = page.getByRole("link", { name: "Acme Robotics" }).first();
+    await expect(chip).toBeVisible();
+  });
+
   test("search with no match says so", async ({ page }) => {
     await mockApi(page);
     await page.goto("/");
-    await page.getByRole("searchbox").fill("zzzz");
-    await expect(page.getByText("No companies match “zzzz”.")).toBeVisible();
+    await page.getByRole("combobox").fill("zzzz");
+    await expect(page.locator("p", { hasText: "No companies match “zzzz”." })).toBeVisible();
   });
 
   test("empty state before the first daily summary", async ({ page }) => {
@@ -120,9 +174,7 @@ test.describe("home", () => {
       r.fulfill({ contentType: "application/json", body: fixtureText("pulse-empty") }),
     );
     await page.goto("/");
-    await expect(
-      page.getByText(/Not enough data yet: the first daily summary has not run/),
-    ).toBeVisible();
+    await expect(page.getByText(/The first daily summary has not run/)).toBeVisible();
   });
 
   test("error shows a retry button that recovers", async ({ page }) => {
@@ -145,9 +197,9 @@ test.describe("home", () => {
     await expect(page.getByText("Data as of")).toBeVisible();
     await context.setOffline(true);
     await page.route("**/v1/companies?*", (r) => r.abort("internetdisconnected"));
-    await page.getByRole("searchbox").fill("acm");
+    await page.getByRole("combobox").fill("acm");
     await expect(
-      page.getByText("You look offline. Check your connection and try again."),
+      page.locator("p", { hasText: "You look offline. Check your connection and try again." }),
     ).toBeVisible();
   });
 });
@@ -228,7 +280,7 @@ test.describe("company", () => {
     await expect(
       page.getByText("Fresh Co has no open roles on its board right now."),
     ).toBeVisible();
-    await expect(page.getByText("Not enough data yet: no daily summary yet.")).toBeVisible();
+    await expect(page.getByText("No daily summary yet.")).toBeVisible();
     await expect(
       page.getByText("No role has 3 or more postings with a pay range listed yet."),
     ).toBeVisible();
@@ -343,7 +395,9 @@ test.describe("explore", () => {
     await expect(page).toHaveURL(`${ORIGIN}/explore?state=WY`);
     await expect(page.getByLabel("Role", { exact: true })).toHaveValue("");
     await expect(page.getByRole("heading", { name: "Roles in Wyoming" })).toBeVisible();
-    await expect(page.getByText("Fewer than 5 postings with pay listed.")).toBeVisible();
+    await expect(
+      page.getByText("Fewer than 5 postings with pay listed, so no range is shown."),
+    ).toBeVisible();
 
     // Remote clears the state.
     await page.getByLabel("Remote only").check();

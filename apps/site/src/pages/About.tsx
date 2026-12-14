@@ -6,11 +6,9 @@ export default function About() {
   useTitle("How it works · tl;da");
   return (
     <article className={`${PAGE} max-w-prose pt-8 md:pt-12 prose-legal`}>
-      <Eyebrow>How it works</Eyebrow>
-      <h1 className="mt-3 mb-2 font-display font-bold text-section leading-tight tracking-tight">
-        How the index is made
-      </h1>
-      <p className="text-xl">
+      <Eyebrow accent>How it works</Eyebrow>
+      <h1 className="mt-3 mb-4 display text-hero leading-[1.04]">How the index is made</h1>
+      <p className="text-xl md:text-2xl font-display text-ink leading-snug">
         tl;da (too long; didn’t apply) records what companies post on their own job boards. It shows
         what it saw and when. It does not judge whether a job is genuine.
       </p>
@@ -38,29 +36,31 @@ export default function About() {
 
       <h2>What the words mean</h2>
       <dl className="m-0">
-        <dt className="font-semibold mt-4">Closed</dt>
-        <dd className="m-0 text-ink-2">
+        <dt className="font-semibold mt-5 pt-3 border-t border-rule">Closed</dt>
+        <dd className="m-0 text-ink-2 max-w-prose">
           A posting is closed when it is missing from two checks in a row. A check that fails never
           closes anything.
         </dd>
-        <dt className="font-semibold mt-4">Reposted</dt>
-        <dd className="m-0 text-ink-2">
+        <dt className="font-semibold mt-5 pt-3 border-t border-rule">Reposted</dt>
+        <dd className="m-0 text-ink-2 max-w-prose">
           A new posting has the same title and location as one that went away within the last 90
           days, or in the same check that the old one disappeared. We link the two. We do not know
           why a company reposts a role.
         </dd>
-        <dt className="font-semibold mt-4">Days open</dt>
-        <dd className="m-0 text-ink-2">
+        <dt className="font-semibold mt-5 pt-3 border-t border-rule">Days open</dt>
+        <dd className="m-0 text-ink-2 max-w-prose">
           Whole days from when we first saw the posting to today, or to when it closed.
         </dd>
-        <dt className="font-semibold mt-4">Already open when tracking began</dt>
-        <dd className="m-0 text-ink-2">
+        <dt className="font-semibold mt-5 pt-3 border-t border-rule">
+          Already open when tracking began
+        </dt>
+        <dd className="m-0 text-ink-2 max-w-prose">
           Postings found on our first check of a company were open before we started watching. We do
           not claim to know when they opened. For those we count days from the date the company
           listed, when it gives one.
         </dd>
-        <dt className="font-semibold mt-4">Edited</dt>
-        <dd className="m-0 text-ink-2">
+        <dt className="font-semibold mt-5 pt-3 border-t border-rule">Edited</dt>
+        <dd className="m-0 text-ink-2 max-w-prose">
           The title, department, location, employment type or pay changed. We keep the name of the
           field that changed, not the full text.
         </dd>

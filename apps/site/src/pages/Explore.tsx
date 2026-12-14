@@ -1,6 +1,7 @@
 import { useId } from "react";
 import type { Explore as ExploreData } from "@tlda/shared";
 import { useApi } from "../api";
+import { PayRange } from "../components/PayRange";
 import { ChartFigure } from "../charts/ChartFigure";
 import { DataTable } from "../charts/DataTable";
 import { LineChart } from "../charts/LineChart";
@@ -14,7 +15,7 @@ import {
   Stat,
   StatGrid,
 } from "../components/ui";
-import { fmtDate, fmtInt, fmtMoney } from "../format";
+import { fmtDate, fmtInt } from "../format";
 import { navigate, useLocation, useTitle } from "../nav";
 import { ROLE_KEYS, ROLE_LABELS, US_STATES } from "../roles";
 
@@ -57,13 +58,11 @@ export default function Explore() {
   useTitle("Explore the market · tl;da");
   const go = (next: Filter) => navigate(`/explore${filterQuery(next)}`);
   return (
-    <div className={`${PAGE} pt-8 md:pt-12 flex flex-col gap-12`}>
-      <header className="flex flex-col gap-3">
-        <Eyebrow>Explore</Eyebrow>
-        <h1 className="m-0 font-display font-bold text-section leading-tight tracking-tight">
-          Explore the market
-        </h1>
-        <p className="m-0 text-xl text-ink-2 max-w-prose">
+    <div className={`${PAGE} pt-8 md:pt-12 flex flex-col gap-10 md:gap-14`}>
+      <header className="flex flex-col gap-4 max-w-4xl">
+        <Eyebrow accent>Explore</Eyebrow>
+        <h1 className="m-0 display text-hero leading-[1.04]">Explore the market</h1>
+        <p className="m-0 text-lg md:text-xl text-ink-2 max-w-prose">
           See how many roles are open, how long they stay up, and what pay is listed. Pick one
           filter at a time.
         </p>
@@ -72,7 +71,9 @@ export default function Explore() {
       <Filters filter={filter} go={go} />
 
       <section aria-labelledby="result-h" className="flex flex-col gap-8">
-        <SectionHeading id="result-h">{filterLabel(filter)}</SectionHeading>
+        <SectionHeading id="result-h" kicker="Showing">
+          {filterLabel(filter)}
+        </SectionHeading>
         <Async
           state={data}
           loading={<Loading className="h-[calc(var(--tl-space-8)*24)]" label="Loading numbers" />}
@@ -89,11 +90,11 @@ function Filters({ filter, go }: { filter: Filter; go: (f: Filter) => void }) {
   return (
     <form
       onSubmit={(e) => e.preventDefault()}
-      className="m-0 grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end bg-card border border-rule rounded-card p-5"
+      className="m-0 grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end bg-frame rounded-card p-5 md:p-6"
       aria-label="Filters"
     >
       <div className="flex flex-col gap-2">
-        <label htmlFor={`${id}-role`} className="font-semibold">
+        <label htmlFor={`${id}-role`} className="kicker">
           Role
         </label>
         <select
@@ -111,7 +112,7 @@ function Filters({ filter, go }: { filter: Filter; go: (f: Filter) => void }) {
         </select>
       </div>
       <div className="flex flex-col gap-2">
-        <label htmlFor={`${id}-state`} className="font-semibold">
+        <label htmlFor={`${id}-state`} className="kicker">
           State
         </label>
         <select
@@ -133,7 +134,7 @@ function Filters({ filter, go }: { filter: Filter; go: (f: Filter) => void }) {
           type="checkbox"
           checked={filter.remote}
           onChange={(e) => go({ role: "", state: "", remote: e.target.checked })}
-          className="w-5 h-5 accent-match"
+          className="w-5 h-5 accent-accent"
         />
         <span className="font-semibold">Remote only</span>
       </label>
@@ -144,7 +145,8 @@ function Filters({ filter, go }: { filter: Filter; go: (f: Filter) => void }) {
 function Result({ d }: { d: ExploreData }) {
   const s = d.series;
   const cur = d.current;
-  if (!cur) return <Empty>Not enough data yet: no roles are tracked for this filter.</Empty>;
+  if (!cur)
+    return <Empty>No roles are tracked for this filter yet. Try another role or state.</Empty>;
   const days = s.map((r) => r.day);
   const range = `${fmtDate(days[0])} to ${fmtDate(days[days.length - 1])}`;
   const hasPay = cur.salary_p25 !== null && cur.salary_p50 !== null && cur.salary_p75 !== null;
@@ -161,39 +163,30 @@ function Result({ d }: { d: ExploreData }) {
         />
       </StatGrid>
 
-      <div className="bg-card border border-rule rounded-card p-5 md:p-6 flex flex-col gap-4">
-        <h3 className="m-0 font-display font-bold text-lg">Listed pay, per year</h3>
+      <section aria-labelledby="pay-h" className="flex flex-col gap-4">
+        <SectionHeading id="pay-h" kicker="Pay">
+          Listed pay, per year
+        </SectionHeading>
         {hasPay ? (
-          <>
-            <dl className="m-0 grid grid-cols-3 gap-4">
-              {(
-                [
-                  ["25th percentile", cur.salary_p25],
-                  ["Median", cur.salary_p50],
-                  ["75th percentile", cur.salary_p75],
-                ] as const
-              ).map(([label, v]) => (
-                <div key={label} className="flex flex-col gap-1">
-                  <dt className="order-2 text-sm text-graphite">{label}</dt>
-                  <dd className="order-1 m-0 font-display font-bold text-2xl tabular-nums leading-none">
-                    {fmtMoney(v!)}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            <p className="m-0 text-sm text-graphite">
-              From {fmtInt(cur.salary_n)} postings with a pay range listed.
-            </p>
-          </>
+          <PayRange
+            p25={cur.salary_p25!}
+            p50={cur.salary_p50!}
+            p75={cur.salary_p75!}
+            n={cur.salary_n}
+          />
         ) : (
-          <p className="m-0 text-ink-2">Fewer than 5 postings with pay listed.</p>
+          <Empty title="Fewer than 5 pay ranges">
+            Fewer than 5 postings with pay listed, so no range is shown.
+          </Empty>
         )}
-      </div>
+      </section>
 
       {s.length < 2 ? (
-        <Empty>Not enough data yet: tracking began {fmtDate(s[0]?.day)}.</Empty>
+        <Empty>
+          Tracking began {fmtDate(s[0]?.day)}. A trend needs at least two daily summaries.
+        </Empty>
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-10">
           <ChartFigure title="Open roles" note={`Roles open at the end of each day, ${range}.`}>
             <LineChart
               days={days}

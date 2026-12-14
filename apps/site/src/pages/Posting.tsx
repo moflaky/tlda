@@ -22,7 +22,7 @@ export default function Posting({ id }: { id: string }) {
   if (detail.status === "error" && detail.failure.kind === "not_found")
     return <NotFoundView what="posting" />;
   return (
-    <div className={`${PAGE} pt-8 md:pt-12 flex flex-col gap-12`}>
+    <div className={`${PAGE} pt-8 md:pt-12 flex flex-col gap-12 md:gap-16`}>
       <Async
         state={detail}
         loading={<Loading className="h-[calc(var(--tl-space-8)*24)]" label="Loading posting" />}
@@ -136,13 +136,11 @@ function PostingView({ d }: { d: PostingDetail }) {
   const safeUrl = /^https?:\/\//i.test(p.url) ? p.url : null;
   return (
     <>
-      <header className="flex flex-col gap-3">
-        <Eyebrow>Posting</Eyebrow>
-        <h1 className="m-0 font-display font-bold text-section leading-tight tracking-tight">
-          {p.title}
-        </h1>
-        <p className="m-0 text-ink-2 flex flex-wrap gap-x-4">
-          <a href={`/company/${p.company_slug}`} className="link font-semibold">
+      <header className="flex flex-col gap-4 max-w-4xl">
+        <Eyebrow accent>Posting</Eyebrow>
+        <h1 className="m-0 display text-section leading-[1.1]">{p.title}</h1>
+        <p className="m-0 text-lg text-ink-2 flex flex-wrap items-center gap-x-4">
+          <a href={`/company/${p.company_slug}`} className="link font-semibold text-ink py-2">
             {p.company_name}
           </a>
           {p.location && <span>{p.location}</span>}
@@ -190,16 +188,25 @@ function PostingView({ d }: { d: PostingDetail }) {
       </StatGrid>
 
       <section aria-labelledby="timeline-h">
-        <SectionHeading id="timeline-h">Timeline</SectionHeading>
+        <SectionHeading id="timeline-h" kicker="History">
+          Timeline
+        </SectionHeading>
         {steps.length === 0 ? (
-          <Empty>Not enough data yet.</Empty>
+          <Empty>No events are recorded for this posting yet.</Empty>
         ) : (
-          <ol className="m-0 p-0 list-none bg-card border border-rule rounded-card divide-y divide-rule">
+          <ol className="m-0 p-0 ml-2 list-none border-l-2 border-ink">
             {steps.map((s) => (
-              <li key={s.key} className="px-5 py-4 flex gap-4 flex-wrap md:flex-nowrap">
+              <li
+                key={s.key}
+                className="relative pl-6 pb-6 last:pb-0 flex gap-x-4 gap-y-1 flex-wrap md:flex-nowrap"
+              >
+                <span
+                  aria-hidden="true"
+                  className="absolute -left-[7px] top-[0.4rem] w-3 h-3 rounded-chip bg-accent border-2 border-paper"
+                />
                 <time
                   dateTime={s.at}
-                  className="w-full md:w-[calc(var(--tl-space-8)*5)] shrink-0 text-sm text-graphite tabular-nums"
+                  className="w-full md:w-[calc(var(--tl-space-8)*5)] shrink-0 font-mono text-sm text-graphite tabular-nums"
                 >
                   {fmtDate(s.at)}
                 </time>
@@ -218,10 +225,15 @@ function PostingView({ d }: { d: PostingDetail }) {
 
       {d.repost_chain.length > 1 && (
         <section aria-labelledby="chain-h">
-          <SectionHeading id="chain-h">Same role, posted again</SectionHeading>
-          <ol className="m-0 p-0 list-none bg-card border border-rule rounded-card divide-y divide-rule">
+          <SectionHeading id="chain-h" kicker="Repost">
+            Same role, posted again
+          </SectionHeading>
+          <ol className="m-0 p-0 list-none">
             {d.repost_chain.map((l) => (
-              <li key={l.id} className="px-5 py-3 flex justify-between gap-4 flex-wrap">
+              <li
+                key={l.id}
+                className="py-3 border-b border-rule flex justify-between gap-4 flex-wrap"
+              >
                 {l.id === p.id ? (
                   <span className="font-semibold" aria-current="page">
                     This posting

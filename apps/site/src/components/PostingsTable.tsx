@@ -15,21 +15,26 @@ export function PostingsTable({
   closed?: boolean;
 }) {
   return (
-    <div className="bg-card border border-rule rounded-card overflow-hidden">
+    <div
+      role="region"
+      aria-label={`${caption} (scrolls sideways)`}
+      tabIndex={0}
+      className="overflow-x-auto"
+    >
       <table className="w-full text-left">
         <caption className="sr-only">{caption}</caption>
         <thead>
-          <tr className="border-b border-rule text-sm text-graphite">
-            <th scope="col" className="px-4 py-3 font-semibold">
+          <tr className="border-b border-ink font-mono text-xs uppercase tracking-kicker text-graphite">
+            <th scope="col" className="px-4 py-3 font-medium">
               Role
             </th>
-            <th scope="col" className="px-4 py-3 font-semibold text-right whitespace-nowrap">
+            <th scope="col" className="px-4 py-3 font-medium text-right whitespace-nowrap">
               {closed ? "Was open" : "Days open"}
             </th>
-            <th scope="col" className="hidden md:table-cell px-4 py-3 font-semibold text-right">
+            <th scope="col" className="hidden md:table-cell px-4 py-3 font-medium text-right">
               Reposted
             </th>
-            <th scope="col" className="hidden md:table-cell px-4 py-3 font-semibold text-right">
+            <th scope="col" className="hidden md:table-cell px-4 py-3 font-medium text-right">
               Pay
             </th>
           </tr>
@@ -55,7 +60,7 @@ export function PostingsTable({
                     </span>
                   )}
                 </th>
-                <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
+                <td className="px-4 py-3 text-right num text-lg whitespace-nowrap">
                   {fmtDays(p.days_open)}
                 </td>
                 <td className="hidden md:table-cell px-4 py-3 text-right tabular-nums">

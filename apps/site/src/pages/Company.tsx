@@ -17,7 +17,7 @@ import {
   Stat,
   StatGrid,
 } from "../components/ui";
-import { ATS_NAMES, fmtDate, fmtInt, fmtMoney, plural } from "../format";
+import { ATS_NAMES, fmtDate, fmtDays, fmtInt, fmtMoney, plural } from "../format";
 import { useTitle } from "../nav";
 import { roleLabel } from "../roles";
 import { NotFoundView } from "./NotFound";
@@ -36,7 +36,7 @@ export default function Company({ slug }: { slug: string }) {
   if (detail.status === "error" && detail.failure.kind === "not_found")
     return <NotFoundView what="company" />;
   return (
-    <div className={`${PAGE} pt-8 md:pt-12 flex flex-col gap-12`}>
+    <div className={`${PAGE} pt-8 md:pt-12 flex flex-col gap-12 md:gap-16`}>
       <Async
         state={detail}
         loading={<Loading className="h-[calc(var(--tl-space-8)*30)]" label="Loading company" />}
@@ -69,12 +69,30 @@ function CompanyView({ d }: { d: CompanyDetail }) {
   const status = company.last_status && company.last_status !== "ok" ? company.last_status : null;
   return (
     <>
-      <header className="flex flex-col gap-3">
-        <Eyebrow>Company</Eyebrow>
-        <h1 className="m-0 font-display font-bold text-section leading-tight tracking-tight">
-          {company.name}
-        </h1>
-        <p className="m-0 text-ink-2 flex flex-wrap items-center gap-x-4">
+      <header className="flex flex-col gap-4 max-w-4xl">
+        <Eyebrow accent>Company · {ATS_NAMES[company.ats] ?? company.ats} board</Eyebrow>
+        <h1 className="m-0 display text-hero leading-[1.04]">{company.name}</h1>
+        <p className="m-0 text-xl text-ink-2 max-w-prose">
+          {company.open_count === 0 ? (
+            <>No open roles on its board right now.</>
+          ) : (
+            <>
+              <span className="font-display font-bold text-accent">
+                {plural(company.open_count, "open role")}
+              </span>
+              {latest?.median_days_open != null && (
+                <>
+                  , open a median of{" "}
+                  <span className="font-display font-bold text-ink">
+                    {fmtDays(latest.median_days_open)}
+                  </span>
+                </>
+              )}
+              .
+            </>
+          )}
+        </p>
+        <p className="m-0 text-sm text-graphite flex flex-wrap items-center gap-x-4">
           {company.domain && (
             <a
               href={`https://${company.domain}`}
@@ -91,7 +109,7 @@ function CompanyView({ d }: { d: CompanyDetail }) {
           {company.last_ok_at && <span>Last checked {fmtDate(company.last_ok_at)}</span>}
         </p>
         {status && (
-          <p className="m-0 text-ink-2">
+          <p className="m-0 text-ink bg-accent-soft border-l-4 border-accent px-4 py-3 rounded-control">
             {STATUS_TEXT[status] ?? "The last check did not finish."}
           </p>
         )}
@@ -113,16 +131,20 @@ function CompanyView({ d }: { d: CompanyDetail }) {
       <Roles slug={company.slug} name={company.name} openCount={company.open_count} />
 
       <section aria-labelledby="trend-h">
-        <SectionHeading id="trend-h">Hiring trend</SectionHeading>
+        <SectionHeading id="trend-h" kicker="Trend">
+          Hiring trend
+        </SectionHeading>
         <Trend d={d} />
       </section>
 
       <section aria-labelledby="pay-h">
-        <SectionHeading id="pay-h">Pay by role</SectionHeading>
+        <SectionHeading id="pay-h" kicker="Pay">
+          Pay by role
+        </SectionHeading>
         <PayByRole rows={d.salary_by_role} />
       </section>
 
-      <p className="m-0 text-ink-2">
+      <p className="m-0 text-ink-2 border-t border-rule pt-4">
         Follow new and closed roles with the{" "}
         <a href={d.feed_url} className="link font-semibold">
           Atom feed for {company.name}
@@ -143,12 +165,12 @@ function Roles({ slug, name, openCount }: { slug: string; name: string; openCoun
       <SectionHeading
         id="roles-h"
         aside={
-          <label className="inline-flex items-center gap-3 min-h-touch cursor-pointer">
+          <label className="inline-flex items-center gap-3 min-h-touch cursor-pointer text-sm font-medium">
             <input
               type="checkbox"
               checked={showClosed}
               onChange={(e) => setShowClosed(e.target.checked)}
-              className="w-5 h-5 accent-match"
+              className="w-5 h-5 accent-accent"
             />
             <span>Show closed roles</span>
           </label>
@@ -204,8 +226,9 @@ function Trend({ d }: { d: CompanyDetail }) {
   if (s.length < 2) {
     return (
       <Empty>
-        Not enough data yet:{" "}
-        {s[0] ? `tracking began ${fmtDate(s[0].day)}.` : "no daily summary yet."}
+        {s[0]
+          ? `Tracking began ${fmtDate(s[0].day)}. A trend needs at least two daily summaries.`
+          : "No daily summary yet. It runs just after midnight UTC."}
       </Empty>
     );
   }
@@ -244,26 +267,35 @@ function Trend({ d }: { d: CompanyDetail }) {
 
 function PayByRole({ rows }: { rows: CompanyDetail["salary_by_role"] }) {
   if (rows.length === 0)
-    return <Empty>No role has 3 or more postings with a pay range listed yet.</Empty>;
+    return (
+      <Empty title="No pay table yet">
+        No role has 3 or more postings with a pay range listed yet.
+      </Empty>
+    );
   return (
-    <div className="bg-card border border-rule rounded-card overflow-hidden">
+    <div
+      role="region"
+      aria-label="Listed pay per year, by role (scrolls sideways)"
+      tabIndex={0}
+      className="overflow-x-auto"
+    >
       <table className="w-full text-left tabular-nums">
         <caption className="sr-only">Listed pay per year, by role</caption>
         <thead>
-          <tr className="border-b border-rule text-sm text-graphite">
-            <th scope="col" className="px-4 py-3 font-semibold">
+          <tr className="border-b border-ink font-mono text-xs uppercase tracking-kicker text-graphite">
+            <th scope="col" className="px-4 py-3 font-medium">
               Role
             </th>
-            <th scope="col" className="px-4 py-3 font-semibold text-right">
+            <th scope="col" className="px-4 py-3 font-medium text-right">
               Postings
             </th>
-            <th scope="col" className="px-4 py-3 font-semibold text-right">
+            <th scope="col" className="px-4 py-3 font-medium text-right">
               Low
             </th>
-            <th scope="col" className="px-4 py-3 font-semibold text-right">
+            <th scope="col" className="px-4 py-3 font-medium text-right">
               Median
             </th>
-            <th scope="col" className="px-4 py-3 font-semibold text-right">
+            <th scope="col" className="px-4 py-3 font-medium text-right">
               High
             </th>
           </tr>
