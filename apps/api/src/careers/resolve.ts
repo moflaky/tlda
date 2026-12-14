@@ -6,7 +6,7 @@ import { detectAts, isUnsupportedAts } from "./detect";
 import type { Board, BoardJob, CareersJob, FetchCtx } from "./types";
 
 export type Resolution =
-  /** The decoded page is itself the ATS posting: open by definition, no fetch needed. */
+  /** The page is itself the ATS posting: open by definition, no fetch needed. */
   | { kind: "page"; board: Board; jobId: string }
   /** A board to list; jobId is exact when an apply URL revealed it. */
   | { kind: "board"; board: Board; jobId: string | null; listed?: BoardJob[] }
@@ -70,7 +70,7 @@ export async function cacheCompanyBoard(
     .run();
 }
 
-/** Forget a cached board (e.g. its token 404s) so the next decode re-resolves it. */
+/** Forget a cached board (e.g. its token 404s) so the next check re-resolves it. */
 export async function invalidateCompanyBoard(env: Env, companyKey: string): Promise<void> {
   if (!companyKey) return;
   await env.DB.prepare("DELETE FROM company_boards WHERE company_key = ?").bind(companyKey).run();
@@ -104,7 +104,7 @@ export async function resolveBoardByCompany(
   return { kind: "none" };
 }
 
-/** SPEC §4.2 resolution order. */
+/** Resolution order. */
 export async function resolveBoard(
   env: Env,
   job: CareersJob,

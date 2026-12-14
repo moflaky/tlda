@@ -31,7 +31,7 @@ export interface MatchQuery {
 }
 
 /**
- * SPEC §4.2: exact ATS id when known (no title fallback: a known id that's absent means gone),
+ * Exact ATS id when known (no title fallback: a known id that's absent means gone),
  * otherwise normalized-title token Jaccard >= threshold, ties broken by location similarity.
  */
 export function matchJob(jobs: readonly BoardJob[], q: MatchQuery): BoardJob | null {

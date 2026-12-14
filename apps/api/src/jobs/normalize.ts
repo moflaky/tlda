@@ -23,10 +23,10 @@ function fold(text: string): string {
     .toLowerCase();
 }
 
-/** SPEC §4.1 step 2. Lives in @tlda/shared so the extension hashes resumes identically. */
+/** Lowercase, strip punctuation, collapse whitespace. Lives in @tlda/shared. */
 export const normalizeJobText = normalizeText;
 
-/** SPEC §4.4: lowercase, strip punctuation, drop trailing legal suffixes, collapse whitespace. */
+/** Lowercase, strip punctuation, drop trailing legal suffixes, collapse whitespace. */
 export function normalizeCompany(name: string): string {
   const words = fold(name)
     .replace(/['\u2019&.]/g, "")

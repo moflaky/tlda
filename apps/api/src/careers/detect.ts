@@ -16,7 +16,7 @@ const LEVER_HOSTS = new Set(["jobs.lever.co", "jobs.eu.lever.co"]);
 const ASHBY_HOSTS = new Set(["jobs.ashbyhq.com"]);
 const ID = /^[A-Za-z0-9-]{4,}$/;
 
-/** SPEC §4.2 URL patterns. Returns null for anything that isn't a supported ATS page. */
+/** URL patterns. Returns null for anything that isn't a supported ATS page. */
 export function detectAts(rawUrl: string): AtsRef | null {
   let url: URL;
   try {

@@ -1,18 +1,23 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import type { Env } from "../../src/env";
 
-const MIGRATION = readFileSync(new URL("../../migrations/0001_init.sql", import.meta.url), "utf8");
+const MIGRATIONS_DIR = new URL("../../migrations/", import.meta.url);
+/** Every migration, in filename order, exactly as wrangler applies them. */
+const MIGRATIONS = readdirSync(MIGRATIONS_DIR)
+  .filter((f) => f.endsWith(".sql"))
+  .sort()
+  .map((f) => readFileSync(new URL(f, MIGRATIONS_DIR), "utf8"));
 
 /**
- * In-memory SQLite (node:sqlite) running the real migration SQL, wrapped in the slice of the D1
+ * In-memory SQLite (node:sqlite) running the real migration SQL files, wrapped in the slice of the D1
  * API the Worker uses: prepare().bind().first()/all()/run(), batch(), exec().
  * Chosen over @cloudflare/vitest-pool-workers / Miniflare: no workerd process, fast, Windows-safe.
  */
 export function createTestDb() {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec("PRAGMA foreign_keys = ON");
-  sqlite.exec(MIGRATION);
+  for (const sql of MIGRATIONS) sqlite.exec(sql);
 
   const makeStmt = (sql: string, params: SQLInputValue[] = []) => ({
     bind: (...p: unknown[]) => makeStmt(sql, p as SQLInputValue[]),
@@ -71,16 +76,5 @@ export function createTestDb() {
 }
 
 export function testEnv(db: D1Database, over: Partial<Env> = {}): Env {
-  return {
-    DB: db,
-    MODEL_CHEAP: "claude-haiku-5-5",
-    MODEL_PREMIUM: "claude-sonnet-5-5",
-    FREE_DAILY_BUDGET_MICROS: "2000000",
-    PAID_DAILY_BUDGET_MICROS: "15000000",
-    ALLOW_DEV_AUTH: "true",
-    ANTHROPIC_API_KEY: "test",
-    JWT_SECRET: "test-secret-test-secret-test-secret-0123",
-    IP_HASH_SALT: "salt",
-    ...over,
-  };
+  return { DB: db, IP_HASH_SALT: "salt", ...over };
 }

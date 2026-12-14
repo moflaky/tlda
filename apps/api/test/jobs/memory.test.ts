@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { computeGhostRisk, type JobInput } from "@tlda/shared";
+import type { JobInput } from "@tlda/shared";
 import { countReposts, hamming, jobHash, rememberJob, simhash64 } from "../../src/jobs";
 import { setClock } from "../../src/lib/clock";
 import { createTestDb } from "../helpers/db";
@@ -30,7 +30,7 @@ const reposts = async (j: JobInput) => countReposts(db, (await rememberJob(db, j
 
 describe("rememberJob", () => {
   it("upserts jobs and records one sighting; idempotent for the same url", async () => {
-    await rememberJob(db, job({ meta: { postedAt: "2026-11-20" } }), { job: { usState: "OH" } });
+    await rememberJob(db, job({ meta: { postedAt: "2026-11-20" } }), { usState: "OH" });
     await rememberJob(db, job({ meta: { postedAt: "2026-11-20" } }));
     const j = await db.prepare("SELECT * FROM jobs").first<Record<string, unknown>>();
     expect(j).toMatchObject({
@@ -39,7 +39,7 @@ describe("rememberJob", () => {
       title_norm: "senior backend engineer",
       simhash: simhash64(REAL_POST),
       us_state: "OH",
-      decode_count: 2,
+      seen_count: 2,
     });
     const n = await db.prepare("SELECT COUNT(*) AS n FROM job_sightings").first<{ n: number }>();
     expect(n?.n).toBe(1);
@@ -47,7 +47,7 @@ describe("rememberJob", () => {
 });
 
 describe("countReposts", () => {
-  it("same URL re-decoded -> 0", async () => {
+  it("same URL seen again -> 0", async () => {
     await reposts(job());
     expect(await reposts(job())).toBe(0);
   });
@@ -102,25 +102,5 @@ describe("countReposts", () => {
 
   it("unknown job hash -> 0", async () => {
     expect(await countReposts(db, "nope")).toBe(0);
-  });
-
-  it("feeds computeGhostRisk and yields reposted_seen", async () => {
-    await reposts(job());
-    const n = await reposts(job({ url: "https://boards.example.com/northwind/2" }));
-    const risk = computeGhostRisk({
-      now: new Date("2026-12-01T00:00:00Z"),
-      meta: {},
-      analysis: {
-        job: { title: "x", company: "Northwind Freight", location: null },
-        salary: null,
-        evergreen: false,
-        usState: null,
-      },
-      careers: { status: "unknown" },
-      repostsSeen: n,
-      companyName: "Northwind Freight",
-      companyStats: null,
-    } as unknown as Parameters<typeof computeGhostRisk>[0]);
-    expect(risk.signals.map((s) => s.key)).toContain("reposted_seen");
   });
 });

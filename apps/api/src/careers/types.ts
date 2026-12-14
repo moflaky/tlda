@@ -28,7 +28,7 @@ export interface FetchCtx {
   baseUrl?: string;
 }
 
-/** The slice of a decoded job the careers check reads. */
+/** The slice of a job the careers check reads. */
 export type CareersJob = Pick<JobInput, "url" | "source" | "title" | "text"> & {
   company?: string | undefined;
   location?: string | undefined;

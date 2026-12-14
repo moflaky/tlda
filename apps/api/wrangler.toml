@@ -3,7 +3,7 @@ main = "src/index.ts"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
 
-# Phase 3 (P3-04): serve the marketing SPA from the same Worker. Only /v1/* reaches the Hono app;
+# Serve the site SPA from the same Worker. Only /v1/* reaches the Hono app;
 # every other path is a static file, or index.html via the SPA fallback. Build it first:
 # `pnpm --filter site build` (the api `predev` script does this for `wrangler dev`).
 [assets]
@@ -11,16 +11,14 @@ directory = "../site/dist"
 not_found_handling = "single-page-application"
 run_worker_first = ["/v1/*"]
 
-# Production custom domain (P2-11). Needs tlda.app on this Cloudflare account; see DEPLOY.md.
-# Deploy creates the DNS record + certificate. The [dev] block below keeps local dev on localhost.
-# tlda.app (apex) serves the marketing site from the same Worker (P3-04).
+# Production custom domain. Needs tlda.app on this Cloudflare account; see DEPLOY.md.
+# The API lives at tlda.app/v1 on this same Worker. The [dev] block below keeps local dev on localhost.
 routes = [
-  { pattern = "api.tlda.app", custom_domain = true },
   { pattern = "tlda.app", custom_domain = true },
 ]
 
-# `wrangler dev` would otherwise report the custom domain above as the request host, so local
-# OAuth callbacks and Stripe success URLs would point at production. Keep dev on localhost.
+# `wrangler dev` would otherwise report the custom domain above as the request host.
+# Keep dev on localhost.
 [dev]
 port = 8787
 host = "localhost:8787"
@@ -32,25 +30,9 @@ database_name = "tlda"
 database_id = "REPLACE_AFTER_wrangler_d1_create"   # `wrangler d1 create tlda`
 migrations_dir = "migrations"
 
-[vars]
-MODEL_CHEAP = "claude-haiku-5-5"
-MODEL_PREMIUM = "claude-sonnet-5-5"
-FREE_DAILY_BUDGET_MICROS = "2000000"    # $2/day for all free users combined
-PAID_DAILY_BUDGET_MICROS = "15000000"   # $15/day global kill switch
-ALLOW_DEV_AUTH = "false"                # set "true" in .dev.vars only
-# Public id of the extension (derived from the fixed `key` in apps/extension/manifest.json; not a secret).
-# validateRedirectUri only accepts https://<this>.chromiumapp.org/ after sign-in.
-EXTENSION_ID = "hbcbncphhkpeangphnknneojkefieobm"
-# Stripe price for the Job Hunt Pass (not a secret). THIS IS THE TEST-MODE ID (made by
-# `pnpm --filter api stripe:setup`): swap for the LIVE price id before deploy (DEPLOY.md);
-# `pnpm --filter api deploy:check` fails while it is still this value.
-STRIPE_PRICE_PASS = "price_1UkHPZGzxmTrHEvFVPMKmXMF"   # TEST MODE
-
-# Cron jobs (3 of the 5 free Cron Triggers). Careers re-check runs from Phase 1; purge + report from Phase 2.
+# Cron jobs (3 of the 5 free Cron Triggers): purge, report, hourly board check (a stub until the I1 crawler).
 [triggers]
-crons = ["0 8 * * *", "15 8 * * *", "20 * * * *"]   # purge, report, careers re-check (hourly batch)
+crons = ["0 8 * * *", "15 8 * * *", "20 * * * *"]   # purge, report, hourly board check
 
-# Secrets (never in this file; `wrangler secret put NAME`): ANTHROPIC_API_KEY, JWT_SECRET, IP_HASH_SALT,
-# GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, TURNSTILE_SITE_KEY, TURNSTILE_SECRET,
-# STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, REPORT_WEBHOOK_URL
-# (STRIPE_PRICE_PASS and EXTENSION_ID are plain vars above)
+# Secrets (never in this file; `wrangler secret put NAME`): IP_HASH_SALT, TURNSTILE_SITE_KEY,
+# TURNSTILE_SECRET, REPORT_WEBHOOK_URL
