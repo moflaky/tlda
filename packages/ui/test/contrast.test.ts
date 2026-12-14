@@ -34,16 +34,37 @@ const dark = vars(block('[data-theme="dark"]'));
 const darkMedia = vars(block("@media (prefers-color-scheme: dark)"));
 
 type RGBA = [number, number, number, number];
-function parse(v: string): RGBA {
-  const hex = /^#([0-9a-f]{6})$/i.exec(v);
-  if (hex) {
-    const n = parseInt(hex[1]!, 16);
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 1];
-  }
-  const m = /^rgba?\(([^)]+)\)$/.exec(v);
+
+/** oklch(L% C h [/ a]) to sRGB 0-255, clipped to the gamut. */
+function oklch(l: number, c: number, hDeg: number, alpha: number): RGBA {
+  const a = c * Math.cos((hDeg * Math.PI) / 180);
+  const b = c * Math.sin((hDeg * Math.PI) / 180);
+  const l_ = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m_ = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s_ = (l - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  const lin = [
+    4.0767416621 * l_ - 3.3077115913 * m_ + 0.2309699292 * s_,
+    -1.2684380046 * l_ + 2.6097574011 * m_ - 0.3413193965 * s_,
+    -0.0041960863 * l_ - 0.7034186147 * m_ + 1.707614701 * s_,
+  ];
+  const enc = lin.map((v) => {
+    const x = Math.min(1, Math.max(0, v));
+    return 255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055);
+  });
+  return [enc[0]!, enc[1]!, enc[2]!, alpha];
+}
+
+function parse(v: string, t: Tokens): RGBA {
+  const ref = /^var\((--tl-[\w-]+)\)$/.exec(v);
+  if (ref) return parse(t[ref[1]!]!, t);
+  const m = /^oklch\(([\d.]+)%\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\)$/.exec(v);
   if (!m) throw new Error(`cannot parse ${v}`);
-  const [r, g, b, a = "1"] = m[1]!.split(",").map((x) => x.trim());
-  return [Number(r), Number(g), Number(b), Number(a)];
+  return oklch(
+    Number(m[1]) / 100,
+    Number(m[2]),
+    Number(m[3]),
+    m[4] === undefined ? 1 : Number(m[4]),
+  );
 }
 const over = (top: RGBA, under: RGBA): RGBA => [
   top[0] * top[3] + under[0] * (1 - top[3]),
@@ -66,39 +87,46 @@ export function ratio(a: RGBA, b: RGBA): number {
 /** [foreground, background, minimum, where it is used]. A background written "a/b" is a over b. */
 const PAIRS: Array<[string, string, number, string]> = [
   ["ink", "paper", 4.5, "body text and headlines on the page"],
-  ["ink", "card", 4.5, "text in inputs and menus"],
-  ["ink", "frame", 4.5, "text on a feature band"],
-  ["ink-2", "paper", 4.5, "secondary text, dek"],
-  ["ink-2", "card", 4.5, "secondary text in menus"],
-  ["ink-2", "frame", 4.5, "secondary text on a band"],
-  ["graphite", "paper", 4.5, "kickers, captions, axis text"],
-  ["graphite", "card", 4.5, "captions in menus and inputs"],
-  ["graphite", "frame", 4.5, "captions on a band"],
-  ["graphite", "skeleton", 4.5, "meta on a tile"],
-  ["paper", "ink", 4.5, "text on ink (focus label, dark chip)"],
-  ["on-accent", "accent", 4.5, "text on a solid accent button"],
-  ["accent", "paper", 4.5, "the key number and accent links on the page"],
-  ["accent", "card", 4.5, "accent text in menus"],
-  ["accent-ink", "paper", 4.5, "small accent text, link hover"],
-  ["accent-ink", "accent-soft", 4.5, "text on a quiet accent wash"],
-  ["ink", "accent-soft", 4.5, "body text on a quiet accent wash"],
-  ["ink", "marker/paper", 4.5, "key number over the marker"],
-  ["series", "paper", 4.5, "chart series labels on the page"],
-  ["series-ink", "series-soft", 4.5, "label on a series wash"],
-  ["ink", "series-soft", 4.5, "text on a series wash"],
-  ["warn", "paper", 4.5, "notice text"],
-  ["good", "card", 3, "UI: positive dot (the word beside it carries the meaning)"],
-  ["accent", "paper", 3, "UI: bars, rules and chart dots in the accent"],
-  ["series", "paper", 3, "UI: chart line, bars"],
-  ["graphite", "paper", 3, "UI: icons, closed-series bars"],
-  ["rule-strong", "paper", 3, "UI: input outline on paper"],
-  ["rule-strong", "card", 3, "UI: input outline on a card"],
-  ["ink", "paper", 3, "UI: focus ring"],
+  ["ink", "card", 4.5, "text in inputs, menus and the segmented control"],
+  ["ink", "paper-2", 4.5, "text in a hovered table row"],
+  ["ink", "accent-soft", 4.5, "text in the active suggestion or selected row"],
+  ["ink-2", "paper", 4.5, "secondary text, sub line, table company names"],
+  ["ink-2", "card", 4.5, "secondary text in menus and the segmented control"],
+  ["ink-2", "paper-2", 4.5, "secondary text in a hovered table row"],
+  ["ink-2", "accent-soft", 4.5, "secondary text in the active suggestion"],
+  ["ink-3", "paper", 4.5, "table headings, times, axis text, not-listed tag"],
+  ["ink-3", "card", 4.5, "placeholder and hints in inputs"],
+  ["ink-3", "paper-2", 4.5, "'not listed' tag, headings in a hovered row"],
+  ["paper", "ink", 4.5, "text on the primary button and the active segment"],
+  ["accent", "paper", 4.5, "links and the more link"],
+  ["accent", "card", 4.5, "links in menus"],
+  ["new", "new-bg", 4.5, "age pill under 1 month, pay tag"],
+  ["mid", "mid-bg", 4.5, "age pill 1 to 3 months"],
+  ["old", "old-bg", 4.5, "age pill 3 to 12 months"],
+  ["long", "long-bg", 4.5, "age pill over 1 year"],
+  ["repost", "repost-bg", 4.5, "reposted tag"],
+  ["new", "paper", 4.5, "opened figures, pay share, median pay"],
+  ["long", "paper", 4.5, "closed figures, net down"],
+  ["repost", "paper", 4.5, "reposted marks on the page"],
+  ["new", "paper-2", 4.5, "opened figures in a hovered row"],
+  ["long", "paper-2", 4.5, "closed figures in a hovered row"],
+  ["new", "accent-soft", 3, "UI: bar fill on a selected row"],
+  ["accent", "paper", 3, "UI: focus ring, chart line, search focus border"],
+  ["new", "paper-2", 3, "UI: bar fill, young postings"],
+  ["mid", "paper-2", 3, "UI: bar fill, 1 to 3 months"],
+  ["old", "paper-2", 3, "UI: bar fill, 3 to 12 months"],
+  ["long", "paper-2", 3, "UI: bar fill, over 1 year; closed bars"],
+  ["accent", "paper-2", 3, "UI: bar fill in the accent"],
+  ["ink-3", "paper-2", 3, "UI: neutral bar fill"],
+  ["new", "paper", 3, "UI: opened bars and dots, pay median marker"],
+  ["line", "paper", 3, "UI: input outline on paper"],
+  ["line", "card", 3, "UI: input outline on a card"],
+  ["ink", "paper", 3, "UI: segmented control border and active fill"],
 ];
 
 function resolve(t: Tokens, spec: string): RGBA {
   const [top, under] = spec.split("/");
-  const c = parse(t[`--tl-${top}`]!);
+  const c = parse(t[`--tl-${top}`]!, t);
   return under ? over(c, resolve(t, under)) : c;
 }
 
@@ -113,7 +141,7 @@ describe("dark theme tokens", () => {
   });
 
   it("dark overrides every colour token (nothing falls back to a light value)", () => {
-    const colour = Object.keys(light).filter((k) => /^#|^rgba?\(/.test(light[k]!));
+    const colour = Object.keys(light).filter((k) => /^oklch\(/.test(light[k]!));
     for (const k of colour) expect(dark[k], k).toBeDefined();
   });
 
@@ -138,7 +166,7 @@ describe("dark theme tokens", () => {
       "Every text and UI colour pair the site draws, computed from `packages/ui/tokens.css` by",
       "`packages/ui/test/contrast.test.ts` (which fails the build if one drops below its minimum).",
       "Regenerate with `WRITE_CONTRAST=1 pnpm --filter @tlda/ui test`. Text needs 4.5:1; UI parts and large",
-      "text need 3:1. `marker/paper` means the translucent marker composited over the paper.",
+      "text need 3:1. `a/b` means a composited over b.",
       "",
       "| Pair | Used for | Needs | Light | Dark |",
       "|---|---|---|---|---|",
