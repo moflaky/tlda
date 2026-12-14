@@ -31,7 +31,7 @@ const cases: Array<[string, ZodType, unknown, unknown]> = [
   ["JobInput", S.JobInputSchema, jobInput, { ...jobInput, text: "" }],
   ["AtsProvider", S.AtsProviderSchema, "ashby", "workday"],
   ["CareersCheck", S.CareersCheckSchema, careers, { ...careers, status: "maybe" }],
-  ["ErrorCode", S.ErrorCodeSchema, "rate_limited", "quota_exceeded"],
+  ["ErrorCode", S.ErrorCodeSchema, "rate_limited", "teapot"],
   [
     "ApiError",
     S.ApiErrorSchema,
