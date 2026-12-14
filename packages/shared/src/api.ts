@@ -88,6 +88,8 @@ export const PostingSummarySchema = z.object({
   state: z.string().nullable(),
   first_seen_at: z.string(),
   posted_at: z.string().nullable(),
+  /** True when the posting was already open on our first successful check of the company, so first_seen_at is not when it opened. */
+  baseline: z.boolean(),
   /** Whole UTC days from the start we know of (first seen, or the ATS date for a baseline posting) to closed_at or today. NULL when unknown. */
   days_open: z.number().int().nullable(),
   closed_at: z.string().nullable(),
@@ -146,6 +148,7 @@ export const PulseSchema = z.object({
       company_name: z.string(),
       first_seen_at: z.string(),
       days_open: z.number().int(),
+      repost_count: z.number().int(),
     }),
   ),
   /** 30-day net (opened minus closed). */
@@ -174,6 +177,8 @@ export const CompanyDetailSchema = z.object({
   company: CompanySummarySchema.extend({
     last_ok_at: z.string().nullable(),
     last_status: z.string().nullable(),
+    /** First successful check of the board, or the day the company was added when there has been none. */
+    tracked_since: z.string(),
   }),
   series: z.array(CompanyDailySchema),
   salary_by_role: z.array(CompanySalaryByRoleSchema),
