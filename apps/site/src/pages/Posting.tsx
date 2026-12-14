@@ -1,16 +1,8 @@
 import type { ReactNode } from "react";
-import type { PostingDetail } from "@tlda/shared";
+import type { CompanyDetail, PostingDetail, Pulse } from "@tlda/shared";
+import { ageBucket } from "../age";
 import { useApi } from "../api";
-import {
-  Async,
-  Empty,
-  Eyebrow,
-  Loading,
-  PAGE,
-  SectionHeading,
-  Stat,
-  StatGrid,
-} from "../components/ui";
+import { Async, Bar, Empty, Loading, PageHead, Section } from "../components/ui";
 import { fmtDate, fmtDays, fmtPay, plural } from "../format";
 import { useTitle } from "../nav";
 import { roleLabel } from "../roles";
@@ -22,14 +14,17 @@ export default function Posting({ id }: { id: string }) {
   if (detail.status === "error" && detail.failure.kind === "not_found")
     return <NotFoundView what="posting" />;
   return (
-    <div className={`${PAGE} pt-8 md:pt-12 flex flex-col gap-12 md:gap-16`}>
-      <Async
-        state={detail}
-        loading={<Loading className="h-[calc(var(--tl-space-8)*24)]" label="Loading posting" />}
-      >
-        {(d) => <PostingView d={d} />}
-      </Async>
-    </div>
+    <Async
+      state={detail}
+      loading={
+        <>
+          <PageHead title="Posting" />
+          <Loading className="h-[calc(var(--tl-space-8)*16)]" label="Loading posting" />
+        </>
+      }
+    >
+      {(d) => <PostingView d={d} />}
+    </Async>
   );
 }
 
@@ -53,10 +48,13 @@ function previousId(detail: unknown): number | null {
   return typeof v === "number" ? v : null;
 }
 
-interface Step {
+export interface Step {
   key: string;
   at: string;
-  text: ReactNode;
+  /** The dot color: opened (green), closed (rust), reposted (violet) or none. */
+  tone: "o" | "c" | "r" | "";
+  title: string;
+  note?: ReactNode;
 }
 
 /** A posting that was already open when tracking began (the API says so; its first-seen date is not its start). */
@@ -71,36 +69,31 @@ export function timeline(d: PostingDetail): Step[] {
     steps.push({
       key: "baseline",
       at: p.first_seen_at,
-      text: (
-        <>
-          Already open when tracking began on {fmtDate(p.first_seen_at)}
-          {p.posted_at ? `; listed by the company on ${fmtDate(p.posted_at)}` : ""}.
-        </>
-      ),
+      tone: "o",
+      title: "Already open when tracking began",
+      note: p.posted_at ? `Listed by the company on ${fmtDate(p.posted_at)}.` : undefined,
     });
   }
   d.events.forEach((e, i) => {
     const key = `${e.kind}-${i}`;
     switch (e.kind) {
       case "opened":
-        steps.push({ key, at: e.at, text: "First seen on the board." });
+        steps.push({ key, at: e.at, tone: "o", title: "First seen" });
         break;
       case "reposted": {
         const prev = previousId(e.detail);
         steps.push({
           key,
           at: e.at,
-          text: (
+          tone: "r",
+          title: "Posted again, same title and location",
+          note: (
             <>
-              First seen on the board, with the same title and location as an earlier posting
+              New posting ID. Counted as a repost
               {prev !== null && (
                 <>
                   {" "}
-                  (
-                  <a href={`/posting/${prev}`} className="link">
-                    posting {prev}
-                  </a>
-                  )
+                  of <a href={`/posting/${prev}`}>posting {prev}</a>
                 </>
               )}
               .
@@ -114,19 +107,43 @@ export function timeline(d: PostingDetail): Step[] {
         steps.push({
           key,
           at: e.at,
-          text: f.length ? `Edited: ${f.join(", ")} changed.` : "Edited.",
+          tone: "",
+          title: "Edited",
+          note: f.length ? `Changed: ${f.join(", ")}.` : undefined,
         });
         break;
       }
       case "closed":
-        steps.push({ key, at: e.at, text: "Closed: no longer on the board." });
+        steps.push({
+          key,
+          at: e.at,
+          tone: "c",
+          title: "Taken down",
+          note: "No longer on the board.",
+        });
         break;
       case "reopened":
-        steps.push({ key, at: e.at, text: "Reopened: back on the board." });
+        steps.push({ key, at: e.at, tone: "o", title: "Reopened", note: "Back on the board." });
         break;
     }
   });
   return steps;
+}
+
+/** What `days` compare with: this posting and the medians we have. Rows with no number are left out. */
+export function comparisons(
+  days: number | null,
+  company: { name: string; median: number | null },
+  market: number | null,
+): { label: string; days: number; self?: boolean }[] {
+  if (days === null) return [];
+  const rows: { label: string; days: number; self?: boolean }[] = [
+    { label: "This posting", days, self: true },
+  ];
+  if (company.median !== null)
+    rows.push({ label: `${company.name}, median`, days: Math.round(company.median) });
+  if (market !== null) rows.push({ label: "All postings, median", days: Math.round(market) });
+  return rows.length > 1 ? rows : [];
 }
 
 function PostingView({ d }: { d: PostingDetail }) {
@@ -134,123 +151,133 @@ function PostingView({ d }: { d: PostingDetail }) {
   const pay = fmtPay(p.salary);
   const steps = timeline(d);
   const safeUrl = /^https?:\/\//i.test(p.url) ? p.url : null;
+  const company = useApi<CompanyDetail>(`/v1/companies/${p.company_slug}`);
+  const pulse = useApi<Pulse>("/v1/pulse");
+  const companyMedian =
+    company.status === "ok"
+      ? (company.data.series[company.data.series.length - 1]?.median_days_open ?? null)
+      : null;
+  const marketMedian = pulse.status === "ok" ? (pulse.data.market?.median_days_open ?? null) : null;
+  const compare = comparisons(
+    p.days_open,
+    { name: p.company_name, median: companyMedian },
+    marketMedian,
+  );
+  const compareMax = Math.max(1, ...compare.map((c) => c.days));
+  const payNote = pay
+    ? `Per year${p.salary?.period && p.salary.period !== "year" ? `, listed per ${p.salary.period}` : ""}${p.salary?.source === "parsed" ? ", read from the text" : ""}`
+    : null;
+  const sub = [
+    p.location,
+    p.remote === true ? "Remote" : null,
+    p.employment_type,
+    p.role ? roleLabel(p.role) : null,
+  ].filter(Boolean);
   return (
     <>
-      <header className="flex flex-col gap-4 max-w-4xl">
-        <Eyebrow accent>Posting</Eyebrow>
-        <h1 className="m-0 display text-section leading-[1.1]">{p.title}</h1>
-        <p className="m-0 text-lg text-ink-2 flex flex-wrap items-center gap-x-4">
-          <a href={`/company/${p.company_slug}`} className="link font-semibold text-ink py-2">
-            {p.company_name}
-          </a>
-          {p.location && <span>{p.location}</span>}
-          {p.remote === true && <span>Remote</span>}
-          {p.employment_type && <span>{p.employment_type}</span>}
-          {p.role && <span>{roleLabel(p.role)}</span>}
-        </p>
-        {safeUrl && (
-          <a
-            href={safeUrl}
-            rel="noopener noreferrer"
-            target="_blank"
-            className="btn-primary self-start mt-2"
-          >
-            View on the company's site
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
-        )}
-      </header>
+      <PageHead
+        crumb={
+          <>
+            <a href="/">Companies</a> / <a href={`/company/${p.company_slug}`}>{p.company_name}</a>
+          </>
+        }
+        title={p.title}
+        sub={sub.length ? sub.join(" · ") : undefined}
+      >
+        <div className="status">
+          {p.days_open !== null && (
+            <span className={`age ${ageBucket(p.days_open)}`}>
+              {p.closed_at ? "Was open " : "Open "}
+              {fmtDays(p.days_open)}
+            </span>
+          )}
+          {p.closed_at && <span className="tag nopay">closed {fmtDate(p.closed_at)}</span>}
+          {p.repost_count > 0 && <span className="tag re">reposted {p.repost_count}×</span>}
+          {pay ? (
+            <span className="tag pay">{pay} / yr</span>
+          ) : (
+            <span className="tag nopay">pay not listed</span>
+          )}
+          {safeUrl && (
+            <a className="btn ml-auto" href={safeUrl} rel="noopener noreferrer" target="_blank">
+              View on {p.company_name}'s job board ↗
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          )}
+        </div>
+        {payNote && <p className="text-sm text-ink-2 mt-3">{payNote}</p>}
+      </PageHead>
 
-      <StatGrid label="Posting numbers">
-        <Stat
-          label={p.closed_at ? "Was open" : "Open for"}
-          value={fmtDays(p.days_open)}
-          hint={p.closed_at ? `Closed ${fmtDate(p.closed_at)}` : "Still on the board"}
-        />
-        <Stat
-          label="Reposted"
-          value={p.repost_count > 0 ? `${p.repost_count}×` : "No"}
-          hint={
-            p.repost_count > 0
-              ? `Repeats ${plural(p.repost_count, "earlier posting")}`
-              : "No earlier posting matched"
-          }
-        />
-        <Stat
-          label="Listed pay"
-          value={pay ?? "None"}
-          hint={
-            pay
-              ? `Per year${p.salary?.period && p.salary.period !== "year" ? `, listed per ${p.salary.period}` : ""}${p.salary?.source === "parsed" ? ", read from the text" : ""}`
-              : undefined
-          }
-        />
-      </StatGrid>
-
-      <section aria-labelledby="timeline-h">
-        <SectionHeading id="timeline-h" kicker="History">
-          Timeline
-        </SectionHeading>
+      <Section id="timeline-h" title="History" note="What we've seen on the board.">
         {steps.length === 0 ? (
           <Empty>No events are recorded for this posting yet.</Empty>
         ) : (
-          <ol className="m-0 p-0 ml-2 list-none border-l-2 border-ink">
+          <ol className="tl">
             {steps.map((s) => (
-              <li
-                key={s.key}
-                className="relative pl-6 pb-6 last:pb-0 flex gap-x-4 gap-y-1 flex-wrap md:flex-nowrap"
-              >
-                <span
-                  aria-hidden="true"
-                  className="absolute -left-[7px] top-[0.4rem] w-3 h-3 rounded-chip bg-accent border-2 border-paper"
-                />
-                <time
-                  dateTime={s.at}
-                  className="w-full md:w-[calc(var(--tl-space-8)*5)] shrink-0 font-mono text-sm text-graphite tabular-nums"
-                >
-                  {fmtDate(s.at)}
-                </time>
-                <span className="text-ink">{s.text}</span>
+              <li key={s.key} className={s.tone}>
+                <b>{s.title}</b>
+                <time dateTime={s.at}>{fmtDate(s.at)}</time>
+                {s.note && <p>{s.note}</p>}
               </li>
             ))}
           </ol>
         )}
         {!p.closed_at && p.missing_since && (
-          <p className="mt-3 mb-0 text-ink-2">
+          <p className="mt-3 text-base text-ink-2">
             Not on the board at the last check ({fmtDate(p.missing_since)}). It closes after a
             second missed check.
           </p>
         )}
-      </section>
+      </Section>
+
+      {compare.length > 0 && (
+        <Section id="compare-h" title="Compared with" note="Median time open of open postings.">
+          <table className="tbl">
+            <caption className="sr-only">Days open, compared with medians</caption>
+            <tbody>
+              {compare.map((c) => (
+                <tr key={c.label}>
+                  <td className={c.self ? "" : "dim"}>{c.label}</td>
+                  <td style={{ width: "50%" }}>
+                    <Bar value={c.days} max={compareMax} tone={ageBucket(c.days)} />
+                  </td>
+                  <td className="r">{fmtDays(c.days)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Section>
+      )}
 
       {d.repost_chain.length > 1 && (
-        <section aria-labelledby="chain-h">
-          <SectionHeading id="chain-h" kicker="Repost">
-            Same role, posted again
-          </SectionHeading>
-          <ol className="m-0 p-0 list-none">
-            {d.repost_chain.map((l) => (
-              <li
-                key={l.id}
-                className="py-3 border-b border-rule flex justify-between gap-4 flex-wrap"
-              >
-                {l.id === p.id ? (
-                  <span className="font-semibold" aria-current="page">
-                    This posting
-                  </span>
-                ) : (
-                  <a href={`/posting/${l.id}`} className="link font-semibold">
-                    Posting {l.id}
-                  </a>
-                )}
-                <span className="text-sm text-graphite tabular-nums">
-                  First seen {fmtDate(l.first_seen_at)}
-                  {l.closed_at ? `, closed ${fmtDate(l.closed_at)}` : ", still open"}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </section>
+        <Section
+          id="chain-h"
+          title="Same role, posted again"
+          note={`${plural(d.repost_chain.length, "posting")} with the same title and location.`}
+        >
+          <table className="tbl">
+            <caption className="sr-only">Postings in this repost chain, oldest first</caption>
+            <tbody>
+              {d.repost_chain.map((l) => (
+                <tr key={l.id}>
+                  <td>
+                    {l.id === p.id ? (
+                      <span className="font-medium" aria-current="page">
+                        This posting
+                      </span>
+                    ) : (
+                      <a href={`/posting/${l.id}`}>Posting {l.id}</a>
+                    )}
+                  </td>
+                  <td className="dim text-right">
+                    First seen {fmtDate(l.first_seen_at)}
+                    {l.closed_at ? `, closed ${fmtDate(l.closed_at)}` : ", still open"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Section>
       )}
     </>
   );

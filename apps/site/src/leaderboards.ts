@@ -13,12 +13,55 @@ export const LB_KEYS: LeaderboardKey[] = [
   "fastest_hiring",
 ];
 
+/** The order of the tabs on the leaderboards page; the first is the one shown by default. */
+export const LB_TAB_ORDER: LeaderboardKey[] = [
+  "longest_median",
+  "most_open",
+  "most_reposted",
+  "pay_transparency",
+  "fastest_hiring",
+];
+
+/** Short titles for the tabs and section labels. */
+export const LB_TITLES: Record<LeaderboardKey, string> = {
+  longest_median: "Longest median time open",
+  most_open: "Most open postings",
+  most_reposted: "Most reposted",
+  pay_transparency: "Lists pay most often",
+  fastest_hiring: "Growing fastest",
+};
+
+/** One line under a list title, with what it counts and who qualifies. */
+export const LB_NOTES: Record<LeaderboardKey, string> = {
+  longest_median:
+    "Companies with 5+ open postings. Half their postings have been up at least this long.",
+  most_open: "Open postings on the last daily summary.",
+  most_reposted: "Postings that came back after closing, last 30 days.",
+  pay_transparency: "Share of open postings with a pay range. Companies with 10+ open postings.",
+  fastest_hiring: "Opened minus closed, last 30 days.",
+};
+
+/** The shorter line used when a list is shown as a top 3. */
+export const LB_SHORT: Record<LeaderboardKey, string> = {
+  longest_median: "Median days open.",
+  most_open: "Open postings today.",
+  most_reposted: "Reposts in the last 30 days.",
+  pay_transparency: "Share of open postings with a range.",
+  fastest_hiring: "Opened minus closed, 30 days.",
+};
+
+/** `?list=most_open` picks a list. Anything else falls back to the first tab. */
+export function parseListKey(search: string): LeaderboardKey {
+  const k = new URLSearchParams(search).get("list");
+  return LB_TAB_ORDER.find((x) => x === k) ?? LB_TAB_ORDER[0]!;
+}
+
 /** What each list says when it has nothing yet, in plain words. */
 export const LB_EMPTY: Record<LeaderboardKey, string> = {
   most_open: "Companies appear here after the first daily summary.",
-  longest_median: "Needs a company with at least 5 open roles and known start dates.",
-  most_reposted: "No company has reposted a role in the last 30 days.",
-  pay_transparency: "Needs a company with at least 10 open roles.",
+  longest_median: "Needs a company with at least 5 open postings and known start dates.",
+  most_reposted: "No company has reposted a posting in the last 30 days.",
+  pay_transparency: "Needs a company with at least 10 open postings.",
   fastest_hiring: "Companies appear here once there are 30 days of counts.",
 };
 
@@ -26,16 +69,16 @@ export const LB_EMPTY: Record<LeaderboardKey, string> = {
 export function leaderWords(key: LeaderboardKey, value: number, n: number): string {
   switch (key) {
     case "most_open":
-      return plural(value, "open role");
+      return plural(value, "open posting");
     case "longest_median":
       return `open a median of ${plural(Math.round(value), "day")}`;
     case "most_reposted":
       return `reposted ${value === 1 ? "1 time" : `${fmtInt(value)} times`} in 30 days`;
     case "pay_transparency":
-      return `${Math.round(value)}% of ${plural(n, "open role")} list pay`;
+      return `${Math.round(value)}% of ${plural(n, "open posting")} list pay`;
     case "fastest_hiring":
-      if (value === 0) return "as many roles opened as closed in 30 days";
-      return `${fmtInt(Math.abs(value))} more roles ${value > 0 ? "opened than closed" : "closed than opened"} in 30 days`;
+      if (value === 0) return "as many postings opened as closed in 30 days";
+      return `${fmtInt(Math.abs(value))} more postings ${value > 0 ? "opened than closed" : "closed than opened"} in 30 days`;
   }
 }
 

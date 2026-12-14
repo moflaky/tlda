@@ -2,8 +2,8 @@ import { useId, useRef } from "react";
 import type { Pay as PayData } from "@tlda/shared";
 import { useApi } from "../api";
 import { PayRange } from "../components/PayRange";
-import { Async, Bar, Empty, Eyebrow, Loading, PAGE, SectionHeading } from "../components/ui";
-import { fmtDate, fmtInt, fmtMoney, fmtPct, plural } from "../format";
+import { Async, Empty, Loading, PageHead, Section, SelectField } from "../components/ui";
+import { fmtDate, fmtInt, fmtPct, plural } from "../format";
 import { navigate, useLocation, useTitle } from "../nav";
 import { ROLE_LABELS, US_STATES, roleLabel } from "../roles";
 
@@ -49,28 +49,34 @@ export default function Pay() {
   const options = useRef<PayData["options"] | null>(null);
   if (data.status === "ok") options.current = data.data.options;
   const go = (next: PayFilter) => navigate(`/pay${payQuery(next)}`);
+  const ok = data.status === "ok" ? data.data : null;
+  const hasRange = ok !== null && ok.salary_p25 !== null && ok.salary_p50 !== null;
   return (
-    <div className={`${PAGE} pt-8 md:pt-12 flex flex-col gap-10 md:gap-14`}>
-      <header className="flex flex-col gap-4 max-w-4xl">
-        <Eyebrow accent>Pay checker</Eyebrow>
-        <h1 className="m-0 display text-hero leading-[1.04]">What do these roles list for pay?</h1>
-        <p className="m-0 text-lg md:text-xl text-ink-2 max-w-prose">
-          Pick a role, a state, or both. We show the pay ranges that postings list, per year.
-        </p>
-      </header>
+    <>
+      <PageHead
+        title="Posted pay"
+        sub="What open postings list for pay, per year. Only postings that list a range count."
+      />
       <Pickers filter={filter} options={options.current} go={go} />
-      <section aria-labelledby="pay-result-h" className="flex flex-col gap-8">
-        <SectionHeading id="pay-result-h" kicker="Showing">
-          {payScope(filter)}
-        </SectionHeading>
+      <Section
+        id="pay-result-h"
+        title={payScope(filter)}
+        note={
+          ok
+            ? hasRange
+              ? `From ${plural(ok.salary_n, "posted range")}.${ok.pct_with_salary === null ? "" : ` ${fmtPct(ok.pct_with_salary)} of these postings list pay.`}`
+              : undefined
+            : undefined
+        }
+      >
         <Async
           state={data}
-          loading={<Loading className="h-[calc(var(--tl-space-8)*14)]" label="Loading pay" />}
+          loading={<Loading className="h-[calc(var(--tl-space-8)*8)]" label="Loading pay" />}
         >
-          {(d) => <Result d={d} filter={filter} />}
+          {(d) => <Result d={d} />}
         </Async>
-      </section>
-    </div>
+      </Section>
+    </>
   );
 }
 
@@ -93,71 +99,50 @@ function Pickers({
     <form
       onSubmit={(e) => e.preventDefault()}
       aria-label="Pay filters"
-      className="m-0 grid gap-4 md:grid-cols-2 bg-frame rounded-card p-5 md:p-6"
+      className="flex flex-wrap items-end gap-4 pb-8"
     >
-      <div className="flex flex-col gap-2">
-        <label htmlFor={`${id}-role`} className="kicker">
-          Role
-        </label>
-        <select
-          id={`${id}-role`}
-          value={filter.role}
-          onChange={(e) => go({ ...filter, role: e.target.value })}
-          className="field"
-        >
-          <option value="">All roles</option>
-          {[...roles].sort().map((r) => (
-            <option key={r} value={r}>
-              {roleLabel(r)}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="flex flex-col gap-2">
-        <label htmlFor={`${id}-state`} className="kicker">
-          State
-        </label>
-        <select
-          id={`${id}-state`}
-          value={filter.state}
-          onChange={(e) => go({ ...filter, state: e.target.value })}
-          className="field"
-        >
-          <option value="">All states</option>
-          {[...states].sort().map((s) => (
-            <option key={s} value={s}>
-              {US_STATES[s] ?? s}
-            </option>
-          ))}
-        </select>
-      </div>
+      <SelectField
+        id={`${id}-role`}
+        label="Role"
+        value={filter.role}
+        onChange={(role) => go({ ...filter, role })}
+      >
+        <option value="">All roles</option>
+        {[...roles].sort().map((r) => (
+          <option key={r} value={r}>
+            {roleLabel(r)}
+          </option>
+        ))}
+      </SelectField>
+      <SelectField
+        id={`${id}-state`}
+        label="State"
+        value={filter.state}
+        onChange={(state) => go({ ...filter, state })}
+      >
+        <option value="">All states</option>
+        {[...states].sort().map((s) => (
+          <option key={s} value={s}>
+            {US_STATES[s] ?? s}
+          </option>
+        ))}
+      </SelectField>
+      {(filter.role || filter.state) && (
+        <a className="more" href="/pay">
+          Clear
+        </a>
+      )}
     </form>
   );
 }
 
-function Result({ d, filter }: { d: PayData; filter: PayFilter }) {
+function Result({ d }: { d: PayData }) {
   const hasRange = d.salary_p25 !== null && d.salary_p50 !== null && d.salary_p75 !== null;
-  const asOf = d.day ? `As of ${fmtDate(d.day)}.` : "";
+  const asOf = d.day ? ` As of ${fmtDate(d.day)}.` : "";
   return (
     <>
       {hasRange ? (
-        <>
-          <p className="m-0 display text-section leading-tight max-w-3xl">
-            {payScope(filter)} list a middle pay of{" "}
-            <span className="mark-under text-accent whitespace-nowrap">
-              {fmtMoney(d.salary_p50!)}
-            </span>{" "}
-            a year.
-          </p>
-          <PayRange
-            large
-            p25={d.salary_p25!}
-            p50={d.salary_p50!}
-            p75={d.salary_p75!}
-            n={d.salary_n}
-            note={`From ${plural(d.salary_n, "posted range")}. Per year. Half of them fall between the 25th and 75th percentile. ${asOf}`}
-          />
-        </>
+        <PayRange large p25={d.salary_p25!} p50={d.salary_p50!} p75={d.salary_p75!} />
       ) : (
         <Empty title="Fewer than 5 posted ranges">
           {d.salary_n === 0
@@ -166,23 +151,15 @@ function Result({ d, filter }: { d: PayData; filter: PayFilter }) {
           Try a wider choice, such as a role without a state.
         </Empty>
       )}
-      <div className="grid md:grid-cols-[auto_1fr] gap-x-10 gap-y-4 items-center border-t border-rule pt-6">
-        <p className="m-0 num text-stat text-accent">{fmtPct(d.pct_with_salary)}</p>
-        <div className="flex flex-col gap-3 max-w-prose">
-          <Bar value={d.pct_with_salary ?? 0} max={100} />
-          <p className="m-0 text-ink-2">
-            {d.open_count === 0
-              ? "No open roles for this choice."
-              : `of ${plural(d.open_count, "open role")} list a pay range${d.pct_with_salary === null ? " (not enough data)" : ""}.`}{" "}
-            {d.open_count > 0 && d.salary_n > 0 && (
-              <span className="text-graphite">
-                {fmtInt(d.salary_n)} {d.salary_n === 1 ? "range is" : "ranges are"} in US dollars
-                per year.
-              </span>
-            )}
-          </p>
-        </div>
-      </div>
+      <p className="mt-6 text-base text-ink-2">
+        {d.open_count === 0
+          ? "No open postings for this choice."
+          : `${fmtPct(d.pct_with_salary)} of ${plural(d.open_count, "open posting")} list a pay range${d.pct_with_salary === null ? " (not enough data)" : ""}.`}
+        {d.open_count > 0 &&
+          d.salary_n > 0 &&
+          ` ${fmtInt(d.salary_n)} ${d.salary_n === 1 ? "range is" : "ranges are"} in US dollars per year.`}
+        {hasRange && asOf}
+      </p>
     </>
   );
 }

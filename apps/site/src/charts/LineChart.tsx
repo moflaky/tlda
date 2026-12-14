@@ -2,7 +2,7 @@ import { fmtInt, fmtShortDate } from "../format";
 import { anchorFor, labelIndices, lastIndex, linePath, niceMax, peakIndex, ticks } from "./scale";
 import { useWidth } from "./useWidth";
 
-const H = 220;
+const H = 190;
 const M = { l: 40, r: 16, t: 28, b: 26 };
 
 /**
@@ -47,7 +47,7 @@ export function LineChart({
         width={width}
         height={H}
         viewBox={`0 0 ${width} ${H}`}
-        className="block max-w-full overflow-visible"
+        className="chart block max-w-full overflow-visible"
       >
         {ticks(top).map((t) => (
           <g key={t}>
@@ -56,16 +56,10 @@ export function LineChart({
               x2={width - M.r}
               y1={y(t)}
               y2={y(t)}
-              className={t === 0 ? "stroke-ink" : "stroke-rule"}
-              strokeWidth={t === 0 ? 1.5 : 1}
+              className="stroke-rule"
+              strokeDasharray={t === 0 ? undefined : "2 4"}
             />
-            <text
-              x={M.l - 8}
-              y={y(t)}
-              textAnchor="end"
-              dominantBaseline="middle"
-              className="fill-graphite font-mono text-xs tabular-nums"
-            >
+            <text x={M.l - 8} y={y(t)} textAnchor="end" dominantBaseline="middle">
               {format(t)}
             </text>
           </g>
@@ -76,20 +70,19 @@ export function LineChart({
             x={x(i)}
             y={H - 6}
             textAnchor={k === 0 ? "start" : k === all.length - 1 ? "end" : "middle"}
-            className="fill-graphite font-mono text-xs"
           >
             {fmtShortDate(days[i]!)}
           </text>
         ))}
-        {area && <path d={area} className="fill-series-soft" />}
+        {area && <path d={area} className="fill-accent-soft" opacity={0.7} />}
         <path
           d={d}
           pathLength={1}
           fill="none"
-          strokeWidth={2.5}
+          strokeWidth={2}
           strokeLinejoin="round"
           strokeLinecap="round"
-          className="stroke-series chart-draw"
+          className="stroke-accent chart-draw"
         />
         {peak !== null && (
           <g>
@@ -98,14 +91,13 @@ export function LineChart({
               cy={y(values[peak]!)}
               r={4}
               strokeWidth={2}
-              className="fill-card stroke-series"
+              className="fill-card stroke-accent"
             />
             <text
               x={x(peak)}
               y={y(values[peak]!) - 10}
               textAnchor={anchorFor(x(peak) - M.l, iw)}
-              className="fill-ink-2 text-xs font-semibold"
-              stroke="none"
+              className="fill-ink-2"
             >
               Peak {format(values[peak]!)} · {fmtShortDate(days[peak]!)}
             </text>
@@ -113,19 +105,12 @@ export function LineChart({
         )}
         {lastIdx >= 0 && (
           <g>
-            <circle
-              cx={x(lastIdx)}
-              cy={lastY}
-              r={6}
-              strokeWidth={2.5}
-              className="fill-accent stroke-paper"
-            />
+            <circle cx={x(lastIdx)} cy={lastY} r={4} className="fill-accent" />
             <text
               x={x(lastIdx) - 4}
-              y={lastY < M.t + 8 ? lastY + 24 : lastY - 14}
+              y={lastY < M.t + 8 ? lastY + 24 : lastY - 12}
               textAnchor={lastIdx === 0 ? "start" : "end"}
-              className="fill-accent-ink font-display text-lg font-bold"
-              stroke="none"
+              className="fill-ink"
             >
               {format(values[lastIdx]!)} now
             </text>

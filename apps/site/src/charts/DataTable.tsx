@@ -11,8 +11,8 @@ export function DataTable({
   rows: ReactNode[][];
 }) {
   return (
-    <details className="mt-4">
-      <summary className="inline-flex items-center min-h-touch gap-2 text-sm font-semibold text-ink underline underline-offset-4 hover:text-accent-ink">
+    <details className="mt-2">
+      <summary className="link inline-flex items-center min-h-touch gap-2 text-base">
         Show data
         <span className="sr-only"> for {caption}</span>
       </summary>
@@ -20,9 +20,9 @@ export function DataTable({
         role="region"
         aria-label={`Data table: ${caption}`}
         tabIndex={0}
-        className="mt-2 max-h-[calc(var(--tl-space-8)*10)] overflow-auto border border-rule rounded-control"
+        className="mt-1 max-h-[calc(var(--tl-space-8)*10)] overflow-auto border border-rule rounded-control"
       >
-        <table className="w-full text-sm tabular-nums">
+        <table className="w-full text-base mono">
           <caption className="sr-only">{caption}</caption>
           <thead className="sticky top-0 bg-paper">
             <tr>
@@ -30,7 +30,7 @@ export function DataTable({
                 <th
                   key={c}
                   scope="col"
-                  className={`px-3 py-2 font-mono text-xs uppercase tracking-kicker font-medium text-graphite border-b border-ink ${i === 0 ? "text-left" : "text-right"}`}
+                  className={`px-3 py-2 text-xs font-medium text-ink-3 border-b border-rule ${i === 0 ? "text-left" : "text-right"}`}
                 >
                   {c}
                 </th>

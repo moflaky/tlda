@@ -1,39 +1,50 @@
-import type { Leaderboards as LeaderboardsData } from "@tlda/shared";
+import type { Leaderboards as LeaderboardsData, Pulse } from "@tlda/shared";
 import { useApi } from "../api";
 import { Ranked } from "../components/Ranked";
-import { Async, Empty, Eyebrow, Loading, PAGE, SectionHeading } from "../components/ui";
-import { fmtDate } from "../format";
-import { LB_KEYS } from "../leaderboards";
-import { useTitle } from "../nav";
-
-const LB_NOTES: Record<(typeof LB_KEYS)[number], string> = {
-  most_open: "Open roles on the last daily summary.",
-  longest_median: "Median days open, for companies with 5 or more open roles.",
-  most_reposted: "Roles that came back after closing, last 30 days.",
-  pay_transparency: "Share of open roles that list a pay range, for companies with 10 or more.",
-  fastest_hiring: "Roles opened minus roles closed, last 30 days.",
-};
+import { Async, Empty, Loading, PageHead, Section } from "../components/ui";
+import { fmtDate, fmtDays } from "../format";
+import {
+  LB_KEYS,
+  LB_NOTES,
+  LB_SHORT,
+  LB_TAB_ORDER,
+  LB_TITLES,
+  parseListKey,
+} from "../leaderboards";
+import { navigate, useLocation, useTitle } from "../nav";
 
 export default function Leaderboards() {
   useTitle("Leaderboards · tl;da");
+  const { search } = useLocation();
+  const current = parseListKey(search);
   const data = useApi<LeaderboardsData>("/v1/leaderboards");
+  const pulse = useApi<Pulse>("/v1/pulse");
+  const marketMedian = pulse.status === "ok" ? (pulse.data.market?.median_days_open ?? null) : null;
+  const asOf = data.status === "ok" ? data.data.as_of : null;
   return (
-    <div className={`${PAGE} pt-8 md:pt-12 flex flex-col gap-10 md:gap-14`}>
-      <header className="flex flex-col gap-4 max-w-4xl">
-        <Eyebrow accent>
-          Leaderboards
-          {data.status === "ok" && data.data.as_of && (
-            <span className="text-graphite"> · Data as of {fmtDate(data.data.as_of)}</span>
-          )}
-        </Eyebrow>
-        <h1 className="m-0 display text-hero leading-[1.04]">
-          Who has the most, the longest, the newest.
-        </h1>
-        <p className="m-0 text-lg md:text-xl text-ink-2 max-w-prose">
-          Five ranked lists of the companies we track. Each shows a count or a date range, nothing
-          more.
-        </p>
-      </header>
+    <>
+      <PageHead
+        title="Leaderboards"
+        sub={
+          asOf
+            ? `Companies, ranked five ways. Updated daily · ${fmtDate(asOf)}.`
+            : "Companies, ranked five ways. Updated daily."
+        }
+      />
+      <div className="pb-7">
+        <div className="seg" role="group" aria-label="Choose a list">
+          {LB_TAB_ORDER.map((k) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={k === current}
+              onClick={() => navigate(`/leaderboards${k === LB_TAB_ORDER[0] ? "" : `?list=${k}`}`)}
+            >
+              {LB_TITLES[k]}
+            </button>
+          ))}
+        </div>
+      </div>
       <Async
         state={data}
         loading={<Loading className="h-[calc(var(--tl-space-8)*24)]" label="Loading the lists" />}
@@ -42,19 +53,42 @@ export default function Leaderboards() {
           LB_KEYS.every((k) => d[k].items.length === 0) && !d.as_of ? (
             <Empty>The first daily summary has not run. Lists appear after it does.</Empty>
           ) : (
-            <div className="grid lg:grid-cols-2 gap-x-12 gap-y-14">
-              {LB_KEYS.map((k) => (
-                <section key={k} aria-labelledby={`lb-${k}`}>
-                  <SectionHeading id={`lb-${k}`} kicker={LB_NOTES[k]}>
-                    {d[k].label}
-                  </SectionHeading>
-                  <Ranked id={`lb-${k}`} listKey={k} list={d[k]} />
-                </section>
-              ))}
-            </div>
+            <>
+              <Section id={`lb-${current}`} title={LB_TITLES[current]} note={LB_NOTES[current]}>
+                <Ranked
+                  id={`lb-${current}`}
+                  listKey={current}
+                  list={d[current]}
+                  caption={d[current].label}
+                />
+                {current === "longest_median" && marketMedian !== null && (
+                  <p className="mt-4 text-sm text-ink-2">Market median: {fmtDays(marketMedian)}.</p>
+                )}
+              </Section>
+              <Section id="lb-others" title="Other lists" note="Top 3 from each.">
+                <div className="grid gap-x-10 gap-y-8 md:grid-cols-2">
+                  {LB_TAB_ORDER.filter((k) => k !== current).map((k) => (
+                    <div key={k}>
+                      <h3 id={`lb-${k}`} className="text-base font-medium mb-1">
+                        {LB_TITLES[k]}
+                      </h3>
+                      <p className="text-sm text-ink-2 mb-2">{LB_SHORT[k]}</p>
+                      <Ranked
+                        id={`lb-${k}`}
+                        listKey={k}
+                        list={d[k]}
+                        limit={3}
+                        compact
+                        caption={d[k].label}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </Section>
+            </>
           )
         }
       </Async>
-    </div>
+    </>
   );
 }

@@ -1,21 +1,22 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 import type { Explore as ExploreData } from "@tlda/shared";
-import { useApi } from "../api";
-import { PayRange } from "../components/PayRange";
+import { useApi, type ApiState } from "../api";
+import { BarChart } from "../charts/BarChart";
 import { ChartFigure } from "../charts/ChartFigure";
 import { DataTable } from "../charts/DataTable";
 import { LineChart } from "../charts/LineChart";
+import { PayRange } from "../components/PayRange";
 import {
   Async,
   Empty,
-  Eyebrow,
+  Fact,
+  Facts,
   Loading,
-  PAGE,
-  SectionHeading,
-  Stat,
-  StatGrid,
+  PageHead,
+  Section,
+  SelectField,
 } from "../components/ui";
-import { fmtDate, fmtInt } from "../format";
+import { fmtDate, fmtDays, fmtInt, fmtMoney } from "../format";
 import { navigate, useLocation, useTitle } from "../nav";
 import { ROLE_KEYS, ROLE_LABELS, US_STATES } from "../roles";
 
@@ -50,175 +51,241 @@ function filterLabel(f: Filter): string {
   return "All roles";
 }
 
+export type Mode = "all" | "role" | "state" | "remote";
+
+/** Which tab is showing: the one the address implies, else the one the visitor just picked. */
+export function modeFor(f: Filter, picked: Mode): Mode {
+  if (f.role) return "role";
+  if (f.state) return "state";
+  if (f.remote) return "remote";
+  return picked === "role" || picked === "state" ? picked : "all";
+}
+
+const MODES: { mode: Mode; label: string }[] = [
+  { mode: "all", label: "All" },
+  { mode: "role", label: "By role" },
+  { mode: "state", label: "By state" },
+  { mode: "remote", label: "Remote" },
+];
+
 export default function Explore() {
   const { search } = useLocation();
   const filter = parseFilter(search);
   const query = filterQuery(filter);
   const data = useApi<ExploreData>(`/v1/explore${query}`);
+  const [picked, setPicked] = useState<Mode>("all");
   useTitle("Explore the market · tl;da");
   const go = (next: Filter) => navigate(`/explore${filterQuery(next)}`);
+  const mode = modeFor(filter, picked);
+  const choose = (m: Mode) => {
+    setPicked(m);
+    if (m === "all") go({ role: "", state: "", remote: false });
+    else if (m === "remote") go({ role: "", state: "", remote: true });
+    else if (mode !== m) go({ role: "", state: "", remote: false });
+  };
   return (
-    <div className={`${PAGE} pt-8 md:pt-12 flex flex-col gap-10 md:gap-14`}>
-      <header className="flex flex-col gap-4 max-w-4xl">
-        <Eyebrow accent>Explore</Eyebrow>
-        <h1 className="m-0 display text-hero leading-[1.04]">Explore the market</h1>
-        <p className="m-0 text-lg md:text-xl text-ink-2 max-w-prose">
-          See how many roles are open, how long they stay up, and what pay is listed. Pick one
-          filter at a time.
-        </p>
-      </header>
-
-      <Filters filter={filter} go={go} />
-
-      <section aria-labelledby="result-h" className="flex flex-col gap-8">
-        <SectionHeading id="result-h" kicker="Showing">
-          {filterLabel(filter)}
-        </SectionHeading>
+    <>
+      <PageHead
+        title="Explore the market"
+        sub="All companies together. Pick one slice at a time."
+      />
+      <Filters filter={filter} mode={mode} choose={choose} go={go} />
+      <Section id="result-h" title={filterLabel(filter)} note={asOfNote(data)}>
         <Async
           state={data}
-          loading={<Loading className="h-[calc(var(--tl-space-8)*24)]" label="Loading numbers" />}
+          loading={<Loading className="h-[calc(var(--tl-space-8)*8)]" label="Loading numbers" />}
         >
           {(d) => <Result d={d} />}
         </Async>
-      </section>
-    </div>
+      </Section>
+      <Charts data={data} />
+    </>
   );
 }
 
-function Filters({ filter, go }: { filter: Filter; go: (f: Filter) => void }) {
+function asOfNote(state: ApiState<ExploreData>): string | undefined {
+  return state.status === "ok" && state.data.current
+    ? `As of ${fmtDate(state.data.current.day)}.`
+    : undefined;
+}
+
+function Filters({
+  filter,
+  mode,
+  choose,
+  go,
+}: {
+  filter: Filter;
+  mode: Mode;
+  choose: (m: Mode) => void;
+  go: (f: Filter) => void;
+}) {
   const id = useId();
   return (
     <form
       onSubmit={(e) => e.preventDefault()}
-      className="m-0 grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end bg-frame rounded-card p-5 md:p-6"
+      className="flex flex-wrap items-center gap-4 pb-8"
       aria-label="Filters"
     >
-      <div className="flex flex-col gap-2">
-        <label htmlFor={`${id}-role`} className="kicker">
-          Role
-        </label>
-        <select
+      <div className="seg" role="group" aria-label="Slice">
+        {MODES.map((m) => (
+          <button
+            key={m.mode}
+            type="button"
+            aria-pressed={mode === m.mode}
+            onClick={() => choose(m.mode)}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
+      {mode === "role" && (
+        <SelectField
           id={`${id}-role`}
+          label="Role"
           value={filter.role}
-          onChange={(e) => go({ role: e.target.value, state: "", remote: false })}
-          className="field"
+          minWidth="240px"
+          onChange={(role) => go({ role, state: "", remote: false })}
         >
-          <option value="">All roles</option>
+          <option value="">Choose a role</option>
           {ROLE_KEYS.map((r) => (
             <option key={r} value={r}>
               {ROLE_LABELS[r]}
             </option>
           ))}
-        </select>
-      </div>
-      <div className="flex flex-col gap-2">
-        <label htmlFor={`${id}-state`} className="kicker">
-          State
-        </label>
-        <select
+        </SelectField>
+      )}
+      {mode === "state" && (
+        <SelectField
           id={`${id}-state`}
+          label="State"
           value={filter.state}
-          onChange={(e) => go({ role: "", state: e.target.value, remote: false })}
-          className="field"
+          minWidth="240px"
+          onChange={(state) => go({ role: "", state, remote: false })}
         >
-          <option value="">All states</option>
+          <option value="">Choose a state</option>
           {Object.entries(US_STATES).map(([code, name]) => (
             <option key={code} value={code}>
               {name}
             </option>
           ))}
-        </select>
-      </div>
-      <label className="inline-flex items-center gap-3 min-h-touch cursor-pointer">
-        <input
-          type="checkbox"
-          checked={filter.remote}
-          onChange={(e) => go({ role: "", state: "", remote: e.target.checked })}
-          className="w-5 h-5 accent-accent"
-        />
-        <span className="font-semibold">Remote only</span>
-      </label>
+        </SelectField>
+      )}
     </form>
   );
 }
 
 function Result({ d }: { d: ExploreData }) {
-  const s = d.series;
   const cur = d.current;
   if (!cur)
     return <Empty>No roles are tracked for this filter yet. Try another role or state.</Empty>;
-  const days = s.map((r) => r.day);
-  const range = `${fmtDate(days[0])} to ${fmtDate(days[days.length - 1])}`;
+  const s = d.series;
+  const first = s[0];
+  const change =
+    first && s.length > 1 && first.open_count > 0
+      ? ((cur.open_count - first.open_count) / first.open_count) * 100
+      : null;
   const hasPay = cur.salary_p25 !== null && cur.salary_p50 !== null && cur.salary_p75 !== null;
   return (
     <>
-      <StatGrid label="Numbers for this filter">
-        <Stat label="Open now" value={fmtInt(cur.open_count)} hint={`As of ${fmtDate(cur.day)}`} />
-        <Stat label="Opened that day" value={fmtInt(cur.opened)} />
-        <Stat label="Closed that day" value={fmtInt(cur.closed)} />
-        <Stat
-          label="Median days open"
-          value={cur.median_days_open === null ? "—" : fmtInt(Math.round(cur.median_days_open))}
-          hint="Roles open now"
+      <Facts label="Numbers for this filter">
+        <Fact label="open postings" value={fmtInt(cur.open_count)} />
+        <Fact label="median time open" value={fmtDays(cur.median_days_open)} />
+        {change !== null && (
+          <Fact
+            label={`open, vs ${s.length - 1} days ago`}
+            value={`${change > 0 ? "+" : change < 0 ? "−" : ""}${Math.abs(change).toFixed(1)}%`}
+            tone={change > 0 ? "up" : change < 0 ? "down" : undefined}
+          />
+        )}
+        <Fact
+          label="median posted pay"
+          value={cur.salary_p50 === null ? "—" : fmtMoney(cur.salary_p50)}
+          tone={cur.salary_p50 === null ? undefined : "pay-text"}
         />
-      </StatGrid>
-
-      <section aria-labelledby="pay-h" className="flex flex-col gap-4">
-        <SectionHeading id="pay-h" kicker="Pay">
-          Listed pay, per year
-        </SectionHeading>
+      </Facts>
+      <div className="mt-8">
         {hasPay ? (
           <PayRange
             p25={cur.salary_p25!}
             p50={cur.salary_p50!}
             p75={cur.salary_p75!}
-            n={cur.salary_n}
+            note={`Middle 50% of ${fmtInt(cur.salary_n)} postings with a pay range listed. Per year.`}
           />
         ) : (
           <Empty title="Fewer than 5 pay ranges">
             Fewer than 5 postings with pay listed, so no range is shown.
           </Empty>
         )}
-      </section>
+      </div>
+    </>
+  );
+}
 
-      {s.length < 2 ? (
+function Charts({ data }: { data: ApiState<ExploreData> }) {
+  if (data.status !== "ok" || !data.data.current) return null;
+  const s = data.data.series;
+  if (s.length < 2)
+    return (
+      <Section id="trend-h" title="Over time">
         <Empty>
           Tracking began {fmtDate(s[0]?.day)}. A trend needs at least two daily summaries.
         </Empty>
-      ) : (
-        <div className="flex flex-col gap-10">
-          <ChartFigure title="Open roles" note={`Roles open at the end of each day, ${range}.`}>
-            <LineChart
-              days={days}
-              values={s.map((r) => r.open_count)}
-              summary={`Open roles per day, ${range}. From ${s[0]!.open_count} to ${cur.open_count}.`}
-            />
-            <DataTable
-              caption="Open roles per day"
-              columns={["Day", "Open", "Opened", "Closed"]}
-              rows={s.map((r) => [fmtDate(r.day), r.open_count, r.opened, r.closed])}
-            />
-          </ChartFigure>
-          <ChartFigure
-            title="Median days open"
-            note={`Median age of the roles open at the end of each day, ${range}.`}
-          >
-            <LineChart
-              days={days}
-              values={s.map((r) => r.median_days_open)}
-              summary={`Median days open per day, ${range}.`}
-            />
-            <DataTable
-              caption="Median days open per day"
-              columns={["Day", "Median days open"]}
-              rows={s.map((r) => [
-                fmtDate(r.day),
-                r.median_days_open === null ? "—" : Math.round(r.median_days_open),
-              ])}
-            />
-          </ChartFigure>
-        </div>
-      )}
+      </Section>
+    );
+  const days = s.map((r) => r.day);
+  const range = `${fmtDate(days[0])} to ${fmtDate(days[days.length - 1])}`;
+  return (
+    <>
+      <Section id="open-h" title="Open postings" note={`Last ${s.length} days.`}>
+        <ChartFigure title="Open postings" note={`Postings open at the end of each day, ${range}.`}>
+          <LineChart
+            days={days}
+            values={s.map((r) => r.open_count)}
+            summary={`Open postings per day, ${range}. From ${s[0]!.open_count} to ${data.data.current.open_count}.`}
+          />
+          <DataTable
+            caption="Open postings per day"
+            columns={["Day", "Open", "Opened", "Closed"]}
+            rows={s.map((r) => [fmtDate(r.day), r.open_count, r.opened, r.closed])}
+          />
+        </ChartFigure>
+      </Section>
+      <Section id="flow-h" title="Opened and closed" note="Per day.">
+        <ChartFigure title="Opened and closed" note="Postings opened and closed each day.">
+          <BarChart
+            days={days}
+            up={s.map((r) => r.opened)}
+            down={s.map((r) => r.closed)}
+            summary={`Postings opened and closed per day, ${range}.`}
+          />
+          <DataTable
+            caption="Postings opened and closed per day"
+            columns={["Day", "Opened", "Closed"]}
+            rows={s.map((r) => [fmtDate(r.day), r.opened, r.closed])}
+          />
+        </ChartFigure>
+      </Section>
+      <Section id="median-h" title="Median time open" note="Of the postings open each day.">
+        <ChartFigure
+          title="Median days open"
+          note={`Median age of the postings open at the end of each day, ${range}.`}
+        >
+          <LineChart
+            days={days}
+            values={s.map((r) => r.median_days_open)}
+            summary={`Median days open per day, ${range}.`}
+          />
+          <DataTable
+            caption="Median days open per day"
+            columns={["Day", "Median days open"]}
+            rows={s.map((r) => [
+              fmtDate(r.day),
+              r.median_days_open === null ? "—" : Math.round(r.median_days_open),
+            ])}
+          />
+        </ChartFigure>
+      </Section>
     </>
   );
 }

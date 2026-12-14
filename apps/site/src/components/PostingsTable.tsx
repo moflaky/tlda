@@ -1,9 +1,10 @@
 import type { PostingSummary } from "@tlda/shared";
-import { fmtDate, fmtDays, fmtPay } from "../format";
+import { fmtDate, fmtPay } from "../format";
+import { AgePill } from "./ui";
 
 /**
- * Roles at one company. Two columns on a phone (role, days open); reposts and pay join the
- * role cell as a second line there and get their own columns from the md breakpoint up.
+ * Postings at one company: title (with a reposted tag), location, pay and days open. Location is
+ * hidden on a phone; the numbers stay. Closed postings swap the pay column for the close date.
  */
 export function PostingsTable({
   items,
@@ -15,59 +16,49 @@ export function PostingsTable({
   closed?: boolean;
 }) {
   return (
-    <div
-      role="region"
-      aria-label={`${caption} (scrolls sideways)`}
-      tabIndex={0}
-      className="overflow-x-auto"
-    >
-      <table className="w-full text-left">
+    <div role="region" aria-label={`${caption} (scrolls sideways)`} tabIndex={0} className="scroll">
+      <table className="tbl">
         <caption className="sr-only">{caption}</caption>
         <thead>
-          <tr className="border-b border-ink font-mono text-xs uppercase tracking-kicker text-graphite">
-            <th scope="col" className="px-4 py-3 font-medium">
-              Role
+          <tr>
+            <th scope="col">Title</th>
+            <th scope="col" className="hide-sm">
+              Location
             </th>
-            <th scope="col" className="px-4 py-3 font-medium text-right whitespace-nowrap">
-              {closed ? "Was open" : "Days open"}
-            </th>
-            <th scope="col" className="hidden md:table-cell px-4 py-3 font-medium text-right">
-              Reposted
-            </th>
-            <th scope="col" className="hidden md:table-cell px-4 py-3 font-medium text-right">
-              Pay
+            <th scope="col">{closed ? "Closed" : "Pay"}</th>
+            <th scope="col" className="r">
+              {closed ? "Was open" : "Open"}
             </th>
           </tr>
         </thead>
         <tbody>
           {items.map((p) => {
             const pay = fmtPay(p.salary);
-            const reposted = p.repost_count > 0 ? `${p.repost_count}×` : null;
             return (
-              <tr key={p.id} className="border-b border-rule last:border-0 align-top">
-                <th scope="row" className="px-4 py-3 font-normal">
-                  <a href={`/posting/${p.id}`} className="font-semibold text-ink link">
-                    {p.title}
-                  </a>
-                  <span className="block text-sm text-graphite">
-                    {[p.location, closed && p.closed_at ? `Closed ${fmtDate(p.closed_at)}` : null]
-                      .filter(Boolean)
-                      .join(" · ") || " "}
-                  </span>
-                  {(reposted || pay) && (
-                    <span className="block md:hidden text-sm text-ink-2 tabular-nums">
-                      {[reposted && `Reposted ${reposted}`, pay].filter(Boolean).join(" · ")}
-                    </span>
+              <tr key={p.id}>
+                <td>
+                  <a href={`/posting/${p.id}`}>{p.title}</a>
+                  {p.repost_count > 0 && (
+                    <>
+                      {" "}
+                      <span className="tag re">reposted {p.repost_count}×</span>
+                    </>
                   )}
-                </th>
-                <td className="px-4 py-3 text-right num text-lg whitespace-nowrap">
-                  {fmtDays(p.days_open)}
                 </td>
-                <td className="hidden md:table-cell px-4 py-3 text-right tabular-nums">
-                  {reposted ?? <Dash label="Not reposted" />}
+                <td className="dim hide-sm">{p.location ?? "—"}</td>
+                <td>
+                  {closed ? (
+                    <span className="mono text-base text-ink-2">
+                      {p.closed_at ? fmtDate(p.closed_at) : "—"}
+                    </span>
+                  ) : pay ? (
+                    <span className="tag pay">{pay}</span>
+                  ) : (
+                    <span className="tag nopay">not listed</span>
+                  )}
                 </td>
-                <td className="hidden md:table-cell px-4 py-3 text-right tabular-nums whitespace-nowrap">
-                  {pay ?? <Dash label="No pay listed" />}
+                <td className="r">
+                  <AgePill days={p.days_open} />
                 </td>
               </tr>
             );
@@ -75,14 +66,5 @@ export function PostingsTable({
         </tbody>
       </table>
     </div>
-  );
-}
-
-function Dash({ label }: { label: string }) {
-  return (
-    <>
-      <span aria-hidden="true">{"\u2014"}</span>
-      <span className="sr-only">{label}</span>
-    </>
   );
 }

@@ -97,6 +97,22 @@ export function fmtAgo(iso: string, now: number = Date.now()): string {
   return fmtDate(iso);
 }
 
+/**
+ * "20m", "2h", "3d" for a feed time next to a title; a short date after a week. `now` is injectable.
+ * A time in the future reads as "now".
+ */
+export function fmtAgoShort(iso: string, now: number = Date.now()): string {
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) return iso;
+  const mins = Math.floor((now - t) / 60000);
+  if (mins < 1) return "now";
+  if (mins < 60) return `${mins}m`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.floor(hours / 24);
+  return days < 7 ? `${days}d` : fmtShortDate(iso);
+}
+
 /** "Dec 13, 3:05 PM UTC" for an as-of stamp. */
 export function fmtStamp(iso: string): string {
   const t = Date.parse(iso);

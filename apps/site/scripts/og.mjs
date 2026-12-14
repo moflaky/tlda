@@ -16,23 +16,25 @@ const font = (family, weight, file) =>
 
 const html = `<!doctype html><html data-theme="light"><head><style>
 ${tokens}
-${font("Inter", 500, "inter-latin-500-normal.woff2")}
-${font("Fraunces", 700, "fraunces-latin-700-normal.woff2")}
-${font("JetBrains Mono", 500, "jetbrains-mono-latin-500-normal.woff2")}
+${font("Geist", 400, "geist-sans-latin-400-normal.woff2")}
+${font("Geist", 500, "geist-sans-latin-500-normal.woff2")}
+${font("Geist", 600, "geist-sans-latin-600-normal.woff2")}
+${font("Geist Mono", 500, "geist-mono-latin-500-normal.woff2")}
 html,body{margin:0;width:1200px;height:630px}
-body{background:var(--tl-paper);color:var(--tl-ink);font-family:var(--tl-font-ui);display:flex;flex-direction:column;justify-content:space-between;padding:72px 80px;box-sizing:border-box}
-.brand{display:flex;align-items:center;gap:18px;font:700 44px var(--tl-font-display)}
-.kick{font:500 24px var(--tl-font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--tl-accent-ink);margin:0 0 18px}
-h1{margin:0;font:700 84px/1.04 var(--tl-font-display);letter-spacing:-0.025em;max-width:1000px}
-.mark{color:var(--tl-accent);background:linear-gradient(transparent 62%,var(--tl-marker) 62%)}
-.spark{display:block;margin:0 0 -8px}
-.foot{display:flex;justify-content:space-between;align-items:center;font:500 26px var(--tl-font-mono);color:var(--tl-ink-2)}
-.chip{white-space:nowrap;background:var(--tl-accent);color:var(--tl-on-accent);font:500 26px var(--tl-font-ui);padding:14px 26px;border-radius:var(--tl-radius-control)}
+body{background:var(--tl-paper);color:var(--tl-ink);font-family:var(--tl-font-sans);display:flex;flex-direction:column;justify-content:space-between;padding:72px 80px;box-sizing:border-box}
+.brand{font:600 40px var(--tl-font-sans);letter-spacing:-0.02em}
+.brand span{color:var(--tl-ink-2);font-weight:400}
+h1{margin:0;font:500 76px/1.08 var(--tl-font-sans);letter-spacing:-0.03em;max-width:980px}
+h1 em{font-style:normal;color:var(--tl-ink-2)}
+.search{display:flex;align-items:center;height:76px;padding:0 28px;border:2px solid var(--tl-line);border-radius:16px;background:var(--tl-card);font:400 28px var(--tl-font-sans);color:var(--tl-ink-3);max-width:760px}
+.foot{display:flex;gap:14px;align-items:center;font:500 24px var(--tl-font-mono);color:var(--tl-ink-2)}
+.age{display:inline-flex;align-items:center;gap:8px;padding:4px 14px;border-radius:999px;color:var(--tl-long);background:var(--tl-long-bg)}
+.age::before{content:"";width:10px;height:10px;border-radius:50%;background:currentColor}
 </style></head><body>
-<div class="brand"><svg width="64" height="64" viewBox="0 0 56 56"><rect width="56" height="56" rx="12" fill="var(--tl-ink)"/><rect x="10" y="30" width="36" height="12" rx="2" fill="var(--tl-accent)"/><text x="28" y="38" text-anchor="middle" font-family="Fraunces" font-weight="700" font-size="34" fill="var(--tl-paper)">;</text></svg>tl;da</div>
-<div><p class="kick">Job Market Index</p><h1>How long do tech jobs stay <span class="mark">open</span>?</h1></div>
-<svg class="spark" width="1056" height="120" viewBox="-8 0 1056 120" aria-hidden="true"><path d="M0 96 L90 88 L180 92 L270 70 L360 74 L450 52 L540 58 L630 40 L720 46 L810 24 L900 30 L1040 12" fill="none" stroke="var(--tl-series)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="1040" cy="12" r="11" fill="var(--tl-accent)" stroke="var(--tl-paper)" stroke-width="4"/></svg>
-<div class="foot"><span>Counted from public job boards</span><span class="chip">tlda.app</span></div>
+<div class="brand">tl;da <span>job market index</span></div>
+<div><h1>Look up a company before you apply. <em>See how long its jobs stay posted.</em></h1></div>
+<div style="display:flex;flex-direction:column;gap:28px"><div class="search">Company name, like Stripe</div>
+<div class="foot"><span class="age">412 days</span><span>open · tlda.app</span></div></div>
 </body></html>`;
 
 const browser = await chromium.launch();

@@ -1,23 +1,24 @@
 import { useEffect, useState } from "react";
 import type { CompanyDetail, PostingSummary } from "@tlda/shared";
-import { usePaged, useApi } from "../api";
+import { usePaged, useApi, type PagedState } from "../api";
 import { BarChart } from "../charts/BarChart";
 import { ChartFigure } from "../charts/ChartFigure";
 import { DataTable } from "../charts/DataTable";
 import { LineChart } from "../charts/LineChart";
+import { RangeBar, spanOn } from "../components/PayRange";
 import { PostingsTable } from "../components/PostingsTable";
 import {
+  AgeStack,
   Async,
   Empty,
   ErrorState,
-  Eyebrow,
+  Fact,
+  Facts,
   Loading,
-  PAGE,
-  SectionHeading,
-  Stat,
-  StatGrid,
+  PageHead,
+  Section,
 } from "../components/ui";
-import { ATS_NAMES, fmtDate, fmtDays, fmtInt, fmtMoney, plural } from "../format";
+import { ATS_NAMES, fmtDate, fmtDays, fmtInt, fmtMoney, fmtNet, fmtPct, plural } from "../format";
 import { useTitle } from "../nav";
 import { roleLabel } from "../roles";
 import { NotFoundView } from "./NotFound";
@@ -36,14 +37,17 @@ export default function Company({ slug }: { slug: string }) {
   if (detail.status === "error" && detail.failure.kind === "not_found")
     return <NotFoundView what="company" />;
   return (
-    <div className={`${PAGE} pt-8 md:pt-12 flex flex-col gap-12 md:gap-16`}>
-      <Async
-        state={detail}
-        loading={<Loading className="h-[calc(var(--tl-space-8)*30)]" label="Loading company" />}
-      >
-        {(d) => <CompanyView d={d} />}
-      </Async>
-    </div>
+    <Async
+      state={detail}
+      loading={
+        <>
+          <PageHead title="Company" />
+          <Loading className="h-[calc(var(--tl-space-8)*20)]" label="Loading company" />
+        </>
+      }
+    >
+      {(d) => <CompanyView d={d} />}
+    </Async>
   );
 }
 
@@ -63,150 +67,165 @@ function useFeedLink(href: string, title: string) {
 function CompanyView({ d }: { d: CompanyDetail }) {
   const { company, series } = d;
   useFeedLink(d.feed_url, `${company.name} postings`);
+  const [showClosed, setShowClosed] = useState(false);
+  const base = `/v1/companies/${company.slug}/postings?status=`;
+  const open = usePaged<PostingSummary>(`${base}open`);
+  const closed = usePaged<PostingSummary>(showClosed ? `${base}closed` : null);
   const opened = series.reduce((s, r) => s + r.opened, 0);
-  const closed = series.reduce((s, r) => s + r.closed, 0);
+  const closedN = series.reduce((s, r) => s + r.closed, 0);
+  const reposted = series.reduce((s, r) => s + r.reposted, 0);
   const latest = series[series.length - 1];
   const status = company.last_status && company.last_status !== "ok" ? company.last_status : null;
+  const ats = ATS_NAMES[company.ats] ?? company.ats;
+  const net = opened - closedN;
+  const ageDays =
+    open.state.status === "ok" && !open.hasMore && open.items.length > 0
+      ? open.items.map((p) => p.days_open)
+      : null;
   return (
     <>
-      <header className="flex flex-col gap-4 max-w-4xl">
-        <Eyebrow accent>Company · {ATS_NAMES[company.ats] ?? company.ats} board</Eyebrow>
-        <h1 className="m-0 display text-hero leading-[1.04]">{company.name}</h1>
-        <p className="m-0 text-xl text-ink-2 max-w-prose">
-          {company.open_count === 0 ? (
-            <>No open roles on its board right now.</>
-          ) : (
-            <>
-              <span className="font-display font-bold text-accent">
-                {plural(company.open_count, "open role")}
-              </span>
-              {latest?.median_days_open != null && (
-                <>
-                  , open a median of{" "}
-                  <span className="font-display font-bold text-ink">
-                    {fmtDays(latest.median_days_open)}
-                  </span>
-                </>
-              )}
-              .
-            </>
-          )}
-        </p>
-        <p className="m-0 text-sm text-graphite flex flex-wrap items-center gap-x-4">
-          {company.domain && (
-            <a
-              href={`https://${company.domain}`}
-              rel="noopener noreferrer"
-              target="_blank"
-              className="link inline-flex items-center min-h-touch"
-            >
-              {company.domain}
-              <span className="sr-only"> (opens in a new tab)</span>
+      <PageHead
+        crumb={
+          <>
+            <a href="/">Companies</a> / {company.name}
+          </>
+        }
+        title={company.name}
+        sub={
+          <>
+            {company.domain && (
+              <>
+                <a href={`https://${company.domain}`} rel="noopener noreferrer" target="_blank">
+                  {company.domain}
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+                {" · "}
+              </>
+            )}
+            Board on {ats} · Tracked since {fmtDate(company.tracked_since)}
+            {company.last_ok_at && <> · Last checked {fmtDate(company.last_ok_at)}</>}
+            {" · "}
+            <a href={d.feed_url}>
+              Follow (Atom)
+              <span className="sr-only"> for {company.name}</span>
             </a>
-          )}
-          <span>Board on {ATS_NAMES[company.ats] ?? company.ats}</span>
-          <span>Tracked since {fmtDate(company.tracked_since)}</span>
-          {company.last_ok_at && <span>Last checked {fmtDate(company.last_ok_at)}</span>}
-        </p>
+          </>
+        }
+      >
         {status && (
-          <p className="m-0 text-ink bg-accent-soft border-l-4 border-accent px-4 py-3 rounded-control">
+          <p className="notice mt-4 max-w-prose">
             {STATUS_TEXT[status] ?? "The last check did not finish."}
           </p>
         )}
-      </header>
+      </PageHead>
 
-      <StatGrid label={`${company.name} numbers`}>
-        <Stat label="Open now" value={fmtInt(company.open_count)} />
-        <Stat label={`Opened, last ${series.length} days`} value={fmtInt(opened)} />
-        <Stat label={`Closed, last ${series.length} days`} value={fmtInt(closed)} />
-        <Stat
-          label="Median days open"
-          value={
-            latest?.median_days_open == null ? "—" : fmtInt(Math.round(latest.median_days_open))
-          }
-          hint="Roles open now"
-        />
-      </StatGrid>
+      <Section id="now-h" title="Now" note={latest ? `As of ${fmtDate(latest.day)}.` : undefined}>
+        <Facts label={`${company.name} numbers`}>
+          <Fact label="open postings" value={fmtInt(company.open_count)} />
+          <Fact label="median time open" value={fmtDays(latest?.median_days_open ?? null)} />
+          {series.length > 0 && (
+            <>
+              <Fact
+                label={`net change, ${series.length} days`}
+                value={fmtNet(net)}
+                tone={net > 0 ? "up" : net < 0 ? "down" : undefined}
+              />
+              <Fact label={`reposted, ${series.length} days`} value={fmtInt(reposted)} />
+            </>
+          )}
+          <Fact
+            label="list a pay range"
+            value={fmtPct(latest?.pct_with_salary ?? null)}
+            tone={latest?.pct_with_salary == null ? undefined : "pay-text"}
+          />
+        </Facts>
+      </Section>
 
-      <Roles slug={company.slug} name={company.name} openCount={company.open_count} />
+      {ageDays && (
+        <Section id="age-h" title="How long they've been up" note="Open postings by age.">
+          <AgeStack days={ageDays} />
+        </Section>
+      )}
 
-      <section aria-labelledby="trend-h">
-        <SectionHeading id="trend-h" kicker="Trend">
-          Hiring trend
-        </SectionHeading>
-        <Trend d={d} />
-      </section>
+      <Trend d={d} />
 
-      <section aria-labelledby="pay-h">
-        <SectionHeading id="pay-h" kicker="Pay">
-          Pay by role
-        </SectionHeading>
+      <Roles
+        name={company.name}
+        openCount={company.open_count}
+        showClosed={showClosed}
+        setShowClosed={setShowClosed}
+        list={showClosed ? closed : open}
+      />
+
+      <Section id="pay-h" title="Posted pay by role" note="Roles with 3+ listed ranges.">
         <PayByRole rows={d.salary_by_role} />
-      </section>
-
-      <p className="m-0 text-ink-2 border-t border-rule pt-4">
-        Follow new and closed roles with the{" "}
-        <a href={d.feed_url} className="link font-semibold">
-          Atom feed for {company.name}
-        </a>
-        .
-      </p>
+      </Section>
     </>
   );
 }
 
-function Roles({ slug, name, openCount }: { slug: string; name: string; openCount: number }) {
-  const [showClosed, setShowClosed] = useState(false);
-  const list = usePaged<PostingSummary>(
-    `/v1/companies/${slug}/postings?status=${showClosed ? "closed" : "open"}`,
-  );
+function Roles({
+  name,
+  openCount,
+  showClosed,
+  setShowClosed,
+  list,
+}: {
+  name: string;
+  openCount: number;
+  showClosed: boolean;
+  setShowClosed: (v: boolean) => void;
+  list: PagedState<PostingSummary>;
+}) {
   return (
-    <section aria-labelledby="roles-h">
-      <SectionHeading
-        id="roles-h"
-        aside={
-          <label className="inline-flex items-center gap-3 min-h-touch cursor-pointer text-sm font-medium">
-            <input
-              type="checkbox"
-              checked={showClosed}
-              onChange={(e) => setShowClosed(e.target.checked)}
-              className="w-5 h-5 accent-accent"
-            />
-            <span>Show closed roles</span>
-          </label>
-        }
-      >
-        {showClosed ? "Closed roles" : `Open roles (${fmtInt(openCount)})`}
-      </SectionHeading>
+    <Section
+      id="roles-h"
+      title={showClosed ? "Closed roles" : "Open roles"}
+      note={
+        showClosed
+          ? "Most recently closed first."
+          : `${plural(openCount, "posting")}. Oldest first.`
+      }
+    >
+      <div className="mb-3">
+        <div className="seg" role="group" aria-label="Which postings">
+          <button type="button" aria-pressed={!showClosed} onClick={() => setShowClosed(false)}>
+            Open
+          </button>
+          <button type="button" aria-pressed={showClosed} onClick={() => setShowClosed(true)}>
+            Closed
+          </button>
+        </div>
+      </div>
       {list.state.status === "error" ? (
         <ErrorState failure={list.state.failure} retry={list.state.retry} />
       ) : list.state.status !== "ok" ? (
-        <Loading className="h-[calc(var(--tl-space-8)*12)]" label="Loading roles" />
+        <Loading className="h-[calc(var(--tl-space-8)*12)]" label="Loading postings" />
       ) : list.items.length === 0 ? (
         <Empty>
           {showClosed
-            ? `No closed roles yet at ${name}.`
+            ? `No closed postings yet at ${name}.`
             : `${name} has no open roles on its board right now.`}
         </Empty>
       ) : (
-        <div className="flex flex-col gap-4">
+        <div>
           <PostingsTable
             items={list.items}
             closed={showClosed}
             caption={`${showClosed ? "Closed" : "Open"} roles at ${name}`}
           />
-          <div className="flex items-center gap-4 flex-wrap" aria-live="polite">
-            <span className="text-sm text-graphite">
-              Showing {plural(list.items.length, "role")}.
+          <div className="flex items-center gap-4 flex-wrap mt-3" aria-live="polite">
+            <span className="text-sm text-ink-2">
+              Showing {plural(list.items.length, "posting")}.
             </span>
             {list.hasMore && (
               <button
                 type="button"
-                className="btn-outline"
+                className="more"
                 disabled={list.loadingMore}
                 onClick={list.loadMore}
               >
-                {list.loadingMore ? "Loading…" : "Load more"}
+                {list.loadingMore ? "Loading…" : "Show more"}
               </button>
             )}
             {list.moreFailure && (
@@ -217,7 +236,7 @@ function Roles({ slug, name, openCount }: { slug: string; name: string; openCoun
           </div>
         </div>
       )}
-    </section>
+    </Section>
   );
 }
 
@@ -225,43 +244,49 @@ function Trend({ d }: { d: CompanyDetail }) {
   const s = d.series;
   if (s.length < 2) {
     return (
-      <Empty>
-        {s[0]
-          ? `Tracking began ${fmtDate(s[0].day)}. A trend needs at least two daily summaries.`
-          : "No daily summary yet. It runs just after midnight UTC."}
-      </Empty>
+      <Section id="trend-h" title="Open postings">
+        <Empty>
+          {s[0]
+            ? `Tracking began ${fmtDate(s[0].day)}. A trend needs at least two daily summaries.`
+            : "No daily summary yet. It runs just after midnight UTC."}
+        </Empty>
+      </Section>
     );
   }
   const days = s.map((r) => r.day);
   const range = `${fmtDate(days[0])} to ${fmtDate(days[days.length - 1])}`;
   return (
-    <div className="flex flex-col gap-4">
-      <ChartFigure title="Open roles" note={`Roles open at the end of each day, ${range}.`}>
-        <LineChart
-          days={days}
-          values={s.map((r) => r.open_count)}
-          summary={`Open roles per day, ${range}. From ${s[0]!.open_count} to ${s[s.length - 1]!.open_count}.`}
-        />
-        <DataTable
-          caption={`Open roles per day at ${d.company.name}`}
-          columns={["Day", "Open", "Opened", "Closed", "Reposted"]}
-          rows={s.map((r) => [fmtDate(r.day), r.open_count, r.opened, r.closed, r.reposted])}
-        />
-      </ChartFigure>
-      <ChartFigure title="Opened and closed" note="Roles opened (up) and closed (down) each day.">
-        <BarChart
-          days={days}
-          up={s.map((r) => r.opened)}
-          down={s.map((r) => r.closed)}
-          summary={`Roles opened and closed per day, ${range}.`}
-        />
-        <DataTable
-          caption={`Roles opened and closed per day at ${d.company.name}`}
-          columns={["Day", "Opened", "Closed"]}
-          rows={s.map((r) => [fmtDate(r.day), r.opened, r.closed])}
-        />
-      </ChartFigure>
-    </div>
+    <>
+      <Section id="trend-h" title="Open postings" note={`Last ${s.length} days.`}>
+        <ChartFigure title="Open postings" note={`Postings open at the end of each day, ${range}.`}>
+          <LineChart
+            days={days}
+            values={s.map((r) => r.open_count)}
+            summary={`Open postings per day, ${range}. From ${s[0]!.open_count} to ${s[s.length - 1]!.open_count}.`}
+          />
+          <DataTable
+            caption={`Open postings per day at ${d.company.name}`}
+            columns={["Day", "Open", "Opened", "Closed", "Reposted"]}
+            rows={s.map((r) => [fmtDate(r.day), r.open_count, r.opened, r.closed, r.reposted])}
+          />
+        </ChartFigure>
+      </Section>
+      <Section id="flow-h" title="Opened and closed" note="Per day.">
+        <ChartFigure title="Opened and closed" note="Postings opened and closed each day.">
+          <BarChart
+            days={days}
+            up={s.map((r) => r.opened)}
+            down={s.map((r) => r.closed)}
+            summary={`Postings opened and closed per day, ${range}.`}
+          />
+          <DataTable
+            caption={`Postings opened and closed per day at ${d.company.name}`}
+            columns={["Day", "Opened", "Closed"]}
+            rows={s.map((r) => [fmtDate(r.day), r.opened, r.closed])}
+          />
+        </ChartFigure>
+      </Section>
+    </>
   );
 }
 
@@ -272,46 +297,51 @@ function PayByRole({ rows }: { rows: CompanyDetail["salary_by_role"] }) {
         No role has 3 or more postings with a pay range listed yet.
       </Empty>
     );
+  const min = Math.min(...rows.map((r) => r.low));
+  const max = Math.max(...rows.map((r) => r.high));
   return (
     <div
       role="region"
       aria-label="Listed pay per year, by role (scrolls sideways)"
       tabIndex={0}
-      className="overflow-x-auto"
+      className="scroll"
     >
-      <table className="w-full text-left tabular-nums">
+      <table className="tbl">
         <caption className="sr-only">Listed pay per year, by role</caption>
         <thead>
-          <tr className="border-b border-ink font-mono text-xs uppercase tracking-kicker text-graphite">
-            <th scope="col" className="px-4 py-3 font-medium">
-              Role
+          <tr>
+            <th scope="col">Role</th>
+            <th scope="col" className="hide-sm">
+              Range
             </th>
-            <th scope="col" className="px-4 py-3 font-medium text-right">
-              Postings
+            <th scope="col" className="r">
+              Low to high
             </th>
-            <th scope="col" className="px-4 py-3 font-medium text-right">
-              Low
-            </th>
-            <th scope="col" className="px-4 py-3 font-medium text-right">
+            <th scope="col" className="r">
               Median
             </th>
-            <th scope="col" className="px-4 py-3 font-medium text-right">
-              High
+            <th scope="col" className="r">
+              Postings
             </th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
-            <tr key={r.role} className="border-b border-rule last:border-0">
-              <th scope="row" className="px-4 py-3 font-normal">
-                {roleLabel(r.role)}
-              </th>
-              <td className="px-4 py-3 text-right">{fmtInt(r.n)}</td>
-              <td className="px-4 py-3 text-right">{fmtMoney(r.low)}</td>
-              <td className="px-4 py-3 text-right font-semibold">{fmtMoney(r.median)}</td>
-              <td className="px-4 py-3 text-right">{fmtMoney(r.high)}</td>
-            </tr>
-          ))}
+          {rows.map((r) => {
+            const pos = spanOn(r.low, r.median, r.high, min, max);
+            return (
+              <tr key={r.role}>
+                <td>{roleLabel(r.role)}</td>
+                <td className="hide-sm" style={{ width: "34%" }}>
+                  <RangeBar left={pos.left} right={pos.right} med={pos.med} />
+                </td>
+                <td className="r dim">
+                  {fmtMoney(r.low)}–{fmtMoney(r.high)}
+                </td>
+                <td className="r">{fmtMoney(r.median)}</td>
+                <td className="r dim">{fmtInt(r.n)}</td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

@@ -16,22 +16,30 @@ export function stepActive(current: number, delta: 1 | -1, count: number): numbe
   return (current + delta + count) % count;
 }
 
-function SearchIcon() {
+function SearchIcon({ size }: { size: number }) {
   return (
     <svg
       aria-hidden="true"
       viewBox="0 0 24 24"
-      width="22"
-      height="22"
+      width={size}
+      height={size}
       fill="none"
-      strokeWidth="2.2"
+      stroke="currentColor"
+      strokeWidth="2"
       strokeLinecap="round"
-      className="stroke-ink shrink-0"
+      className="shrink-0"
     >
-      <circle cx="10.5" cy="10.5" r="6.5" />
-      <path d="M15.5 15.5L21 21" />
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
     </svg>
   );
+}
+
+/** True when a key press should be left alone because the visitor is typing somewhere. */
+export function isTypingTarget(el: EventTarget | null): boolean {
+  const t = el as HTMLElement | null;
+  if (!t || !t.tagName) return false;
+  return t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName);
 }
 
 /**
@@ -49,6 +57,18 @@ export function CompanySearch({ variant = "hero" }: { variant?: "hero" | "compac
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const root = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  // "/" jumps to the search box from anywhere on the page, like most sites with a search.
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
+      e.preventDefault();
+      input.current?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
 
   useEffect(() => {
     const t = setTimeout(() => setTerm(q.trim()), SEARCH_DEBOUNCE_MS);
@@ -104,7 +124,7 @@ export function CompanySearch({ variant = "hero" }: { variant?: "hero" | "compac
   return (
     <div
       ref={root}
-      className="relative w-full"
+      className={`relative w-full ${hero ? "" : "flex-1 max-w-[300px] max-md:max-w-none max-md:basis-full max-md:order-3"}`}
       onBlur={(e) => {
         if (!root.current?.contains(e.relatedTarget as Node | null)) {
           setOpen(false);
@@ -120,20 +140,14 @@ export function CompanySearch({ variant = "hero" }: { variant?: "hero" | "compac
           const target = shown[active] ?? shown[0];
           if (target) pick(target.slug);
         }}
-        className="flex flex-col gap-2"
       >
-        <label htmlFor={inputId} className={hero ? "kicker-accent" : "sr-only"}>
+        <label htmlFor={inputId} className="sr-only">
           Search companies
         </label>
-        <div
-          className={`flex items-center bg-card border-ink rounded-control focus-within:shadow-focus ${
-            hero
-              ? "border-2 pl-4 pr-2 gap-3 min-h-[calc(var(--tl-touch)*1.5)]"
-              : "border pl-3 pr-2 gap-2 min-h-touch"
-          }`}
-        >
-          <SearchIcon />
+        <div className={hero ? "search" : "mini"}>
+          <SearchIcon size={hero ? 18 : 15} />
           <input
+            ref={input}
             id={inputId}
             type="text"
             role="combobox"
@@ -143,6 +157,7 @@ export function CompanySearch({ variant = "hero" }: { variant?: "hero" | "compac
             autoComplete="off"
             spellCheck={false}
             placeholder={hero ? "Company name, like Stripe" : "Search companies"}
+            aria-keyshortcuts="/"
             aria-expanded={listOpen}
             aria-controls={listId}
             aria-autocomplete="list"
@@ -155,15 +170,10 @@ export function CompanySearch({ variant = "hero" }: { variant?: "hero" | "compac
             }}
             onFocus={() => setOpen(true)}
             onKeyDown={onKeyDown}
-            className={`min-w-0 flex-1 bg-transparent text-ink placeholder:text-graphite outline-none focus-visible:shadow-none ${
-              hero ? "text-xl min-h-[calc(var(--tl-touch)*1.5)]" : "text-md min-h-touch"
-            }`}
           />
-          {hero && (
-            <button type="submit" className="btn-primary">
-              Look up
-            </button>
-          )}
+          <kbd aria-hidden="true" className="hidden sm:inline-block">
+            /
+          </kbd>
         </div>
       </form>
 
@@ -172,14 +182,9 @@ export function CompanySearch({ variant = "hero" }: { variant?: "hero" | "compac
       </div>
 
       {(listOpen || showNote) && (
-        <div className="absolute z-30 left-0 right-0 top-full mt-2 bg-card border border-ink rounded-card shadow-menu overflow-hidden">
+        <div className="sugg">
           {listOpen && (
-            <ul
-              id={listId}
-              role="listbox"
-              aria-label="Matching companies"
-              className="m-0 p-0 list-none"
-            >
+            <ul id={listId} role="listbox" aria-label="Matching companies">
               {shown.map((c, i) => (
                 <li
                   key={c.slug}
@@ -189,26 +194,18 @@ export function CompanySearch({ variant = "hero" }: { variant?: "hero" | "compac
                   onMouseDown={(e) => e.preventDefault()}
                   onMouseEnter={() => setActive(i)}
                   onClick={() => pick(c.slug)}
-                  className={`flex items-center justify-between gap-4 min-h-touch px-4 py-2 cursor-pointer border-b border-rule last:border-0 ${
-                    i === active ? "bg-accent-soft" : ""
-                  }`}
                 >
-                  <span className="min-w-0 flex flex-col">
-                    <span className="font-semibold truncate">{c.name}</span>
-                    {c.domain && <span className="text-xs text-graphite truncate">{c.domain}</span>}
-                  </span>
-                  <span className="text-sm text-ink-2 tabular-nums whitespace-nowrap">
-                    {plural(c.open_count, "open role")}
-                  </span>
+                  <span className="truncate">{c.name}</span>
+                  <small>{c.open_count} open</small>
                 </li>
               ))}
             </ul>
           )}
           {showNote && (
-            <p aria-hidden={res.status === "ok"} className="m-0 px-4 py-3 text-ink-2">
+            <p aria-hidden={res.status === "ok"} className="px-4 py-3 text-ink-2">
               {message}{" "}
               {res.status === "error" && (
-                <button type="button" onClick={res.retry} className="underline min-h-touch px-2">
+                <button type="button" onClick={res.retry} className="link min-h-touch px-2">
                   Try again
                 </button>
               )}
