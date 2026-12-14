@@ -34,7 +34,7 @@ describe("deploy:check", () => {
 });
 
 describe("committed config", () => {
-  it("only the pre-deploy database_id placeholder fails today", () => {
-    expect(checks(toml)).toEqual(["database_id"]);
+  it("passes with the production database_id committed (I4)", () => {
+    expect(checks(toml)).toEqual([]);
   });
 });
