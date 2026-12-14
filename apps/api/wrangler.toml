@@ -29,7 +29,7 @@ upstream_protocol = "http"
 [[d1_databases]]
 binding = "DB"
 database_name = "tlda"
-database_id = "REPLACE_AFTER_wrangler_d1_create"   # `wrangler d1 create tlda`
+database_id = "a45bd4e2-b36d-4a65-9c56-06807115ae20"   # `wrangler d1 create tlda`
 migrations_dir = "migrations"
 
 # Cron jobs (2 of the 5 free Cron Triggers): hourly crawl dispatch, and one daily run at 00:30 UTC that does
