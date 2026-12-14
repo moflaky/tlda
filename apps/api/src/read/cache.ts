@@ -110,11 +110,12 @@ export function makeCached(deps: ReadDeps) {
 
       const res = c.res;
       if (res.status === 200) {
+        // Store the body before the per-request debug headers are added, so a hit never repeats a stale count.
+        const stored = cache ? res.clone() : null;
         res.headers.set("cache-control", browser);
         res.headers.set("x-cache", "miss");
         res.headers.set("x-d1-rows-read", String(rd.rows));
-        if (cache) {
-          const stored = res.clone();
+        if (cache && stored) {
           stored.headers.set("cache-control", `public, max-age=${ttl}`);
           const put = cache.put(key, stored).catch(() => undefined);
           try {
