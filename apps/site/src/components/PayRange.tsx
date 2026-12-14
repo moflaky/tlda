@@ -18,23 +18,29 @@ export function PayRange({
   p50,
   p75,
   n,
+  large = false,
+  note,
 }: {
   p25: number;
   p50: number;
   p75: number;
   n: number;
+  /** The pay checker's big version: taller track, bigger figures. */
+  large?: boolean;
+  /** Replaces the default "From N postings" line. */
+  note?: string;
 }) {
   const pos = rangePositions(p25, p50, p75);
   return (
     <div className="flex flex-col gap-5">
-      <div aria-hidden="true" className="relative h-10">
+      <div aria-hidden="true" className={`relative ${large ? "h-16" : "h-10"}`}>
         <div className="absolute inset-x-0 top-1/2 h-px bg-rule-strong" />
         <div
-          className="absolute top-1/2 -translate-y-1/2 h-4 bg-series rounded-chip"
+          className={`absolute top-1/2 -translate-y-1/2 ${large ? "h-7" : "h-4"} bg-series rounded-chip`}
           style={{ left: `${pos.p25}%`, width: `${pos.p75 - pos.p25}%` }}
         />
         <div
-          className="absolute top-0 h-10 w-1 -ml-0.5 bg-accent rounded-chip"
+          className={`absolute top-0 ${large ? "h-16" : "h-10"} w-1 -ml-0.5 bg-accent rounded-chip`}
           style={{ left: `${pos.p50}%` }}
         />
       </div>
@@ -48,12 +54,16 @@ export function PayRange({
         ).map(([label, v, tone]) => (
           <div key={label} className="flex flex-col gap-1">
             <dt className="order-2 text-sm text-ink-2">{label}</dt>
-            <dd className={`order-1 m-0 num text-2xl md:text-3xl ${tone}`}>{fmtMoney(v)}</dd>
+            <dd
+              className={`order-1 m-0 num ${large ? "text-2xl sm:text-stat" : "text-2xl md:text-3xl"} ${tone}`}
+            >
+              {fmtMoney(v)}
+            </dd>
           </div>
         ))}
       </dl>
       <p className="m-0 text-sm text-graphite">
-        From {fmtInt(n)} postings with a pay range listed. Per year.
+        {note ?? `From ${fmtInt(n)} postings with a pay range listed. Per year.`}
       </p>
     </div>
   );
