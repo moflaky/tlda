@@ -3,7 +3,19 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Fonts are bundled (no runtime CDN): postcss.config.js strips the Google Fonts @import in tokens.css. */
+/* Fonts are bundled (no runtime CDN). Fraunces carries headlines and big numbers (2 weights). */
+@font-face {
+  font-family: "Fraunces";
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/fraunces-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Fraunces";
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/fraunces-latin-700-normal.woff2") format("woff2");
+}
 @font-face {
   font-family: "Inter";
   font-weight: 400;
@@ -21,18 +33,6 @@
   font-weight: 600;
   font-display: swap;
   src: url("./fonts/inter-latin-600-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Inter";
-  font-weight: 700;
-  font-display: swap;
-  src: url("./fonts/inter-latin-700-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Space Grotesk";
-  font-weight: 700;
-  font-display: swap;
-  src: url("./fonts/space-grotesk-latin-700-normal.woff2") format("woff2");
 }
 @font-face {
   font-family: "JetBrains Mono";
@@ -71,30 +71,59 @@
   summary::-webkit-details-marker {
     display: none;
   }
+  ::selection {
+    background: var(--tl-marker);
+  }
 }
 
 @layer components {
-  /* Highlighter stroke under a word (light: solid yellow; dark: translucent marker). */
+  /* Highlighter stroke behind the key number. */
   .mark-under {
-    background: linear-gradient(transparent 60%, var(--tl-marker) 60%);
+    background: linear-gradient(transparent 62%, var(--tl-marker) 62%);
+  }
+  /* Small caps label above a headline. */
+  .kicker {
+    @apply m-0 font-mono font-medium text-xs uppercase tracking-kicker text-graphite;
+  }
+  .kicker-accent {
+    @apply kicker text-accent-ink;
+  }
+  /* Serif display type: headlines and big numbers. */
+  .display {
+    @apply font-display font-bold tracking-tight;
+    font-variant-numeric: lining-nums;
+  }
+  .num {
+    @apply font-display font-bold tabular-nums leading-none;
+    font-variant-numeric: lining-nums tabular-nums;
   }
   .btn {
     @apply inline-flex items-center justify-center gap-2 min-h-touch px-5 rounded-control font-semibold no-underline;
   }
   .btn-primary {
+    @apply btn bg-accent text-on-accent hover:bg-accent-ink;
+  }
+  .btn-dark {
     @apply btn bg-ink text-paper;
   }
   .btn-outline {
-    @apply btn border border-ink text-ink;
+    @apply btn border border-ink text-ink hover:bg-frame;
   }
   .link {
-    @apply underline decoration-rule-strong hover:decoration-ink;
+    @apply underline decoration-rule-strong hover:decoration-accent hover:text-accent-ink;
   }
   .field {
     @apply min-h-touch w-full bg-card text-ink border border-rule-strong rounded-control px-3;
   }
+  .chip {
+    @apply inline-flex items-center min-h-touch px-4 rounded-chip border border-rule-strong text-sm font-medium text-ink no-underline hover:bg-frame hover:border-ink;
+  }
+  /* Section opener: a heavy rule, then the heading. */
+  .section-rule {
+    @apply border-t-2 border-ink pt-3;
+  }
   .prose-legal h2 {
-    @apply font-display font-bold text-xl mt-8 mb-2;
+    @apply font-display font-bold text-xl mt-10 mb-2 pt-4 border-t border-rule;
   }
   .prose-legal p,
   .prose-legal li {
@@ -104,7 +133,7 @@
     @apply list-disc pl-6;
   }
   .prose-legal a {
-    @apply underline text-ink;
+    @apply underline text-ink hover:text-accent-ink;
   }
 }
 
@@ -118,6 +147,11 @@
     stroke-dashoffset: 0;
   }
 }
+@keyframes tl-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
 /* Motion only when the visitor has not asked for less. */
 @media (prefers-reduced-motion: no-preference) {
   .skeleton {
@@ -127,5 +161,9 @@
     stroke-dasharray: 1;
     stroke-dashoffset: 1;
     animation: tl-draw 700ms ease-out forwards;
+  }
+  .bar-grow {
+    transform-origin: left center;
+    animation: tl-grow 600ms ease-out backwards;
   }
 }
