@@ -10,5 +10,3 @@ apps/api/wrangler.toml
 .mcp.json
 docs
 *.md
-docs/design/canvas/*.html
-docs/design/canvas/*.json
