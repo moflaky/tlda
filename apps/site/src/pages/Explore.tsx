@@ -194,8 +194,7 @@ function Result({ d }: { d: ExploreData }) {
         {change !== null && (
           <Fact
             label={`open, vs ${s.length - 1} days ago`}
-            value={`${change > 0 ? "+" : change < 0 ? "−" : ""}${Math.abs(change).toFixed(1)}%`}
-            tone={change > 0 ? "up" : change < 0 ? "down" : undefined}
+            value={`${change > 0 ? "▲ " : change < 0 ? "▼ " : ""}${Math.abs(change).toFixed(1)}%`}
           />
         )}
         <Fact

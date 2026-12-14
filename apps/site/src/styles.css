@@ -727,7 +727,8 @@
     color: var(--tl-ink-2);
   }
   .big dd {
-    font: 500 var(--tl-text-2xl) / 1.15 var(--tl-font-mono);
+    font: 500 var(--tl-text-2xl) / 1.15 var(--tl-font-sans);
+    font-variant-numeric: tabular-nums;
     color: var(--tl-ink);
     letter-spacing: -0.02em;
   }
@@ -762,7 +763,8 @@
     flex-direction: column-reverse;
   }
   .facts dd {
-    font: 500 var(--tl-text-xl) / 1.1 var(--tl-font-mono);
+    font: 500 var(--tl-text-xl) / 1.1 var(--tl-font-sans);
+    font-variant-numeric: tabular-nums;
     letter-spacing: -0.02em;
   }
   .facts dt {
@@ -800,8 +802,9 @@
   }
   .seg [aria-pressed="true"],
   .seg [aria-current="true"] {
-    background: var(--tl-ink);
-    color: var(--tl-paper);
+    background: var(--tl-accent-soft);
+    color: var(--tl-ink);
+    font-weight: 500;
   }
   .field {
     display: inline-flex;

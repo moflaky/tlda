@@ -125,11 +125,7 @@ function CompanyView({ d }: { d: CompanyDetail }) {
           <Fact label="median time open" value={fmtDays(latest?.median_days_open ?? null)} />
           {series.length > 0 && (
             <>
-              <Fact
-                label={`net change, ${series.length} days`}
-                value={fmtNet(net)}
-                tone={net > 0 ? "up" : net < 0 ? "down" : undefined}
-              />
+              <Fact label={`net change, ${series.length} days`} value={fmtNet(net)} />
               <Fact label={`reposted, ${series.length} days`} value={fmtInt(reposted)} />
             </>
           )}
