@@ -4,8 +4,7 @@ import {
   detectAts,
   isUnsupportedAts,
   listEndpoint,
-  slugGuesses,
-} from "../../src/careers";
+} from "../../src/crawl";
 
 describe("detectAts", () => {
   it.each([
@@ -74,7 +73,7 @@ describe("endpoints and slugs", () => {
       "https://api.lever.co/v0/postings/palantir?mode=json",
     );
     expect(listEndpoint({ provider: "ashby", token: "ramp" })).toBe(
-      "https://api.ashbyhq.com/posting-api/job-board/ramp",
+      "https://api.ashbyhq.com/posting-api/job-board/ramp?includeCompensation=true",
     );
   });
 
@@ -88,11 +87,5 @@ describe("endpoints and slugs", () => {
     const url = listEndpoint({ provider: "greenhouse", token: "a/../b?x=1#frag" });
     expect(url).toBe("https://boards-api.greenhouse.io/v1/boards/a%2F..%2Fb%3Fx%3D1%23frag/jobs");
     expect(new URL(url).pathname.split("/")).toHaveLength(5);
-  });
-
-  it("guesses joined and hyphenated slugs, at most two", () => {
-    expect(slugGuesses("acme logistics")).toEqual(["acmelogistics", "acme-logistics"]);
-    expect(slugGuesses("acme logistics group")).toHaveLength(2);
-    expect(slugGuesses("ramp")).toEqual(["ramp"]);
   });
 });

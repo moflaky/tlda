@@ -3,7 +3,7 @@ import type { Env } from "./env";
 import { apiError, HttpError } from "./lib/errors";
 import { nowIso } from "./lib/clock";
 import { applyDevClock } from "./lib/devClock";
-import { runCareersCron } from "./careers";
+import { handleCrawlBatch, runDispatchCron } from "./crawl";
 import { purge, report } from "./cron";
 
 export function createApp() {
@@ -31,7 +31,7 @@ const app = createApp();
 export const CRONS = {
   purge: "0 8 * * *",
   report: "15 8 * * *",
-  careers: "20 * * * *",
+  dispatch: "5 * * * *",
 } as const;
 
 export async function runScheduled(
@@ -41,8 +41,8 @@ export async function runScheduled(
 ): Promise<void> {
   applyDevClock(env);
   switch (event.cron) {
-    case CRONS.careers:
-      await runCareersCron(env);
+    case CRONS.dispatch:
+      await runDispatchCron(env);
       return;
     case CRONS.purge:
       await purge(env);
@@ -59,5 +59,9 @@ export default {
   fetch: app.fetch,
   scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil(runScheduled(event, env, ctx));
+  },
+  async queue(batch: MessageBatch<unknown>, env: Env) {
+    applyDevClock(env);
+    await handleCrawlBatch(batch, env);
   },
 } satisfies ExportedHandler<Env>;

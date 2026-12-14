@@ -1,0 +1,414 @@
+/**
+ * The diff engine: current D1 rows + a successful board fetch + a timestamp in, a list of writes and events
+ * out. Pure (no D1, no clock, no network) so every row of the I1-DESIGN diff table is unit-testable.
+ * Only called after a SUCCESSFUL fetch; a failed or too_large crawl never reaches it, so it closes nothing.
+ */
+import { CRAWL, normalizeLocation, normalizeTitle, type PostingEventKind } from "@tlda/shared";
+import { textPay } from "./compensation";
+import { NO_SALARY, type FetchedJob, type SalaryFields } from "./types";
+
+const DAY_MS = 86_400_000;
+
+/** The columns of a stored posting the diff reads (snake_case = the D1 row as returned). */
+export interface ExistingPosting {
+  id: number;
+  ats_job_id: string;
+  title: string;
+  title_norm: string;
+  department: string | null;
+  location_raw: string | null;
+  location_norm: string | null;
+  employment_type: string | null;
+  salary_min: number | null;
+  salary_max: number | null;
+  salary_currency: string | null;
+  salary_period: "year" | "month" | "hour" | null;
+  salary_source: "structured" | "parsed" | "none";
+  detail_status: "pending" | "done" | "n/a";
+  change_hash: string;
+  missing_since: string | null;
+  closed_at: string | null;
+}
+
+export const EXISTING_COLUMNS =
+  "id, ats_job_id, title, title_norm, department, location_raw, location_norm, employment_type, " +
+  "salary_min, salary_max, salary_currency, salary_period, salary_source, detail_status, change_hash, " +
+  "missing_since, closed_at";
+
+/** A posting's tracked and derived columns, ready to bind. */
+export interface PostingFields {
+  title: string;
+  title_norm: string;
+  department: string | null;
+  location_raw: string | null;
+  location_norm: string | null;
+  remote: 0 | 1 | null;
+  employment_type: string | null;
+  salary_min: number | null;
+  salary_max: number | null;
+  salary_currency: string | null;
+  salary_period: "year" | "month" | "hour" | null;
+  salary_source: "structured" | "parsed" | "none";
+  detail_status: "pending" | "done" | "n/a";
+  url: string;
+  change_hash: string;
+}
+
+export interface PostingInsert extends PostingFields {
+  ats_job_id: string;
+  posted_at: string | null;
+  first_seen_at: string;
+  repost_of_id: number | null;
+  baseline: 0 | 1;
+}
+
+export interface PostingUpdate extends PostingFields {
+  id: number;
+}
+
+export interface DiffEvent {
+  /** The posting's ATS id; the writer joins it to the posting row. */
+  job: string;
+  kind: PostingEventKind;
+  at: string;
+  detail: string | null;
+}
+
+export interface DiffStats {
+  seen: number;
+  opened: number;
+  closed: number;
+  edited: number;
+  reposted: number;
+  reopened: number;
+  enriched: number;
+}
+
+export interface DiffResult {
+  inserts: PostingInsert[];
+  updates: PostingUpdate[];
+  /** Posting ids: set `missing_since = now`. */
+  markMissing: number[];
+  /** Posting ids: seen again after one miss, `missing_since = NULL`. */
+  clearMissing: number[];
+  /** Posting ids: second consecutive miss, `closed_at = missing_since`. */
+  closes: number[];
+  /** Posting ids of closed postings that reappeared: `closed_at = NULL, missing_since = NULL`. */
+  reopens: number[];
+  events: DiffEvent[];
+  /** Open postings after these writes (missing-once ones are still open). */
+  openCount: number;
+  stats: DiffStats;
+}
+
+/** What the Greenhouse detail call found for one posting. */
+export type DetailOutcome = SalaryFields | "n/a";
+
+export interface DiffInput {
+  existing: ExistingPosting[];
+  fetched: FetchedJob[];
+  /** Detail results by ATS job id, for postings whose pay was fetched this run. */
+  details?: ReadonlyMap<string, DetailOutcome>;
+  now: Date;
+  /** True on the company's first successful crawl: everything inserted is baseline. */
+  baselineCrawl: boolean;
+  /** `greenhouse` list jobs carry no pay; their detail_status starts `pending`. */
+  ats: "greenhouse" | "lever" | "ashby";
+}
+
+/* ───────────── hashing (sync: the crawl has a 10 ms CPU budget) ───────────── */
+
+function cyrb(str: string, seed: number): number {
+  let h1 = 0xdeadbeef ^ seed;
+  let h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0; i < str.length; i++) {
+    const c = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+}
+
+/** 106-bit non-cryptographic hash as hex; only used to notice that tracked fields changed. */
+export function hashFields(parts: readonly (string | number | null)[]): string {
+  const s = JSON.stringify(parts);
+  return cyrb(s, 0).toString(16).padStart(14, "0") + cyrb(s, 1).toString(16).padStart(14, "0");
+}
+
+type Tracked = Pick<
+  PostingFields,
+  | "title"
+  | "department"
+  | "location_raw"
+  | "employment_type"
+  | "salary_min"
+  | "salary_max"
+  | "salary_currency"
+  | "salary_period"
+>;
+
+/** Tracked fields for change_hash: title, department, location, employment type, pay. Nothing else. */
+export function changeHash(t: Tracked): string {
+  return hashFields([
+    t.title,
+    t.department,
+    t.location_raw,
+    t.employment_type,
+    t.salary_min,
+    t.salary_max,
+    t.salary_currency,
+    t.salary_period,
+  ]);
+}
+
+/* ───────────── helpers ───────────── */
+
+/** Which postings need a Greenhouse detail call: new ids and stored postings still `pending`. Newest first. */
+export function pendingDetailCandidates(
+  existing: readonly ExistingPosting[],
+  fetched: readonly FetchedJob[],
+  limit: number,
+): FetchedJob[] {
+  const byId = new Map(existing.map((r) => [r.ats_job_id, r]));
+  const out = fetched.filter((j) => {
+    const row = byId.get(j.id);
+    return row ? row.closed_at === null && row.detail_status === "pending" : true;
+  });
+  const ts = (j: FetchedJob) => (j.postedAt ? Date.parse(j.postedAt) : 0);
+  out.sort((a, b) => ts(b) - ts(a) || Number(b.id) - Number(a.id) || (a.id < b.id ? 1 : -1));
+  return out.slice(0, Math.max(0, limit));
+}
+
+function salaryFor(
+  job: FetchedJob,
+  row: ExistingPosting | undefined,
+  detail: DetailOutcome | undefined,
+): { s: SalaryFields; detailStatus: "pending" | "done" | "n/a" } {
+  const fromRow = (): SalaryFields =>
+    row
+      ? {
+          min: row.salary_min,
+          max: row.salary_max,
+          currency: row.salary_currency,
+          period: row.salary_period,
+          source: row.salary_source,
+        }
+      : NO_SALARY;
+
+  if (job.salary) return { s: job.salary, detailStatus: row?.detail_status ?? "n/a" };
+  if (job.salary === null) {
+    // The list carries pay fields and this posting has no structured pay.
+    if (row) {
+      const cur = fromRow();
+      return { s: cur.source === "structured" ? NO_SALARY : cur, detailStatus: row.detail_status };
+    }
+    return { s: textFromJob(job), detailStatus: "n/a" };
+  }
+  // undefined: Greenhouse. Pay arrives through the detail call.
+  const pending = !row || row.detail_status === "pending";
+  if (pending && detail !== undefined) {
+    return detail === "n/a"
+      ? { s: NO_SALARY, detailStatus: "n/a" }
+      : { s: detail, detailStatus: "done" };
+  }
+  return { s: fromRow(), detailStatus: row ? row.detail_status : "pending" };
+}
+
+function textFromJob(job: FetchedJob): SalaryFields {
+  return textPay(job.salaryText);
+}
+
+function buildFields(
+  job: FetchedJob,
+  row: ExistingPosting | undefined,
+  detail: DetailOutcome | undefined,
+): PostingFields {
+  const { s, detailStatus } = salaryFor(job, row, detail);
+  const loc = job.locationRaw ? normalizeLocation(job.locationRaw) : null;
+  const remote: 0 | 1 | null = job.remoteHint ? 1 : loc ? (loc.remote ? 1 : 0) : null;
+  const f: PostingFields = {
+    title: job.title,
+    title_norm: normalizeTitle(job.title),
+    department: job.department,
+    location_raw: job.locationRaw,
+    location_norm: loc ? loc.norm : null,
+    remote,
+    employment_type: job.employmentType,
+    salary_min: s.min,
+    salary_max: s.max,
+    salary_currency: s.currency,
+    salary_period: s.period,
+    salary_source: s.source,
+    detail_status: detailStatus,
+    url: job.url,
+    change_hash: "",
+  };
+  f.change_hash = changeHash(f);
+  return f;
+}
+
+const salaryOf = (t: {
+  salary_min: number | null;
+  salary_max: number | null;
+  salary_currency: string | null;
+  salary_period: string | null;
+}) => ({
+  min: t.salary_min,
+  max: t.salary_max,
+  currency: t.salary_currency,
+  period: t.salary_period,
+});
+
+/** Changed tracked fields: names for all, old → new values only for title, location, department, salary. */
+function editDetail(
+  row: ExistingPosting,
+  next: PostingFields,
+  includeSalary: boolean,
+): string | null {
+  const fields: string[] = [];
+  const changes: Record<string, [unknown, unknown]> = {};
+  const check = (name: string, a: unknown, b: unknown, show: boolean) => {
+    if (JSON.stringify(a) === JSON.stringify(b)) return;
+    fields.push(name);
+    if (show) changes[name] = [a, b];
+  };
+  check("title", row.title, next.title, true);
+  check("department", row.department, next.department, true);
+  check("location", row.location_raw, next.location_raw, true);
+  check("employment_type", row.employment_type, next.employment_type, false);
+  if (includeSalary) check("salary", salaryOf(row), salaryOf(next), true);
+  return fields.length ? JSON.stringify({ fields, changes }) : null;
+}
+
+/* ───────────── the diff ───────────── */
+
+export function diffBoard(input: DiffInput): DiffResult {
+  const { existing, now, baselineCrawl } = input;
+  const nowIso = now.toISOString();
+  const cutoff = now.getTime() - CRAWL.repostWindowDays * DAY_MS;
+  const details = input.details ?? new Map<string, DetailOutcome>();
+
+  // One entry per ATS id, first wins.
+  const fetched: FetchedJob[] = [];
+  const fetchedIds = new Set<string>();
+  for (const j of input.fetched) {
+    if (fetchedIds.has(j.id)) continue;
+    fetchedIds.add(j.id);
+    fetched.push(j);
+  }
+
+  const byId = new Map<string, ExistingPosting>();
+  for (const r of existing) byId.set(r.ats_job_id, r);
+
+  // Repost candidates: postings closed inside the window, newest close first per (title, location).
+  const closedByKey = new Map<string, ExistingPosting>();
+  for (const r of existing) {
+    if (r.closed_at === null || fetchedIds.has(r.ats_job_id)) continue;
+    const t = Date.parse(r.closed_at);
+    if (!(t >= cutoff)) continue;
+    const key = `${r.title_norm}\u0001${r.location_norm ?? ""}`;
+    const cur = closedByKey.get(key);
+    if (!cur || Date.parse(cur.closed_at!) < t) closedByKey.set(key, r);
+  }
+
+  const out: DiffResult = {
+    inserts: [],
+    updates: [],
+    markMissing: [],
+    clearMissing: [],
+    closes: [],
+    reopens: [],
+    events: [],
+    openCount: 0,
+    stats: {
+      seen: fetched.length,
+      opened: 0,
+      closed: 0,
+      edited: 0,
+      reposted: 0,
+      reopened: 0,
+      enriched: 0,
+    },
+  };
+
+  for (const job of fetched) {
+    const row = byId.get(job.id);
+    const detail = details.get(job.id);
+
+    if (!row) {
+      const f = buildFields(job, undefined, detail);
+      const key = `${f.title_norm}\u0001${f.location_norm ?? ""}`;
+      const prev = closedByKey.get(key) ?? null;
+      out.inserts.push({
+        ...f,
+        ats_job_id: job.id,
+        posted_at: job.postedAt,
+        first_seen_at: nowIso,
+        repost_of_id: prev ? prev.id : null,
+        baseline: baselineCrawl ? 1 : 0,
+      });
+      out.stats.opened++;
+      out.openCount++;
+      if (prev) {
+        out.stats.reposted++;
+        out.events.push({
+          job: job.id,
+          kind: "reposted",
+          at: nowIso,
+          detail: JSON.stringify({
+            previous_id: prev.id,
+            days_since_close: Math.floor((now.getTime() - Date.parse(prev.closed_at!)) / DAY_MS),
+          }),
+        });
+      } else if (!baselineCrawl) {
+        // Postings first seen on the first crawl were not seen opening: flagged baseline, no event.
+        out.events.push({ job: job.id, kind: "opened", at: nowIso, detail: null });
+      }
+      continue;
+    }
+
+    // Known id.
+    if (row.closed_at !== null) {
+      out.reopens.push(row.id);
+      out.stats.reopened++;
+      out.openCount++;
+      out.events.push({ job: job.id, kind: "reopened", at: nowIso, detail: null });
+    } else {
+      out.openCount++;
+      if (row.missing_since !== null) out.clearMissing.push(row.id);
+    }
+
+    const next = buildFields(job, row, detail);
+    const enriching = row.detail_status === "pending" && next.detail_status !== "pending";
+    if (next.change_hash === row.change_hash && !enriching) continue; // unchanged: no write
+    const edit = editDetail(row, next, !enriching);
+    if (enriching) out.stats.enriched++;
+    if (edit && next.change_hash !== row.change_hash) {
+      out.stats.edited++;
+      out.events.push({ job: job.id, kind: "edited", at: nowIso, detail: edit });
+    }
+    out.updates.push({ ...next, id: row.id });
+  }
+
+  // Open postings that were not on the board this time.
+  for (const row of existing) {
+    if (row.closed_at !== null || fetchedIds.has(row.ats_job_id)) continue;
+    const misses = row.missing_since === null ? 1 : 2;
+    if (misses >= CRAWL.closeAfterMisses) {
+      out.closes.push(row.id);
+      out.stats.closed++;
+      out.events.push({
+        job: row.ats_job_id,
+        kind: "closed",
+        at: row.missing_since ?? nowIso,
+        detail: null,
+      });
+    } else {
+      out.markMissing.push(row.id);
+      out.openCount++;
+    }
+  }
+  return out;
+}
