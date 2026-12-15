@@ -94,6 +94,11 @@ describe("meta wording", () => {
     );
     expect(companyMeta("Acme", 1, null).title).toBe("Acme: 1 open role · tl;da");
     expect(companyMeta("Acme", 0, null).title).toBe("Acme: no open roles · tl;da");
+    const pending = companyMeta("Acme", 0, null, false);
+    expect(pending.title).toBe("Acme · tl;da");
+    expect(pending.description).toBe(
+      "Acme's job board is queued for its first check on tl;da, the Job Market Index.",
+    );
     expect(companyMeta("Acme", 42, 31.4).description).toContain(
       "42 open roles. Median 31 days open.",
     );

@@ -46,7 +46,18 @@ export function applyShareMeta(html: string, meta: ShareMeta, url: string): stri
   return out;
 }
 
-export function companyMeta(name: string, open: number, medianDays: number | null): ShareMeta {
+export function companyMeta(
+  name: string,
+  open: number,
+  medianDays: number | null,
+  checked = true,
+): ShareMeta {
+  if (!checked) {
+    return {
+      title: `${name} · tl;da`,
+      description: `${name}'s job board is queued for its first check on tl;da, the Job Market Index.`,
+    };
+  }
   const median =
     medianDays === null ? "" : `, median ${plural(Math.round(medianDays), "day")} open`;
   const roles = open === 0 ? "no open roles" : plural(open, "open role");
@@ -91,13 +102,18 @@ async function lookup(c: Ctx, kind: "company" | "posting", key: string): Promise
   if (kind === "company") {
     const row = await db
       .prepare(
-        `SELECT c.name, c.open_count,
+        `SELECT c.name, c.open_count, c.last_ok_at,
            (SELECT median_days_open FROM company_daily d WHERE d.company_id = c.id ORDER BY d.day DESC LIMIT 1) AS median
          FROM companies c WHERE c.slug = ?1 LIMIT 1`,
       )
       .bind(key)
-      .first<{ name: string; open_count: number; median: number | null }>();
-    return row ? companyMeta(row.name, row.open_count, row.median) : null;
+      .first<{
+        name: string;
+        open_count: number;
+        last_ok_at: string | null;
+        median: number | null;
+      }>();
+    return row ? companyMeta(row.name, row.open_count, row.median, row.last_ok_at !== null) : null;
   }
   const row = await db
     .prepare(
