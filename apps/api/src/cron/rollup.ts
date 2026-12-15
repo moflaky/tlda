@@ -125,18 +125,23 @@ FROM agg
 LEFT JOIN sal_json ON sal_json.company_id = agg.company_id`;
 
 /** Each row once per dimension it belongs to: all, role, state, remote, role_state. `cols` are the columns carried along. */
-const expand = (src: string, cols: string) => `
+const expand = (src: string, cols: string, roleState = true) => `
   SELECT 'all' AS dimension, '' AS k, ${cols} FROM ${src}
   UNION ALL SELECT 'role', role, ${cols} FROM ${src} WHERE role IS NOT NULL
   UNION ALL SELECT 'state', state, ${cols} FROM ${src} WHERE state IS NOT NULL
   UNION ALL SELECT 'remote', CASE remote WHEN 1 THEN 'remote' ELSE 'not_remote' END, ${cols} FROM ${src} WHERE remote IS NOT NULL
-  UNION ALL SELECT 'role_state', role || '|' || state, ${cols} FROM ${src} WHERE role IS NOT NULL AND state IS NOT NULL`;
+${
+  roleState
+    ? `
+  UNION ALL SELECT 'role_state', role || '|' || state, ${cols} FROM ${src} WHERE role IS NOT NULL AND state IS NOT NULL`
+    : ""
+}`;
 
 /**
  * Market rollup: the same cells, per (dimension, key). The postings are first grouped once into cells of
  * (role, state, remote, days_open), and the five dimensions are expanded from those cells, not from every posting.
  */
-export const MARKET_DAILY_SQL = `INSERT OR REPLACE INTO market_daily
+export const marketDailySql = (roleState: boolean) => `INSERT OR REPLACE INTO market_daily
   (day, dimension, key, open_count, opened, closed, median_days_open, salary_p25, salary_p50, salary_p75, salary_n, pct_with_salary)
 WITH ${BASE},
 ${RANGES},
@@ -152,7 +157,7 @@ c0 AS MATERIALIZED (
 cells AS (
   SELECT dimension, k, days_open,
     SUM(n_open) AS n_open, SUM(n_pay) AS n_pay, SUM(opened) AS opened, SUM(closed) AS closed, SUM(c) AS c
-  FROM (${expand("c0", "n_open, n_pay, opened, closed, c, days_open")})
+  FROM (${expand("c0", "n_open, n_pay, opened, closed, c, days_open", roleState)})
   GROUP BY dimension, k, days_open
 ),
 running AS (${RUNNING("dimension, k")}),
@@ -169,7 +174,7 @@ sal AS (
   SELECT dimension, k, mid,
     ROW_NUMBER() OVER (PARTITION BY dimension, k ORDER BY mid, id) AS rn,
     COUNT(*) OVER (PARTITION BY dimension, k) AS n
-  FROM (${expand("rng", "id, mid")})
+  FROM (${expand("rng", "id, mid", roleState)})
 ),
 salp AS (
   SELECT dimension, k, MAX(n) AS n,
@@ -186,6 +191,17 @@ SELECT ?1, agg.dimension, agg.k, agg.open_count, agg.opened, agg.closed, agg.m,
   CASE WHEN agg.open_count > 0 THEN ROUND(100.0 * agg.with_pay / agg.open_count, 1) END
 FROM agg
 LEFT JOIN salp ON salp.dimension = agg.dimension AND salp.k = agg.k`;
+
+/** The market rollup with every dimension, and without `role_state` (the weekly one, see ROLE_STATE_EVERY_DAYS). */
+export const MARKET_DAILY_SQL = marketDailySql(true);
+const MARKET_DAILY_NO_ROLE_STATE_SQL = marketDailySql(false);
+
+/**
+ * `role_state` (the pay checker's role + state cell) is the most expensive market dimension, about 15% of the
+ * nightly reads, and only the pay checker reads it, as its latest row. So the cron rolls it up once every this many
+ * days (and on the first run); the other six days it is left as the last weekly row. See docs/pivot/LIMITS.md.
+ */
+export const ROLE_STATE_EVERY_DAYS = 7;
 
 /** Net opened minus closed per company over the last MOVERS_DAYS days up to and including ?1. */
 export const MOVERS_SQL = `INSERT OR REPLACE INTO meta (key, value)
@@ -255,12 +271,13 @@ const nextDay = (day: string): string => dayKey(new Date(Date.parse(`${day}T00:0
 export async function rollupDay(
   env: Env,
   day: string,
-  opts: { latest?: boolean } = {},
+  opts: { latest?: boolean; roleState?: boolean } = {},
 ): Promise<{ rowsRead: number; rowsWritten: number }> {
+  const roleState = opts.roleState ?? true;
   const next = nextDay(day);
   const stmts = [
     env.DB.prepare(COMPANY_DAILY_SQL).bind(day, next),
-    env.DB.prepare(MARKET_DAILY_SQL).bind(day, next),
+    env.DB.prepare(roleState ? MARKET_DAILY_SQL : MARKET_DAILY_NO_ROLE_STATE_SQL).bind(day, next),
     // A day with no open postings still gets a whole-market row, so the explore series has no gap.
     env.DB.prepare(
       "INSERT OR IGNORE INTO market_daily (day, dimension, key, open_count, opened, closed, salary_n) VALUES (?1, 'all', '', 0, 0, 0, 0)",
@@ -271,6 +288,13 @@ export async function rollupDay(
     stmts.push(env.DB.prepare(LEADERBOARDS_SQL).bind(day));
     stmts.push(env.DB.prepare(PAY_OPTIONS_SQL).bind(day));
     stmts.push(env.DB.prepare(ROLLUP_DAY_SQL).bind(day));
+  }
+  if (roleState) {
+    stmts.push(
+      env.DB.prepare(
+        "INSERT INTO meta (key, value) VALUES ('role_state_day', ?1) ON CONFLICT(key) DO UPDATE SET value = MAX(value, excluded.value)",
+      ).bind(day),
+    );
   }
   const results = await env.DB.batch(stmts);
   const sum = (k: "rows_read" | "rows_written") =>
@@ -310,8 +334,16 @@ export async function rollup(env: Env, at: Date = now()): Promise<RollupResult> 
   }
   let rowsRead = 0;
   let rowsWritten = 0;
+  const lastRoleState = await env.DB.prepare(
+    "SELECT value FROM meta WHERE key = 'role_state_day'",
+  ).first<{ value: string }>();
+  let roleStateDay = lastRoleState?.value ?? null;
   for (const day of days) {
-    const r = await rollupDay(env, day, { latest: true });
+    const roleState =
+      roleStateDay === null ||
+      Date.parse(day) - Date.parse(roleStateDay) >= ROLE_STATE_EVERY_DAYS * DAY_MS;
+    if (roleState) roleStateDay = day;
+    const r = await rollupDay(env, day, { latest: true, roleState });
     rowsRead += r.rowsRead;
     rowsWritten += r.rowsWritten;
   }
