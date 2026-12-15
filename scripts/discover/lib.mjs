@@ -34,32 +34,78 @@ export async function politeGet(url, { tries = 5, timeoutMs = 30000 } = {}) {
 
 export function readJsonl(file) {
   if (!existsSync(file)) return [];
-  return readFileSync(file, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  return readFileSync(file, "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .map((l) => JSON.parse(l));
 }
 export const appendJsonl = (file, obj) => appendFileSync(file, JSON.stringify(obj) + "\n");
 
 const JUNK = new Set([
-  "embed", "jobs", "job", "careers", "api", "v1", "boards", "static", "assets", "favicon.ico", "robots.txt",
-  "sitemap.xml", "about", "login", "signin", "sign-in", "undefined", "null", "test", "demo", "example", "www",
-  "apply", "search", "css", "js", "images", "img", "public", "_next", "health", "privacy", "terms", "cdn-cgi",
+  "embed",
+  "jobs",
+  "job",
+  "careers",
+  "api",
+  "v1",
+  "boards",
+  "static",
+  "assets",
+  "favicon.ico",
+  "robots.txt",
+  "sitemap.xml",
+  "about",
+  "login",
+  "signin",
+  "sign-in",
+  "undefined",
+  "null",
+  "test",
+  "demo",
+  "example",
+  "www",
+  "apply",
+  "search",
+  "css",
+  "js",
+  "images",
+  "img",
+  "public",
+  "_next",
+  "health",
+  "privacy",
+  "terms",
+  "cdn-cgi",
 ]);
 export const TOKEN_RE = /^[a-z0-9][a-z0-9_-]{0,60}$/;
 
 /** URL from the CDX index -> { ats, token } or null. */
 export function tokenFromUrl(raw) {
   let u;
-  try { u = new URL(raw.startsWith("http") ? raw : "https://" + raw); } catch { return null; }
+  try {
+    u = new URL(raw.startsWith("http") ? raw : "https://" + raw);
+  } catch {
+    return null;
+  }
   const host = u.hostname.toLowerCase();
   let ats, seg;
   if (host.endsWith("greenhouse.io")) {
     ats = "greenhouse";
     seg = u.pathname.split("/")[1] ?? "";
     if (seg === "embed") seg = u.searchParams.get("for") ?? "";
-  } else if (host === "jobs.lever.co") { ats = "lever"; seg = u.pathname.split("/")[1] ?? ""; }
-  else if (host === "jobs.ashbyhq.com") { ats = "ashby"; seg = u.pathname.split("/")[1] ?? ""; }
-  else return null;
+  } else if (host === "jobs.lever.co") {
+    ats = "lever";
+    seg = u.pathname.split("/")[1] ?? "";
+  } else if (host === "jobs.ashbyhq.com") {
+    ats = "ashby";
+    seg = u.pathname.split("/")[1] ?? "";
+  } else return null;
   let token;
-  try { token = decodeURIComponent(seg).toLowerCase().trim(); } catch { return null; }
+  try {
+    token = decodeURIComponent(seg).toLowerCase().trim();
+  } catch {
+    return null;
+  }
   if (ats === "ashby") token = token.toLowerCase();
   if (!TOKEN_RE.test(token) || JUNK.has(token) || token.length < 2) return null;
   return { ats, token };

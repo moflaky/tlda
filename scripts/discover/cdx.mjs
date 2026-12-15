@@ -16,7 +16,8 @@ const patterns = [
 ];
 const found = new Map(); // "ats/token" -> { ats, token, hits }
 const prev = new URL("candidates.json", OUT);
-if (existsSync(prev)) for (const e of JSON.parse(readFileSync(prev, "utf8"))) found.set(`${e.ats}/${e.token}`, e);
+if (existsSync(prev))
+  for (const e of JSON.parse(readFileSync(prev, "utf8"))) found.set(`${e.ats}/${e.token}`, e);
 const stats = {};
 for (const crawl of crawls) {
   for (const [, pat] of patterns) {
@@ -25,15 +26,29 @@ for (const crawl of crawls) {
     const np = await politeGet(base + "&showNumPages=true");
     await sleep(2000);
     let pages;
-    try { pages = JSON.parse(np.text).pages; } catch { console.error(`skip ${crawl} ${pat}: status ${np.status}`); continue; }
+    try {
+      pages = JSON.parse(np.text).pages;
+    } catch {
+      console.error(`skip ${crawl} ${pat}: status ${np.status}`);
+      continue;
+    }
     console.error(`${crawl} ${pat}: ${pages} pages`);
     for (let p = 0; p < pages; p++) {
       const r = await politeGet(`${base}&page=${p}`, { tries: 6, timeoutMs: 120000 });
-      if (r.status !== 200) { console.error(`  page ${p} status ${r.status}, skipped`); await sleep(5000); continue; }
+      if (r.status !== 200) {
+        console.error(`  page ${p} status ${r.status}, skipped`);
+        await sleep(5000);
+        continue;
+      }
       let lines = 0;
       for (const line of r.text.split("\n")) {
         if (!line) continue;
-        let url; try { url = JSON.parse(line).url; } catch { continue; }
+        let url;
+        try {
+          url = JSON.parse(line).url;
+        } catch {
+          continue;
+        }
         lines++;
         const t = tokenFromUrl(url);
         if (!t) continue;
@@ -50,6 +65,10 @@ for (const crawl of crawls) {
   }
 }
 writeFileSync(new URL("candidates.json", OUT), JSON.stringify([...found.values()], null, 0));
-writeFileSync(new URL("cdx-stats.json", OUT), JSON.stringify({ crawls, urlsWithToken: stats }, null, 2));
-const by = {}; for (const e of found.values()) by[e.ats] = (by[e.ats] ?? 0) + 1;
+writeFileSync(
+  new URL("cdx-stats.json", OUT),
+  JSON.stringify({ crawls, urlsWithToken: stats }, null, 2),
+);
+const by = {};
+for (const e of found.values()) by[e.ats] = (by[e.ats] ?? 0) + 1;
 console.log("unique candidates", found.size, by);
