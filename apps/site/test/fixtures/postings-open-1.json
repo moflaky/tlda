@@ -15,7 +15,8 @@
       "days_open": 300,
       "closed_at": null,
       "repost_count": 2,
-      "salary": null
+      "salary": null,
+      "pay_checked": true
     },
     {
       "id": 1002,
@@ -38,7 +39,8 @@
         "currency": "USD",
         "period": "year",
         "source": "structured"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1003,
@@ -61,7 +63,8 @@
         "currency": "USD",
         "period": "year",
         "source": "parsed"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1004,
@@ -78,7 +81,8 @@
       "days_open": 285,
       "closed_at": null,
       "repost_count": 0,
-      "salary": null
+      "salary": null,
+      "pay_checked": false
     },
     {
       "id": 1005,
@@ -101,7 +105,8 @@
         "currency": "USD",
         "period": "year",
         "source": "parsed"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1006,
@@ -124,7 +129,8 @@
         "currency": "USD",
         "period": "year",
         "source": "structured"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1007,
@@ -141,7 +147,8 @@
       "days_open": 270,
       "closed_at": null,
       "repost_count": 0,
-      "salary": null
+      "salary": null,
+      "pay_checked": true
     },
     {
       "id": 1008,
@@ -164,7 +171,8 @@
         "currency": "USD",
         "period": "year",
         "source": "structured"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1009,
@@ -187,7 +195,8 @@
         "currency": "USD",
         "period": "year",
         "source": "parsed"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1010,
@@ -204,7 +213,8 @@
       "days_open": 255,
       "closed_at": null,
       "repost_count": 0,
-      "salary": null
+      "salary": null,
+      "pay_checked": true
     },
     {
       "id": 1011,
@@ -227,7 +237,8 @@
         "currency": "USD",
         "period": "year",
         "source": "parsed"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1012,
@@ -250,7 +261,8 @@
         "currency": "USD",
         "period": "year",
         "source": "structured"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1013,
@@ -267,7 +279,8 @@
       "days_open": 240,
       "closed_at": null,
       "repost_count": 1,
-      "salary": null
+      "salary": null,
+      "pay_checked": true
     },
     {
       "id": 1014,
@@ -290,7 +303,8 @@
         "currency": "USD",
         "period": "year",
         "source": "structured"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1015,
@@ -313,7 +327,8 @@
         "currency": "USD",
         "period": "year",
         "source": "parsed"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1016,
@@ -330,7 +345,8 @@
       "days_open": 225,
       "closed_at": null,
       "repost_count": 0,
-      "salary": null
+      "salary": null,
+      "pay_checked": true
     },
     {
       "id": 1017,
@@ -353,7 +369,8 @@
         "currency": "USD",
         "period": "year",
         "source": "parsed"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1018,
@@ -376,7 +393,8 @@
         "currency": "USD",
         "period": "year",
         "source": "structured"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1019,
@@ -393,7 +411,8 @@
       "days_open": 210,
       "closed_at": null,
       "repost_count": 0,
-      "salary": null
+      "salary": null,
+      "pay_checked": true
     },
     {
       "id": 1020,
@@ -416,7 +435,8 @@
         "currency": "USD",
         "period": "year",
         "source": "structured"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1021,
@@ -439,7 +459,8 @@
         "currency": "USD",
         "period": "year",
         "source": "parsed"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1022,
@@ -456,7 +477,8 @@
       "days_open": 195,
       "closed_at": null,
       "repost_count": 2,
-      "salary": null
+      "salary": null,
+      "pay_checked": true
     },
     {
       "id": 1023,
@@ -479,7 +501,8 @@
         "currency": "USD",
         "period": "year",
         "source": "parsed"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1024,
@@ -502,7 +525,8 @@
         "currency": "USD",
         "period": "year",
         "source": "structured"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1025,
@@ -519,7 +543,8 @@
       "days_open": 180,
       "closed_at": null,
       "repost_count": 1,
-      "salary": null
+      "salary": null,
+      "pay_checked": true
     },
     {
       "id": 1026,
@@ -542,7 +567,8 @@
         "currency": "USD",
         "period": "year",
         "source": "structured"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1027,
@@ -565,7 +591,8 @@
         "currency": "USD",
         "period": "year",
         "source": "parsed"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1028,
@@ -582,7 +609,8 @@
       "days_open": 165,
       "closed_at": null,
       "repost_count": 0,
-      "salary": null
+      "salary": null,
+      "pay_checked": true
     },
     {
       "id": 1029,
@@ -605,7 +633,8 @@
         "currency": "USD",
         "period": "year",
         "source": "parsed"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1030,
@@ -628,7 +657,8 @@
         "currency": "USD",
         "period": "year",
         "source": "structured"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1031,
@@ -645,7 +675,8 @@
       "days_open": 150,
       "closed_at": null,
       "repost_count": 0,
-      "salary": null
+      "salary": null,
+      "pay_checked": true
     },
     {
       "id": 1032,
@@ -668,7 +699,8 @@
         "currency": "USD",
         "period": "year",
         "source": "structured"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1033,
@@ -691,7 +723,8 @@
         "currency": "USD",
         "period": "year",
         "source": "parsed"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1034,
@@ -708,7 +741,8 @@
       "days_open": 135,
       "closed_at": null,
       "repost_count": 0,
-      "salary": null
+      "salary": null,
+      "pay_checked": true
     },
     {
       "id": 1035,
@@ -731,7 +765,8 @@
         "currency": "USD",
         "period": "year",
         "source": "parsed"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1036,
@@ -754,7 +789,8 @@
         "currency": "USD",
         "period": "year",
         "source": "structured"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1037,
@@ -771,7 +807,8 @@
       "days_open": 120,
       "closed_at": null,
       "repost_count": 1,
-      "salary": null
+      "salary": null,
+      "pay_checked": true
     },
     {
       "id": 1038,
@@ -794,7 +831,8 @@
         "currency": "USD",
         "period": "year",
         "source": "structured"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1039,
@@ -817,7 +855,8 @@
         "currency": "USD",
         "period": "year",
         "source": "parsed"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1040,
@@ -834,7 +873,8 @@
       "days_open": 105,
       "closed_at": null,
       "repost_count": 0,
-      "salary": null
+      "salary": null,
+      "pay_checked": true
     },
     {
       "id": 1041,
@@ -857,7 +897,8 @@
         "currency": "USD",
         "period": "year",
         "source": "parsed"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1042,
@@ -880,7 +921,8 @@
         "currency": "USD",
         "period": "year",
         "source": "structured"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1043,
@@ -897,7 +939,8 @@
       "days_open": 90,
       "closed_at": null,
       "repost_count": 2,
-      "salary": null
+      "salary": null,
+      "pay_checked": true
     },
     {
       "id": 1044,
@@ -920,7 +963,8 @@
         "currency": "USD",
         "period": "year",
         "source": "structured"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1045,
@@ -943,7 +987,8 @@
         "currency": "USD",
         "period": "year",
         "source": "parsed"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1046,
@@ -960,7 +1005,8 @@
       "days_open": 75,
       "closed_at": null,
       "repost_count": 0,
-      "salary": null
+      "salary": null,
+      "pay_checked": true
     },
     {
       "id": 1047,
@@ -983,7 +1029,8 @@
         "currency": "USD",
         "period": "year",
         "source": "parsed"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1048,
@@ -1006,7 +1053,8 @@
         "currency": "USD",
         "period": "year",
         "source": "structured"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1049,
@@ -1023,7 +1071,8 @@
       "days_open": 60,
       "closed_at": null,
       "repost_count": 1,
-      "salary": null
+      "salary": null,
+      "pay_checked": true
     },
     {
       "id": 1050,
@@ -1046,7 +1095,8 @@
         "currency": "USD",
         "period": "year",
         "source": "structured"
-      }
+      },
+      "pay_checked": true
     }
   ],
   "next_cursor": "o.page2"

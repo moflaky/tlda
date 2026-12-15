@@ -78,7 +78,7 @@ export function Ranked({
               </td>
             )}
             <td className="r">
-              <span className="sr-only">{leaderWords(listKey, c.value, c.n)}</span>
+              <span className="sr-only">{leaderWords(listKey, c.value)}</span>
               <span aria-hidden="true">
                 <Figure listKey={listKey} value={c.value} />
               </span>

@@ -32,10 +32,11 @@ export const START_EXPR = "coalesce(CASE WHEN baseline = 0 THEN first_seen_at EN
  * Postings open at the end of day ?1 or closed on or after it (?2 is the next day), found through the
  * (company_id, closed_at) index: one seek per company for the open set, one range for the recently closed,
  * so the cost follows the open inventory, not the ever-growing closed history. `days_open` is set only for open
- * postings with a known start, so the median windows below count exactly those. Shared by both rollups.
+ * postings with a known start, so the median windows below count exactly those. `pay_checked` is false while a
+ * Greenhouse posting's pay lookup is pending: it is unknown, so the share listing pay leaves it out. Shared by both.
  */
 const POSTING_COLS =
-  "p.id, p.company_id, p.role, p.state, p.remote, p.salary_min, p.salary_max, p.salary_currency, " +
+  "p.id, p.company_id, p.role, p.state, p.remote, p.salary_min, p.salary_max, p.salary_currency, p.detail_status, " +
   "p.baseline, p.first_seen_at, p.posted_at, p.closed_at, p.repost_of_id";
 const BASE = `base AS MATERIALIZED (
   SELECT id, company_id, role, state, remote, salary_min, salary_max, salary_currency,
@@ -44,6 +45,7 @@ const BASE = `base AS MATERIALIZED (
     coalesce(closed_at >= ?1 AND closed_at < ?2, 0) AS is_closed,
     (first_seen_at >= ?1 AND repost_of_id IS NOT NULL) AS is_reposted,
     (salary_min IS NOT NULL OR salary_max IS NOT NULL) AS has_pay,
+    (detail_status <> 'pending' OR salary_min IS NOT NULL OR salary_max IS NOT NULL) AS pay_checked,
     coalesce(salary_currency = 'USD', 0) AND salary_min IS NOT NULL AND salary_max IS NOT NULL AS has_range,
     (salary_min + salary_max) / 2 AS mid,
     CASE WHEN (closed_at IS NULL OR closed_at >= ?2) AND ${START_EXPR} IS NOT NULL
@@ -85,6 +87,7 @@ cells AS (
   SELECT company_id, days_open,
     SUM(is_open) AS n_open,
     SUM(CASE WHEN is_open AND has_pay THEN 1 ELSE 0 END) AS n_pay,
+    SUM(CASE WHEN is_open AND pay_checked THEN 1 ELSE 0 END) AS n_checked,
     SUM(is_opened) AS opened,
     SUM(is_closed) AS closed,
     SUM(is_reposted) AS reposted,
@@ -96,6 +99,7 @@ agg AS (
   SELECT company_id,
     SUM(n_open) AS open_count,
     SUM(n_pay) AS with_pay,
+    SUM(n_checked) AS checked,
     SUM(opened) AS opened,
     SUM(closed) AS closed,
     SUM(reposted) AS reposted,
@@ -119,7 +123,7 @@ sal_json AS (
   FROM (SELECT * FROM sal_role ORDER BY company_id, role) GROUP BY company_id
 )
 SELECT agg.company_id, ?1, agg.open_count, agg.opened, agg.closed, agg.reposted, agg.m,
-  CASE WHEN agg.open_count > 0 THEN ROUND(100.0 * agg.with_pay / agg.open_count, 1) END,
+  CASE WHEN agg.checked > 0 THEN ROUND(100.0 * agg.with_pay / agg.checked, 1) END,
   sal_json.j
 FROM agg
 LEFT JOIN sal_json ON sal_json.company_id = agg.company_id`;
@@ -149,6 +153,7 @@ c0 AS MATERIALIZED (
   SELECT role, state, remote, days_open,
     SUM(is_open) AS n_open,
     SUM(CASE WHEN is_open AND has_pay THEN 1 ELSE 0 END) AS n_pay,
+    SUM(CASE WHEN is_open AND pay_checked THEN 1 ELSE 0 END) AS n_checked,
     SUM(is_opened) AS opened,
     SUM(is_closed) AS closed,
     COUNT(days_open) AS c
@@ -156,8 +161,8 @@ c0 AS MATERIALIZED (
 ),
 cells AS (
   SELECT dimension, k, days_open,
-    SUM(n_open) AS n_open, SUM(n_pay) AS n_pay, SUM(opened) AS opened, SUM(closed) AS closed, SUM(c) AS c
-  FROM (${expand("c0", "n_open, n_pay, opened, closed, c, days_open", roleState)})
+    SUM(n_open) AS n_open, SUM(n_pay) AS n_pay, SUM(n_checked) AS n_checked, SUM(opened) AS opened, SUM(closed) AS closed, SUM(c) AS c
+  FROM (${expand("c0", "n_open, n_pay, n_checked, opened, closed, c, days_open", roleState)})
   GROUP BY dimension, k, days_open
 ),
 running AS (${RUNNING("dimension, k")}),
@@ -165,6 +170,7 @@ agg AS (
   SELECT dimension, k,
     SUM(n_open) AS open_count,
     SUM(n_pay) AS with_pay,
+    SUM(n_checked) AS checked,
     SUM(opened) AS opened,
     SUM(closed) AS closed,
     ${MEDIAN} AS m
@@ -188,7 +194,7 @@ SELECT ?1, agg.dimension, agg.k, agg.open_count, agg.opened, agg.closed, agg.m,
   CASE WHEN salp.n >= ${MIN_MARKET_SALARY_N} THEN salp.p50 END,
   CASE WHEN salp.n >= ${MIN_MARKET_SALARY_N} THEN salp.p75 END,
   COALESCE(salp.n, 0),
-  CASE WHEN agg.open_count > 0 THEN ROUND(100.0 * agg.with_pay / agg.open_count, 1) END
+  CASE WHEN agg.checked > 0 THEN ROUND(100.0 * agg.with_pay / agg.checked, 1) END
 FROM agg
 LEFT JOIN salp ON salp.dimension = agg.dimension AND salp.k = agg.k`;
 
@@ -235,6 +241,10 @@ const board = (src: "t" | "w", value: string, where: string) =>
   `(SELECT json_group_array(json_object('slug', slug, 'name', name, 'value', value, 'n', n))
     FROM (SELECT slug, name, ${value} AS value, n FROM ${src} WHERE ${where} ORDER BY value DESC, slug LIMIT ${LEADERBOARD_LIMIT}))`;
 
+/** Open postings of company `t.id` whose pay is not looked up yet, so a share from a few checked postings is not ranked. */
+const PAY_PENDING = `(SELECT COUNT(*) FROM postings p WHERE p.company_id = t.id AND p.closed_at IS NULL
+      AND p.detail_status = 'pending' AND p.salary_min IS NULL AND p.salary_max IS NULL)`;
+
 /**
  * Company leaderboards for day ?1 into `meta.leaderboards`. Companies are walked first (CROSS JOIN pins the order) and `company_daily` is
  * probed by its (company_id, day) primary key, so only the day's rows and the 30-day window are read (no scan of
@@ -242,7 +252,7 @@ const board = (src: "t" | "w", value: string, where: string) =>
  */
 export const LEADERBOARDS_SQL = `INSERT OR REPLACE INTO meta (key, value)
 WITH t AS (
-  SELECT c.slug, c.name, d.open_count AS n, d.median_days_open, d.pct_with_salary
+  SELECT c.id, c.slug, c.name, d.open_count AS n, d.median_days_open, d.pct_with_salary
   FROM companies c CROSS JOIN company_daily d ON d.company_id = c.id AND d.day = ?1
   WHERE c.retired_at IS NULL
 ),
@@ -258,7 +268,7 @@ SELECT 'leaderboards', json_object(
   'most_open', ${board("t", "n", "n > 0")},
   'longest_median', ${board("t", "median_days_open", `n >= ${LEADERBOARD_MIN_OPEN_MEDIAN} AND median_days_open IS NOT NULL`)},
   'most_reposted', ${board("w", "reposted", "reposted > 0")},
-  'pay_transparency', ${board("t", "pct_with_salary", `n >= ${LEADERBOARD_MIN_OPEN_PAY} AND pct_with_salary IS NOT NULL`)},
+  'pay_transparency', ${board("t", "pct_with_salary", `pct_with_salary IS NOT NULL AND n >= ${LEADERBOARD_MIN_OPEN_PAY} AND n - ${PAY_PENDING} >= ${LEADERBOARD_MIN_OPEN_PAY}`)},
   'fastest_hiring', ${board("w", "net", "net > 0")}
 )`;
 

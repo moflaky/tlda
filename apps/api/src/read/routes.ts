@@ -105,10 +105,11 @@ interface PostingRow {
   salary_currency: string | null;
   salary_period: "year" | "month" | "hour" | null;
   salary_source: "structured" | "parsed" | "none";
+  detail_status: "pending" | "done" | "n/a";
 }
 
 const POSTING_COLS = `id, title, url, department, location_raw, remote, role, state, first_seen_at, posted_at,
-  closed_at, baseline, salary_min, salary_max, salary_currency, salary_period, salary_source, ${START_EXPR} AS start_at`;
+  closed_at, baseline, salary_min, salary_max, salary_currency, salary_period, salary_source, detail_status, ${START_EXPR} AS start_at`;
 
 function summarize(row: PostingRow, repostCount: number): PostingSummary {
   const hasPay = row.salary_min !== null || row.salary_max !== null;
@@ -138,6 +139,7 @@ function summarize(row: PostingRow, repostCount: number): PostingSummary {
           source: row.salary_source,
         }
       : null,
+    pay_checked: hasPay || row.detail_status !== "pending",
   };
 }
 
@@ -224,10 +226,11 @@ export function registerReadRoutes(app: Hono<AppBindings>, deps: ReadDeps = {}):
       body.week.opened = week.reduce((s, r) => s + r.opened, 0);
       body.week.closed = week.reduce((s, r) => s + r.closed, 0);
 
+      // Each state's share covers its checked postings; states are weighted by their open postings.
       const states = [...PAY_TRANSPARENCY_STATES];
       const pay = await rd.first<{ open_count: number | null; weighted: number | null }>(
         `SELECT SUM(open_count) AS open_count, SUM(open_count * pct_with_salary) AS weighted
-         FROM market_daily WHERE dimension = 'state' AND day = ?1 AND key IN (${states.map((_, i) => `?${i + 2}`).join(",")})`,
+         FROM market_daily WHERE dimension = 'state' AND day = ?1 AND pct_with_salary IS NOT NULL AND key IN (${states.map((_, i) => `?${i + 2}`).join(",")})`,
         asOf,
         ...states,
       );

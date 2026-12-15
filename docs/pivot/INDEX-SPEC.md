@@ -94,6 +94,8 @@ short TTL, purge on rollup). Pagination by cursor.
 - `GET /v1/pay?role=&state=` (I5): the latest `market_daily` row for the role, the state, both (dimension
   `role_state`, key `<role>|<STATE>`) or neither; `{role, state, day, salary_p25, salary_p50, salary_p75, salary_n,
   pct_with_salary, open_count, options: {roles, states}}`. Percentiles are null below 5 posted ranges.
+- Pay is looked up per posting on Greenhouse. `pay_checked: false` on a posting means that lookup is still
+  pending; every `pct_with_salary` is the share of checked open postings, null when none is checked.
 - `GET /v1/recent` (I5): `{as_of, opened, closed}`, up to 25 items each, newest first, item
   `{id, title, company_slug, company_name, at, days_open?}`. Written hourly by the dispatch cron into
   `meta.recent_feed`; opened excludes baseline postings.

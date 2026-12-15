@@ -96,6 +96,8 @@ export const PostingSummarySchema = z.object({
   /** How many earlier postings this one is a repost of (chain length). */
   repost_count: z.number().int(),
   salary: SalarySchema.nullable(),
+  /** False while the posting's pay has not been looked up yet (Greenhouse). Then `salary: null` says nothing about what it lists. */
+  pay_checked: z.boolean(),
 });
 export type PostingSummary = z.infer<typeof PostingSummarySchema>;
 
@@ -106,6 +108,7 @@ export const CompanyDailySchema = z.object({
   closed: z.number().int(),
   reposted: z.number().int(),
   median_days_open: z.number().nullable(),
+  /** Share of the open postings already checked for pay that list any. Null when none is checked. */
   pct_with_salary: z.number().nullable(),
 });
 export type CompanyDaily = z.infer<typeof CompanyDailySchema>;

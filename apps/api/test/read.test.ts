@@ -269,6 +269,19 @@ describe("GET /v1/companies/:slug/postings", () => {
     expect(page.next_cursor).toBeNull();
   });
 
+  it("says when a posting's pay has not been looked up yet", async () => {
+    await db.exec("UPDATE postings SET detail_status = 'pending' WHERE id IN (1, 4)");
+    const { body } = await json("/v1/companies/acme/postings");
+    const { items } = CompanyPostingsPageSchema.parse(body);
+    const one = await json("/v1/postings/4");
+    await db.exec("UPDATE postings SET detail_status = 'n/a' WHERE id IN (1, 4)");
+    const checked = (id: number) => items.find((p) => p.id === id)!.pay_checked;
+    expect(checked(4)).toBe(false);
+    expect(checked(5)).toBe(true); // checked, lists none
+    expect(checked(1)).toBe(true); // pay known
+    expect(PostingDetailSchema.parse(one.body).posting.pay_checked).toBe(false);
+  });
+
   it("lists closed postings, newest close first, with days open until the close", async () => {
     const { body } = await json("/v1/companies/acme/postings?status=closed");
     const page = CompanyPostingsPageSchema.parse(body);
