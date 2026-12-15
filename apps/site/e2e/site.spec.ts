@@ -498,13 +498,13 @@ test.describe("static pages and chrome", () => {
 
   test("privacy and terms are final text", async ({ page }) => {
     await page.goto("/privacy");
-    await expect(page.getByText("Last updated 2026-12-13")).toBeVisible();
+    await expect(page.getByText("Last updated 2026-12-15")).toBeVisible();
     await expect(
       page.getByText("no accounts, no payments, no cookies, no tracking and no ads"),
     ).toBeVisible();
     await page.goto("/terms");
     await expect(page.getByText("State of New York")).toBeVisible();
-    await expect(page.getByText("Last updated 2026-12-13")).toBeVisible();
+    await expect(page.getByText("Last updated 2026-12-15")).toBeVisible();
     await expect(page.getByText(/Draft|\[date/)).toHaveCount(0);
   });
 

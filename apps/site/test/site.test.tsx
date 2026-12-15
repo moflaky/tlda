@@ -83,14 +83,14 @@ describe("legal text", () => {
     expect(t).toMatch(/no accounts, no payments, no cookies, no tracking and no ads/);
     expect(t).toMatch(/salted hash of your IP address/);
     expect(t).toMatch(/public job-board APIs/);
-    expect(t).toContain("Last updated 2026-12-13");
+    expect(t).toContain("Last updated 2026-12-15");
   });
 
   it("terms: no warranty and New York law", () => {
     const t = text(<Terms />);
     expect(t).toMatch(/without warranty/);
     expect(t).toMatch(/State of New York/);
-    expect(t).toContain("Last updated 2026-12-13");
+    expect(t).toContain("Last updated 2026-12-15");
   });
 });
 
