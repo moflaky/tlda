@@ -154,7 +154,8 @@ function Claims({ pulse }: { pulse: Pulse }) {
             </>
           }
         >
-          {pulse.software_salary_p50 !== null && (
+          {/* Falsy, not null: a response cached before this field existed has no value at all. */}
+          {!!pulse.software_salary_p50 && (
             <>
               When software engineering jobs do list it, the typical midpoint is{" "}
               <b>{fmtMoney(Math.round(pulse.software_salary_p50 / 100_000) * 100_000)}</b>.

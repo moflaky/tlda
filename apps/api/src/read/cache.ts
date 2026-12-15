@@ -46,7 +46,7 @@ export function rollupVersion(db: D1Database) {
   };
 }
 
-function cacheKey(url: string, params: readonly string[], rv: string): Request {
+function cacheKey(url: string, params: readonly string[], rv: string, build: string): Request {
   const u = new URL(url);
   const keep = new URLSearchParams();
   for (const name of [...params].sort()) {
@@ -54,6 +54,7 @@ function cacheKey(url: string, params: readonly string[], rv: string): Request {
     if (v !== null) keep.set(name, v);
   }
   keep.set("rv", rv);
+  keep.set("build", build);
   u.search = keep.toString();
   return new Request(u.toString(), { method: "GET" });
 }
@@ -95,7 +96,8 @@ export async function enforceLimit(c: Context<AppBindings>, deps: ReadDeps): Pro
 
 /**
  * Cache API in front of read routes (`makeCached(deps)(ttl, params)` gives the middleware for one route). Key = path + the route's known query params + `rv=<rollup_day>`, so a new
- * rollup day makes new keys and nothing needs purging. The rate limit runs only on a miss: a hit costs
+ * rollup day makes new keys and nothing needs purging. `build=<deployed version>` does the same for a deploy,
+ * whose response shape may differ from what the last one stored. The rate limit runs only on a miss: a hit costs
  * neither D1 nor a limiter call. Only 200 responses are stored.
  */
 export function makeCached(deps: ReadDeps) {
@@ -105,7 +107,7 @@ export function makeCached(deps: ReadDeps) {
       const rv = await versionFor(db)();
 
       const cache = cacheFor(deps);
-      const key = cacheKey(c.req.url, params, rv);
+      const key = cacheKey(c.req.url, params, rv, c.env.CF_VERSION_METADATA?.id ?? "dev");
       const browser = `public, max-age=${BROWSER_MAX_AGE}, s-maxage=${ttl}`;
 
       const hit = cache ? await cache.match(key) : undefined;

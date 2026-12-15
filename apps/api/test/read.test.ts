@@ -591,6 +591,21 @@ describe("cache and rate limit", () => {
     await db.exec(`UPDATE meta SET value = '${DAY}' WHERE key = 'rollup_day'`);
   });
 
+  it("does not serve a body stored by an earlier deploy", async () => {
+    const a = createApp({ cache, limiter: null });
+    const at = async (id: string) =>
+      (
+        await a.request(
+          "/v1/pulse",
+          {},
+          { ...env, CF_VERSION_METADATA: { id, tag: "", timestamp: "" } },
+        )
+      ).headers.get("x-cache");
+    expect(await at("one")).toBe("miss");
+    expect(await at("one")).toBe("hit");
+    expect(await at("two")).toBe("miss");
+  });
+
   it("sets TTLs: an hour on rollup-backed routes, ten minutes on live ones", async () => {
     expect((await get("/v1/pulse")).headers.get("cache-control")).toBe(
       "public, max-age=300, s-maxage=3600",
