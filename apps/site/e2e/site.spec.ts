@@ -98,6 +98,11 @@ test.describe("home", () => {
     await expect(meta).toContainText("34 days");
     await expect(meta).toContainText("each board checked daily");
     const longest = page.getByRole("region", { name: "Open the longest" });
+    await expect(longest.locator("tbody tr")).toHaveCount(0);
+    const fold = longest.getByRole("button", { name: "3 longest-open postings" });
+    await expect(fold).toHaveAttribute("aria-expanded", "false");
+    await fold.click();
+    await expect(fold).toHaveAttribute("aria-expanded", "true");
     await expect(longest.locator("tbody tr")).toHaveCount(3);
     await expect(longest.getByRole("link", { name: "Staff Backend Engineer" })).toHaveAttribute(
       "href",
@@ -234,7 +239,28 @@ test.describe("company", () => {
     await expect(rows).toHaveCount(62);
     await expect(page.getByText("Showing 62 postings.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Show more" })).toHaveCount(0);
-    expect(log.some((l) => l.includes("/postings?status=open&cursor=o.page2"))).toBe(true);
+    expect(log.some((l) => l.includes("/postings?status=open&age=under_year&cursor=o.page2"))).toBe(
+      true,
+    );
+
+    // All recent roles are loaded, so the age bar shows, the folded ones included, with a color per segment.
+    const ages = page.getByRole("region", { name: "How long they've been up" });
+    await expect(ages).toContainText("Over 1 year · 2");
+    const colors = await ages
+      .locator(".stack i")
+      .evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
+    expect(new Set(colors).size).toBe(colors.length);
+    expect(colors).not.toContain("rgba(0, 0, 0, 0)");
+
+    // Postings a year or more old are folded away and fetched only when opened.
+    expect(log.some((l) => l.includes("age=over_year"))).toBe(false);
+    await page.getByRole("button", { name: "2 roles posted a year or more ago" }).click();
+    const old = page.getByRole("table", {
+      name: "Roles posted a year or more ago at Acme Robotics",
+    });
+    await expect(old.locator("tbody tr")).toHaveCount(2);
+    await expect(old).toContainText("1,200 days");
+    await expect(rows).toHaveCount(62);
 
     // Show closed swaps the list.
     await page.getByRole("button", { name: "Closed", exact: true }).click();

@@ -1,0 +1,42 @@
+{
+  "items": [
+    {
+      "id": 901,
+      "title": "Founding Engineer",
+      "url": "https://boards.example.com/acme/jobs/1001",
+      "department": "Engineering",
+      "location": "San Francisco, CA",
+      "remote": false,
+      "role": "software",
+      "state": "CA",
+      "first_seen_at": "2023-08-31T09:00:00.000Z",
+      "posted_at": null,
+      "baseline": false,
+      "days_open": 1200,
+      "closed_at": null,
+      "repost_count": 0,
+      "salary": null,
+      "pay_checked": true
+    },
+    {
+      "id": 902,
+      "title": "Field Technician",
+      "url": "https://boards.example.com/acme/jobs/1001",
+      "department": "Engineering",
+      "location": "San Francisco, CA",
+      "remote": false,
+      "role": "software",
+      "state": "CA",
+      "first_seen_at": "2025-11-08T09:00:00.000Z",
+      "posted_at": null,
+      "baseline": false,
+      "days_open": 400,
+      "closed_at": null,
+      "repost_count": 0,
+      "salary": null,
+      "pay_checked": true
+    }
+  ],
+  "next_cursor": null,
+  "over_year_count": null
+}

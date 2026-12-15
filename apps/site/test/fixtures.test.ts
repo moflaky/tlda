@@ -30,6 +30,7 @@ const SCHEMAS: Record<string, Schema> = {
   "postings-open-1.json": CompanyPostingsPageSchema,
   "postings-open-2.json": CompanyPostingsPageSchema,
   "postings-closed.json": CompanyPostingsPageSchema,
+  "postings-over-year.json": CompanyPostingsPageSchema,
   "postings-empty.json": CompanyPostingsPageSchema,
   "posting-repost.json": PostingDetailSchema,
   "posting-baseline.json": PostingDetailSchema,

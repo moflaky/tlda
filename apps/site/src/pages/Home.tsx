@@ -3,7 +3,7 @@ import { useApi, type ApiState } from "../api";
 import { CompanySearch } from "../components/CompanySearch";
 import { RecentFeed } from "../components/HomeFeeds";
 import { PayRange } from "../components/PayRange";
-import { AgePill, Async, Empty, Loading, Section } from "../components/ui";
+import { AgePill, Async, Empty, Fold, Loading, Section } from "../components/ui";
 import { fmtDate, fmtDays, fmtInt, fmtPct, plural } from "../format";
 import { LB_EMPTY } from "../leaderboards";
 import { useTitle } from "../nav";
@@ -65,7 +65,7 @@ function PulseView({ pulse, lb }: { pulse: Pulse; lb: ApiState<Leaderboards> }) 
         {pulse.longest_open.length === 0 ? (
           <Empty>No open posting has a known start date yet.</Empty>
         ) : (
-          <>
+          <Fold label={`${pulse.longest_open.length} longest-open postings`}>
             <table className="tbl">
               <caption className="sr-only">Longest-open postings, by days open</caption>
               <tbody>
@@ -93,7 +93,7 @@ function PulseView({ pulse, lb }: { pulse: Pulse; lb: ApiState<Leaderboards> }) 
             <a className="more" href="/leaderboards">
               All leaderboards →
             </a>
-          </>
+          </Fold>
         )}
       </Section>
 

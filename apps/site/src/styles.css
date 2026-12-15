@@ -1079,6 +1079,33 @@
     cursor: pointer;
     font-family: inherit;
   }
+  .fold > button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: var(--tl-touch);
+    padding: 0;
+    background: none;
+    border: 0;
+    border-bottom: 1px solid var(--tl-rule);
+    color: var(--tl-ink);
+    font: inherit;
+    font-size: var(--tl-text-md);
+    text-align: left;
+    cursor: pointer;
+  }
+  .fold > button:hover span {
+    text-decoration: underline;
+  }
+  .fold > button svg {
+    flex: none;
+    color: var(--tl-ink-2);
+  }
+  .fold > button[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+  }
   button.more:disabled {
     opacity: 0.55;
     cursor: default;

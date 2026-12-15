@@ -269,6 +269,27 @@ describe("GET /v1/companies/:slug/postings", () => {
     expect(page.next_cursor).toBeNull();
   });
 
+  it("splits open postings at 365 days and counts the older ones", async () => {
+    // "Now" is 2026-12-11: 2025-12-11 is 365 days ago, 2025-12-12 is 364.
+    const set = (id: number, at: string) =>
+      db.prepare("UPDATE postings SET first_seen_at = ? WHERE id = ?").bind(at, id).run();
+    await set(1, "2025-12-11T23:59:00.000Z");
+    await set(2, "2025-12-12T00:00:00.000Z");
+    const load = async (q: string) =>
+      CompanyPostingsPageSchema.parse((await json(`/v1/companies/acme/postings?${q}`)).body);
+    const under = await load("age=under_year");
+    const over = await load("status=open&age=over_year");
+    const all = await load("status=open");
+    await set(1, "2026-11-30T09:00:00.000Z");
+    await set(2, "2026-12-05T09:00:00.000Z");
+    expect(over.items.map((p) => [p.id, p.days_open])).toEqual([[1, 365]]);
+    expect(over.over_year_count).toBeNull();
+    expect(under.items.map((p) => p.id)).toEqual([2, 5, 3, 7, 9, 4]); // unknown start (4) stays here
+    expect(under.over_year_count).toBe(1);
+    expect(all.items).toHaveLength(7);
+    expect((await get("/v1/companies/acme/postings?age=old")).status).toBe(400);
+  });
+
   it("says when a posting's pay has not been looked up yet", async () => {
     await db.exec("UPDATE postings SET detail_status = 'pending' WHERE id IN (1, 4)");
     const { body } = await json("/v1/companies/acme/postings");

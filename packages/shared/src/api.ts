@@ -37,6 +37,8 @@ export type CompaniesQuery = z.infer<typeof CompaniesQuerySchema>;
 
 export const CompanyPostingsQuerySchema = z.object({
   status: z.enum(["open", "closed"]).default("open"),
+  /** Open postings only: `over_year` is open 365 days or more; `under_year` is the rest, unknown start included. */
+  age: z.enum(["under_year", "over_year"]).optional(),
   cursor: CursorSchema.optional(),
 });
 export type CompanyPostingsQuery = z.infer<typeof CompanyPostingsQuerySchema>;
@@ -189,7 +191,10 @@ export const CompanyDetailSchema = z.object({
 });
 export type CompanyDetail = z.infer<typeof CompanyDetailSchema>;
 
-export const CompanyPostingsPageSchema = PageSchema(PostingSummarySchema);
+export const CompanyPostingsPageSchema = PageSchema(PostingSummarySchema).extend({
+  /** How many postings `age=under_year` left out. Set on its first page only, otherwise null. */
+  over_year_count: z.number().int().nullable(),
+});
 export type CompanyPostingsPage = z.infer<typeof CompanyPostingsPageSchema>;
 
 export const PostingEventSchema = z.object({

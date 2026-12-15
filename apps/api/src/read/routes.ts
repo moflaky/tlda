@@ -385,51 +385,69 @@ export function registerReadRoutes(app: Hono<AppBindings>, deps: ReadDeps = {}):
   });
 
   /* company postings */
-  app.get("/v1/companies/:slug/postings", cached(TTL_LIVE, ["status", "cursor"]), async (c) => {
-    const rd = c.var.reader;
-    const q = parse(CompanyPostingsQuerySchema, c.req.query());
-    const company = await companyBySlug(rd, parseSlug(c));
-    let rows: (PostingRow & { sort_key: string })[];
-    if (q.status === "open") {
-      // Oldest start first; postings with no known start sort last. Keyset on (sort_key, id).
-      const after = q.cursor ? decodeCursor("o", q.cursor) : null;
-      rows = await rd.all(
-        `SELECT * FROM (
+  app.get(
+    "/v1/companies/:slug/postings",
+    cached(TTL_LIVE, ["status", "age", "cursor"]),
+    async (c) => {
+      const rd = c.var.reader;
+      const q = parse(CompanyPostingsQuerySchema, c.req.query());
+      const company = await companyBySlug(rd, parseSlug(c));
+      let rows: (PostingRow & { sort_key: string })[];
+      let overYear: number | null = null;
+      if (q.status === "open") {
+        // Oldest start first; postings with no known start sort last. Keyset on (sort_key, id).
+        const after = q.cursor ? decodeCursor("o", q.cursor) : null;
+        // Open 365 days or more = started before the day 364 days ago.
+        const yearAgo = daysAgo(364);
+        const age = q.age ? `AND sort_key ${q.age === "over_year" ? "<" : ">="} ?4` : "";
+        rows = await rd.all(
+          `SELECT * FROM (
            SELECT ${POSTING_COLS}, coalesce(${START_EXPR}, '9999') AS sort_key
            FROM postings WHERE company_id = ?1 AND closed_at IS NULL
-         ) WHERE (?2 IS NULL OR sort_key > ?2 OR (sort_key = ?2 AND id > ?3))
+         ) WHERE (?2 IS NULL OR sort_key > ?2 OR (sort_key = ?2 AND id > ?3)) ${age}
          ORDER BY sort_key, id LIMIT ${PAGE_SIZE + 1}`,
-        company.id,
-        after?.[0] ?? null,
-        after?.[1] ?? 0,
-      );
-    } else {
-      const after = q.cursor ? decodeCursor("x", q.cursor) : null;
-      rows = await rd.all(
-        `SELECT ${POSTING_COLS}, closed_at AS sort_key FROM postings
+          company.id,
+          after?.[0] ?? null,
+          after?.[1] ?? 0,
+          ...(q.age ? [yearAgo] : []),
+        );
+        if (q.age === "under_year" && !after) {
+          const r = await rd.first<{ n: number }>(
+            `SELECT COUNT(*) AS n FROM postings WHERE company_id = ?1 AND closed_at IS NULL AND ${START_EXPR} < ?2`,
+            company.id,
+            yearAgo,
+          );
+          overYear = r?.n ?? 0;
+        }
+      } else {
+        const after = q.cursor ? decodeCursor("x", q.cursor) : null;
+        rows = await rd.all(
+          `SELECT ${POSTING_COLS}, closed_at AS sort_key FROM postings
          WHERE company_id = ?1 AND closed_at IS NOT NULL
            AND (?2 IS NULL OR closed_at < ?2 OR (closed_at = ?2 AND id < ?3))
          ORDER BY closed_at DESC, id DESC LIMIT ${PAGE_SIZE + 1}`,
-        company.id,
-        after?.[0] ?? null,
-        after?.[1] ?? 0,
+          company.id,
+          after?.[0] ?? null,
+          after?.[1] ?? 0,
+        );
+      }
+      const page = rows.slice(0, PAGE_SIZE);
+      const counts = await repostCounts(
+        rd,
+        page.map((r) => r.id),
       );
-    }
-    const page = rows.slice(0, PAGE_SIZE);
-    const counts = await repostCounts(
-      rd,
-      page.map((r) => r.id),
-    );
-    const last = page[page.length - 1];
-    const body: CompanyPostingsPage = {
-      items: page.map((r) => summarize(r, counts.get(r.id) ?? 0)),
-      next_cursor:
-        rows.length > PAGE_SIZE && last
-          ? encodeCursor(q.status === "open" ? "o" : "x", [last.sort_key, last.id])
-          : null,
-    };
-    return c.json(body);
-  });
+      const last = page[page.length - 1];
+      const body: CompanyPostingsPage = {
+        items: page.map((r) => summarize(r, counts.get(r.id) ?? 0)),
+        next_cursor:
+          rows.length > PAGE_SIZE && last
+            ? encodeCursor(q.status === "open" ? "o" : "x", [last.sort_key, last.id])
+            : null,
+        over_year_count: overYear,
+      };
+      return c.json(body);
+    },
+  );
 
   /* posting detail */
   app.get("/v1/postings/:id", cached(TTL_LIVE), async (c) => {

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import type { ApiState, Failure } from "../api";
 import { ageBucket, ageDistribution, type AgeBucket } from "../age";
 import { fmtDays, fmtInt } from "../format";
@@ -218,6 +218,34 @@ export function AgeStack({ days }: { days: ReadonlyArray<number | null> }) {
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/** A button that shows or hides what follows it. Children mount only while open, so they can fetch lazily. */
+export function Fold({ label, children }: { label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div className="fold">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        onClick={() => setOpen(!open)}
+      >
+        <span>{label}</span>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path
+            d="M4 6l4 4 4-4"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </button>
+      {open && <div id={id}>{children}</div>}
     </div>
   );
 }

@@ -102,6 +102,8 @@ export function useApi<T>(path: string | null): ApiState<T> {
 export interface Paged<T> {
   items: T[];
   next_cursor: string | null;
+  /** Company postings with `age=under_year`: how many older ones were left out. */
+  over_year_count?: number | null;
 }
 
 export interface PagedState<T> {
