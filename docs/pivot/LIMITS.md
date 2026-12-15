@@ -51,7 +51,7 @@ Local `wrangler dev` does not enforce CPU or subrequest limits: measure, don't t
 | Queue ops | 300 msgs × 3 + retries ≈ 1,000 | 10,000 | ~10× (≈ 3,000 boards before this binds) |
 | Consumer invocations | 300 | 100,000 requests | large |
 | Crons used | dispatch (hourly), rollup (nightly), report + purge (daily) | 5 | 1–2 spare |
-| D1 rows written | Measured (I1 dry run): first crawl about 280 rows per board (3 per posting), unchanged re-crawl 2 per board. Bootstrap capped at 100 first crawls/day (about 30k rows); steady state about 600 rows/day from the 2-row floor plus changes, est. 5–15k with Greenhouse detail enrichment | 100,000 | ample once bootstrapped |
+| D1 rows written | Measured (I1 dry run): first crawl about 280 rows per board (3 per posting), unchanged re-crawl 2 per board. Bootstrap capped at 100 first crawls/day (about 30k rows; replaced by a row budget in I6, below); steady state about 600 rows/day from the 2-row floor plus changes, est. 5–15k with Greenhouse detail enrichment | 100,000 | ample once bootstrapped |
 | D1 rows read | each crawl reads its company's open postings (~150) ≈ 45k + rollups + API | 5,000,000 | large if every API query is indexed and cached |
 | D1 storage | ~1 KB/posting row without description; capped descriptions dropped 90 d after close | 500 MB | years at 300 boards |
 
@@ -80,33 +80,124 @@ fetch or D1 time. Re-check on a deployed Worker (`wrangler tail` CPU time) in I4
 | D1 rows written, full first pass over all 312 boards | **est. 80-90k** (about 280 per board x ~290 boards under the cap). Close to the 100k/day limit: see the follow-up below. |
 | Boards marked `too_large` | 3 of 20 in this sample (spacex, openai, cohere), 2 of them chosen on purpose. **Estimate for the 312: 25-35 (8-11%)**: Lever about 9 of 23, Ashby about 12 of 101, Greenhouse about 8 of 188. Not measured board by board (that needs a full 312-board pass). |
 
-### What was set from these numbers
+### What was set from these numbers (I1)
 
-- `CRAWL.maxBoardBytes` 3,000,000 -> **1,500,000**, and a new `CRAWL.maxBoardJobs` = **500**. A bytes cap alone
-  does not work across vendors: Greenhouse lists are small per posting but many (spacex is 3.2 MB and
-  3,484 postings, 57 ms), while Lever and Ashby bodies are large with few postings. At these caps the
-  steady-state p95 parse + diff of the admitted boards is about 8 ms (Greenhouse) and 3 ms (Lever, Ashby).
+- `CRAWL.maxBoardBytes` 3,000,000 -> 1,500,000, and a new `CRAWL.maxBoardJobs` = 500. Superseded by the I6 values
+  in the next section; kept here for the record.
 - Greenhouse detail fetches: 30 per run, one list call + 30 = 31 subrequests, well under 50.
 - A board over a cap is skipped and shown on the crawl report as `too_large`; nothing is closed.
 
-### Bootstrap
+### Bootstrap (I1)
 
-`CRAWL.maxFirstCrawlsPerDay` = 100: the dispatcher sends at most 100 never-crawled companies per UTC day (the
-rest of each hour's N is filled with already-crawled, stalest companies). A first crawl writes about 280 rows,
-so that is at most about 30k first-crawl writes a day, and loading the 312-board seed takes about 3-4 days
-instead of one 80-90k-row day. Steady-state writes are a few thousand per day.
+`CRAWL.maxFirstCrawlsPerDay` = 100 (superseded by the row budget below).
 
 ## Follow-ups
 
-1. **`too_large` boards need chunked processing.** spacex, openai and cohere were over the caps in the sample;
-   the estimate is 25-35 of 312 (8-11%). Lever has `skip`/`limit` pagination, so a big Lever board can be crawled
-   as chained queue messages. Greenhouse and Ashby have no pagination: they need a streaming / partial parse, or a
-   note that a paid Workers plan (more CPU per invocation) is the way to cover them. Out of scope for I1.
-2. **Workers CPU may differ from the Node proxy.** All timings above are Node on a laptop. Re-measure in
+1. **Workers CPU may differ from the Node proxy.** All timings above are Node on a laptop. Re-measure in
    production after I4 (`wrangler tail` CPU time, observability, and a CPU / too_large line in the `crawl_runs`
-   notes), then adjust `maxBoardBytes` / `maxBoardJobs`; both are one-line constants.
+   notes), then adjust `maxBoardBytes` / `maxBoardJobs` / `chunkJobs`; all are one-line constants.
 
 Sizes everywhere here and in the guard are counted in characters (`text.length`), not bytes. The JSON is mostly ASCII, so the difference is small.
+
+## I6: big boards, faster bootstrap, 1,000 companies (2026-12-14)
+
+Production after the first I1 passes: 312 companies, 79 crawled ok, 221 never crawled, 12 `too_large`: alan,
+anthropic, ashby, baseten, carvana, cerebras, cloudflare, cognition, cohere, crusoe, databricks, doctolib. Real
+first crawls averaged about 80 postings per board (6,359 postings over 79 boards), so about 240 rows written per
+first crawl (3 per posting), below the 280 estimated in I1.
+
+### Sizes of the 12 (live public list endpoints, 2026-12-14, sizes in characters)
+
+| Board | ATS | Postings | Body | Before | Now |
+|---|---|---|---|---|---|
+| anthropic | Greenhouse | 717 | 503 KB | too_large (jobs > 500) | 3 chunks |
+| cloudflare | Greenhouse | 556 | 498 KB | too_large | 3 chunks |
+| databricks | Greenhouse | 791 | 664 KB | too_large | 4 chunks |
+| carvana | Greenhouse | 1,509 | 2.25 MB | too_large | **too_large** (over 1,200 postings and the 1.5 MB Greenhouse byte cap) |
+| alan, ashby, baseten, cerebras, cognition, cohere, doctolib | Ashby | 63-153 | 1.5-2.8 MB | too_large (> 1.5 MB) | one chunk, under the 3 MB cap |
+| crusoe | Ashby | 258 | 4.5 MB | too_large | **too_large** (over 3 MB) |
+| openai (not one of the 12) | Ashby | 903 | 15.6 MB | too_large | too_large |
+| spacex (not one of the 12) | Greenhouse | 3,484 | 3.2 MB | too_large | too_large |
+
+Ashby boards are few postings with long descriptions (about 18 KB each), so they are limited by bytes, not postings:
+chunking cannot help them, only a higher byte cap can. 10 of the 12 are crawled after this change; carvana and
+crusoe are not. The 3 MB cap for Ashby and Lever is an estimate (parse about 2-3 ms per MB, so 6-9 ms for the largest
+admitted board); verify with `wrangler tail` after deploy and lower `maxBoardBytes` if it overruns.
+
+### Chunked crawls (how a big board is crawled)
+
+- `CRAWL.chunkJobs` = 250 postings per queue message. A board with more than that is crawled as a chain of messages.
+  `CRAWL.maxBoardJobs` = 1,200 is the new ceiling (was 500). `maxBoardBytes` = 3,000,000 for Lever and Ashby (was
+  1.5 M); `maxBoardBytesGreenhouse` = 1,500,000, because Greenhouse lists parse about 4x slower per MB.
+- Every message re-fetches the whole list (Greenhouse and Ashby have no pagination), parses it, and puts the ids in
+  string order. Its chunk is the next 250 ids after the cursor `after` carried by the message: a cursor on the id, not
+  an offset, so a posting that appears or vanishes between two chunks' fetches shifts nothing. No posting is processed
+  twice and none is skipped within the crawl; a posting added behind the cursor is picked up by the next crawl.
+- Only the chunk is normalized and diffed; parsing the whole list is the fixed cost. Node timings on the laptop (a
+  proxy, re-check with `wrangler tail`): fetch + parse + slice of a 717-posting Greenhouse list about 5 ms median, of
+  1,500 postings about 9 ms; the 250-posting diff adds about 2 ms steady and 7 ms on a first crawl. So 1,200 postings
+  is about the most that fits 10 ms. Lower `maxBoardJobs` or `chunkJobs` if overruns are routine.
+- Closures come only from the last chunk, judged against the full id set of that fetch, by the same rule as before:
+  absent from the list = marked missing on the first successful crawl, closed on the second. Earlier chunks never
+  close and never mark missing. A live swap (a new id replacing an absent one with the same title and location) only
+  links the repost in its chunk; the last chunk closes the old posting.
+- A failed chunk fails the crawl and closes nothing. It is retried like any other message (429, 5xx, timeout); once
+  retries are spent the company is recorded as `error` and no next message is sent, so the closing chunk never runs.
+  The company row (`last_status = 'ok'`, `first_ok_at`, `open_count`) is written only by the last chunk, and the run
+  counts the company once, ok or failed. If queueing the next chunk fails, the same chunk is retried. Earlier chunks'
+  inserts stay (they were real observations) and are known postings in the next crawl.
+- Subrequests per invocation: 1 list call + at most 30 Greenhouse detail calls = 31 external, plus 1 queue send and
+  the D1 statements: under 50 and under 1,000.
+- Queue operations are about 3 per message. Anthropic is 3 messages = 9 ops a crawl. At 1,000 companies: about 1,000
+  messages a day + about 100 extra chunk messages (an estimated 5% of boards have over 250 postings, 2 extra messages
+  each) = about 3,300 ops, plus retries = about 3,500 of 10,000. A bootstrap day adds up to 229 first crawls (about
+  700 ops): about 4,300.
+
+### Faster bootstrap: a row budget instead of a board count
+
+`maxFirstCrawlsPerDay` was 100. The budget is now rows written, because a first crawl of databricks writes about
+2,400 rows and a typical one 240.
+
+| Constant | Value | Arithmetic |
+|---|---|---|
+| `firstCrawlRowBudgetPerDay` | 55,000 | 100,000 limit, minus about 12,000 Greenhouse pay enrichment of the boards crawled that day (about 60% Greenhouse x 80 postings x 230 boards, one row each as details arrive), minus about 14,000 steady state at 1,000 boards (2,000 company and run rows, the rest edits and closes), minus about 1,100 rollups and feeds: 82,000 worst case, 18% headroom |
+| `firstCrawlRowsEstimate` | 240 | measured mean of a first crawl |
+| `firstCrawlRowsPerPosting` | 3 | measured rows per posting; a finished first crawl is charged `open_count` x 3 + 2 (company and run rows) |
+| `maxFirstCrawlsPerDay` | 300 | hard cap on boards (55,000 / 240 = 229 typical) |
+| `maxFirstCrawlsPerRun` | 60 | spreads a day's budget over at least 4 hourly runs |
+
+The hourly dispatch charges every first-crawled company of the UTC day (finished: its postings x 3 + 2; in flight or
+failed today: 240) against the budget and starts `min(60, (55,000 - charged) / 240, 300 - started)` more. They are
+dispatched on top of the stalest N crawled companies (before, they took N of the slots). The 221 never-crawled
+companies now load in about a day (4 runs of 60) instead of 3; a 1,000-board seed in 4-5 days.
+
+### Scale check at 1,000 companies
+
+Local D1 in a separate state directory (`pnpm --filter api seed:synthetic -- --companies=1000 --open=80 --measure
+--persist=DIR`): 1,000 companies with 80 open postings on average (the measured real mean; the I2 and I5 numbers
+used 150), 110,832 postings of which about 80,000 open, 30 rolled-up days. The local counter includes rows read back
+from materialized CTEs and sort buffers, so it is an upper bound.
+
+| Job | Rows read | Rows written | Notes |
+|---|---|---|---|
+| Nightly rollup, before this change | **3.60 M** | 1,150 | would cross the 3 M/day line |
+| After grouping the market rollup into cells first | 3.13 M | 1,150 | the five market dimensions expand from cells of (role, state, remote, days_open), not from every posting |
+| After rolling up `role_state` weekly | **2.77 M** six nights in seven, 3.13 M on the weekly night | 1,030 / 1,150 | statements on the weekly night: `company_daily` 1.06 M, `market_daily` 1.97 M, leaderboards 0.04 M, movers 0.06 M |
+| Hourly dispatch + recent feed (60 first crawls) | 5.4 k (130 k a day) | 62 | the active count and today's first-crawl charge scan the 1,000-row `companies` table |
+| Crawl consumers | about 0.2 M a day | see below | each crawl reads its company's open postings (about 80, 2 reads each) |
+
+- Reads per day at 1,000 companies: rollup 2.77 M (3.13 M on the weekly night) + crawls 0.2 M + dispatch 0.13 M +
+  cached API 0.05 M = **3.2 M on a normal day, 3.5 M on the weekly day: 70% of 5 M**. Over the 3 M act-at line only
+  because of the weekly night, with 1.5 M to spare.
+- `role_state` (the pay checker's role + state cell, read only as a latest row by `/v1/pay`) is rolled up once every
+  7 days (`ROLE_STATE_EVERY_DAYS`, tracked in `meta.role_state_day`; the first run always includes it). Its figures on
+  the pay checker are up to 6 days older than the other dimensions; the page shows the row's `day`. Every other
+  dimension and `company_daily` stay daily.
+- Rows written per day at 1,000 companies, steady state: rollup about 1,100 + crawls about 2,000 (company and run row
+  per board) + opens, edits and closes (estimated 5,000-12,000) = about 8-15 k of 100 k. Bootstrap days: above.
+- Queue: about 3,500 of 10,000 ops steady, about 4,300 on a bootstrap day.
+- Past about 1,500 boards (est. 4.2 M on the weekly night) the next step is day-over-day histogram state (read only
+  what changed) in place of re-reading the open set, or running `company_daily` and `market_daily` on different nights.
 
 ## I2: read API and rollups (measured 2026-12-13)
 

@@ -12,10 +12,10 @@ export const CRAWL = {
   maxBoardBytesGreenhouse: 1_500_000,
   /**
    * Ceiling on postings per board (after parsing). Boards up to this many are crawled in chunks of `chunkJobs`;
-   * above it (spacex, 3,484) the board is `too_large`. 1,500 postings is about 1 MB of Greenhouse list, the
-   * most one invocation can parse in its CPU budget.
+   * above it (spacex, 3,484) the board is `too_large`. 1,200 postings is about 0.8 MB of Greenhouse list: parsing
+   * it costs about 7 ms (Node), which with a 250-posting slice is about the most one invocation can do in 10 ms.
    */
-  maxBoardJobs: 1_500,
+  maxBoardJobs: 1_200,
   /**
    * Postings diffed per queue invocation. Each invocation re-fetches and parses the whole list (that cost is
    * fixed) but normalizes and diffs only its slice (about 7 us steady, 25-30 us new each, Node), so a slice of
