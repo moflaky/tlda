@@ -87,7 +87,13 @@ async function worker() {
   while (i < todo.length) {
     const c = todo[i++];
     const r = await politeGet(url(c), { timeoutMs: 45000 });
-    const rec = { ats: c.ats, token: c.token, hits: c.hits, status: r.status };
+    const rec = {
+      ats: c.ats,
+      token: c.token,
+      hits: c.hits,
+      status: r.status,
+      bytes: r.text.length,
+    };
     if (r.status === 200) {
       try {
         Object.assign(rec, summarize(c, JSON.parse(r.text)));

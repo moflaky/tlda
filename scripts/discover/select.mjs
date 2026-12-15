@@ -15,7 +15,13 @@ const exTokens = new Set(existing.map((c) => `${c.ats}/${c.board_token.toLowerCa
 const exSlugs = new Set(existing.map((c) => c.slug));
 const exDomains = new Set(existing.map((c) => c.domain));
 
-const rows = readJsonl(new URL("validated.jsonl", OUT));
+const sizes = new Map(
+  readJsonl(new URL("sizes.jsonl", OUT)).map((x) => [`${x.ats}/${x.token}`, x.bytes]),
+);
+const rows = readJsonl(new URL("validated.jsonl", OUT)).map((r) => ({
+  ...r,
+  bytes: r.bytes ?? sizes.get(`${r.ats}/${r.token}`),
+}));
 const doms = new Map(
   readJsonl(new URL("domains.jsonl", OUT)).map((x) => [`${x.ats}/${x.token}`, x.domain]),
 );
@@ -25,7 +31,7 @@ const bump = (k, n = 1) => (drop[k] = (drop[k] ?? 0) + n);
 const ATS_HOST =
   /(greenhouse\.io|lever\.co|ashbyhq\.com|workable\.com|smartrecruiters\.com|myworkdayjobs\.com|icims\.com|jobvite\.com|bamboohr\.com|linkedin\.com|indeed\.com|google\.com|github\.io|notion\.site|notion\.so|breezy\.hr|recruitee\.com|teamtailor\.com|paylocity\.com|ultipro\.com|taleo\.net|applytojob\.com)/;
 const AGENCY =
-  /(staffing|recruit|talent|headhunt|executive[-_]?search|searchpartners|placement|manpower|randstad|adecco|kforce|roberthalf|insightglobal|aerotek|teksystems|jobot|workforce|hiringagency|jobboard|aggregat|remotejobs|careershub|outsourc|vettery|toptal|andela|crossover|wellfound|angellist|ycombinator|a16z|sequoia|greylock|lightspeed|ventures?|capital|portfolio|getonboard|consult|accenture|engineeringand|federalservices|powerdigital|marketingagency|tegna|alten|langan|atwell)/i;
+  /(staffing|recruit|talent|headhunt|executive[-_]?search|searchpartners|placement|manpower|randstad|adecco|kforce|roberthalf|insightglobal|aerotek|teksystems|jobot|workforce|hiringagency|jobboard|aggregat|remotejobs|careershub|outsourc|vettery|toptal|andela|crossover|wellfound|angellist|ycombinator|a16z|sequoia|greylock|lightspeed|ventures?|capital|portfolio|getonboard|olsson|benesch|dlrgroup|hearst|consult|accenture|engineeringand|federalservices|powerdigital|marketingagency|tegna|alten|langan|atwell)/i;
 const TESTISH =
   /(^|[-_])(test|demo|sandbox|example|sample|staging|qa|internal|template|tmp|temp|foo|bar|placeholder)([-_]|\d|$)/i;
 const TECH =
@@ -34,6 +40,12 @@ const US =
   /(united states|\busa?\b|\bu\.s\.|remote|, ?(AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY)\b|new york|san francisco|seattle|austin|boston|chicago|los angeles|denver|atlanta|miami|bay area|washington|portland|san diego|palo alto|mountain view|sunnyvale|nyc|\bsf\b|brooklyn|dallas|houston|philadelphia|pittsburgh|raleigh|salt lake|san jose|menlo park|redwood city|boulder|nashville|phoenix|minneapolis)/i;
 const share = (arr, re) =>
   arr?.length ? arr.filter((x) => re.test(x ?? "")).length / arr.length : 0;
+const cleanName = (s) =>
+  s
+    .replace(/[®™©]/g, "")
+    .replace(/,?\s+(inc\.?|llc|ltd\.?|corporation|corp\.?|co\.)$/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
 const tidy = (t) =>
   t
     .split(/[-_]/)
@@ -58,6 +70,11 @@ for (const r of rows) {
   }
   if (r.n < 10) {
     bump("fewer than 10 open postings");
+    continue;
+  }
+  // Crawler ceilings: maxBoardJobs = 1,200 postings; Greenhouse lists over 1.5 MB, Lever/Ashby over 3 MB are skipped.
+  if (r.n > 1200 || (r.bytes ?? 0) > (r.ats === "greenhouse" ? 1.5e6 : 3e6)) {
+    bump("board over crawler size limit");
     continue;
   }
   if (AGENCY.test(r.token) || TESTISH.test(r.token)) {
@@ -152,7 +169,7 @@ if (WRITE) {
 const slugs = new Set(exSlugs);
 const added = [];
 for (const r of chosen) {
-  const name = (names.get(r.token) || "").trim() || tidy(r.token);
+  const name = cleanName((names.get(r.token) || "").trim() || tidy(r.token));
   const base =
     name
       .toLowerCase()
