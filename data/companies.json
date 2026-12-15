@@ -672,8 +672,8 @@
     "board_token": "babylist"
   },
   {
-    "slug": "backblaze-external-website",
-    "name": "Backblaze External Website",
+    "slug": "backblaze",
+    "name": "Backblaze",
     "domain": "backblaze.com",
     "ats": "greenhouse",
     "board_token": "backblaze"
@@ -4179,8 +4179,8 @@
     "board_token": "observeai"
   },
   {
-    "slug": "obsidian-security-us",
-    "name": "Obsidian Security US",
+    "slug": "obsidian-security",
+    "name": "Obsidian Security",
     "domain": "obsidiansecurity.com",
     "ats": "greenhouse",
     "board_token": "obsidiansecurity"
@@ -4516,7 +4516,7 @@
   },
   {
     "slug": "pathward-n-a",
-    "name": "Pathward, N.A.",
+    "name": "Pathward",
     "domain": "pathward.com",
     "ats": "greenhouse",
     "board_token": "pathward"
@@ -4726,7 +4726,7 @@
   },
   {
     "slug": "pitchbook-data",
-    "name": "PitchBook Data",
+    "name": "PitchBook",
     "domain": "pitchbook.com",
     "ats": "greenhouse",
     "board_token": "pitchbookdata"
@@ -6882,7 +6882,7 @@
   },
   {
     "slug": "yoodli-ai-roleplays",
-    "name": "Yoodli AI Roleplays",
+    "name": "Yoodli",
     "domain": "yoodli.ai",
     "ats": "greenhouse",
     "board_token": "yoodliinc"
