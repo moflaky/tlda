@@ -48,6 +48,11 @@ import { decodeCursor, encodeCursor } from "./cursor";
 import type { Reader } from "./db";
 
 const DAY_MS = 86_400_000;
+/** Pulse "Open the longest": list size, per-company cap, and the keyset paging bound (reads <= pages x page). */
+const LONGEST_LIMIT = 10;
+const LONGEST_PER_COMPANY = 2;
+const LONGEST_PAGE = 40;
+const LONGEST_MAX_PAGES = 5;
 type Ctx = Context<AppBindings>;
 
 /* ───────────── helpers ───────────── */
@@ -246,20 +251,39 @@ export function registerReadRoutes(app: Hono<AppBindings>, deps: ReadDeps = {}):
         /* a malformed movers row is skipped, not fatal */
       }
     }
-    // Longest open: the expression index on open postings, no sort, no scan.
-    const longest = await rd.all<{
+    // Longest open: the expression index on open postings, no sort, no scan. At most PULSE_PER_COMPANY per
+    // company so one employer with many old postings cannot fill the list: walk the index in small keyset
+    // pages (oldest first) and keep the first rows that pass, for a bounded number of pages.
+    type Longest = {
       id: number;
       title: string;
       first_seen_at: string;
       start_at: string;
       slug: string;
       name: string;
-    }>(
-      `SELECT p.id, p.title, p.first_seen_at, ${START_EXPR} AS start_at, c.slug, c.name
-       FROM postings p JOIN companies c ON c.id = p.company_id
-       WHERE p.closed_at IS NULL AND ${START_EXPR} IS NOT NULL AND c.retired_at IS NULL
-       ORDER BY ${START_EXPR} ASC, p.id ASC LIMIT 10`,
-    );
+    };
+    const longest: Longest[] = [];
+    const perCompany = new Map<string, number>();
+    let after: { start: string; id: number } | null = null;
+    for (let page = 0; page < LONGEST_MAX_PAGES && longest.length < LONGEST_LIMIT; page++) {
+      const rows: Longest[] = await rd.all<Longest>(
+        `SELECT p.id, p.title, p.first_seen_at, ${START_EXPR} AS start_at, c.slug, c.name
+         FROM postings p JOIN companies c ON c.id = p.company_id
+         WHERE p.closed_at IS NULL AND ${START_EXPR} IS NOT NULL AND c.retired_at IS NULL
+           ${after ? `AND (${START_EXPR} > ?1 OR (${START_EXPR} = ?1 AND p.id > ?2))` : ""}
+         ORDER BY ${START_EXPR} ASC, p.id ASC LIMIT ${LONGEST_PAGE}`,
+        ...(after ? [after.start, after.id] : []),
+      );
+      for (const r of rows) {
+        const n = perCompany.get(r.slug) ?? 0;
+        if (n >= LONGEST_PER_COMPANY || longest.length >= LONGEST_LIMIT) continue;
+        perCompany.set(r.slug, n + 1);
+        longest.push(r);
+      }
+      const last = rows[rows.length - 1];
+      if (rows.length < LONGEST_PAGE || !last) break;
+      after = { start: last.start_at, id: last.id };
+    }
     const today = now().toISOString();
     const reposts = await repostCounts(
       rd,
