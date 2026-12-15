@@ -11,7 +11,9 @@ test.describe("live claims on home", () => {
 
   test("each claim has its support line and leads to the page behind it", async ({ page }) => {
     await page.goto("/");
-    const old = page.getByRole("region", { name: "1 in 3 open jobs has been up for three months" });
+    const old = page.getByRole("region", {
+      name: "1 in 3 open jobs we track has been up for three months",
+    });
     await expect(old).toContainText("That's 1,400 jobs.");
     await expect(old).toContainText("posted 640 days ago on average");
     await expect(old.getByRole("link")).toHaveAttribute("href", "/leaderboards");
