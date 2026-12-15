@@ -16,9 +16,10 @@ import {
   Section,
   SelectField,
 } from "../components/ui";
-import { fmtDate, fmtDays, fmtInt, fmtMoney } from "../format";
+import { fmtDate, fmtDays, fmtInt, fmtMoney, plural } from "../format";
 import { navigate, useLocation, useTitle } from "../nav";
 import { ROLE_KEYS, ROLE_LABELS, US_STATES } from "../roles";
+import { likeForLike, likeForLikeChange } from "../trend";
 
 export interface Filter {
   role: string;
@@ -180,11 +181,7 @@ function Result({ d }: { d: ExploreData }) {
   if (!cur)
     return <Empty>No roles are tracked for this filter yet. Try another role or state.</Empty>;
   const s = d.series;
-  const first = s[0];
-  const change =
-    first && s.length > 1 && first.open_count > 0
-      ? ((cur.open_count - first.open_count) / first.open_count) * 100
-      : null;
+  const change = likeForLikeChange(s);
   const hasPay = cur.salary_p25 !== null && cur.salary_p50 !== null && cur.salary_p75 !== null;
   return (
     <>
@@ -193,7 +190,7 @@ function Result({ d }: { d: ExploreData }) {
         <Fact label="median time open" value={fmtDays(cur.median_days_open)} />
         {change !== null && (
           <Fact
-            label={`open, vs ${s.length - 1} days ago`}
+            label={`open, vs ${plural(s.length - 1, "day")} ago`}
             value={`${change > 0 ? "▲ " : change < 0 ? "▼ " : ""}${Math.abs(change).toFixed(1)}%`}
           />
         )}
@@ -233,20 +230,24 @@ function Charts({ data }: { data: ApiState<ExploreData> }) {
       </Section>
     );
   const days = s.map((r) => r.day);
+  const open = likeForLike(s);
   const range = `${fmtDate(days[0])} to ${fmtDate(days[days.length - 1])}`;
   return (
     <>
       <Section id="open-h" title="Open postings" note={`Last ${s.length} days.`}>
-        <ChartFigure title="Open postings" note={`Postings open at the end of each day, ${range}.`}>
+        <ChartFigure
+          title="Open postings"
+          note={`Postings open each day, ${range}. Worked back from today by postings opened and closed, so adding a company does not count as growth.`}
+        >
           <LineChart
             days={days}
-            values={s.map((r) => r.open_count)}
-            summary={`Open postings per day, ${range}. From ${s[0]!.open_count} to ${data.data.current.open_count}.`}
+            values={open}
+            summary={`Open postings per day, ${range}. From ${open[0]!} to ${open[open.length - 1]!}.`}
           />
           <DataTable
             caption="Open postings per day"
             columns={["Day", "Open", "Opened", "Closed"]}
-            rows={s.map((r) => [fmtDate(r.day), r.open_count, r.opened, r.closed])}
+            rows={s.map((r, i) => [fmtDate(r.day), open[i]!, r.opened, r.closed])}
           />
         </ChartFigure>
       </Section>
@@ -268,7 +269,7 @@ function Charts({ data }: { data: ApiState<ExploreData> }) {
       <Section id="median-h" title="Median time open" note="Of the postings open each day.">
         <ChartFigure
           title="Median days open"
-          note={`Median age of the postings open at the end of each day, ${range}.`}
+          note={`Median age of the postings open at the end of each day, ${range}. Adding companies can move it.`}
         >
           <LineChart
             days={days}
