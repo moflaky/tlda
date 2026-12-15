@@ -5,20 +5,37 @@ import { fixtureText, mockApi } from "./mock";
 const ORIGIN = "http://localhost:4173";
 
 /** Every page and state. `wait` is text that only shows once its data has rendered. */
-const PAGES: { path: string; wait: string | RegExp }[] = [
-  { path: "/", wait: "Longest-open roles" },
-  { path: "/company/acme-robotics", wait: "Hiring trend" },
+const PAGES: {
+  path: string;
+  wait: string | RegExp;
+  before?: (page: Page) => Promise<void>;
+}[] = [
+  { path: "/", wait: "Open the longest" },
+  { path: "/company/acme-robotics", wait: "Posted pay by role" },
   { path: "/company/fresh-co", wait: "Not enough data yet" },
-  { path: "/posting/1001", wait: "Timeline" },
+  { path: "/posting/1001", wait: "History" },
   { path: "/posting/1002", wait: "Already open when tracking began" },
-  { path: "/explore", wait: "Median days open" },
+  { path: "/explore", wait: "Median time open" },
   { path: "/explore?state=WY", wait: "Fewer than 5 postings with pay listed" },
-  { path: "/about", wait: "How the index is made" },
+  { path: "/leaderboards", wait: "Other lists" },
+  {
+    path: "/leaderboards",
+    wait: "Nothing to rank yet",
+    before: async (page) => {
+      await page.route("**/v1/leaderboards", (r) =>
+        r.fulfill({ contentType: "application/json", body: fixtureText("leaderboards-sparse") }),
+      );
+    },
+  },
+  { path: "/pay", wait: "From 1,280 posted ranges" },
+  { path: "/pay?role=software&state=TX", wait: "From 37 posted ranges" },
+  { path: "/pay?role=design&state=WY", wait: "Only 2 posted ranges" },
+  { path: "/about", wait: "How we count" },
   { path: "/privacy", wait: "Privacy policy" },
   { path: "/terms", wait: "Terms of use" },
-  { path: "/company/nope", wait: "Nothing here." },
-  { path: "/posting/999", wait: "Nothing here." },
-  { path: "/nowhere", wait: "Nothing here." },
+  { path: "/company/nope", wait: "We don't track that company" },
+  { path: "/posting/999", wait: "We can't find that posting" },
+  { path: "/nowhere", wait: "We can't find that page" },
 ];
 
 async function ready(page: Page, wait: string | RegExp) {
@@ -34,11 +51,12 @@ for (const colorScheme of ["light", "dark"] as const) {
     test.describe(`${colorScheme} ${width}px`, () => {
       test.use({ colorScheme, viewport: { width, height: 800 } });
 
-      for (const { path, wait } of PAGES) {
-        test(`${path}: no axe violations, one h1, no horizontal scroll, no other origin`, async ({
+      for (const { path, wait, before } of PAGES) {
+        test(`${path}${before ? " (empty)" : ""}: no axe violations, one h1, no horizontal scroll, no other origin`, async ({
           page,
         }) => {
           await mockApi(page);
+          await before?.(page);
           const external: string[] = [];
           page.on("request", (r) => {
             if (!r.url().startsWith(ORIGIN)) external.push(r.url());
@@ -68,38 +86,46 @@ for (const colorScheme of ["light", "dark"] as const) {
 }
 
 test.describe("home", () => {
-  test("shows the pulse with its numbers and dates", async ({ page }) => {
+  test("shows the one-line hero, the meta line and the sections", async ({ page }) => {
     await mockApi(page);
     await page.goto("/");
     await expect(page).toHaveTitle(/Job Market Index/);
-    await expect(page.locator("h1")).toHaveText("How long do tech jobs stay open?");
-    await expect(page.getByText("Data as of Dec 12, 2026")).toBeVisible();
-    const open = page.getByRole("term").filter({ hasText: "Open now" });
-    await expect(open.locator("xpath=..")).toContainText("4,210");
-    await expect(page.getByText("612", { exact: true })).toBeVisible();
-    const longest = page.getByRole("region", { name: "Longest-open roles" });
-    await expect(longest.getByRole("listitem")).toHaveCount(3);
+    await expect(page.locator("h1")).toHaveText(
+      "Look up a company before you apply. See how long its jobs stay posted.",
+    );
+    const meta = page.locator("p.meta");
+    await expect(meta).toContainText("4,210 open postings");
+    await expect(meta).toContainText("34 days");
+    await expect(meta).toContainText("each board checked daily");
+    const longest = page.getByRole("region", { name: "Open the longest" });
+    await expect(longest.locator("tbody tr")).toHaveCount(3);
     await expect(longest.getByRole("link", { name: "Staff Backend Engineer" })).toHaveAttribute(
       "href",
       "/posting/1002",
     );
     await expect(longest).toContainText("313 days");
-    await expect(longest).toContainText("Reposted 2\u00d7");
-    await expect(page.getByRole("region", { name: "Hiring" })).toContainText("+22");
-    await expect(page.getByRole("region", { name: "Slowing" })).toContainText("−16");
-    await expect(page.getByRole("region", { name: "Pay ranges listed" })).toContainText("71%");
-    await expect(page.getByRole("link", { name: "Explore roles and states" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "How the data is made" })).toBeVisible();
+    await expect(longest).toContainText("reposted 2\u00d7");
+    await expect(longest.getByRole("link", { name: "All leaderboards" })).toHaveAttribute(
+      "href",
+      "/leaderboards",
+    );
+    const pay = page.getByRole("region", { name: "Posted pay" });
+    await expect(pay).toContainText("$160K median");
+    await expect(pay).toContainText("48% of open postings list a range");
+    await expect(page.getByRole("region", { name: "Latest changes" })).toContainText("Last 7 days");
   });
 
   test("search is debounced, finds companies and opens one", async ({ page }) => {
     const log = await mockApi(page);
     await page.goto("/");
-    const box = page.getByRole("searchbox", { name: "Search companies" });
+    const box = page.getByRole("combobox", { name: "Search companies" });
     await box.pressSequentially("acm", { delay: 40 });
-    const results = page.getByRole("search").getByRole("link");
+    const results = page.getByRole("option");
     await expect(results).toHaveCount(2);
-    await expect(page.getByRole("status").filter({ hasText: "2 companies found" })).toBeVisible();
+    await expect(box).toHaveAttribute("aria-expanded", "true");
+    await expect(
+      page.locator("[role=status]").filter({ hasText: "2 companies found" }),
+    ).toHaveCount(1);
     // Typed in quick succession: one request, not three.
     expect(log.filter((l) => l.startsWith("/v1/companies?q="))).toEqual(["/v1/companies?q=acm"]);
     await results.first().click();
@@ -107,11 +133,44 @@ test.describe("home", () => {
     await expect(page.locator("h1")).toHaveText("Acme Robotics");
   });
 
+  test("search works from the keyboard: arrows, Enter, Escape", async ({ page }) => {
+    await mockApi(page);
+    await page.goto("/");
+    const box = page.getByRole("combobox", { name: "Search companies" });
+    await box.fill("acm");
+    await expect(page.getByRole("option")).toHaveCount(2);
+    await box.press("ArrowDown");
+    await expect(page.getByRole("option").first()).toHaveAttribute("aria-selected", "true");
+    const active = await box.getAttribute("aria-activedescendant");
+    expect(active).toBe(await page.getByRole("option").first().getAttribute("id"));
+    await box.press("ArrowDown");
+    await expect(page.getByRole("option").nth(1)).toHaveAttribute("aria-selected", "true");
+    await box.press("ArrowUp");
+    await expect(page.getByRole("option").first()).toHaveAttribute("aria-selected", "true");
+    await box.press("Escape");
+    await expect(page.getByRole("option")).toHaveCount(0);
+    await expect(box).toHaveAttribute("aria-expanded", "false");
+    await box.press("ArrowDown");
+    await expect(page.getByRole("option")).toHaveCount(2);
+    await box.press("Enter");
+    await expect(page).toHaveURL(`${ORIGIN}/company/acme-robotics`);
+    await expect(page.locator("h1")).toHaveText("Acme Robotics");
+  });
+
+  test("the header search finds a company from another page", async ({ page }) => {
+    await mockApi(page);
+    await page.goto("/explore");
+    const box = page.getByRole("combobox", { name: "Search companies" });
+    await box.fill("acm");
+    await page.getByRole("listbox").getByRole("option").first().click();
+    await expect(page).toHaveURL(`${ORIGIN}/company/acme-robotics`);
+  });
+
   test("search with no match says so", async ({ page }) => {
     await mockApi(page);
     await page.goto("/");
-    await page.getByRole("searchbox").fill("zzzz");
-    await expect(page.getByText("No companies match “zzzz”.")).toBeVisible();
+    await page.getByRole("combobox").fill("zzzz");
+    await expect(page.locator("p", { hasText: "No companies match “zzzz”." })).toBeVisible();
   });
 
   test("empty state before the first daily summary", async ({ page }) => {
@@ -120,9 +179,7 @@ test.describe("home", () => {
       r.fulfill({ contentType: "application/json", body: fixtureText("pulse-empty") }),
     );
     await page.goto("/");
-    await expect(
-      page.getByText(/Not enough data yet: the first daily summary has not run/),
-    ).toBeVisible();
+    await expect(page.getByText(/The first daily summary has not run/)).toBeVisible();
   });
 
   test("error shows a retry button that recovers", async ({ page }) => {
@@ -135,19 +192,19 @@ test.describe("home", () => {
     await page.goto("/");
     await expect(page.getByRole("alert")).toContainText("Something went wrong.");
     await page.getByRole("button", { name: "Try again" }).click();
-    await expect(page.getByText("Data as of Dec 12, 2026")).toBeVisible();
+    await expect(page.locator("p.meta")).toContainText("4,210 open postings");
     await expect(page.getByRole("alert")).toHaveCount(0);
   });
 
   test("offline says so", async ({ page, context }) => {
     await mockApi(page);
     await page.goto("/");
-    await expect(page.getByText("Data as of")).toBeVisible();
+    await expect(page.locator("p.meta")).toContainText("open postings");
     await context.setOffline(true);
     await page.route("**/v1/companies?*", (r) => r.abort("internetdisconnected"));
-    await page.getByRole("searchbox").fill("acm");
+    await page.getByRole("combobox").fill("acm");
     await expect(
-      page.getByText("You look offline. Check your connection and try again."),
+      page.locator("p", { hasText: "You look offline. Check your connection and try again." }),
     ).toBeVisible();
   });
 });
@@ -162,33 +219,33 @@ test.describe("company", () => {
       "href",
       "https://acme.example",
     );
-    await expect(page.getByText("Board on Greenhouse")).toBeVisible();
-    await expect(page.getByText("Last checked Dec 13, 2026")).toBeVisible();
-    await expect(page.getByText("Tracked since Sep 14, 2026")).toBeVisible();
+    await expect(page.getByText(/Board on Greenhouse/)).toBeVisible();
+    await expect(page.getByText(/Last checked Dec 13, 2026/)).toBeVisible();
+    await expect(page.getByText(/Tracked since Sep 14, 2026/)).toBeVisible();
 
     // 50 rows, then Load more brings the other 12.
     const rows = page
       .getByRole("table", { name: "Open roles at Acme Robotics" })
       .locator("tbody tr");
     await expect(rows).toHaveCount(50);
-    await expect(page.getByText("Showing 50 roles.")).toBeVisible();
-    await page.getByRole("button", { name: "Load more" }).click();
+    await expect(page.getByText("Showing 50 postings.")).toBeVisible();
+    await page.getByRole("button", { name: "Show more" }).click();
     await expect(rows).toHaveCount(62);
-    await expect(page.getByText("Showing 62 roles.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Load more" })).toHaveCount(0);
+    await expect(page.getByText("Showing 62 postings.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Show more" })).toHaveCount(0);
     expect(log.some((l) => l.includes("/postings?status=open&cursor=o.page2"))).toBe(true);
 
     // Show closed swaps the list.
-    await page.getByLabel("Show closed roles").check();
+    await page.getByRole("button", { name: "Closed", exact: true }).click();
     const closed = page.getByRole("table", { name: "Closed roles at Acme Robotics" });
     await expect(closed.locator("tbody tr")).toHaveCount(3);
-    await expect(closed).toContainText("Closed Dec 5, 2026");
-    await page.getByLabel("Show closed roles").uncheck();
+    await expect(closed).toContainText("Dec 5, 2026");
+    await page.getByRole("button", { name: "Open", exact: true }).click();
     await expect(rows).toHaveCount(62);
 
     // Chart with table fallback.
     const fig = page.getByRole("figure").first();
-    await expect(fig).toContainText("Open roles");
+    await expect(fig).toContainText("Open postings");
     await expect(fig.getByRole("img")).toBeVisible();
     await expect(fig.getByRole("table")).toBeHidden();
     await fig.getByText("Show data").click();
@@ -201,7 +258,7 @@ test.describe("company", () => {
     await expect(pay).toContainText("$155K");
 
     // Feed.
-    await expect(page.getByRole("link", { name: "Atom feed for Acme Robotics" })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: /Follow \(Atom\)/ })).toHaveAttribute(
       "href",
       "/v1/feeds/companies/acme-robotics.atom",
     );
@@ -228,7 +285,7 @@ test.describe("company", () => {
     await expect(
       page.getByText("Fresh Co has no open roles on its board right now."),
     ).toBeVisible();
-    await expect(page.getByText("Not enough data yet: no daily summary yet.")).toBeVisible();
+    await expect(page.getByText("No daily summary yet.")).toBeVisible();
     await expect(
       page.getByText("No role has 3 or more postings with a pay range listed yet."),
     ).toBeVisible();
@@ -237,8 +294,8 @@ test.describe("company", () => {
   test("unknown company is the 404 page with a way home", async ({ page }) => {
     await mockApi(page);
     await page.goto("/company/nope");
-    await expect(page.locator("h1")).toHaveText("Nothing here.");
-    await page.getByRole("link", { name: "Back to tl;da" }).click();
+    await expect(page.locator("h1")).toContainText("We don't track that company");
+    await page.getByRole("link", { name: "Home", exact: true }).click();
     await expect(page).toHaveURL(`${ORIGIN}/`);
   });
 
@@ -267,11 +324,11 @@ test.describe("company", () => {
       .getByRole("table", { name: "Open roles at Acme Robotics" })
       .locator("tbody tr");
     await expect(rows).toHaveCount(50);
-    await page.getByRole("button", { name: "Load more" }).click();
+    await page.getByRole("button", { name: "Show more" }).click();
     await expect(page.getByRole("alert")).toContainText("We could not load this");
     await expect(rows).toHaveCount(50);
     fail = false;
-    await page.getByRole("button", { name: "Load more" }).click();
+    await page.getByRole("button", { name: "Show more" }).click();
     await expect(rows).toHaveCount(62);
   });
 });
@@ -285,13 +342,13 @@ test.describe("posting", () => {
       "href",
       "/company/acme-robotics",
     );
-    const out = page.getByRole("link", { name: /View on the company's site/ });
+    const out = page.getByRole("link", { name: /View on Acme Robotics.s job board/ });
     await expect(out).toHaveAttribute("href", "https://boards.example.com/acme/jobs/1001");
     await expect(out).toHaveAttribute("rel", /noopener/);
-    const timeline = page.getByRole("region", { name: "Timeline" });
+    const timeline = page.getByRole("region", { name: "History" });
     await expect(timeline.getByRole("listitem")).toHaveCount(2);
     await expect(timeline).toContainText("Nov 2, 2026");
-    await expect(timeline).toContainText("Edited: title, pay changed.");
+    await expect(timeline).toContainText("Changed: title, pay.");
     await expect(timeline.getByRole("link", { name: "posting 900" })).toHaveAttribute(
       "href",
       "/posting/900",
@@ -300,26 +357,23 @@ test.describe("posting", () => {
     await expect(chain).toContainText("This posting");
     await chain.getByRole("link", { name: "Posting 900" }).click();
     await expect(page).toHaveURL(`${ORIGIN}/posting/900`);
-    await expect(page.getByText("Closed: no longer on the board.")).toBeVisible();
+    await expect(page.getByText("No longer on the board.")).toBeVisible();
     await expect(page.getByText("Per year, listed per hour, read from the text")).toBeVisible();
   });
 
   test("a baseline posting does not claim a first-seen date", async ({ page }) => {
     await mockApi(page);
     await page.goto("/posting/1002");
-    await expect(
-      page.getByText(
-        "Already open when tracking began on Oct 1, 2026; listed by the company on Feb 3, 2026.",
-      ),
-    ).toBeVisible();
+    await expect(page.getByText("Already open when tracking began")).toBeVisible();
+    await expect(page.getByText("Listed by the company on Feb 3, 2026.")).toBeVisible();
     await expect(page.getByText("First seen")).toHaveCount(0);
-    await expect(page.getByText("313 days")).toBeVisible();
+    await expect(page.getByText("313 days").first()).toBeVisible();
   });
 
   test("unknown posting is the 404 page", async ({ page }) => {
     await mockApi(page);
     await page.goto("/posting/999");
-    await expect(page.locator("h1")).toHaveText("Nothing here.");
+    await expect(page.locator("h1")).toContainText("We can't find that posting");
   });
 });
 
@@ -329,28 +383,32 @@ test.describe("explore", () => {
     await page.goto("/explore");
     await expect(page.locator("h1")).toHaveText("Explore the market");
     await expect(page.getByRole("heading", { name: "All roles" })).toBeVisible();
-    await expect(page.getByText("$160K")).toBeVisible();
-    await expect(page.getByText("From 1,280 postings with a pay range listed.")).toBeVisible();
-    await expect(page.getByRole("figure")).toHaveCount(2);
+    await expect(page.getByText("$160K").first()).toBeVisible();
+    await expect(
+      page.getByText("Middle 50% of 1,280 postings with a pay range listed."),
+    ).toBeVisible();
+    await expect(page.getByRole("figure")).toHaveCount(3);
 
+    await page.getByRole("button", { name: "By role" }).click();
     await page.getByLabel("Role", { exact: true }).selectOption("software");
     await expect(page).toHaveURL(`${ORIGIN}/explore?role=software`);
     await expect(page.getByRole("heading", { name: "Software engineering" })).toBeVisible();
     expect(log).toContain("/v1/explore?role=software");
 
-    // Picking a state clears the role.
+    // One filter at a time: switching tab clears the role.
+    await page.getByRole("button", { name: "By state" }).click();
+    await expect(page).toHaveURL(`${ORIGIN}/explore`);
     await page.getByLabel("State", { exact: true }).selectOption("WY");
     await expect(page).toHaveURL(`${ORIGIN}/explore?state=WY`);
-    await expect(page.getByLabel("Role", { exact: true })).toHaveValue("");
     await expect(page.getByRole("heading", { name: "Roles in Wyoming" })).toBeVisible();
-    await expect(page.getByText("Fewer than 5 postings with pay listed.")).toBeVisible();
+    await expect(
+      page.getByText("Fewer than 5 postings with pay listed, so no range is shown."),
+    ).toBeVisible();
 
-    // Remote clears the state.
-    await page.getByLabel("Remote only").check();
+    await page.getByRole("button", { name: "Remote" }).click();
     await expect(page).toHaveURL(`${ORIGIN}/explore?remote=true`);
-    await expect(page.getByLabel("State", { exact: true })).toHaveValue("");
     await expect(page.getByRole("heading", { name: "Remote roles" })).toBeVisible();
-    await page.getByLabel("Remote only").uncheck();
+    await page.getByRole("button", { name: "All", exact: true }).click();
     await expect(page).toHaveURL(`${ORIGIN}/explore`);
   });
 
@@ -358,17 +416,19 @@ test.describe("explore", () => {
     await mockApi(page);
     await page.goto("/explore?role=software");
     await expect(page.getByLabel("Role", { exact: true })).toHaveValue("software");
+    await page.getByRole("button", { name: "By state" }).click();
     await page.getByLabel("State", { exact: true }).selectOption("WY");
+    await page.goBack();
     await page.goBack();
     await expect(page.getByLabel("Role", { exact: true })).toHaveValue("software");
   });
 
-  test("both charts have data tables", async ({ page }) => {
+  test("every chart has a data table", async ({ page }) => {
     await mockApi(page);
     await page.goto("/explore");
     const figs = page.getByRole("figure");
-    await expect(figs).toHaveCount(2);
-    for (let i = 0; i < 2; i++) {
+    await expect(figs).toHaveCount(3);
+    for (let i = 0; i < 3; i++) {
       await figs.nth(i).getByText("Show data").click();
       await expect(figs.nth(i).getByRole("table")).toBeVisible();
     }
@@ -383,15 +443,15 @@ test.describe("explore", () => {
     });
     await page.goto("/explore");
     await page.getByRole("button", { name: "Try again" }).click();
-    await expect(page.getByText("Median days open").first()).toBeVisible();
+    await expect(page.getByText("median time open").first()).toBeVisible();
   });
 });
 
 test.describe("static pages and chrome", () => {
   test("about explains the method and links the company list", async ({ page }) => {
     await page.goto("/about");
-    await expect(page.locator("h1")).toHaveText("How the index is made");
-    await expect(page.getByText("missing from two checks in a row")).toBeVisible();
+    await expect(page.locator("h1")).toHaveText("How this works");
+    await expect(page.getByText("Missing from two checks in a row")).toBeVisible();
     await expect(page.getByRole("link", { name: "data/companies.json" })).toHaveAttribute(
       "href",
       /github\.com\/.*companies\.json/,
@@ -437,7 +497,7 @@ test.describe("static pages and chrome", () => {
 
   test("controls are at least 44px", async ({ page }) => {
     await mockApi(page);
-    for (const path of ["/company/acme-robotics", "/explore", "/"]) {
+    for (const path of ["/company/acme-robotics", "/explore", "/leaderboards", "/"]) {
       await page.goto(path);
       await page.waitForLoadState("networkidle");
       const small = await page
@@ -461,7 +521,7 @@ test.describe("static pages and chrome", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await mockApi(page);
     await page.goto("/company/acme-robotics");
-    await expect(page.getByText("Hiring trend")).toBeVisible();
+    await expect(page.getByText("Open postings").first()).toBeVisible();
     const name = await page
       .locator(".chart-draw")
       .first()

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Leaderboards · tl;da mockup</title>
+<link rel="stylesheet" href="mock.css" />
+<style>
+  .rank { width: 34px; font: 400 13px "Geist Mono", monospace; color: var(--ink-3); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+  .grid2 h3 { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+  .grid2 h3 + p { font-size: 13px; color: var(--ink-2); margin-bottom: 10px; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="mark" href="home.html">tl;da</a>
+    <div class="mini"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search companies<kbd>/</kbd></div>
+    <nav><a aria-current="page" href="leaderboards.html">Leaderboards</a><a href="pay.html">Pay</a><a href="explore.html">Explore</a><a href="method.html">Method</a></nav>
+  </header>
+
+  <div class="head">
+    <h1>Leaderboards</h1>
+    <p class="sub">312 companies, ranked. Updated daily · Dec 14.</p>
+  </div>
+
+  <div style="padding-bottom:28px">
+    <div class="seg" role="tablist">
+      <a aria-current="true" href="#">Longest median time open</a><a href="#">Most open roles</a><a href="#">Most reposted</a><a href="#">Lists pay most often</a><a href="#">Growing fastest</a>
+    </div>
+  </div>
+
+  <section>
+    <div><h2>Longest median time open</h2><p>Companies with 5+ open postings. Half their postings have been up at least this long.</p></div>
+    <div>
+      <table>
+        <tbody>
+          <tr><td class="rank">1</td><td><a href="company.html">Verkada</a></td><td style="width:42%"><div class="bar a3"><b style="width:100%"></b></div></td><td class="r"><span class="age a3">143 days</span></td></tr>
+          <tr><td class="rank">2</td><td><a href="company.html">JetBrains</a></td><td><div class="bar a3"><b style="width:91%"></b></div></td><td class="r"><span class="age a3">130 days</span></td></tr>
+          <tr><td class="rank">3</td><td><a href="company.html">Pinecone</a></td><td><div class="bar a3"><b style="width:83%"></b></div></td><td class="r"><span class="age a3">119 days</span></td></tr>
+          <tr><td class="rank">4</td><td><a href="company.html">Adyen</a></td><td><div class="bar a3"><b style="width:71%"></b></div></td><td class="r"><span class="age a3">101 days</span></td></tr>
+          <tr><td class="rank">5</td><td><a href="company.html">Databricks</a></td><td><div class="bar a2"><b style="width:61%"></b></div></td><td class="r"><span class="age a2">87 days</span></td></tr>
+          <tr><td class="rank">6</td><td><a href="company.html">Samsara</a></td><td><div class="bar a2"><b style="width:55%"></b></div></td><td class="r"><span class="age a2">79 days</span></td></tr>
+          <tr><td class="rank">7</td><td><a href="company.html">Airbnb</a></td><td><div class="bar a2"><b style="width:36%"></b></div></td><td class="r"><span class="age a2">52 days</span></td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:14px;font-size:13px;color:var(--ink-2)">Market median: 48 days.</p>
+    </div>
+  </section>
+
+  <section>
+    <div><h2>Also this week</h2><p>Top 3 from the other lists.</p></div>
+    <div class="grid2">
+      <div><h3>Most reposted</h3><p>Reposts in the last 30 days.</p>
+        <table><tbody>
+          <tr><td><a href="company.html">Ramp</a></td><td class="r"><span class="tag re">14</span></td></tr>
+          <tr><td><a href="company.html">Plaid</a></td><td class="r"><span class="tag re">11</span></td></tr>
+          <tr><td><a href="company.html">Vercel</a></td><td class="r"><span class="tag re">9</span></td></tr>
+        </tbody></table></div>
+      <div><h3>Growing fastest</h3><p>Opened minus closed, 30 days.</p>
+        <table><tbody>
+          <tr><td><a href="company.html">Adyen</a></td><td class="r up">+38</td></tr>
+          <tr><td><a href="company.html">Anthropic</a></td><td class="r up">+31</td></tr>
+          <tr><td><a href="company.html">Stripe</a></td><td class="r up">+9</td></tr>
+        </tbody></table></div>
+      <div><h3>Lists pay most often</h3><p>Share of open postings with a range.</p>
+        <table><tbody>
+          <tr><td><a href="company.html">Figma</a></td><td class="r" style="color:var(--new)">97%</td></tr>
+          <tr><td><a href="company.html">Airbnb</a></td><td class="r" style="color:var(--new)">94%</td></tr>
+          <tr><td><a href="company.html">Affirm</a></td><td class="r" style="color:var(--new)">91%</td></tr>
+        </tbody></table></div>
+      <div><h3>Most open roles</h3><p>Open postings today.</p>
+        <table><tbody>
+          <tr><td><a href="company.html">Adyen</a></td><td class="r">235</td></tr>
+          <tr><td><a href="company.html">Affirm</a></td><td class="r">222</td></tr>
+          <tr><td><a href="company.html">Stripe</a></td><td class="r">212</td></tr>
+        </tbody></table></div>
+    </div>
+  </section>
+
+  <footer><span class="grow">Rankings describe what's on each company's job board. They aren't ratings.</span><a href="method.html">Method</a><a href="#">Privacy</a></footer>
+</div>
+<p class="note">Leaderboards · mockup A + color</p>
+</body>
+</html>

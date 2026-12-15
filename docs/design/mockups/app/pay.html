@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Pay · tl;da mockup</title>
+<link rel="stylesheet" href="mock.css" />
+<style>
+  .pickers { display: flex; gap: 16px; flex-wrap: wrap; align-items: end; padding-bottom: 32px; }
+  .big { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; margin-top: 12px; }
+  .big div { font-size: 13px; color: var(--ink-2); }
+  .big div:nth-child(2) { text-align: center; } .big div:nth-child(3) { text-align: right; }
+  .big b { display: block; font: 500 30px/1.15 "Geist Mono", monospace; color: var(--ink); letter-spacing: -0.02em; }
+  .big div:nth-child(2) b { color: var(--new); font-size: 40px; }
+  .range.lg { height: 40px; } .range.lg .track { top: 19px; } .range.lg .span { top: 12px; height: 16px; border-radius: 8px; } .range.lg .med { top: 6px; height: 28px; width: 3px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="mark" href="home.html">tl;da</a>
+    <div class="mini"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search companies<kbd>/</kbd></div>
+    <nav><a href="leaderboards.html">Leaderboards</a><a aria-current="page" href="pay.html">Pay</a><a href="explore.html">Explore</a><a href="method.html">Method</a></nav>
+  </header>
+
+  <div class="head">
+    <h1>Posted pay</h1>
+    <p class="sub">What open postings list for pay, per year. Only postings that list a range count.</p>
+  </div>
+
+  <div class="pickers">
+    <label class="field">Role<span class="select">Software engineering</span></label>
+    <label class="field">State<span class="select">New York</span></label>
+    <a class="more" href="#" style="margin:0 0 12px">Clear</a>
+  </div>
+
+  <section>
+    <div><h2>Software engineering in New York</h2><p>From 412 posted ranges. 71% of these postings list pay.</p></div>
+    <div>
+      <div class="range lg" aria-label="Middle 50 percent from $158K to $230K, median $185K"><div class="track"></div><div class="span" style="left:20%;right:24%"></div><div class="med" style="left:44%"></div></div>
+      <div class="big">
+        <div><b>$158K</b>25th percentile</div>
+        <div><b>$185K</b>median</div>
+        <div><b>$230K</b>75th percentile</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div><h2>Same role, other states</h2><p>Median of posted ranges.</p></div>
+    <div>
+      <table>
+        <thead><tr><th>State</th><th>Middle 50%</th><th class="r">Median</th><th class="r">Ranges</th></tr></thead>
+        <tbody>
+          <tr><td>California</td><td style="width:45%"><div class="range"><div class="track"></div><div class="span" style="left:26%;right:18%"></div><div class="med" style="left:50%"></div></div></td><td class="r">$196K</td><td class="r dim">1,140</td></tr>
+          <tr><td>Washington</td><td><div class="range"><div class="track"></div><div class="span" style="left:24%;right:22%"></div><div class="med" style="left:47%"></div></div></td><td class="r">$190K</td><td class="r dim">318</td></tr>
+          <tr style="background:var(--accent-soft)"><td><b style="font-weight:500">New York</b></td><td><div class="range"><div class="track"></div><div class="span" style="left:20%;right:24%"></div><div class="med" style="left:44%"></div></div></td><td class="r">$185K</td><td class="r dim">412</td></tr>
+          <tr><td>Colorado</td><td><div class="range"><div class="track"></div><div class="span" style="left:14%;right:32%"></div><div class="med" style="left:36%"></div></div></td><td class="r">$162K</td><td class="r dim">97</td></tr>
+          <tr><td>Wyoming</td><td colspan="2" class="dim" style="font-size:13.5px">Fewer than 5 posted ranges</td><td class="r dim">2</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer><span class="grow">Ranges as posted. Hourly and monthly pay converted to yearly; the original period is kept.</span><a href="method.html">Method</a><a href="#">Privacy</a></footer>
+</div>
+<p class="note">Pay · mockup A + color</p>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Account Executive, Enterprise · tl;da mockup</title>
+<link rel="stylesheet" href="mock.css" />
+<style>
+  .tl { list-style: none; padding: 0; position: relative; }
+  .tl::before { content: ""; position: absolute; left: 5px; top: 8px; bottom: 8px; width: 1px; background: var(--rule); }
+  .tl li { position: relative; padding: 0 0 22px 28px; }
+  .tl li::before { content: ""; position: absolute; left: 0; top: 6px; width: 11px; height: 11px; border-radius: 50%; background: var(--paper); border: 2px solid var(--ink-3); }
+  .tl li.o::before { border-color: var(--new); background: var(--new-bg); }
+  .tl li.c::before { border-color: var(--long); background: var(--long-bg); }
+  .tl li.r::before { border-color: var(--repost); background: var(--repost-bg); }
+  .tl b { font-weight: 500; } .tl time { display: block; font: 400 13px "Geist Mono", monospace; color: var(--ink-2); }
+  .tl p { font-size: 14px; color: var(--ink-2); margin-top: 2px; }
+  .status { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 10px; background: var(--ink); color: var(--paper); text-decoration: none; font-size: 14px; font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="mark" href="home.html">tl;da</a>
+    <div class="mini"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search companies<kbd>/</kbd></div>
+    <nav><a href="leaderboards.html">Leaderboards</a><a href="pay.html">Pay</a><a href="explore.html">Explore</a><a href="method.html">Method</a></nav>
+  </header>
+
+  <div class="head">
+    <p class="crumb"><a href="home.html">Companies</a> / <a href="company.html">Stripe</a></p>
+    <h1>Account Executive, Enterprise</h1>
+    <p class="sub">New York · Sales · Greenhouse</p>
+    <div class="status">
+      <span class="age a4">Open 412 days</span><span class="tag re">reposted 2×</span><span class="tag pay">$190–240K / yr</span>
+      <a class="btn" href="#" style="margin-left:auto">View on Stripe's job board ↗</a>
+    </div>
+  </div>
+
+  <section>
+    <div><h2>History</h2><p>What we've seen on the board.</p></div>
+    <div>
+      <ol class="tl">
+        <li class="o"><b>First seen</b><time>Oct 28, 2025</time></li>
+        <li class="c"><b>Taken down</b><time>Feb 3, 2026 · after 98 days</time></li>
+        <li class="r"><b>Posted again, same title and location</b><time>Feb 17, 2026</time><p>New posting ID. Counted as a repost.</p></li>
+        <li class="c"><b>Taken down</b><time>Jun 30, 2026 · after 133 days</time></li>
+        <li class="r"><b>Posted again</b><time>Jul 9, 2026</time></li>
+        <li><b>Pay range changed</b><time>Sep 1, 2026</time><p>$180–220K → $190–240K</p></li>
+        <li class="o"><b>Still open</b><time>Dec 14, 2026 · 158 days this time</time></li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <div><h2>Compared with</h2><p>Sales roles at Stripe and in New York.</p></div>
+    <div>
+      <table>
+        <tbody>
+          <tr><td>This posting</td><td style="width:50%"><div class="bar a4"><b style="width:100%"></b></div></td><td class="r">412 days</td></tr>
+          <tr><td class="dim">Stripe sales, median</td><td><div class="bar a2"><b style="width:13%"></b></div></td><td class="r">52 days</td></tr>
+          <tr><td class="dim">NY sales, median</td><td><div class="bar a2"><b style="width:11%"></b></div></td><td class="r">46 days</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer><span class="grow">We record dates and fields from the public posting. We don't store descriptions.</span><a href="method.html">Method</a><a href="#">Privacy</a></footer>
+</div>
+<p class="note">Posting · mockup A + color</p>
+</body>
+</html>

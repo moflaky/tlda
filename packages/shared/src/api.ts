@@ -222,3 +222,121 @@ export const ExploreSchema = z.object({
   current: MarketDailySchema.nullable(),
 });
 export type Explore = z.infer<typeof ExploreSchema>;
+
+/* ───────────── I5: leaderboards, pay checker, recent feed ───────────── */
+
+/** Rows per leaderboard list. */
+export const LEADERBOARD_LIMIT = 10;
+/** Window for the 30-day lists (most reposted, fastest hiring). */
+export const LEADERBOARD_DAYS = 30;
+/** Minimum open postings for a company to rank on a median or pay-share list. */
+export const LEADERBOARD_MIN_OPEN_MEDIAN = 5;
+export const LEADERBOARD_MIN_OPEN_PAY = 10;
+/** Items per side of the recent feed. */
+export const RECENT_FEED_SIZE = 25;
+
+export const LEADERBOARD_KEYS = [
+  "most_open",
+  "longest_median",
+  "most_reposted",
+  "pay_transparency",
+  "fastest_hiring",
+] as const;
+export type LeaderboardKey = (typeof LEADERBOARD_KEYS)[number];
+
+/** Short factual list titles; the route attaches them, the rollup stores only items. */
+export const LEADERBOARD_LABELS: Record<LeaderboardKey, string> = {
+  most_open: "Most open roles",
+  longest_median: "Longest median days open",
+  most_reposted: "Most reposted roles, last 30 days",
+  pay_transparency: "Share of open roles listing pay",
+  fastest_hiring: "Net new roles, last 30 days",
+};
+
+export const LeaderboardItemSchema = z.object({
+  slug: z.string(),
+  name: z.string(),
+  /** The ranked number: count, days, percent (0..100) or net, depending on the list. */
+  value: z.number(),
+  /** Sample size: the company's open postings on the rollup day. */
+  n: z.number().int(),
+});
+export type LeaderboardItem = z.infer<typeof LeaderboardItemSchema>;
+
+export const LeaderboardListSchema = z.object({
+  label: z.string(),
+  items: z.array(LeaderboardItemSchema),
+});
+export type LeaderboardList = z.infer<typeof LeaderboardListSchema>;
+
+export const LeaderboardsSchema = z.object({
+  /** Last rolled-up day the lists were computed for, or null before the first rollup. */
+  as_of: DayKeySchema.nullable(),
+  most_open: LeaderboardListSchema,
+  longest_median: LeaderboardListSchema,
+  most_reposted: LeaderboardListSchema,
+  pay_transparency: LeaderboardListSchema,
+  fastest_hiring: LeaderboardListSchema,
+});
+export type Leaderboards = z.infer<typeof LeaderboardsSchema>;
+
+/** What the rollup stores in `meta.leaderboards` (no labels). */
+export const StoredLeaderboardsSchema = z.object({
+  as_of: DayKeySchema,
+  most_open: z.array(LeaderboardItemSchema).nullable(),
+  longest_median: z.array(LeaderboardItemSchema).nullable(),
+  most_reposted: z.array(LeaderboardItemSchema).nullable(),
+  pay_transparency: z.array(LeaderboardItemSchema).nullable(),
+  fastest_hiring: z.array(LeaderboardItemSchema).nullable(),
+});
+
+/** Role and state together are the one place two filters combine. Both optional. */
+export const PayQuerySchema = z.object({
+  role: RoleFamilySchema.optional(),
+  state: z
+    .string()
+    .regex(/^[A-Za-z]{2}$/, "state must be a 2-letter US state code")
+    .transform((s) => s.toUpperCase())
+    .optional(),
+});
+export type PayQuery = z.infer<typeof PayQuerySchema>;
+
+export const PaySchema = z.object({
+  /** Echo of the filters; null = not filtered. */
+  role: RoleFamilySchema.nullable(),
+  state: z.string().nullable(),
+  /** Rollup day of the figures, or null when there is no row for this combination. */
+  day: DayKeySchema.nullable(),
+  /** Minor units per year, nearest rank over posted-range midpoints. Null when salary_n < 5. */
+  salary_p25: z.number().int().nullable(),
+  salary_p50: z.number().int().nullable(),
+  salary_p75: z.number().int().nullable(),
+  /** Annual USD ranges the percentiles come from. */
+  salary_n: z.number().int(),
+  pct_with_salary: z.number().nullable(),
+  open_count: z.number().int(),
+  /** Keys that have rows on the latest rollup day, for building pickers. */
+  options: z.object({ roles: z.array(z.string()), states: z.array(z.string()) }),
+});
+export type Pay = z.infer<typeof PaySchema>;
+
+export const RecentItemSchema = z.object({
+  id: z.number().int(),
+  title: z.string(),
+  company_slug: z.string(),
+  company_name: z.string(),
+  /** first_seen_at for opened, closed_at for closed. ISO UTC. */
+  at: z.string(),
+  /** Closed items only: whole UTC days from the known start to closed_at. Absent when the start is unknown. */
+  days_open: z.number().int().optional(),
+});
+export type RecentItem = z.infer<typeof RecentItemSchema>;
+
+export const RecentSchema = z.object({
+  /** When the hourly dispatch last wrote the feed, or null before the first write. */
+  as_of: z.string().nullable(),
+  /** Newest first, up to RECENT_FEED_SIZE. Baseline postings are never listed as opened. */
+  opened: z.array(RecentItemSchema),
+  closed: z.array(RecentItemSchema),
+});
+export type Recent = z.infer<typeof RecentSchema>;

@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 import type { ApiState, Failure } from "../api";
+import { ageBucket, ageDistribution, type AgeBucket } from "../age";
+import { fmtDays, fmtInt } from "../format";
 
 /** Container width and gutters shared by every page. */
-export const PAGE = "mx-auto max-w-page px-6";
+export const PAGE = "mx-auto max-w-page px-5 sm:px-7";
 
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div aria-hidden="true" className={`bg-skeleton rounded-card skeleton ${className}`} />;
+  return <div aria-hidden="true" className={`skeleton-box skeleton ${className}`} />;
 }
 
 /** Loading placeholder with a fixed height, so the page does not jump when data arrives. */
@@ -28,26 +30,34 @@ export function Loading({
 
 export function ErrorState({ failure, retry }: { failure: Failure; retry: () => void }) {
   return (
-    <div
-      role="alert"
-      className="bg-card border border-rule rounded-card p-6 flex flex-col items-start gap-3"
-    >
-      <p className="m-0 font-semibold">
+    <div role="alert" className="notice flex flex-col items-start gap-3">
+      <p className="font-medium">
         {failure.kind === "offline" ? "You are offline." : "Something went wrong."}
       </p>
-      <p className="m-0 text-ink-2">{failure.message}</p>
-      <button type="button" onClick={retry} className="btn-outline">
+      <p className="text-ink-2">{failure.message}</p>
+      <button type="button" onClick={retry} className="btn">
         Try again
       </button>
     </div>
   );
 }
 
-export function Empty({ children }: { children: ReactNode }) {
+/** The designed "nothing to show yet" panel: a title, one plain sentence, an optional next step. */
+export function Empty({
+  children,
+  title = "Not enough data yet",
+  action,
+}: {
+  children: ReactNode;
+  title?: string;
+  action?: ReactNode;
+}) {
   return (
-    <p className="m-0 bg-card border border-dashed border-rule-strong rounded-card p-6 text-ink-2">
-      {children}
-    </p>
+    <div className="empty flex flex-col items-start gap-1">
+      <p>{title}</p>
+      <p className="max-w-prose">{children}</p>
+      {action}
+    </div>
   );
 }
 
@@ -66,56 +76,176 @@ export function Async<T>({
   return <>{loading ?? <Loading />}</>;
 }
 
-export function Eyebrow({ children }: { children: ReactNode }) {
+/** A page head: optional crumb, the one h1, and a plain sub line. */
+export function PageHead({
+  crumb,
+  title,
+  sub,
+  children,
+}: {
+  crumb?: ReactNode;
+  title: ReactNode;
+  sub?: ReactNode;
+  children?: ReactNode;
+}) {
   return (
-    <p className="m-0 text-xs font-semibold tracking-wide uppercase text-graphite">{children}</p>
+    <div className="head">
+      {crumb && <p className="crumb">{crumb}</p>}
+      <h1>{title}</h1>
+      {sub && <p className="sub">{sub}</p>}
+      {children}
+    </div>
   );
 }
 
-export function SectionHeading({
+/**
+ * A section in the label-column grid: a short label (and one quiet line) on the left, the content
+ * on the right. It becomes one column on a phone. The heading names the region for screen readers.
+ */
+export function Section({
   id,
+  title,
+  note,
   children,
-  aside,
 }: {
   id: string;
+  title: ReactNode;
+  note?: ReactNode;
   children: ReactNode;
-  aside?: ReactNode;
 }) {
   return (
-    <div className="flex items-end justify-between gap-4 flex-wrap mb-4">
-      <h2 id={id} className="m-0 font-display font-bold text-2xl leading-tight tracking-tight">
-        {children}
-      </h2>
-      {aside}
-    </div>
+    <section aria-labelledby={id} className="sect">
+      <div>
+        <h2 id={id}>{title}</h2>
+        {note && <p>{note}</p>}
+      </div>
+      <div>{children}</div>
+    </section>
   );
 }
 
-/** A headline number: big, tabular, with a plain label. */
-export function Stat({
-  label,
-  value,
-  hint,
+/** Days open as a small pill: a colored dot and the number. Unknown ages print a dash. */
+export function AgePill({
+  days,
+  prefix = "",
 }: {
-  label: string;
-  value: ReactNode;
-  hint?: ReactNode;
+  days: number | null | undefined;
+  /** Words before the number, such as "Open ". */
+  prefix?: string;
 }) {
+  if (days === null || days === undefined) return <span className="text-ink-3">—</span>;
   return (
-    <div className="bg-card border border-rule rounded-card p-5 flex flex-col gap-2">
-      <dt className="order-2 text-sm text-graphite">{label}</dt>
-      <dd className="order-1 m-0 font-display font-bold text-3xl leading-none tabular-nums">
-        {value}
-      </dd>
-      {hint && <dd className="order-3 m-0 text-xs text-graphite">{hint}</dd>}
+    <span className={`age ${ageBucket(days)}`}>
+      {prefix}
+      {fmtDays(days)}
+    </span>
+  );
+}
+
+/** A horizontal bar whose length is `value / max`. Decorative: the number is always printed beside it. */
+export function Bar({
+  value,
+  max,
+  tone,
+}: {
+  value: number;
+  max: number;
+  /** An age bucket, "pay", "up", "down" or "acc" (blue). Plain ink-grey when absent. */
+  tone?: AgeBucket | "pay" | "up" | "down" | "acc";
+}) {
+  const pct = max > 0 ? Math.max(2, Math.min(100, (value / max) * 100)) : 0;
+  return (
+    <div aria-hidden="true" className={`bar ${tone ?? ""}`}>
+      <b className="bar-grow" style={{ width: `${pct}%` }} />
     </div>
   );
 }
 
-export function StatGrid({ children, label }: { children: ReactNode; label: string }) {
+/** The inline key-facts row: big mono number over a small label. */
+export function Facts({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <dl aria-label={label} className="m-0 grid grid-cols-2 md:grid-cols-4 gap-3">
+    <dl aria-label={label} className="facts">
       {children}
     </dl>
+  );
+}
+
+export function Fact({
+  label,
+  value,
+  tone,
+}: {
+  label: ReactNode;
+  value: ReactNode;
+  tone?: "up" | "down" | "pay-text";
+}) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd className={tone}>{value}</dd>
+    </div>
+  );
+}
+
+/**
+ * The age distribution as one stacked bar with a legend that prints each count. The picture is
+ * described in words for screen readers; the legend carries the numbers.
+ */
+export function AgeStack({ days }: { days: ReadonlyArray<number | null> }) {
+  const shares = ageDistribution(days);
+  const known = shares.reduce((n, s) => n + s.count, 0);
+  const words = shares.map((s) => `${s.label.toLowerCase()} ${s.pct}%`).join(", ");
+  return (
+    <div>
+      <div className="stack" role="img" aria-label={`Open postings by age: ${words}`}>
+        {shares
+          .filter((s) => s.count > 0)
+          .map((s) => (
+            <i
+              key={s.key}
+              className={`bg-${s.key}`}
+              style={{ width: `${(s.count / known) * 100}%` }}
+            />
+          ))}
+      </div>
+      <ul className="legend">
+        {shares.map((s) => (
+          <li key={s.key}>
+            <span>
+              <i className={`bg-${s.key}`} aria-hidden="true" />
+              {s.label} · {fmtInt(s.count)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** A labelled native select in the `.select` look. */
+export function SelectField({
+  id,
+  label,
+  value,
+  onChange,
+  children,
+  minWidth,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  children: ReactNode;
+  minWidth?: string;
+}) {
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <span className="select" style={minWidth ? { minWidth } : undefined}>
+        <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
+          {children}
+        </select>
+      </span>
+    </div>
   );
 }

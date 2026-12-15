@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>D · Elegant — tl;da mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Hanken+Grotesk:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --paper: oklch(97.2% 0.012 85);
+    --ink: oklch(24% 0.018 160);
+    --ink-2: oklch(50% 0.015 150);
+    --hair: oklch(84% 0.015 90);
+    --line: oklch(40% 0.02 160 / 0.55);
+    --long: oklch(45% 0.11 30);
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--paper); color: var(--ink); font: 400 16px/1.6 "Hanken Grotesk", sans-serif; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 48px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; padding: 32px 0; }
+  .mark { font: 500 26px "Cormorant Garamond", serif; letter-spacing: 0.01em; color: var(--ink); text-decoration: none; }
+  nav a { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); text-decoration: none; margin-left: 36px; transition: color .3s; }
+  nav a:hover { color: var(--ink); }
+
+  .hero { position: relative; display: grid; grid-template-columns: 5fr 6fr; gap: 56px; align-items: center; min-height: 560px; padding: 40px 0 72px; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-2); }
+  h1 { margin-top: 22px; font: 400 clamp(44px, 5.4vw, 72px)/1.02 "Cormorant Garamond", serif; letter-spacing: -0.01em; }
+  h1 i { color: var(--long); }
+  .dek { margin-top: 22px; font-size: 17px; color: var(--ink-2); max-width: 400px; }
+  .search { margin-top: 40px; display: flex; align-items: center; max-width: 440px; border-bottom: 1px solid var(--ink); }
+  .search input { flex: 1; border: 0; background: none; padding: 12px 0; font: 400 22px "Cormorant Garamond", serif; color: var(--ink); outline: 0; }
+  .search input::placeholder { color: oklch(62% 0.012 150); font-style: italic; }
+  .search button { border: 0; background: none; font: 500 13px "Hanken Grotesk"; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink); cursor: pointer; padding: 12px 0 12px 16px; }
+  .search button span { display: inline-block; transition: transform .4s var(--ease); }
+  .search button:hover span { transform: translateX(4px); }
+
+  /* the illustration: every line is one posting, drawn left to right for as long as it stayed open */
+  figure { position: relative; }
+  svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .p { stroke: var(--line); stroke-width: 1; stroke-linecap: round; fill: none;
+       stroke-dasharray: var(--len); stroke-dashoffset: var(--len); animation: draw var(--dur) var(--ease) var(--delay) forwards; }
+  .p.long { stroke: var(--long); stroke-width: 1.4; }
+  .dot { fill: var(--long); opacity: 0; animation: fade .8s var(--ease) forwards; animation-delay: 3.4s; }
+  .axis { stroke: var(--hair); stroke-width: 1; }
+  .tick { font: 400 11px "Hanken Grotesk"; fill: var(--ink-2); letter-spacing: 0.06em; }
+  .cap { font: italic 400 17px "Cormorant Garamond"; fill: var(--ink); opacity: 0; animation: fade 1s var(--ease) 3.6s forwards; }
+  figcaption { margin-top: 14px; font-size: 12px; color: var(--ink-2); letter-spacing: 0.02em; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes fade { to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .p { animation: none; stroke-dashoffset: 0; } .dot, .cap { animation: none; opacity: 1; } }
+
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 56px; border-top: 1px solid var(--hair); padding: 44px 0 96px; }
+  .row b { display: block; font: 400 52px/1 "Cormorant Garamond", serif; }
+  .row p { margin-top: 12px; font-size: 15px; color: var(--ink-2); max-width: 280px; }
+  .row a { display: inline-block; margin-top: 14px; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--hair); padding-bottom: 2px; transition: border-color .3s; }
+  .row a:hover { border-color: var(--ink); }
+  .note { position: fixed; right: 16px; bottom: 16px; font-size: 11px; letter-spacing: .06em; color: var(--ink-2); background: var(--paper); border: 1px solid var(--hair); padding: 6px 10px; }
+  @media (max-width: 900px) { .hero { grid-template-columns: 1fr; min-height: 0; } .row { grid-template-columns: 1fr; gap: 32px; } .wrap { padding: 0 24px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="mark" href="#">tl;da</a>
+    <nav><a href="#">Leaderboards</a><a href="#">Pay</a><a href="#">Method</a></nav>
+  </header>
+
+  <div class="hero">
+    <div>
+      <p class="eyebrow">The job market index</p>
+      <h1>Some jobs are posted for a week. Some for <i>three years.</i></h1>
+      <p class="dek">Look up a company to see how long its postings stay up.</p>
+      <label class="search"><input placeholder="Search a company" aria-label="Search a company" /><button>Look up <span>→</span></button></label>
+    </div>
+    <figure>
+      <svg id="lines" viewBox="0 0 600 420" role="img" aria-label="Each line is one posting, drawn for as long as it stayed open. Most close within two months; a few run for years."></svg>
+      <figcaption>Each line is one posting at one company, drawn for as long as it has been open. Sample of 60.</figcaption>
+    </figure>
+  </div>
+
+  <div class="row">
+    <div><b>48 days</b><p>Half of open tech postings have been up this long or longer.</p><a href="#">By role and state</a></div>
+    <div><b>1 in 9</b><p>Postings taken down and put back up with the same title within 90 days.</p><a href="#">Most reposted</a></div>
+    <div><b>$187K</b><p>Middle of the posted pay ranges, where a range is listed.</p><a href="#">Check pay</a></div>
+  </div>
+</div>
+<p class="note">Direction D · Elegant · sample data</p>
+
+<script>
+  // Sample lifespans (days). Mostly short, a long tail. Deterministic so the drawing is the same every load.
+  const svg = document.getElementById("lines");
+  const NS = "http://www.w3.org/2000/svg";
+  let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const W = 600, MAXD = 1200, x = (d) => 20 + (d / MAXD) * (W - 40);
+  const n = 60, y0 = 18, gap = 6.2;
+  const el = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+  for (const [d, label] of [[0, "Opened"], [90, "3 mo"], [365, "1 yr"], [730, "2 yrs"], [1095, "3 yrs"]]) {
+    svg.append(el("line", { x1: x(d), x2: x(d), y1: 8, y2: y0 + n * gap + 4, class: "axis" }));
+    const t = el("text", { x: x(d) + 4, y: y0 + n * gap + 18, class: "tick" }); t.textContent = label; svg.append(t);
+  }
+  let longest = { d: 0, y: 0 };
+  for (let i = 0; i < n; i++) {
+    const u = r();
+    let d = Math.round(-Math.log(1 - u * 0.985) * 38);          // most postings: weeks
+    if (i === 41) d = 1180; if (i === 12) d = 640; if (i === 27) d = 852;  // the long tail
+    const y = y0 + i * gap, len = x(d) - x(0);
+    const p = el("path", { d: `M${x(0)} ${y} H${x(d)}`, class: "p" + (d > 500 ? " long" : "") });
+    p.style.setProperty("--len", Math.max(len, 1));
+    p.style.setProperty("--dur", (0.6 + (d / MAXD) * 2.6).toFixed(2) + "s");
+    p.style.setProperty("--delay", (i * 0.012).toFixed(2) + "s");
+    svg.append(p);
+    if (d > longest.d) longest = { d, y };
+  }
+  svg.append(el("circle", { cx: x(longest.d), cy: longest.y, r: 3, class: "dot" }));
+  const cap = el("text", { x: x(longest.d) - 8, y: longest.y - 10, "text-anchor": "end", class: "cap" });
+  cap.textContent = "Account Manager, still open after 1,180 days"; svg.append(cap);
+</script>
+</body>
+</html>

@@ -66,3 +66,10 @@ export function useTitle(title: string): void {
     document.title = title;
   }, [title]);
 }
+
+/** Client-side navigation from code (a combobox pick), with the same scroll and focus reset as a link click. */
+export function goTo(to: string): void {
+  navigate(to);
+  window.scrollTo(0, 0);
+  document.getElementById("main")?.focus({ preventScroll: true });
+}

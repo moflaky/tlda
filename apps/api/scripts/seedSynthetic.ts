@@ -15,6 +15,11 @@ import { dayKey } from "../src/lib/time";
 import type { Env } from "../src/env";
 
 const DAY_MS = 86_400_000;
+const BOARD_ROOT = {
+  greenhouse: "https://job-boards.greenhouse.io",
+  lever: "https://jobs.lever.co",
+  ashby: "https://jobs.ashbyhq.com",
+} as const;
 let s = 123456789;
 const rnd = () => {
   s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
@@ -94,9 +99,13 @@ const { env, dispose } = await getPlatformProxy<Env>({
 });
 try {
   const db = env.DB;
-  const { results: companies } = await db.prepare("SELECT id FROM companies ORDER BY id").all<{
-    id: number;
-  }>();
+  const { results: companies } = await db
+    .prepare("SELECT id, ats, board_token FROM companies ORDER BY id")
+    .all<{
+      id: number;
+      ats: string;
+      board_token: string;
+    }>();
   if (companies.length === 0)
     throw new Error("no companies: run `pnpm --filter api seed:load` first");
   await db.prepare("DELETE FROM posting_events").run();
@@ -122,7 +131,9 @@ try {
     batch = [];
   };
 
-  for (const { id } of companies) {
+  for (const { id, ats, board_token } of companies) {
+    // Sample postings link to the company's real public board, not a made-up job page.
+    const board = BOARD_ROOT[ats as keyof typeof BOARD_ROOT] ?? BOARD_ROOT.greenhouse;
     const open = 40 + Math.floor(rnd() * 220);
     const closed = Math.floor(open * 0.4);
     for (let i = 0; i < open + closed; i++) {
@@ -150,7 +161,7 @@ try {
         salary_currency: pay ? "USD" : null,
         salary_period: pay ? "year" : null,
         salary_source: pay ? "structured" : "none",
-        url: `https://jobs.example/${id}/${i}`,
+        url: `${board}/${board_token}`,
         change_hash: "synthetic",
         posted_at: baseline && rnd() < 0.6 ? iso(seen - Math.floor(rnd() * 90) * DAY_MS) : null,
         first_seen_at: iso(seen),

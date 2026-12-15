@@ -31,6 +31,15 @@ export async function mockApi(page: Page): Promise<ApiLog> {
     log.push(`${path}${url.search}`);
 
     if (path === "/v1/pulse") return json(route, "pulse");
+    if (path === "/v1/leaderboards") return json(route, "leaderboards");
+    if (path === "/v1/recent") return json(route, "recent");
+    if (path === "/v1/pay") {
+      if (q.get("role") === "software" && q.get("state") === "TX")
+        return json(route, "pay-software-tx");
+      if (q.get("role") === "design" && q.get("state") === "WY")
+        return json(route, "pay-design-wy");
+      return json(route, "pay-all");
+    }
     if (path === "/v1/companies") {
       const term = (q.get("q") ?? "").toLowerCase();
       return json(route, term.includes("acm") ? "companies-search" : "companies-none");

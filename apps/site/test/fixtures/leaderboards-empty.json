@@ -1,0 +1,23 @@
+{
+  "as_of": null,
+  "most_open": {
+    "label": "Most open roles",
+    "items": []
+  },
+  "longest_median": {
+    "label": "Longest median days open",
+    "items": []
+  },
+  "most_reposted": {
+    "label": "Most reposted roles, last 30 days",
+    "items": []
+  },
+  "pay_transparency": {
+    "label": "Share of open roles listing pay",
+    "items": []
+  },
+  "fastest_hiring": {
+    "label": "Net new roles, last 30 days",
+    "items": []
+  }
+}

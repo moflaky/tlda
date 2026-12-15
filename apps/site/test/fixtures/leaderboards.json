@@ -1,0 +1,112 @@
+{
+  "as_of": "2026-12-12",
+  "most_open": {
+    "label": "Most open roles",
+    "items": [
+      {
+        "slug": "acme-robotics",
+        "name": "Acme Robotics",
+        "value": 412,
+        "n": 412
+      },
+      {
+        "slug": "acme-labs",
+        "name": "Acme Labs",
+        "value": 287,
+        "n": 287
+      },
+      {
+        "slug": "globex",
+        "name": "Globex",
+        "value": 190,
+        "n": 190
+      },
+      {
+        "slug": "initech",
+        "name": "Initech",
+        "value": 120,
+        "n": 120
+      }
+    ]
+  },
+  "longest_median": {
+    "label": "Longest median days open",
+    "items": [
+      {
+        "slug": "globex",
+        "name": "Globex",
+        "value": 143,
+        "n": 190
+      },
+      {
+        "slug": "acme-labs",
+        "name": "Acme Labs",
+        "value": 97,
+        "n": 287
+      },
+      {
+        "slug": "acme-robotics",
+        "name": "Acme Robotics",
+        "value": 61,
+        "n": 412
+      }
+    ]
+  },
+  "most_reposted": {
+    "label": "Most reposted roles, last 30 days",
+    "items": [
+      {
+        "slug": "initech",
+        "name": "Initech",
+        "value": 4,
+        "n": 120
+      },
+      {
+        "slug": "globex",
+        "name": "Globex",
+        "value": 1,
+        "n": 190
+      }
+    ]
+  },
+  "pay_transparency": {
+    "label": "Share of open roles listing pay",
+    "items": [
+      {
+        "slug": "acme-labs",
+        "name": "Acme Labs",
+        "value": 91.4,
+        "n": 287
+      },
+      {
+        "slug": "acme-robotics",
+        "name": "Acme Robotics",
+        "value": 62,
+        "n": 412
+      }
+    ]
+  },
+  "fastest_hiring": {
+    "label": "Net new roles, last 30 days",
+    "items": [
+      {
+        "slug": "acme-robotics",
+        "name": "Acme Robotics",
+        "value": 22,
+        "n": 412
+      },
+      {
+        "slug": "initech",
+        "name": "Initech",
+        "value": 3,
+        "n": 120
+      },
+      {
+        "slug": "globex",
+        "name": "Globex",
+        "value": -8,
+        "n": 190
+      }
+    ]
+  }
+}

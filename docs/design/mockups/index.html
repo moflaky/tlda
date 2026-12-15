@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>tl;da home page mockups</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 14px/1.4 system-ui, sans-serif; background: #eee; display: flex; flex-direction: column; height: 100vh; }
+  nav { display: flex; gap: 6px; padding: 8px 12px; background: #fafafa; border-bottom: 1px solid #ddd; align-items: center; }
+  nav strong { margin-right: 10px; }
+  button { font: inherit; padding: 8px 14px; border: 1px solid #ccc; background: #fff; border-radius: 6px; cursor: pointer; }
+  button[aria-pressed="true"] { background: #222; color: #fff; border-color: #222; }
+  iframe { flex: 1; border: 0; width: 100%; background: #fff; }
+</style>
+</head>
+<body>
+<nav>
+  <strong>tl;da mockups</strong>
+  <button data-src="d-elegant.html" aria-pressed="true">D · Elegant</button>
+  <button data-src="a-lookup.html">A · Lookup</button>
+  <button data-src="b-listings.html">B · Listings</button>
+  <button data-src="c-receipt.html">C · Before you apply</button>
+</nav>
+<iframe id="f" src="d-elegant.html" title="Mockup"></iframe>
+<script>
+  for (const b of document.querySelectorAll("button[data-src]"))
+    b.onclick = () => {
+      document.getElementById("f").src = b.dataset.src;
+      for (const o of document.querySelectorAll("button")) o.setAttribute("aria-pressed", o === b);
+    };
+</script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>tl;da app mockups</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 14px/1.4 system-ui, sans-serif; background: #eee; display: flex; flex-direction: column; height: 100vh; }
+  nav { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; background: #fafafa; border-bottom: 1px solid #ddd; align-items: center; }
+  nav strong { margin-right: 10px; }
+  button { font: inherit; padding: 7px 12px; border: 1px solid #ccc; background: #fff; border-radius: 6px; cursor: pointer; }
+  button[aria-pressed="true"] { background: #222; color: #fff; border-color: #222; }
+  iframe { flex: 1; border: 0; width: 100%; background: #fff; }
+</style>
+</head>
+<body>
+<nav>
+  <strong>tl;da · direction A</strong>
+  <button data-src="home.html" aria-pressed="true">Home</button>
+  <button data-src="company.html">Company</button>
+  <button data-src="posting.html">Posting</button>
+  <button data-src="leaderboards.html">Leaderboards</button>
+  <button data-src="pay.html">Pay</button>
+  <button data-src="explore.html">Explore</button>
+  <button data-src="method.html">Method</button>
+  <button data-src="notfound.html">404</button>
+</nav>
+<iframe id="f" name="f" src="home.html" title="Mockup"></iframe>
+<script>
+  const f = document.getElementById("f");
+  const mark = (src) => { for (const o of document.querySelectorAll("button")) o.setAttribute("aria-pressed", o.dataset.src === src); };
+  for (const b of document.querySelectorAll("button[data-src]")) b.onclick = () => { f.src = b.dataset.src; mark(b.dataset.src); };
+  f.onload = () => mark(f.contentWindow.location.pathname.split("/").pop());
+</script>
+</body>
+</html>

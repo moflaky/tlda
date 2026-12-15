@@ -88,6 +88,15 @@ short TTL, purge on rollup). Pagination by cursor.
 - `GET /v1/postings/:id` (+ events timeline).
 - `GET /v1/explore?role=&city=&state=&remote=` (aggregates from `market_daily`).
 - `GET /v1/feeds/companies/:slug.atom` (new and closed postings).
+- `GET /v1/leaderboards` (I5): `{as_of, most_open, longest_median, most_reposted, pay_transparency,
+  fastest_hiring}`, each `{label, items: [{slug, name, value, n}]}` (top 10). Computed by the nightly rollup into
+  `meta.leaderboards`; thresholds and windows in `packages/shared/src/api.ts`.
+- `GET /v1/pay?role=&state=` (I5): the latest `market_daily` row for the role, the state, both (dimension
+  `role_state`, key `<role>|<STATE>`) or neither; `{role, state, day, salary_p25, salary_p50, salary_p75, salary_n,
+  pct_with_salary, open_count, options: {roles, states}}`. Percentiles are null below 5 posted ranges.
+- `GET /v1/recent` (I5): `{as_of, opened, closed}`, up to 25 items each, newest first, item
+  `{id, title, company_slug, company_name, at, days_open?}`. Written hourly by the dispatch cron into
+  `meta.recent_feed`; opened excludes baseline postings.
 - Turnstile only on anything that writes (phase 3 watches, a "report a bad board" form).
 Rate limit by IP with the existing rate-bucket table.
 

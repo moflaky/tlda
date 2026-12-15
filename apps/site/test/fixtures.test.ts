@@ -5,8 +5,11 @@ import {
   CompanyDetailSchema,
   CompanyPostingsPageSchema,
   ExploreSchema,
+  LeaderboardsSchema,
+  PaySchema,
   PostingDetailSchema,
   PulseSchema,
+  RecentSchema,
 } from "@tlda/shared";
 
 const dir = new URL("./fixtures/", import.meta.url);
@@ -34,6 +37,14 @@ const SCHEMAS: Record<string, Schema> = {
   "explore-role-software.json": ExploreSchema,
   "explore-state-wy.json": ExploreSchema,
   "explore-remote.json": ExploreSchema,
+  "leaderboards.json": LeaderboardsSchema,
+  "leaderboards-empty.json": LeaderboardsSchema,
+  "leaderboards-sparse.json": LeaderboardsSchema,
+  "pay-all.json": PaySchema,
+  "pay-software-tx.json": PaySchema,
+  "pay-design-wy.json": PaySchema,
+  "recent.json": RecentSchema,
+  "recent-empty.json": RecentSchema,
 };
 
 describe("API fixtures match the shared read-API schemas", () => {

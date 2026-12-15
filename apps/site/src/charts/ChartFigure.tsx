@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 
-/** A chart with a visible caption. Put the <svg> chart and its <DataTable> inside. */
+/**
+ * A chart with its caption. The section heading already names the chart, so the caption is read by
+ * screen readers only. Put the <svg> chart and its <DataTable> inside.
+ */
 export function ChartFigure({
   title,
   note,
@@ -11,10 +14,9 @@ export function ChartFigure({
   children: ReactNode;
 }) {
   return (
-    <figure className="m-0 bg-card border border-rule rounded-card p-4 md:p-6">
-      <figcaption className="mb-4">
-        <span className="block font-display font-bold text-lg leading-tight">{title}</span>
-        {note && <span className="block text-sm text-graphite mt-1">{note}</span>}
+    <figure>
+      <figcaption className="sr-only">
+        {title}. {note}
       </figcaption>
       {children}
     </figure>

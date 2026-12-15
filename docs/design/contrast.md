@@ -1,39 +1,48 @@
 # Contrast (WCAG 2.1 AA)
 
-Every text and UI colour pair the panel draws, computed from `packages/ui/tokens.css` by
+Every text and UI colour pair the site draws, computed from `packages/ui/tokens.css` by
 `packages/ui/test/contrast.test.ts` (which fails the build if one drops below its minimum).
 Regenerate with `WRITE_CONTRAST=1 pnpm --filter @tlda/ui test`. Text needs 4.5:1; UI parts and large
-text need 3:1. `marker/card` means the translucent marker composited over the card.
+text need 3:1. `a/b` means a composited over b.
 
 | Pair | Used for | Needs | Light | Dark |
 |---|---|---|---|---|
-| `ink` on `paper` | body text on the app ground | 4.5:1 | 16.61 | 15.87 |
-| `ink` on `card` | text on cards | 4.5:1 | 18.11 | 14.51 |
-| `ink-2` on `paper` | secondary text | 4.5:1 | 9.38 | 10.68 |
-| `ink-2` on `card` | secondary text on cards | 4.5:1 | 10.22 | 9.77 |
-| `graphite` on `paper` | labels, meta | 4.5:1 | 5.88 | 6.72 |
-| `graphite` on `card` | labels, meta on cards | 4.5:1 | 6.42 | 6.15 |
-| `graphite` on `skeleton` | meta on a tile | 4.5:1 | 5.48 | 5.50 |
-| `ink-2` on `skeleton` | score tile under 60 | 4.5:1 | 8.73 | 8.74 |
-| `card` on `ink` | text on ink (pill, toast, primary button) | 4.5:1 | 18.11 | 14.51 |
-| `paper` on `ink` | text on ink | 4.5:1 | 16.61 | 15.87 |
-| `on-highlight` on `highlight` | text on a solid highlight (button, chip, tile) | 4.5:1 | 14.23 | 14.23 |
-| `ink` on `marker/card` | key phrase over the marker | 4.5:1 | 14.23 | 5.74 |
-| `ink` on `marker/paper` | key phrase over the marker, on paper | 4.5:1 | 14.23 | 6.30 |
-| `ink` on `highlight-soft` | pipeline selected, nudge | 4.5:1 | 17.36 | 12.52 |
-| `ink-2` on `highlight-soft` | tip cards | 4.5:1 | 9.80 | 8.43 |
-| `match-ink` on `match-soft` | score tile 60+, chips | 4.5:1 | 7.59 | 8.07 |
-| `match-ink` on `card` | positive gist | 4.5:1 | 8.82 | 9.14 |
-| `flag-ink` on `flag-soft` | flag chip, banner | 4.5:1 | 5.72 | 7.60 |
-| `flag-ink` on `card` | attention text, Ghost: high | 4.5:1 | 6.61 | 8.52 |
-| `flag-ink` on `paper` | attention text on paper | 4.5:1 | 6.06 | 9.32 |
-| `warn` on `card` | Ghost: med | 4.5:1 | 5.51 | 8.38 |
-| `warn` on `paper` | Ghost: med on paper | 4.5:1 | 5.05 | 9.17 |
-| `match` on `card` | UI: focus ring, ring value, status dot | 3:1 | 5.94 | 6.38 |
-| `flag` on `card` | UI: status dot, alert rule | 3:1 | 4.30 | 6.46 |
-| `good` on `card` | UI: Offer status dot | 3:1 | 3.45 | 8.19 |
-| `graphite` on `card` | UI: Withdrawn dot, icons | 3:1 | 6.42 | 6.15 |
+| `ink` on `paper` | body text and headlines on the page | 4.5:1 | 16.13 | 16.04 |
+| `ink` on `card` | text in inputs, menus and the segmented control | 4.5:1 | 16.70 | 15.19 |
+| `ink` on `paper-2` | text in a hovered table row | 4.5:1 | 15.31 | 14.86 |
+| `ink` on `accent-soft` | text in the active suggestion or selected row | 4.5:1 | 14.57 | 12.26 |
+| `ink-2` on `paper` | secondary text, sub line, table company names | 4.5:1 | 6.81 | 8.91 |
+| `ink-2` on `card` | secondary text in menus and the segmented control | 4.5:1 | 7.04 | 8.43 |
+| `ink-2` on `paper-2` | secondary text in a hovered table row | 4.5:1 | 6.46 | 8.25 |
+| `ink-2` on `accent-soft` | secondary text in the active suggestion | 4.5:1 | 6.15 | 6.81 |
+| `ink-3` on `paper` | table headings, times, axis text, not-listed tag | 4.5:1 | 5.73 | 6.64 |
+| `ink-3` on `card` | placeholder and hints in inputs | 4.5:1 | 5.93 | 6.28 |
+| `ink-3` on `paper-2` | 'not listed' tag, headings in a hovered row | 4.5:1 | 5.44 | 6.15 |
+| `paper` on `ink` | text on the primary button and the active segment | 4.5:1 | 16.13 | 16.04 |
+| `accent` on `paper` | links and the more link | 4.5:1 | 4.89 | 7.70 |
+| `accent` on `card` | links in menus | 4.5:1 | 5.06 | 7.29 |
+| `new` on `new-bg` | age pill under 1 month, pay tag | 4.5:1 | 5.04 | 7.04 |
+| `mid` on `mid-bg` | age pill 1 to 3 months | 4.5:1 | 5.21 | 6.85 |
+| `old` on `old-bg` | age pill 3 to 12 months | 4.5:1 | 5.37 | 7.51 |
+| `long` on `long-bg` | age pill over 1 year | 4.5:1 | 5.41 | 6.12 |
+| `repost` on `repost-bg` | reposted tag | 4.5:1 | 5.55 | 6.64 |
+| `new` on `paper` | opened figures, pay share, median pay | 4.5:1 | 5.42 | 9.41 |
+| `long` on `paper` | closed figures, net down | 4.5:1 | 6.12 | 7.89 |
+| `repost` on `paper` | reposted marks on the page | 4.5:1 | 6.10 | 8.57 |
+| `new` on `paper-2` | opened figures in a hovered row | 4.5:1 | 5.14 | 8.72 |
+| `long` on `paper-2` | closed figures in a hovered row | 4.5:1 | 5.81 | 7.31 |
+| `new` on `accent-soft` | UI: bar fill on a selected row | 3:1 | 4.90 | 7.19 |
+| `accent` on `paper` | UI: focus ring, chart line, search focus border | 3:1 | 4.89 | 7.70 |
+| `new` on `paper-2` | UI: bar fill, young postings | 3:1 | 5.14 | 8.72 |
+| `mid` on `paper-2` | UI: bar fill, 1 to 3 months | 3:1 | 5.36 | 8.37 |
+| `old` on `paper-2` | UI: bar fill, 3 to 12 months | 3:1 | 5.57 | 9.38 |
+| `long` on `paper-2` | UI: bar fill, over 1 year; closed bars | 3:1 | 5.81 | 7.31 |
+| `accent` on `paper-2` | UI: bar fill in the accent | 3:1 | 4.64 | 7.13 |
+| `ink-3` on `paper-2` | UI: neutral bar fill | 3:1 | 5.44 | 6.15 |
+| `new` on `paper` | UI: opened bars and dots, pay median marker | 3:1 | 5.42 | 9.41 |
+| `line` on `paper` | UI: input outline on paper | 3:1 | 3.48 | 3.78 |
+| `line` on `card` | UI: input outline on a card | 3:1 | 3.60 | 3.58 |
+| `ink` on `paper` | UI: segmented control border and active fill | 3:1 | 16.13 | 16.04 |
 
-The yellow Interviewing dot is decorative (the word beside it carries the status): 1.3:1 on a white
-card in light, well above 3:1 in dark. Hairlines (`--tl-rule`, `--tl-rule-strong`) are not text and
-carry no information on their own; every state they separate is also stated in words or an icon.
+Hairlines (`--tl-rule`) are gridlines and separators, not text. They carry no information on their own:
+every value is also printed as text or sits in a table. `--tl-rule-strong` outlines inputs (3:1).

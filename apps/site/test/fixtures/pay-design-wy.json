@@ -1,0 +1,15 @@
+{
+  "role": "design",
+  "state": "WY",
+  "day": "2026-12-12",
+  "salary_p25": null,
+  "salary_p50": null,
+  "salary_p75": null,
+  "salary_n": 2,
+  "pct_with_salary": 25,
+  "open_count": 8,
+  "options": {
+    "roles": ["data", "design", "software"],
+    "states": ["CA", "TX", "WY"]
+  }
+}

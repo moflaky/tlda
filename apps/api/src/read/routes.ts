@@ -14,6 +14,12 @@ import {
   ExploreQuerySchema,
   FEED_ENTRIES,
   IdParamSchema,
+  LEADERBOARD_KEYS,
+  LEADERBOARD_LABELS,
+  MIN_MARKET_SALARY_N,
+  PayQuerySchema,
+  RecentSchema,
+  StoredLeaderboardsSchema,
   PAGE_SIZE,
   PAY_TRANSPARENCY_STATES,
   PulseMoverSchema,
@@ -23,6 +29,9 @@ import {
   type CompanyDetail,
   type CompanyPostingsPage,
   type Explore,
+  type Leaderboards,
+  type Pay,
+  type Recent,
   type MarketDaily,
   type PostingDetail,
   type PostingSummary,
@@ -485,6 +494,91 @@ export function registerReadRoutes(app: Hono<AppBindings>, deps: ReadDeps = {}):
       daysAgo(EXPLORE_SERIES_DAYS),
     );
     const body: Explore = { dimension, key, series, current: series[series.length - 1] ?? null };
+    return c.json(body);
+  });
+
+  /* leaderboards: one meta row written by the rollup */
+  app.get("/v1/leaderboards", cached(TTL_ROLLUP), async (c) => {
+    const row = await c.var.reader.first<{ value: string }>(
+      "SELECT value FROM meta WHERE key = 'leaderboards'",
+    );
+    const body = Object.fromEntries(
+      LEADERBOARD_KEYS.map((k) => [k, { label: LEADERBOARD_LABELS[k], items: [] }]),
+    ) as unknown as Leaderboards;
+    body.as_of = null;
+    if (row) {
+      try {
+        const stored = StoredLeaderboardsSchema.parse(JSON.parse(row.value));
+        body.as_of = stored.as_of;
+        for (const k of LEADERBOARD_KEYS) body[k].items = stored[k] ?? [];
+      } catch {
+        /* a malformed row reads as empty lists, not an error */
+      }
+    }
+    return c.json(body);
+  });
+
+  /* pay checker: latest market_daily row for the role and/or state, plus picker options */
+  app.get("/v1/pay", cached(TTL_ROLLUP, ["role", "state"]), async (c) => {
+    const rd = c.var.reader;
+    const q = parse(PayQuerySchema, c.req.query());
+    const [dimension, key] =
+      q.role && q.state
+        ? ["role_state", `${q.role}|${q.state}`]
+        : q.role
+          ? ["role", q.role]
+          : q.state
+            ? ["state", q.state]
+            : ["all", ""];
+    const [latest, opts] = await Promise.all([
+      rd.first<MarketDaily>(
+        `SELECT ${MARKET_COLS} FROM market_daily WHERE dimension = ?1 AND key = ?2 ORDER BY day DESC LIMIT 1`,
+        dimension,
+        key,
+      ),
+      rd.first<{ value: string }>("SELECT value FROM meta WHERE key = 'pay_options'"),
+    ]);
+    const options: Pay["options"] = { roles: [], states: [] };
+    if (opts) {
+      try {
+        const parsed = z
+          .object({ roles: z.array(z.string()).nullable(), states: z.array(z.string()).nullable() })
+          .parse(JSON.parse(opts.value));
+        options.roles = parsed.roles ?? [];
+        options.states = parsed.states ?? [];
+      } catch {
+        /* skipped */
+      }
+    }
+    const enough = !!latest && latest.salary_n >= MIN_MARKET_SALARY_N;
+    const body: Pay = {
+      role: q.role ?? null,
+      state: q.state ?? null,
+      day: latest?.day ?? null,
+      salary_p25: enough ? latest.salary_p25 : null,
+      salary_p50: enough ? latest.salary_p50 : null,
+      salary_p75: enough ? latest.salary_p75 : null,
+      salary_n: latest?.salary_n ?? 0,
+      pct_with_salary: latest?.pct_with_salary ?? null,
+      open_count: latest?.open_count ?? 0,
+      options,
+    };
+    return c.json(body);
+  });
+
+  /* recent feed: one meta row written by the hourly dispatch cron */
+  app.get("/v1/recent", cached(TTL_LIVE), async (c) => {
+    const row = await c.var.reader.first<{ value: string }>(
+      "SELECT value FROM meta WHERE key = 'recent_feed'",
+    );
+    let body: Recent = { as_of: null, opened: [], closed: [] };
+    if (row) {
+      try {
+        body = RecentSchema.parse(JSON.parse(row.value));
+      } catch {
+        /* a malformed row reads as an empty feed */
+      }
+    }
     return c.json(body);
   });
 

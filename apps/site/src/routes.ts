@@ -1,5 +1,14 @@
 export type Route =
-  "home" | "company" | "posting" | "explore" | "about" | "privacy" | "terms" | "not-found";
+  | "home"
+  | "company"
+  | "posting"
+  | "explore"
+  | "leaderboards"
+  | "pay"
+  | "about"
+  | "privacy"
+  | "terms"
+  | "not-found";
 
 export interface Match {
   route: Route;
@@ -12,6 +21,8 @@ export function routeFor(pathname: string): Match {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (path === "/") return { route: "home" };
   if (path === "/explore") return { route: "explore" };
+  if (path === "/leaderboards") return { route: "leaderboards" };
+  if (path === "/pay") return { route: "pay" };
   if (path === "/about") return { route: "about" };
   if (path === "/privacy") return { route: "privacy" };
   if (path === "/terms") return { route: "terms" };
@@ -27,6 +38,8 @@ export const TITLES: Record<Route, string> = {
   company: "Company · tl;da",
   posting: "Posting · tl;da",
   explore: "Explore the market · tl;da",
+  leaderboards: "Leaderboards · tl;da",
+  pay: "Pay checker · tl;da",
   about: "How it works · tl;da",
   privacy: "Privacy policy · tl;da",
   terms: "Terms of use · tl;da",
