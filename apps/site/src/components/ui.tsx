@@ -258,6 +258,7 @@ export function SelectField({
   onChange,
   children,
   minWidth,
+  bare = false,
 }: {
   id: string;
   label: string;
@@ -265,10 +266,14 @@ export function SelectField({
   onChange: (value: string) => void;
   children: ReactNode;
   minWidth?: string;
+  /** Keep the label for screen readers only, when the controls beside it already say it. */
+  bare?: boolean;
 }) {
   return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
+    <div className={bare ? "field bare" : "field"}>
+      <label htmlFor={id} className={bare ? "sr-only" : undefined}>
+        {label}
+      </label>
       <span className="select" style={minWidth ? { minWidth } : undefined}>
         <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
           {children}

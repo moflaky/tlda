@@ -11,13 +11,6 @@ const shortFmt = new Intl.DateTimeFormat("en-US", {
   day: "numeric",
   timeZone: "UTC",
 });
-const stampFmt = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-  timeZone: "UTC",
-});
 const intFmt = new Intl.NumberFormat("en-US");
 
 /** `2026-12-10` or a full ISO timestamp to "Dec 10, 2026" (UTC). Anything unparsable comes back as given. */
@@ -95,28 +88,6 @@ export function fmtAgo(iso: string, now: number = Date.now()): string {
   const days = Math.floor(hours / 24);
   if (days < 7) return `${plural(days, "day")} ago`;
   return fmtDate(iso);
-}
-
-/**
- * "20m", "2h", "3d" for a feed time next to a title; a short date after a week. `now` is injectable.
- * A time in the future reads as "now".
- */
-export function fmtAgoShort(iso: string, now: number = Date.now()): string {
-  const t = Date.parse(iso);
-  if (Number.isNaN(t)) return iso;
-  const mins = Math.floor((now - t) / 60000);
-  if (mins < 1) return "now";
-  if (mins < 60) return `${mins}m`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h`;
-  const days = Math.floor(hours / 24);
-  return days < 7 ? `${days}d` : fmtShortDate(iso);
-}
-
-/** "Dec 13, 3:05 PM UTC" for an as-of stamp. */
-export function fmtStamp(iso: string): string {
-  const t = Date.parse(iso);
-  return Number.isNaN(t) ? iso : `${stampFmt.format(t)} UTC`;
 }
 
 /** The ATS name as the vendor spells it. */

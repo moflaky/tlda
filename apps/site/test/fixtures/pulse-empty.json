@@ -4,14 +4,16 @@
   "week": {
     "days": 7,
     "opened": 0,
-    "closed": 0
+    "closed": 0,
+    "since": null
   },
-  "longest_open": [],
   "hiring": [],
   "slowing": [],
   "pay_transparency": {
     "states": ["CA", "CO", "NY", "WA"],
     "open_count": 0,
     "pct_with_salary": null
-  }
+  },
+  "ages": null,
+  "software_salary_p50": null
 }

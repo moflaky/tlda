@@ -236,6 +236,22 @@ SELECT 'pay_options', json_object(
   'states', (SELECT json_group_array(key) FROM (SELECT key FROM market_daily WHERE dimension = 'state' AND day = ?1 ORDER BY key))
 )`;
 
+/**
+ * Open postings by age on day ?1 for `meta.open_ages`, the home page headline. A range read on the
+ * open-postings start index: only postings 90 days or older are touched.
+ */
+export const OPEN_AGES_SELECT = `WITH a AS (
+  SELECT CAST(julianday(?1) - julianday(substr(${START_EXPR}, 1, 10)) AS INTEGER) AS d
+  FROM postings WHERE closed_at IS NULL AND ${START_EXPR} IS NOT NULL AND ${START_EXPR} < date(?1, '-89 days')
+)
+SELECT 'open_ages', json_object(
+  'companies', (SELECT COUNT(*) FROM companies c CROSS JOIN company_daily d ON d.company_id = c.id AND d.day = ?1 WHERE d.open_count > 0),
+  'over_90', (SELECT COUNT(*) FROM a),
+  'over_year', (SELECT COUNT(*) FROM a WHERE d >= 365),
+  'over_year_avg_days', (SELECT CAST(ROUND(AVG(d)) AS INTEGER) FROM a WHERE d >= 365)
+) AS value`;
+const OPEN_AGES_SQL = `INSERT OR REPLACE INTO meta (key, value) ${OPEN_AGES_SELECT}`;
+
 /** One top-N list as a JSON array: `src` is `t` (day ?1) or `w` (last LEADERBOARD_DAYS days). */
 const board = (src: "t" | "w", value: string, where: string) =>
   `(SELECT json_group_array(json_object('slug', slug, 'name', name, 'value', value, 'n', n))
@@ -297,6 +313,7 @@ export async function rollupDay(
     stmts.push(env.DB.prepare(MOVERS_SQL).bind(day));
     stmts.push(env.DB.prepare(LEADERBOARDS_SQL).bind(day));
     stmts.push(env.DB.prepare(PAY_OPTIONS_SQL).bind(day));
+    stmts.push(env.DB.prepare(OPEN_AGES_SQL).bind(day));
     stmts.push(env.DB.prepare(ROLLUP_DAY_SQL).bind(day));
   }
   if (roleState) {

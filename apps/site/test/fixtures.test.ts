@@ -46,7 +46,6 @@ const SCHEMAS: Record<string, Schema> = {
   "pay-software-tx.json": PaySchema,
   "pay-design-wy.json": PaySchema,
   "recent.json": RecentSchema,
-  "recent-empty.json": RecentSchema,
 };
 
 describe("API fixtures match the shared read-API schemas", () => {

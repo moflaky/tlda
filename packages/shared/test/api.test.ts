@@ -62,8 +62,9 @@ describe("response schemas", () => {
     const ok = PulseSchema.safeParse({
       as_of: null,
       market: null,
-      week: { days: 0, opened: 0, closed: 0 },
-      longest_open: [],
+      week: { days: 0, opened: 0, closed: 0, since: null },
+      ages: null,
+      software_salary_p50: null,
       hiring: [],
       slowing: [],
       pay_transparency: { states: ["CA"], open_count: 0, pct_with_salary: null },

@@ -125,7 +125,7 @@ function Filters({
   return (
     <form
       onSubmit={(e) => e.preventDefault()}
-      className="flex flex-wrap items-center gap-4 pb-8"
+      className="flex flex-wrap items-stretch gap-4 pb-8"
       aria-label="Filters"
     >
       <div className="seg" role="group" aria-label="Slice">
@@ -146,6 +146,7 @@ function Filters({
           label="Role"
           value={filter.role}
           minWidth="240px"
+          bare
           onChange={(role) => go({ role, state: "", remote: false })}
         >
           <option value="">Choose a role</option>
@@ -162,6 +163,7 @@ function Filters({
           label="State"
           value={filter.state}
           minWidth="240px"
+          bare
           onChange={(state) => go({ role: "", state, remote: false })}
         >
           <option value="">Choose a state</option>
