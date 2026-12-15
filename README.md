@@ -1,67 +1,90 @@
-# tl;da — Job Market Index
+# tl;da: a job market index
 
-**Too long; didn't apply.** A free, public index of tech job postings at [tlda.app](https://tlda.app).
+**[tlda.app](https://tlda.app)** tracks tech job postings over time and shows what job boards leave out.
 
-Every day a Cloudflare Worker reads the public job-board APIs of Greenhouse, Lever and Ashby for a
-curated list of companies and records what changed. Over time that shows facts job seekers can't get
-anywhere else:
+Look up a company before you apply and see:
 
-- how long each posting has been open,
-- which roles were taken down and posted again,
-- which companies are opening roles and which are slowing down,
-- which postings list pay, and what ranges they list.
+- **How long its jobs stay posted**, and which ones have been up for a year or more
+- **Which roles were taken down and posted again**
+- **What it pays**, by role, when postings list a range
+- **Whether it's hiring or slowing down**
 
-The site states what was observed ("open 143 days, reposted 4 times"). It never guesses whether a job is
-"real".
+![Home page: company search and the postings open the longest](docs/images/home.png)
+
+![Leaderboards: companies whose postings stay open the longest](docs/images/leaderboards.png)
+
+It's free, with no accounts, ads or cookies. It reports what was observed ("open 143 days, reposted 4 times")
+and leaves the conclusions to you.
 
 ## How it works
 
-```
-cron (hourly) ──► queue: one message per company ──► consumer: fetch one board,
-                                                      diff against D1, write events
-cron (nightly) ─► rollups in SQL (company_daily, market_daily)
-browser ───────► Worker: static site + read-only /v1 API (edge-cached)
+Once a day, a Cloudflare Worker reads each company's public job board on Greenhouse, Lever or Ashby, compares it with
+what was there before, and records only what changed.
+
+```mermaid
+flowchart LR
+  cron([Hourly cron]) --> queue[[Queue<br/>one message per company]]
+  queue --> crawler[Crawler<br/>fetch, compare, record]
+  boards[(Greenhouse<br/>Lever · Ashby)] --> crawler
+  crawler --> db[(D1 database)]
+  nightly([Nightly cron]) --> rollup[Daily summaries]
+  db <--> rollup
+  db --> api[Read API<br/>cached at the edge]
+  api --> site[React site]
 ```
 
-Built to run on Cloudflare's free tier: the 10 ms CPU and 50-subrequest limits per invocation shape the
-crawler (one board per invocation), and D1's 100k daily row writes shape the schema (writes scale with
-change, not with inventory). The numbers are in [docs/pivot/LIMITS.md](docs/pivot/LIMITS.md).
+## Built to run for $0
 
-Stack: TypeScript, pnpm workspaces, Hono, D1 (SQLite) + Drizzle, Cloudflare Queues and Cron Triggers,
-Zod contracts shared by API and site, Vite + React, Vitest, Playwright + axe.
+Everything fits Cloudflare's free plan, and those limits shaped the design:
+
+| Limit | What it led to |
+|---|---|
+| 10 ms of CPU per run | Each run crawls one board. Boards over 250 postings are split across several runs. |
+| 100,000 database writes a day | An unchanged posting costs no write. New companies load on a daily write budget. |
+| 5 million database reads a day | Pages read nightly summaries instead of scanning every posting. |
+
+The measurements behind this are in [LIMITS.md](docs/pivot/LIMITS.md).
+
+## Keeping the data honest
+
+- **A failed crawl never closes a job.** A posting must be missing from two successful checks in a row.
+- **Jobs already open when tracking began** use the job board's own date and are labeled that way.
+- **A repost** is a new listing with the same company, title and location as one that closed in the last 90 days.
+
+## Stack
+
+| | |
+|---|---|
+| Backend | TypeScript, Cloudflare Workers, Queues, Cron Triggers, D1 (SQLite), Hono |
+| Frontend | React, Vite, Tailwind, hand-built SVG charts |
+| Shared | Zod schemas used by both the API and the site's tests |
+| Testing | Vitest, Playwright, axe accessibility checks in light and dark mode |
+
+```
+apps/api          crawler, nightly summaries and read API
+apps/site         the website
+packages/shared   API contracts and constants
+packages/ui       design tokens
+data/             the list of tracked companies
+scripts/discover  finds new companies to track
+```
 
 ## Run it locally
 
-Prerequisites: Node 22+, pnpm 9.
+You need Node 22+ and pnpm 9. No Cloudflare account is required.
 
 ```sh
 pnpm install
-pnpm --filter api db:migrate      # local D1 only
-pnpm --filter api dev             # builds the site, serves both on http://localhost:8787
+pnpm --filter api db:migrate       # create the local database
+pnpm --filter api seed:load        # load the company list
+pnpm --filter api seed:synthetic   # fill it with sample postings
+pnpm --filter api dev              # http://localhost:8787
 ```
 
-Checks:
+Run the checks with `pnpm -r typecheck && pnpm -r test && pnpm lint && pnpm e2e`. Tests use recorded job boards and
+never touch the network.
 
-```sh
-pnpm -r typecheck && pnpm -r test && pnpm lint && pnpm e2e
-```
+## More
 
-Tests never touch the network: crawler tests run against recorded board fixtures.
-
-### Windows notes
-
-- A closed terminal can leave `workerd.exe` on port 8787: `netstat -ano | findstr :8787`, then
-  `taskkill /PID <pid> /F /T`.
-- `EBUSY` on `db:reset` means a running `wrangler dev` holds the local database; stop it first.
-
-## Docs
-
-- [docs/pivot/INDEX-SPEC.md](docs/pivot/INDEX-SPEC.md): product spec and phases
-- [docs/pivot/LIMITS.md](docs/pivot/LIMITS.md): free-tier limits and crawl sizing
-- [docs/PROGRESS.md](docs/PROGRESS.md): status
-- [DEPLOY.md](DEPLOY.md): deploying to tlda.app
-
-## Costs
-
-$0 beyond the domain: Cloudflare Workers, D1, Queues and Cron Triggers on the free plan. No paid APIs,
-no AI calls.
+[Product spec](docs/pivot/INDEX-SPEC.md) · [Design system](docs/DESIGN.md) · [Deploying](DEPLOY.md) ·
+[How companies are found](scripts/discover/README.md) · [Progress log](docs/PROGRESS.md)
