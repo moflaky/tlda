@@ -279,6 +279,29 @@ describe("chunked crawl of a board over chunkJobs", () => {
   });
 });
 
+describe("QA: a repost link must not shortcut the two-miss rule", () => {
+  // KNOWN BUG (QA): loadSwapped treats any repost_of_id link as a live swap; remove `.fails` once fixed
+  it.fails(
+    "an open posting that an older repost points at (it was reopened) survives one absent crawl",
+    async () => {
+      await chain(0, () => base);
+      const ids = sortedIds();
+      const gone = ids[5]!;
+      const goneRow = (await posting(gone))!;
+      // another open posting records the first as its repost source (the source was closed, then reopened)
+      await db
+        .prepare("UPDATE postings SET repost_of_id = ? WHERE company_id = ? AND ats_job_id = ?")
+        .bind(goneRow.id, company.id, ids[6]!)
+        .run();
+      const { steps } = await chain(1, () => base.filter((j) => j.id !== gone));
+      expect(steps.every((s) => s.status === "ok")).toBe(true);
+      const after = (await posting(gone))!;
+      expect(after.closed_at).toBeNull(); // one successful crawl without it only marks it missing
+      expect(after.missing_since).toBe(at(1).toISOString());
+    },
+  );
+});
+
 describe("a Greenhouse board over the old 500 cap (recorded shape, 717 postings)", () => {
   it("crawls in 3 chunks with at most 31 subrequests each", async () => {
     const gh: Board = { provider: "greenhouse", token: "bigco" };

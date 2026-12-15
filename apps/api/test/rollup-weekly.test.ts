@@ -2,6 +2,8 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { ROLE_STATE_EVERY_DAYS, rollup, rollupDay } from "../src/cron";
 import { AFTER, seedMarket } from "./helpers/market";
 import { createTestDb, testEnv } from "./helpers/db";
+import { createApp } from "../src/index";
+import { purge } from "../src/cron";
 
 const { db, dispose } = createTestDb();
 const env = testEnv(db);
@@ -49,5 +51,32 @@ describe("role_state is rolled up weekly", () => {
     await rollupDay(env, "2026-12-09", { latest: false, roleState: false });
     expect(await days("role_state")).toEqual(["2026-12-10"]);
     expect(await days("role")).toEqual(["2026-12-09", "2026-12-10"]);
+  });
+});
+
+describe("/v1/pay on the nights without a role_state rollup", () => {
+  it("still answers role + state, role only and state only, with pickers, even after the purge", async () => {
+    const app = createApp({ cache: null, limiter: null });
+    const pay = async (q: string) =>
+      (await (await app.request(`/v1/pay${q}`, {}, env)).json()) as any; // eslint-disable-line @typescript-eslint/no-explicit-any
+    await rollup(env, at(0)); // night 0: every dimension, role_state included
+    const first = await pay("?role=software&state=CA");
+    expect(first.day).toBe("2026-12-10");
+    expect(first.open_count).toBeGreaterThan(0);
+    for (let n = 1; n <= 3; n++) await rollup(env, at(n)); // three nights without role_state
+    expect(await days("role_state")).toHaveLength(1);
+    await purge(env, at(3));
+    const both = await pay("?role=software&state=CA");
+    expect(both.day).toBe("2026-12-10"); // the latest role_state row, up to 6 days old
+    expect(both.open_count).toBe(first.open_count);
+    expect(both.salary_n).toBe(first.salary_n);
+    const role = await pay("?role=software");
+    expect(role.day).toBe("2026-12-13"); // role is daily
+    expect(role.open_count).toBeGreaterThan(0);
+    const state = await pay("?state=CA");
+    expect(state.day).toBe("2026-12-13");
+    expect(role.options.roles).toContain("software");
+    expect(role.options.states).toContain("CA");
+    expect(both.options).toEqual(role.options);
   });
 });
