@@ -9,9 +9,26 @@ export interface DispatchResult {
   dispatched: number;
 }
 
-/** N = ceil(active / passHours): a full pass over all active companies takes about a day. */
+/** N = ceil(active / passHours): a full pass over all active companies takes about a day (first crawls come on top). */
 export function dispatchCount(active: number): number {
   return Math.ceil(active / CRAWL.passHours);
+}
+
+/**
+ * How many never-crawled companies this run may start, given today's first crawls so far: `done` finished
+ * ones holding `postings` open postings, and `pending` dispatched but not finished (or failed). Limited by the
+ * day's row budget, the per-day board cap and the per-run cap.
+ */
+export function firstCrawlQuota(done: number, postings: number, pending: number): number {
+  const rows =
+    postings * CRAWL.firstCrawlRowsPerPosting +
+    done * 2 + // company and run rows
+    pending * CRAWL.firstCrawlRowsEstimate;
+  const byRows = Math.floor(
+    (CRAWL.firstCrawlRowBudgetPerDay - rows) / CRAWL.firstCrawlRowsEstimate,
+  );
+  const byBoards = CRAWL.maxFirstCrawlsPerDay - done - pending;
+  return Math.max(0, Math.min(CRAWL.maxFirstCrawlsPerRun, byRows, byBoards));
 }
 
 /** Dispatch, then refresh `meta.recent_feed` (one row written, ~150 rows read) whatever dispatch did. */
@@ -29,15 +46,19 @@ async function dispatch(env: Env, at: Date): Promise<DispatchResult> {
   const n = dispatchCount(active?.n ?? 0);
   if (n === 0) return { runId: null, dispatched: 0 };
 
-  // First crawls (no successful crawl yet) are capped per UTC day; already-crawled companies fill the rest.
+  // First crawls (no successful crawl yet) are limited per UTC day by estimated rows written, not by boards:
+  // a finished one is charged by its postings, one still in flight (or failed today) at the measured mean.
+  // Already-crawled companies are dispatched on top of them, the stalest N, as always.
   const dayStart = `${nowIso.slice(0, 10)}T00:00:00.000Z`;
-  const used = await env.DB.prepare(
-    `SELECT COUNT(*) AS n FROM companies WHERE retired_at IS NULL AND (first_ok_at >= ?
-       OR (first_ok_at IS NULL AND last_dispatched_at >= ?))`,
+  const today = await env.DB.prepare(
+    `SELECT COALESCE(SUM(CASE WHEN first_ok_at >= ?1 THEN 1 ELSE 0 END), 0) AS done,
+            COALESCE(SUM(CASE WHEN first_ok_at >= ?1 THEN open_count ELSE 0 END), 0) AS postings,
+            COALESCE(SUM(CASE WHEN first_ok_at IS NULL AND last_dispatched_at >= ?1 THEN 1 ELSE 0 END), 0) AS pending
+     FROM companies`,
   )
-    .bind(dayStart, dayStart)
-    .first<{ n: number }>();
-  const firstQuota = Math.min(n, Math.max(0, CRAWL.maxFirstCrawlsPerDay - (used?.n ?? 0)));
+    .bind(dayStart)
+    .first<{ done: number; postings: number; pending: number }>();
+  const firstQuota = firstCrawlQuota(today?.done ?? 0, today?.postings ?? 0, today?.pending ?? 0);
   const order = "ORDER BY last_dispatched_at IS NOT NULL, last_dispatched_at, id LIMIT ?";
   const fresh = firstQuota
     ? (
@@ -49,12 +70,12 @@ async function dispatch(env: Env, at: Date): Promise<DispatchResult> {
       ).results
     : [];
   const seasoned =
-    n - fresh.length > 0
+    n > 0
       ? (
           await env.DB.prepare(
             `SELECT id FROM companies WHERE retired_at IS NULL AND first_ok_at IS NOT NULL ${order}`,
           )
-            .bind(n - fresh.length)
+            .bind(n)
             .all<{ id: number }>()
         ).results
       : [];
