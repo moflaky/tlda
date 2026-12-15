@@ -132,19 +132,27 @@ const expand = (src: string, cols: string) => `
   UNION ALL SELECT 'remote', CASE remote WHEN 1 THEN 'remote' ELSE 'not_remote' END, ${cols} FROM ${src} WHERE remote IS NOT NULL
   UNION ALL SELECT 'role_state', role || '|' || state, ${cols} FROM ${src} WHERE role IS NOT NULL AND state IS NOT NULL`;
 
-/** Market rollup: the same cells, per (dimension, key). */
+/**
+ * Market rollup: the same cells, per (dimension, key). The postings are first grouped once into cells of
+ * (role, state, remote, days_open), and the five dimensions are expanded from those cells, not from every posting.
+ */
 export const MARKET_DAILY_SQL = `INSERT OR REPLACE INTO market_daily
   (day, dimension, key, open_count, opened, closed, median_days_open, salary_p25, salary_p50, salary_p75, salary_n, pct_with_salary)
 WITH ${BASE},
 ${RANGES},
-cells AS (
-  SELECT dimension, k, days_open,
+c0 AS MATERIALIZED (
+  SELECT role, state, remote, days_open,
     SUM(is_open) AS n_open,
     SUM(CASE WHEN is_open AND has_pay THEN 1 ELSE 0 END) AS n_pay,
     SUM(is_opened) AS opened,
     SUM(is_closed) AS closed,
     COUNT(days_open) AS c
-  FROM (${expand("base", "is_open, is_opened, is_closed, has_pay, days_open")})
+  FROM base GROUP BY role, state, remote, days_open
+),
+cells AS (
+  SELECT dimension, k, days_open,
+    SUM(n_open) AS n_open, SUM(n_pay) AS n_pay, SUM(opened) AS opened, SUM(closed) AS closed, SUM(c) AS c
+  FROM (${expand("c0", "n_open, n_pay, opened, closed, c, days_open")})
   GROUP BY dimension, k, days_open
 ),
 running AS (${RUNNING("dimension, k")}),
