@@ -6,14 +6,14 @@ export default function Terms() {
   useTitle("Terms of use · tl;da");
   return (
     <>
-      <PageHead title="Terms of use" sub="Last updated 2026-12-13" />
+      <PageHead title="Terms of use" sub="Last updated 2026-12-15" />
 
       <Section id="terms-service" title="The service">
         <div className="prose">
           <p>
-            tl;da is a free, public index of tech job postings gathered from public job-board APIs.
-            It has no accounts and no payments. See the <a href="/privacy">privacy policy</a> for
-            what data it handles.
+            tl;da is a free, public index of job postings gathered from public job-board APIs. It
+            has no accounts and no payments. See the <a href="/privacy">privacy policy</a> for what
+            data it handles.
           </p>
         </div>
       </Section>

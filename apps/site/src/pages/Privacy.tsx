@@ -6,10 +6,10 @@ export default function Privacy() {
   useTitle("Privacy policy · tl;da");
   return (
     <>
-      <PageHead title="Privacy policy" sub="Last updated 2026-12-13" />
+      <PageHead title="Privacy policy" sub="Last updated 2026-12-15" />
       <div className="prose pb-8">
         <p>
-          tl;da is a free, public index of tech job postings. It has no accounts, no payments, no
+          tl;da is a free, public index of job postings. It has no accounts, no payments, no
           cookies, no tracking and no ads. It holds no personal data about you.
         </p>
       </div>
