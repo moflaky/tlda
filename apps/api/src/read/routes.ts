@@ -574,6 +574,16 @@ export function registerReadRoutes(app: Hono<AppBindings>, deps: ReadDeps = {}):
         /* skipped */
       }
     }
+    // No stored options yet (the first hours after a deploy): list the keys of the latest rolled-up day.
+    if (options.roles.length === 0 && options.states.length === 0) {
+      const keys = await rd.all<{ dimension: string; key: string }>(
+        `SELECT dimension, key FROM market_daily
+         WHERE dimension IN ('role', 'state')
+           AND day = (SELECT value FROM meta WHERE key = 'rollup_day') ORDER BY key`,
+      );
+      options.roles = keys.filter((k) => k.dimension === "role").map((k) => k.key);
+      options.states = keys.filter((k) => k.dimension === "state").map((k) => k.key);
+    }
     const enough = !!latest && latest.salary_n >= MIN_MARKET_SALARY_N;
     const body: Pay = {
       role: q.role ?? null,

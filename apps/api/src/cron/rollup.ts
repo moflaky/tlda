@@ -192,16 +192,16 @@ SELECT ?1, agg.dimension, agg.k, agg.open_count, agg.opened, agg.closed, agg.m,
 FROM agg
 LEFT JOIN salp ON salp.dimension = agg.dimension AND salp.k = agg.k`;
 
-/** The market rollup with every dimension, and without `role_state` (the weekly one, see ROLE_STATE_EVERY_DAYS). */
+/** The market rollup with every dimension, and without `role_state` (rolled up less often, see ROLE_STATE_EVERY_DAYS). */
 export const MARKET_DAILY_SQL = marketDailySql(true);
 const MARKET_DAILY_NO_ROLE_STATE_SQL = marketDailySql(false);
 
 /**
  * `role_state` (the pay checker's role + state cell) is the most expensive market dimension, about 15% of the
  * nightly reads, and only the pay checker reads it, as its latest row. So the cron rolls it up once every this many
- * days (and on the first run); the other six days it is left as the last weekly row. See docs/pivot/LIMITS.md.
+ * days (and on the first run); in between, the last row stands. See docs/pivot/LIMITS.md.
  */
-export const ROLE_STATE_EVERY_DAYS = 7;
+export const ROLE_STATE_EVERY_DAYS = 2;
 
 /** Net opened minus closed per company over the last MOVERS_DAYS days up to and including ?1. */
 export const MOVERS_SQL = `INSERT OR REPLACE INTO meta (key, value)

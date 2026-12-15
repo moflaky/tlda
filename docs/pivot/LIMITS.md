@@ -182,21 +182,21 @@ from materialized CTEs and sort buffers, so it is an upper bound.
 |---|---|---|---|
 | Nightly rollup, before this change | **3.60 M** | 1,150 | would cross the 3 M/day line |
 | After grouping the market rollup into cells first | 3.13 M | 1,150 | the five market dimensions expand from cells of (role, state, remote, days_open), not from every posting |
-| After rolling up `role_state` weekly | **2.77 M** six nights in seven, 3.13 M on the weekly night | 1,030 / 1,150 | statements on the weekly night: `company_daily` 1.06 M, `market_daily` 1.97 M, leaderboards 0.04 M, movers 0.06 M |
+| After rolling up `role_state` every other night | **2.77 M** one night, 3.13 M the next | 1,030 / 1,150 | statements on the role_state night: `company_daily` 1.06 M, `market_daily` 1.97 M, leaderboards 0.04 M, movers 0.06 M |
 | Hourly dispatch + recent feed (60 first crawls) | 5.4 k (130 k a day) | 62 | the active count and today's first-crawl charge scan the 1,000-row `companies` table |
 | Crawl consumers | about 0.2 M a day | see below | each crawl reads its company's open postings (about 80, 2 reads each) |
 
-- Reads per day at 1,000 companies: rollup 2.77 M (3.13 M on the weekly night) + crawls 0.2 M + dispatch 0.13 M +
-  cached API 0.05 M = **3.2 M on a normal day, 3.5 M on the weekly day: 70% of 5 M**. Over the 3 M act-at line only
-  because of the weekly night, with 1.5 M to spare.
+- Reads per day at 1,000 companies: rollup 2.77 M (3.13 M on the role_state night) + crawls 0.2 M + dispatch 0.13 M +
+  cached API 0.05 M = **3.2 M on a normal day, 3.5 M on the role_state day: 70% of 5 M**. Over the 3 M act-at line only
+  because of the role_state night, with 1.5 M to spare.
 - `role_state` (the pay checker's role + state cell, read only as a latest row by `/v1/pay`) is rolled up once every
-  7 days (`ROLE_STATE_EVERY_DAYS`, tracked in `meta.role_state_day`; the first run always includes it). Its figures on
-  the pay checker are up to 6 days older than the other dimensions; the page shows the row's `day`. Every other
+  2 days (`ROLE_STATE_EVERY_DAYS`, tracked in `meta.role_state_day`; the first run always includes it). Its figures on
+  the pay checker are at most a day older than the other dimensions; the page shows the row's `day`. Every other
   dimension and `company_daily` stay daily.
 - Rows written per day at 1,000 companies, steady state: rollup about 1,100 + crawls about 2,000 (company and run row
   per board) + opens, edits and closes (estimated 5,000-12,000) = about 8-15 k of 100 k. Bootstrap days: above.
 - Queue: about 3,500 of 10,000 ops steady, about 4,300 on a bootstrap day.
-- Past about 1,500 boards (est. 4.2 M on the weekly night) the next step is day-over-day histogram state (read only
+- Past about 1,500 boards (est. 4.2 M on a role_state night) the next step is day-over-day histogram state (read only
   what changed) in place of re-reading the open set, or running `company_daily` and `market_daily` on different nights.
 
 ## I2: read API and rollups (measured 2026-12-13)
