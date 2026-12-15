@@ -74,6 +74,13 @@ Orchestrator: Claude (Opus). Builders and QA: subagents (Sonnet/Haiku). One bran
   `REPORT_WEBHOOK_URL` not set (optional).
 - Data appears after the first rollup at 00:30 UTC; full board coverage takes 3–4 days.
 
+## Board audit (2026-12-15)
+
+- `scripts/discover/audit.mjs` read all 999 boards once and scored whether each belongs to the listed domain. Six were
+  a namesake's, all from the original 312: neon, safe, runway, wise, current, zeta-global. They now carry the real
+  owner's name and domain, and the boards of Runway ML, Current (fintech) and Zeta Global were added (1,002 entries).
+- Waiting on Matthew: one slug rename, then the seed (`DEPLOY.md` section 2).
+
 ## Decisions
 
 - 2026-12-13 · Google sign-in removed in I0 (v1 has no accounts; feeds instead of email digests).

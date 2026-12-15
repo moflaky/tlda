@@ -36,7 +36,21 @@ pnpm --filter api seed:sql            # writes apps/api/.wrangler/tmp/seed.sql, 
 
 From `apps/api`: `npx wrangler d1 execute tlda --remote --file .wrangler/tmp/seed.sql`
 
-The upsert never resets crawl state, so re-running it is safe.
+The upsert never resets crawl state, so re-running it is safe. It matches rows by `slug` and never deletes:
+
+- **Name or domain changed:** nothing extra to run. The row and its postings stay and get the new label. Pages that
+  read the nightly rollup show the old name until the next one (00:30 UTC).
+- **Slug changed:** rename the row first, or the seed stops with a `UNIQUE` error on `(ats, board_token)`:
+  `npx wrangler d1 execute tlda --remote --command "UPDATE companies SET slug = 'new' WHERE slug = 'old'"`
+- **Board changed (`ats` or `board_token`) on a company that was already crawled:** do not. The old board's
+  postings would be recorded as closed. Add the right board under a new slug instead.
+- **Entry removed:** the row stays and is still crawled. Retire it, which keeps its history:
+  `npx wrangler d1 execute tlda --remote --command "UPDATE companies SET retired_at = '2026-12-15T00:00:00.000Z' WHERE slug = 'old'"`
+  Retired companies leave the search, the leaderboards and the crawl, but postings still open when a company is
+  retired keep counting in the market totals.
+
+One-off for the December 2026 board audit, before re-seeding:
+`npx wrangler d1 execute tlda --remote --command "UPDATE companies SET slug = 'zeta' WHERE slug = 'zeta-global' AND board_token = 'zeta'"`
 
 ## 3. Secrets **(Matthew)**
 
