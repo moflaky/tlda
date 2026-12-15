@@ -8,7 +8,7 @@
   },
   {
     "slug": "1password",
-    "name": "1password",
+    "name": "1Password",
     "domain": "1password.com",
     "ats": "ashby",
     "board_token": "1password"
@@ -70,8 +70,8 @@
     "board_token": "accelerationpartners"
   },
   {
-    "slug": "accuweather-careers",
-    "name": "AccuWeather Careers",
+    "slug": "accuweather",
+    "name": "AccuWeather",
     "domain": "accuweather.com",
     "ats": "greenhouse",
     "board_token": "accuweather"
@@ -106,14 +106,14 @@
   },
   {
     "slug": "aeratechnology",
-    "name": "Aeratechnology",
+    "name": "Aera Technology",
     "domain": "aeratechnology.com",
     "ats": "lever",
     "board_token": "aeratechnology"
   },
   {
     "slug": "aerovect",
-    "name": "Aerovect",
+    "name": "AeroVect",
     "domain": "aerovect.com",
     "ats": "ashby",
     "board_token": "aerovect"
@@ -323,7 +323,7 @@
   },
   {
     "slug": "anysignal",
-    "name": "Anysignal",
+    "name": "AnySignal",
     "domain": "anysignal.com",
     "ats": "ashby",
     "board_token": "anysignal"
@@ -420,8 +420,8 @@
     "board_token": "asana"
   },
   {
-    "slug": "asapp-2",
-    "name": "Asapp 2",
+    "slug": "asapp",
+    "name": "ASAPP",
     "domain": "asapp.com",
     "ats": "lever",
     "board_token": "asapp-2"
@@ -449,7 +449,7 @@
   },
   {
     "slug": "assorthealth",
-    "name": "Assorthealth",
+    "name": "Assort Health",
     "domain": "assorthealth.com",
     "ats": "ashby",
     "board_token": "assorthealth"
@@ -491,7 +491,7 @@
   },
   {
     "slug": "ataraxis-ai",
-    "name": "Ataraxis Ai",
+    "name": "Ataraxis AI",
     "domain": "ataraxis.ai",
     "ats": "ashby",
     "board_token": "ataraxis-ai"
@@ -540,7 +540,7 @@
   },
   {
     "slug": "aureliussystems",
-    "name": "Aureliussystems",
+    "name": "Aurelius Systems",
     "domain": "aureliussystems.us",
     "ats": "ashby",
     "board_token": "aureliussystems"
@@ -715,7 +715,7 @@
   },
   {
     "slug": "beaconholdings",
-    "name": "Beaconholdings",
+    "name": "Beacon Holdings",
     "domain": "beaconholdings.com",
     "ats": "ashby",
     "board_token": "beaconholdings"
@@ -791,8 +791,8 @@
     "board_token": "billcom"
   },
   {
-    "slug": "billtrust-us-careers",
-    "name": "Billtrust US Careers",
+    "slug": "billtrust",
+    "name": "Billtrust",
     "domain": "billtrust.com",
     "ats": "greenhouse",
     "board_token": "billtrust"
@@ -1107,7 +1107,7 @@
   },
   {
     "slug": "chaidiscovery",
-    "name": "Chaidiscovery",
+    "name": "Chai Discovery",
     "domain": "chaidiscovery.com",
     "ats": "ashby",
     "board_token": "chaidiscovery"
@@ -1128,7 +1128,7 @@
   },
   {
     "slug": "charmindustrial",
-    "name": "Charmindustrial",
+    "name": "Charm Industrial",
     "domain": "charmindustrial.com",
     "ats": "lever",
     "board_token": "charmindustrial"
@@ -1163,14 +1163,14 @@
   },
   {
     "slug": "claritypay",
-    "name": "Claritypay",
+    "name": "ClarityPay",
     "domain": "claritypay.com",
     "ats": "ashby",
     "board_token": "claritypay"
   },
   {
     "slug": "classdojo",
-    "name": "Classdojo",
+    "name": "ClassDojo",
     "domain": "classdojo.com",
     "ats": "ashby",
     "board_token": "classdojo"
@@ -1183,8 +1183,8 @@
     "board_token": "claylabs"
   },
   {
-    "slug": "clear-corporate",
-    "name": "CLEAR - Corporate",
+    "slug": "clear",
+    "name": "CLEAR",
     "domain": "clearme.com",
     "ats": "greenhouse",
     "board_token": "clear"
@@ -1204,8 +1204,8 @@
     "board_token": "cleargov"
   },
   {
-    "slug": "cleo-us",
-    "name": "Cleo (US)",
+    "slug": "cleo",
+    "name": "Cleo",
     "domain": "cleo.com",
     "ats": "greenhouse",
     "board_token": "cleo"
@@ -1226,14 +1226,14 @@
   },
   {
     "slug": "clickhouse",
-    "name": "Clickhouse",
+    "name": "ClickHouse",
     "domain": "clickhouse.com",
     "ats": "ashby",
     "board_token": "clickhouse"
   },
   {
     "slug": "clickup",
-    "name": "Clickup",
+    "name": "ClickUp",
     "domain": "clickup.com",
     "ats": "ashby",
     "board_token": "clickup"
@@ -1303,7 +1303,7 @@
   },
   {
     "slug": "coderabbit",
-    "name": "Coderabbit",
+    "name": "CodeRabbit",
     "domain": "coderabbit.ai",
     "ats": "ashby",
     "board_token": "coderabbit"
@@ -1345,7 +1345,7 @@
   },
   {
     "slug": "collinear-ai",
-    "name": "Collinear Ai",
+    "name": "Collinear AI",
     "domain": "collinear.ai",
     "ats": "ashby",
     "board_token": "collinear-ai"
@@ -1499,7 +1499,7 @@
   },
   {
     "slug": "creatoriq",
-    "name": "Creatoriq",
+    "name": "CreatorIQ",
     "domain": "creatoriq.com",
     "ats": "ashby",
     "board_token": "creatoriq"
@@ -1561,8 +1561,8 @@
     "board_token": "crypto"
   },
   {
-    "slug": "ctc-lateral-website-linkedin",
-    "name": "CTC Lateral - Website & LinkedIn",
+    "slug": "ctc",
+    "name": "CTC (Chicago Trading Company)",
     "domain": "chicagotrading.com",
     "ats": "greenhouse",
     "board_token": "chicagotrading"
@@ -1632,7 +1632,7 @@
   },
   {
     "slug": "ddn",
-    "name": "Ddn",
+    "name": "DDN",
     "domain": "ddn.com",
     "ats": "ashby",
     "board_token": "ddn"
@@ -1870,7 +1870,7 @@
   },
   {
     "slug": "eightsleep",
-    "name": "Eightsleep",
+    "name": "Eight Sleep",
     "domain": "eightsleep.com",
     "ats": "ashby",
     "board_token": "eightsleep"
@@ -1926,7 +1926,7 @@
   },
   {
     "slug": "eliseai",
-    "name": "Eliseai",
+    "name": "EliseAI",
     "domain": "eliseai.com",
     "ats": "ashby",
     "board_token": "eliseai"
@@ -1968,7 +1968,7 @@
   },
   {
     "slug": "emerald-ai",
-    "name": "Emerald Ai",
+    "name": "Emerald AI",
     "domain": "emeraldai.co",
     "ats": "ashby",
     "board_token": "emerald-ai"
@@ -2178,7 +2178,7 @@
   },
   {
     "slug": "field-ai",
-    "name": "Field Ai",
+    "name": "Field AI",
     "domain": "fieldai.com",
     "ats": "lever",
     "board_token": "field-ai"
@@ -2269,7 +2269,7 @@
   },
   {
     "slug": "flowengineering",
-    "name": "Flowengineering",
+    "name": "Flow Engineering",
     "domain": "flowengineering.com",
     "ats": "ashby",
     "board_token": "flowengineering"
@@ -2297,7 +2297,7 @@
   },
   {
     "slug": "formenergy",
-    "name": "Formenergy",
+    "name": "Form Energy",
     "domain": "formenergy.com",
     "ats": "ashby",
     "board_token": "formenergy"
@@ -2359,8 +2359,8 @@
     "board_token": "freshprints"
   },
   {
-    "slug": "fried-frank-business-services-opportunities",
-    "name": "Fried Frank Business Services Opportunities",
+    "slug": "fried-frank",
+    "name": "Fried Frank",
     "domain": "friedfrank.com",
     "ats": "greenhouse",
     "board_token": "friedfrankharrisshriverjacobsonllp"
@@ -2542,7 +2542,7 @@
   },
   {
     "slug": "goodleap",
-    "name": "Goodleap",
+    "name": "GoodLeap",
     "domain": "goodleap.com",
     "ats": "lever",
     "board_token": "goodleap"
@@ -2577,7 +2577,7 @@
   },
   {
     "slug": "graymatter-robotics",
-    "name": "Graymatter Robotics",
+    "name": "GrayMatter Robotics",
     "domain": "graymatter-robotics.com",
     "ats": "ashby",
     "board_token": "graymatter-robotics"
@@ -2745,7 +2745,7 @@
   },
   {
     "slug": "higgsfieldai",
-    "name": "Higgsfieldai",
+    "name": "Higgsfield AI",
     "domain": "higgsfield.ai",
     "ats": "ashby",
     "board_token": "higgsfieldai"
@@ -2822,7 +2822,7 @@
   },
   {
     "slug": "hud",
-    "name": "Hud",
+    "name": "HUD",
     "domain": "hud.so",
     "ats": "ashby",
     "board_token": "hud"
@@ -2843,7 +2843,7 @@
   },
   {
     "slug": "hugeinc",
-    "name": "HugeInc",
+    "name": "Huge",
     "domain": "hugeinc.com",
     "ats": "greenhouse",
     "board_token": "hugeinc"
@@ -3053,7 +3053,7 @@
   },
   {
     "slug": "interface-ai",
-    "name": "Interface Ai",
+    "name": "Interface AI",
     "domain": "interface.ai",
     "ats": "ashby",
     "board_token": "interface-ai"
@@ -3095,7 +3095,7 @@
   },
   {
     "slug": "ironcladhq",
-    "name": "Ironcladhq",
+    "name": "Ironclad",
     "domain": "ironcladapp.com",
     "ats": "ashby",
     "board_token": "ironcladhq"
@@ -3213,15 +3213,15 @@
     "board_token": "kargo22"
   },
   {
-    "slug": "kaseya-careers",
-    "name": "Kaseya Careers",
+    "slug": "kaseya",
+    "name": "Kaseya",
     "domain": "kaseya.com",
     "ats": "greenhouse",
     "board_token": "kaseya"
   },
   {
     "slug": "kayak",
-    "name": "Kayak",
+    "name": "KAYAK",
     "domain": "kayak.com",
     "ats": "ashby",
     "board_token": "kayak"
@@ -3277,7 +3277,7 @@
   },
   {
     "slug": "kivaconfections",
-    "name": "Kivaconfections",
+    "name": "Kiva Confections",
     "domain": "kivaconfections.com",
     "ats": "lever",
     "board_token": "kivaconfections"
@@ -3291,7 +3291,7 @@
   },
   {
     "slug": "koahlabs",
-    "name": "Koahlabs",
+    "name": "Koah Labs",
     "domain": "koahlabs.com",
     "ats": "ashby",
     "board_token": "koahlabs"
@@ -3347,7 +3347,7 @@
   },
   {
     "slug": "latchbio",
-    "name": "Latchbio",
+    "name": "LatchBio",
     "domain": "latch.bio",
     "ats": "ashby",
     "board_token": "latchbio"
@@ -3452,7 +3452,7 @@
   },
   {
     "slug": "liquid-ai",
-    "name": "Liquid Ai",
+    "name": "Liquid AI",
     "domain": "liquid.ai",
     "ats": "ashby",
     "board_token": "liquid-ai"
@@ -3466,14 +3466,14 @@
   },
   {
     "slug": "litellm",
-    "name": "Litellm",
+    "name": "LiteLLM",
     "domain": "litellm.ai",
     "ats": "ashby",
     "board_token": "litellm"
   },
   {
     "slug": "livekit",
-    "name": "Livekit",
+    "name": "LiveKit",
     "domain": "livekit.io",
     "ats": "ashby",
     "board_token": "livekit"
@@ -3508,7 +3508,7 @@
   },
   {
     "slug": "lucidcomputing",
-    "name": "Lucidcomputing",
+    "name": "Lucid Computing",
     "domain": "lucidcomputing.ai",
     "ats": "ashby",
     "board_token": "lucidcomputing"
@@ -3585,7 +3585,7 @@
   },
   {
     "slug": "maticrobots",
-    "name": "Maticrobots",
+    "name": "Matic Robots",
     "domain": "maticrobots.com",
     "ats": "ashby",
     "board_token": "maticrobots"
@@ -3690,7 +3690,7 @@
   },
   {
     "slug": "mgtinsurance",
-    "name": "Mgtinsurance",
+    "name": "MGT Insurance",
     "domain": "mgtinsurance.com",
     "ats": "ashby",
     "board_token": "mgtinsurance"
@@ -3865,7 +3865,7 @@
   },
   {
     "slug": "murgadoautomotive",
-    "name": "Murgadoautomotive",
+    "name": "Murgado Automotive",
     "domain": "murgadoautomotivegroup.com",
     "ats": "lever",
     "board_token": "murgadoautomotive"
@@ -3935,7 +3935,7 @@
   },
   {
     "slug": "nerdwallet",
-    "name": "Nerdwallet",
+    "name": "NerdWallet",
     "domain": "nerdwallet.com",
     "ats": "ashby",
     "board_token": "nerdwallet"
@@ -3949,7 +3949,7 @@
   },
   {
     "slug": "netboxlabs",
-    "name": "Netboxlabs",
+    "name": "NetBox Labs",
     "domain": "netboxlabs.com",
     "ats": "ashby",
     "board_token": "netboxlabs"
@@ -4096,7 +4096,7 @@
   },
   {
     "slug": "normalcomputing",
-    "name": "Normalcomputing",
+    "name": "Normal Computing",
     "domain": "normalcomputing.com",
     "ats": "ashby",
     "board_token": "normalcomputing"
@@ -4110,7 +4110,7 @@
   },
   {
     "slug": "northwoodspace",
-    "name": "Northwoodspace",
+    "name": "Northwood Space",
     "domain": "northwoodspace.io",
     "ats": "ashby",
     "board_token": "northwoodspace"
@@ -4292,7 +4292,7 @@
   },
   {
     "slug": "openart",
-    "name": "Openart",
+    "name": "OpenArt",
     "domain": "openart.ai",
     "ats": "ashby",
     "board_token": "openart"
@@ -4306,14 +4306,14 @@
   },
   {
     "slug": "opengov",
-    "name": "Opengov",
+    "name": "OpenGov",
     "domain": "opengov.com",
     "ats": "ashby",
     "board_token": "opengov"
   },
   {
     "slug": "openloophealth",
-    "name": "Openloophealth",
+    "name": "OpenLoop Health",
     "domain": "openloophealth.com",
     "ats": "ashby",
     "board_token": "openloophealth"
@@ -4362,7 +4362,7 @@
   },
   {
     "slug": "originhq",
-    "name": "Originhq",
+    "name": "Origin",
     "domain": "originhq.com",
     "ats": "ashby",
     "board_token": "originhq"
@@ -4607,7 +4607,7 @@
   },
   {
     "slug": "penumbrainc",
-    "name": "Penumbrainc",
+    "name": "Penumbra",
     "domain": "penumbrainc.com",
     "ats": "lever",
     "board_token": "penumbrainc"
@@ -4635,14 +4635,14 @@
   },
   {
     "slug": "permitflow",
-    "name": "Permitflow",
+    "name": "PermitFlow",
     "domain": "permitflow.com",
     "ats": "ashby",
     "board_token": "permitflow"
   },
   {
-    "slug": "perpay-career-s-page",
-    "name": "Perpay - Career's Page",
+    "slug": "perpay",
+    "name": "Perpay",
     "domain": "perpay.com",
     "ats": "greenhouse",
     "board_token": "perpay"
@@ -4732,8 +4732,8 @@
     "board_token": "pitchbookdata"
   },
   {
-    "slug": "place-corporate-careers",
-    "name": "PLACE Corporate Careers",
+    "slug": "place",
+    "name": "PLACE",
     "domain": "place.com",
     "ats": "greenhouse",
     "board_token": "place"
@@ -4781,8 +4781,8 @@
     "board_token": "plaud"
   },
   {
-    "slug": "playstation-global",
-    "name": "PlayStation Global",
+    "slug": "playstation",
+    "name": "PlayStation",
     "domain": "sony.com",
     "ats": "greenhouse",
     "board_token": "sonyinteractiveentertainmentglobal"
@@ -4802,8 +4802,8 @@
     "board_token": "pluralis-research"
   },
   {
-    "slug": "plus-2",
-    "name": "Plus 2",
+    "slug": "plus",
+    "name": "Plus",
     "domain": "plus.ai",
     "ats": "lever",
     "board_token": "plus-2"
@@ -4865,8 +4865,8 @@
     "board_token": "postscript"
   },
   {
-    "slug": "precisely-us-jobs",
-    "name": "Precisely US Jobs",
+    "slug": "precisely",
+    "name": "Precisely",
     "domain": "precisely.com",
     "ats": "greenhouse",
     "board_token": "preciselyusjobs"
@@ -4880,7 +4880,7 @@
   },
   {
     "slug": "primeintellect",
-    "name": "Primeintellect",
+    "name": "Prime Intellect",
     "domain": "primeintellect.ai",
     "ats": "ashby",
     "board_token": "primeintellect"
@@ -4999,7 +4999,7 @@
   },
   {
     "slug": "radai",
-    "name": "Radai",
+    "name": "Rad AI",
     "domain": "radai.com",
     "ats": "ashby",
     "board_token": "radai"
@@ -5097,7 +5097,7 @@
   },
   {
     "slug": "reflectionai",
-    "name": "Reflectionai",
+    "name": "Reflection AI",
     "domain": "reflection.ai",
     "ats": "ashby",
     "board_token": "reflectionai"
@@ -5188,7 +5188,7 @@
   },
   {
     "slug": "retell-ai",
-    "name": "Retell Ai",
+    "name": "Retell AI",
     "domain": "retellai.com",
     "ats": "ashby",
     "board_token": "retell-ai"
@@ -5405,7 +5405,7 @@
   },
   {
     "slug": "sandboxaq",
-    "name": "Sandboxaq",
+    "name": "SandboxAQ",
     "domain": "sandboxaq.com",
     "ats": "ashby",
     "board_token": "sandboxaq"
@@ -5531,7 +5531,7 @@
   },
   {
     "slug": "sentilink",
-    "name": "Sentilink",
+    "name": "SentiLink",
     "domain": "sentilink.com",
     "ats": "ashby",
     "board_token": "sentilink"
@@ -5566,7 +5566,7 @@
   },
   {
     "slug": "servicerocket",
-    "name": "Servicerocket",
+    "name": "ServiceRocket",
     "domain": "servicerocket.com",
     "ats": "lever",
     "board_token": "servicerocket"
@@ -5684,8 +5684,8 @@
     "board_token": "smartsheet"
   },
   {
-    "slug": "smcp-north-america-us-canada",
-    "name": "SMCP NORTH AMERICA (US, CANADA)",
+    "slug": "smcp",
+    "name": "SMCP",
     "domain": "smcp.com",
     "ats": "greenhouse",
     "board_token": "smcp"
@@ -5734,14 +5734,14 @@
   },
   {
     "slug": "sonarsource",
-    "name": "Sonarsource",
+    "name": "SonarSource",
     "domain": "sonarsource.com",
     "ats": "lever",
     "board_token": "sonarsource"
   },
   {
-    "slug": "sony-music-global-job-board",
-    "name": "Sony Music Global Job Board",
+    "slug": "sony-music",
+    "name": "Sony Music",
     "domain": "sonymusic.com",
     "ats": "greenhouse",
     "board_token": "sonymusicentertainment"
@@ -5790,7 +5790,7 @@
   },
   {
     "slug": "spoton",
-    "name": "Spoton",
+    "name": "SpotOn",
     "domain": "spoton.com",
     "ats": "ashby",
     "board_token": "spoton"
@@ -5839,7 +5839,7 @@
   },
   {
     "slug": "standinsurance",
-    "name": "Standinsurance",
+    "name": "Stand Insurance",
     "domain": "standinsurance.com",
     "ats": "ashby",
     "board_token": "standinsurance"
@@ -5937,7 +5937,7 @@
   },
   {
     "slug": "stuut-ai",
-    "name": "Stuut Ai",
+    "name": "Stuut AI",
     "domain": "stuut.ai",
     "ats": "ashby",
     "board_token": "stuut-ai"
@@ -6126,7 +6126,7 @@
   },
   {
     "slug": "telus-digital",
-    "name": "Telus Digital",
+    "name": "TELUS Digital",
     "domain": "telusdigital.com",
     "ats": "ashby",
     "board_token": "telus-digital"
@@ -6154,7 +6154,7 @@
   },
   {
     "slug": "tensorwave",
-    "name": "Tensorwave",
+    "name": "TensorWave",
     "domain": "tensorwave.com",
     "ats": "ashby",
     "board_token": "tensorwave"
@@ -6182,7 +6182,7 @@
   },
   {
     "slug": "terrestrialbio",
-    "name": "Terrestrialbio",
+    "name": "Terrestrial Bio",
     "domain": "terrestrialbio.com",
     "ats": "ashby",
     "board_token": "terrestrialbio"
@@ -6392,7 +6392,7 @@
   },
   {
     "slug": "tycho-ai",
-    "name": "Tycho Ai",
+    "name": "Tycho AI",
     "domain": "tycho.ai",
     "ats": "ashby",
     "board_token": "tycho-ai"
@@ -6454,8 +6454,8 @@
     "board_token": "unstructured"
   },
   {
-    "slug": "upbound-job-posting",
-    "name": "Upbound - Job Posting",
+    "slug": "upbound",
+    "name": "Upbound",
     "domain": "upbound.io",
     "ats": "greenhouse",
     "board_token": "upboundext"
@@ -6630,7 +6630,7 @@
   },
   {
     "slug": "virtahealth",
-    "name": "Virtahealth",
+    "name": "Virta Health",
     "domain": "virtahealth.com",
     "ats": "ashby",
     "board_token": "virtahealth"
@@ -6742,7 +6742,7 @@
   },
   {
     "slug": "whitecircle",
-    "name": "Whitecircle",
+    "name": "White Circle",
     "domain": "whitecircle.com",
     "ats": "ashby",
     "board_token": "whitecircle"
@@ -6819,7 +6819,7 @@
   },
   {
     "slug": "workos",
-    "name": "Workos",
+    "name": "WorkOS",
     "domain": "workos.com",
     "ats": "ashby",
     "board_token": "workos"
