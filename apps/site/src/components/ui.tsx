@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import type { ApiState, Failure } from "../api";
 import { ageBucket, ageDistribution, type AgeBucket } from "../age";
 import { fmtDays, fmtInt } from "../format";
@@ -222,6 +222,34 @@ export function AgeStack({ days }: { days: ReadonlyArray<number | null> }) {
   );
 }
 
+/** A button that shows or hides what follows it. Children mount only while open, so they can fetch lazily. */
+export function Fold({ label, children }: { label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div className="fold">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        onClick={() => setOpen(!open)}
+      >
+        <span>{label}</span>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path
+            d="M4 6l4 4 4-4"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </button>
+      {open && <div id={id}>{children}</div>}
+    </div>
+  );
+}
+
 /** A labelled native select in the `.select` look. */
 export function SelectField({
   id,
@@ -230,6 +258,7 @@ export function SelectField({
   onChange,
   children,
   minWidth,
+  bare = false,
 }: {
   id: string;
   label: string;
@@ -237,10 +266,14 @@ export function SelectField({
   onChange: (value: string) => void;
   children: ReactNode;
   minWidth?: string;
+  /** Keep the label for screen readers only, when the controls beside it already say it. */
+  bare?: boolean;
 }) {
   return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
+    <div className={bare ? "field bare" : "field"}>
+      <label htmlFor={id} className={bare ? "sr-only" : undefined}>
+        {label}
+      </label>
       <span className="select" style={minWidth ? { minWidth } : undefined}>
         <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
           {children}

@@ -9,7 +9,7 @@ Look up a company before you apply and see:
 - **What it pays**, by role, when postings list a range
 - **Whether it's hiring or slowing down**
 
-![Home page: company search and the postings open the longest](docs/images/home.png)
+![Home page: company search and live facts about open jobs](docs/images/home.png)
 
 ![Leaderboards: companies whose postings stay open the longest](docs/images/leaderboards.png)
 

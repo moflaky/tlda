@@ -59,6 +59,11 @@ export default function About() {
             count only the postings checked. Pay by role needs 3 listed ranges at a company, and
             market figures need 5.
           </dd>
+          <dt>Market trend</dt>
+          <dd>
+            Open postings over time, worked back from today by the postings we saw open and close. A
+            company's first check is left out, so adding companies does not look like hiring.
+          </dd>
         </dl>
       </Section>
 

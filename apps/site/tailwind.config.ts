@@ -4,6 +4,8 @@ import preset from "@tlda/ui/tailwind-preset";
 export default {
   presets: [preset],
   content: ["./src/**/*.{ts,tsx}", "./index.html"],
+  // Built as `bg-${key}` in AgeStack, so the content scan cannot see them.
+  safelist: ["bg-a1", "bg-a2", "bg-a3", "bg-a4"],
   theme: {
     extend: {
       spacing: {

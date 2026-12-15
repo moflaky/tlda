@@ -10,7 +10,7 @@ const PAGES: {
   wait: string | RegExp;
   before?: (page: Page) => Promise<void>;
 }[] = [
-  { path: "/", wait: "Open the longest" },
+  { path: "/", wait: "say what they pay" },
   { path: "/company/acme-robotics", wait: "Posted pay by role" },
   { path: "/company/fresh-co", wait: "Not enough data yet" },
   { path: "/posting/1001", wait: "History" },
@@ -91,28 +91,12 @@ test.describe("home", () => {
     await page.goto("/");
     await expect(page).toHaveTitle(/Job Market Index/);
     await expect(page.locator("h1")).toHaveText(
-      "Look up a company before you apply. See how long its jobs stay posted.",
+      "310 open jobs were posted over a year ago. Check before you apply.",
     );
     const meta = page.locator("p.meta");
-    await expect(meta).toContainText("4,210 open postings");
-    await expect(meta).toContainText("34 days");
+    await expect(meta).toContainText("4,210 open jobs");
+    await expect(meta).toContainText("120 companies");
     await expect(meta).toContainText("each board checked daily");
-    const longest = page.getByRole("region", { name: "Open the longest" });
-    await expect(longest.locator("tbody tr")).toHaveCount(3);
-    await expect(longest.getByRole("link", { name: "Staff Backend Engineer" })).toHaveAttribute(
-      "href",
-      "/posting/1002",
-    );
-    await expect(longest).toContainText("313 days");
-    await expect(longest).toContainText("reposted 2\u00d7");
-    await expect(longest.getByRole("link", { name: "All leaderboards" })).toHaveAttribute(
-      "href",
-      "/leaderboards",
-    );
-    const pay = page.getByRole("region", { name: "Posted pay" });
-    await expect(pay).toContainText("$160K median");
-    await expect(pay).toContainText("48% of postings checked for pay list a range");
-    await expect(page.getByRole("region", { name: "Latest changes" })).toContainText("Last 7 days");
   });
 
   test("search is debounced, finds companies and opens one", async ({ page }) => {
@@ -192,14 +176,14 @@ test.describe("home", () => {
     await page.goto("/");
     await expect(page.getByRole("alert")).toContainText("Something went wrong.");
     await page.getByRole("button", { name: "Try again" }).click();
-    await expect(page.locator("p.meta")).toContainText("4,210 open postings");
+    await expect(page.locator("p.meta")).toContainText("4,210 open jobs");
     await expect(page.getByRole("alert")).toHaveCount(0);
   });
 
   test("offline says so", async ({ page, context }) => {
     await mockApi(page);
     await page.goto("/");
-    await expect(page.locator("p.meta")).toContainText("open postings");
+    await expect(page.locator("p.meta")).toContainText("open jobs");
     await context.setOffline(true);
     await page.route("**/v1/companies?*", (r) => r.abort("internetdisconnected"));
     await page.getByRole("combobox").fill("acm");
@@ -234,7 +218,28 @@ test.describe("company", () => {
     await expect(rows).toHaveCount(62);
     await expect(page.getByText("Showing 62 postings.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Show more" })).toHaveCount(0);
-    expect(log.some((l) => l.includes("/postings?status=open&cursor=o.page2"))).toBe(true);
+    expect(log.some((l) => l.includes("/postings?status=open&age=under_year&cursor=o.page2"))).toBe(
+      true,
+    );
+
+    // All recent roles are loaded, so the age bar shows, the folded ones included, with a color per segment.
+    const ages = page.getByRole("region", { name: "How long they've been up" });
+    await expect(ages).toContainText("Over 1 year · 2");
+    const colors = await ages
+      .locator(".stack i")
+      .evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
+    expect(new Set(colors).size).toBe(colors.length);
+    expect(colors).not.toContain("rgba(0, 0, 0, 0)");
+
+    // Postings a year or more old are folded away and fetched only when opened.
+    expect(log.some((l) => l.includes("age=over_year"))).toBe(false);
+    await page.getByRole("button", { name: "2 roles posted a year or more ago" }).click();
+    const old = page.getByRole("table", {
+      name: "Roles posted a year or more ago at Acme Robotics",
+    });
+    await expect(old.locator("tbody tr")).toHaveCount(2);
+    await expect(old).toContainText("1,200 days");
+    await expect(rows).toHaveCount(62);
 
     // Show closed swaps the list.
     await page.getByRole("button", { name: "Closed", exact: true }).click();
@@ -400,6 +405,11 @@ test.describe("explore", () => {
     await expect(page.getByRole("figure")).toHaveCount(3);
 
     await page.getByRole("button", { name: "By role" }).click();
+    // The dropdown lines up with the tabs beside it.
+    const tabs = (await page.getByRole("group", { name: "Slice" }).boundingBox())!;
+    const pick = (await page.getByLabel("Role", { exact: true }).boundingBox())!;
+    expect(Math.abs(tabs.y - pick.y)).toBeLessThan(1);
+    expect(Math.abs(tabs.height - pick.height)).toBeLessThan(1);
     await page.getByLabel("Role", { exact: true }).selectOption("software");
     await expect(page).toHaveURL(`${ORIGIN}/explore?role=software`);
     await expect(page.getByRole("heading", { name: "Software engineering" })).toBeVisible();

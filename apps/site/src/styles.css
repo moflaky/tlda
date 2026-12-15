@@ -286,7 +286,10 @@
   /* home hero */
   .hero {
     padding: 104px 0 64px;
-    max-width: 660px;
+    max-width: 760px;
+  }
+  .hero > div {
+    max-width: 620px;
   }
   .hero h1 {
     font-size: var(--tl-text-hero);
@@ -332,6 +335,7 @@
     text-decoration: none;
   }
   .sub a,
+  .claim p a,
   .prose a {
     text-decoration: underline;
     text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
@@ -569,19 +573,8 @@
   .pay-text {
     color: var(--tl-pay);
   }
-  .dot {
-    display: inline-block;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    margin-right: 8px;
-    vertical-align: 1px;
-  }
-  .dot.o {
-    background: var(--tl-up);
-  }
-  .dot.c {
-    background: var(--tl-down);
+  .old-text {
+    color: var(--tl-old);
   }
   .legend {
     display: flex;
@@ -833,6 +826,9 @@
   .select select:focus-visible {
     border-radius: var(--tl-radius-control);
   }
+  .field.bare .select {
+    flex: 1;
+  }
   .select::after {
     content: "";
     position: absolute;
@@ -941,50 +937,36 @@
     margin-top: 2px;
   }
 
-  /* feeds (home) */
-  .feed li {
+  /* claims (home): one fact per row */
+  .claim {
+    border-top: 1px solid var(--tl-rule);
+    padding: 44px 0 48px;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 12px;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--tl-rule);
-    font-size: 14.5px;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 20px 64px;
+    align-items: start;
   }
-  .feed li:last-child {
-    border: 0;
-  }
-  .feed small {
-    display: block;
-    color: var(--tl-ink-2);
-    font-size: var(--tl-text-sm);
-    padding-left: 15px;
-  }
-  .feed time {
-    font: 400 12.5px var(--tl-font-mono);
-    color: var(--tl-ink-3);
-  }
-  .feed a {
-    text-decoration: none;
-    display: inline-block;
-    padding: 2px 0;
-  }
-  .feed a:hover {
-    text-decoration: underline;
-  }
-  .two {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 32px;
-  }
-  .two h3 {
-    font-size: var(--tl-text-sm);
+  .claim h2 {
+    font-size: clamp(24px, 3vw, 32px);
     font-weight: 500;
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .claim p {
     color: var(--tl-ink-2);
-    margin-bottom: 6px;
+    font-size: var(--tl-text-md);
+    line-height: 1.5;
+  }
+  .claim b {
+    color: var(--tl-ink);
+    font-weight: 500;
   }
   @media (max-width: 760px) {
-    .two {
+    .claim {
       grid-template-columns: 1fr;
+      padding: 32px 0 34px;
+      gap: 12px;
     }
   }
 
@@ -1078,6 +1060,33 @@
     padding: 0;
     cursor: pointer;
     font-family: inherit;
+  }
+  .fold > button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: var(--tl-touch);
+    padding: 0;
+    background: none;
+    border: 0;
+    border-bottom: 1px solid var(--tl-rule);
+    color: var(--tl-ink);
+    font: inherit;
+    font-size: var(--tl-text-md);
+    text-align: left;
+    cursor: pointer;
+  }
+  .fold > button:hover span {
+    text-decoration: underline;
+  }
+  .fold > button svg {
+    flex: none;
+    color: var(--tl-ink-2);
+  }
+  .fold > button[aria-expanded="true"] svg {
+    transform: rotate(180deg);
   }
   button.more:disabled {
     opacity: 0.55;

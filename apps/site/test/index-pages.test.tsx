@@ -2,10 +2,10 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { LEADERBOARD_KEYS, type Leaderboards } from "@tlda/shared";
-import { FEED_SHOWN, shown } from "../src/components/HomeFeeds";
+import { shareWords, wholePct } from "../src/share";
 import { Ranked } from "../src/components/Ranked";
 import { rangePositions } from "../src/components/PayRange";
-import { fmtAgo, fmtAgoShort, fmtStamp } from "../src/format";
+import { fmtAgo } from "../src/format";
 import {
   LB_EMPTY,
   LB_KEYS,
@@ -99,27 +99,27 @@ describe("relative times", () => {
     ["2026-12-01T15:30:00Z", "Dec 1, 2026"],
     ["nonsense", "nonsense"],
   ])("%s is %s", (iso, words) => expect(fmtAgo(iso, now)).toBe(words));
-  it("feed times are short", () => {
-    expect(fmtAgoShort("2026-12-13T15:29:40Z", now)).toBe("now");
-    expect(fmtAgoShort("2026-12-13T15:10:00Z", now)).toBe("20m");
-    expect(fmtAgoShort("2026-12-13T13:30:00Z", now)).toBe("2h");
-    expect(fmtAgoShort("2026-12-10T15:30:00Z", now)).toBe("3d");
-    expect(fmtAgoShort("2026-12-01T15:30:00Z", now)).toBe("Dec 1");
-  });
-  it("stamps in UTC", () => expect(fmtStamp("2026-12-13T15:05:00Z")).toBe("Dec 13, 3:05 PM UTC"));
 });
 
-describe("recent feed", () => {
-  it("shows at most five per column", () => {
-    const items = Array.from({ length: 25 }, (_, i) => ({
-      id: i,
-      title: "t",
-      company_slug: "c",
-      company_name: "C",
-      at: "2026-12-13T00:00:00Z",
-    }));
-    expect(shown(items)).toHaveLength(FEED_SHOWN);
-    expect(FEED_SHOWN).toBe(5);
+describe("a share in words", () => {
+  it.each([
+    [8260, 25058, "1 in 3"],
+    [50, 100, "1 in 2"],
+    [10, 100, "1 in 10"],
+    [37, 100, "37%"],
+    [29, 100, "29%"],
+    [70, 100, "70%"],
+    [4, 100, "4%"],
+    [3, 1000, "1%"],
+    [997, 1000, "99%"],
+    [10, 10, "100%"],
+  ])("%i of %i is %s", (part, whole, words) => expect(shareWords(part, whole)?.text).toBe(words));
+  it("has nothing to say about none", () => {
+    expect(shareWords(0, 10)).toBeNull();
+    expect(shareWords(1, 0)).toBeNull();
+  });
+  it("rounds to 0 or 100 only when exact", () => {
+    expect([0, 0.4, 43.4, 99.6, 100].map(wholePct)).toEqual([0, 1, 43, 99, 100]);
   });
 });
 
