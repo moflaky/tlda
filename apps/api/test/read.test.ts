@@ -90,8 +90,9 @@ describe("GET /v1/pulse", () => {
     expect(pulse.market).toMatchObject({ day: DAY, open_count: 9, opened: 1, closed: 1 });
     expect(pulse.week).toEqual({ days: 7, opened: 1, closed: 1 });
     // posting 5 is a baseline posting with an ATS date of 2026-11-20; posting 4 has no known start;
-    // posting 9 was first seen after the rolled-up day but is open now
-    expect(pulse.longest_open.map((p) => p.id)).toEqual([5, 1, 2, 10, 11, 12, 3, 7, 9]);
+    // posting 9 was first seen after the rolled-up day but is open now. At most 2 per company, so Acme
+    // contributes only its two longest (5, 1) and the rest of the list is Bolt's.
+    expect(pulse.longest_open.map((p) => p.id)).toEqual([5, 1, 10, 11]);
     expect(pulse.longest_open.every((p) => Number.isInteger(p.repost_count))).toBe(true);
     expect(pulse.longest_open[0]).toMatchObject({
       company_slug: "acme",
@@ -115,6 +116,33 @@ describe("GET /v1/pulse", () => {
       longest_open: [],
     });
     await empty.dispose();
+  });
+
+  it("lists at most 2 open postings per company, keeping the order by days open", async () => {
+    const big = createTestDb();
+    await seedMarket(big.db);
+    // Acme gets 60 more very old open postings: a page of 40 holds only Acme, so paging must continue.
+    for (let i = 0; i < 60; i++) {
+      await big.db
+        .prepare(
+          `INSERT INTO postings (id, company_id, ats_job_id, title, title_norm, url, change_hash, first_seen_at, baseline, posted_at)
+           VALUES (?, 1, ?, 'Old', 'old', 'https://jobs.test/x', 'h', '2026-12-01T00:00:00.000Z', 1, '2019-03-01T00:00:00.000Z')`,
+        )
+        .bind(1000 + i, `old${i}`)
+        .run();
+    }
+    await rollup(testEnv(big.db), new Date(AFTER));
+    const a = createApp({ cache: null, limiter: null });
+    const res = await a.request("/v1/pulse", {}, testEnv(big.db));
+    const list = PulseSchema.parse(await res.json()).longest_open;
+    expect(list.map((p) => p.id).slice(0, 2)).toEqual([1000, 1001]);
+    const per = new Map<string, number>();
+    for (const p of list) per.set(p.company_slug, (per.get(p.company_slug) ?? 0) + 1);
+    expect(Math.max(...per.values())).toBe(2);
+    expect(per.get("bolt")).toBe(2);
+    const days = list.map((p) => p.days_open);
+    expect([...days].sort((x, y) => y - x)).toEqual(days);
+    await big.dispose();
   });
 
   it("reads few rows: the header reports D1 rows read for the miss", async () => {

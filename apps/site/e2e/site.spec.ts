@@ -282,13 +282,20 @@ test.describe("company", () => {
     await expect(
       page.getByText("This board is too large to track on the free tier."),
     ).toBeVisible();
-    await expect(
-      page.getByText("Fresh Co has no open roles on its board right now."),
-    ).toBeVisible();
+    await expect(page.getByText("No postings recorded for Fresh Co yet.")).toBeVisible();
     await expect(page.getByText("No daily summary yet.")).toBeVisible();
     await expect(
       page.getByText("No role has 3 or more postings with a pay range listed yet."),
     ).toBeVisible();
+  });
+
+  test("a company not checked yet says so instead of showing zero", async ({ page }) => {
+    await mockApi(page);
+    await page.goto("/company/queued-co");
+    await expect(page.locator("h1")).toHaveText("Queued Co");
+    await expect(page.getByText("This board is queued for its first check.")).toBeVisible();
+    await expect(page.getByText("No postings recorded for Queued Co yet.")).toBeVisible();
+    await expect(page.getByText("has no open roles")).toHaveCount(0);
   });
 
   test("unknown company is the 404 page with a way home", async ({ page }) => {

@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vites
 import { CRAWL } from "@tlda/shared";
 import worker, { CRONS, runScheduled } from "../../src/index";
 import { setClock } from "../../src/lib/clock";
-import { dispatchCount, handleCrawlBatch, runDispatchCron } from "../../src/crawl";
+import { dispatchCount, firstCrawlQuota, handleCrawlBatch, runDispatchCron } from "../../src/crawl";
 import { createTestDb, fakeQueue, testEnv } from "../helpers/db";
 import {
   LEVER,
@@ -28,13 +28,13 @@ async function reset() {
   batches.length = 0;
 }
 
-const addCompanies = async (n: number) => {
+const addCompanies = async (n: number, crawled = true) => {
   for (let i = 1; i <= n; i++) {
     await db
       .prepare(
-        "INSERT INTO companies (slug, name, ats, board_token, added_at) VALUES (?, ?, 'lever', ?, '2026-12-01')",
+        "INSERT INTO companies (slug, name, ats, board_token, added_at, first_ok_at) VALUES (?, ?, 'lever', ?, '2026-12-01', ?)",
       )
-      .bind(`c${i}`, `C${i}`, `c${i}`)
+      .bind(`c${i}`, `C${i}`, `c${i}`, crawled ? "2026-11-20T00:00:00.000Z" : null)
       .run();
   }
 };
@@ -42,6 +42,18 @@ const addCompanies = async (n: number) => {
 describe("dispatchCount", () => {
   it("is ceil(active / 24)", () => {
     expect([0, 1, 24, 25, 300, 312].map(dispatchCount)).toEqual([0, 1, 1, 2, 13, 13]);
+  });
+});
+
+describe("firstCrawlQuota", () => {
+  it("is the row budget over the per-crawl estimate, capped per run and per day", () => {
+    expect(firstCrawlQuota(0, 0, 0)).toBe(CRAWL.maxFirstCrawlsPerRun); // 55,000 / 240 = 229, run cap 60
+    // 80 done with 80 postings each: 80 x (240 + 2) = 19,360 rows; (55,000 - 19,360) / 240 = 148
+    expect(firstCrawlQuota(80, 6400, 0)).toBe(CRAWL.maxFirstCrawlsPerRun);
+    expect(firstCrawlQuota(200, 16_000, 0)).toBe(Math.floor((55_000 - 48_400) / 240)); // 27
+    expect(firstCrawlQuota(0, 0, 229)).toBe(0); // 229 x 240 = 54,960
+    expect(firstCrawlQuota(300, 0, 0)).toBe(0); // the per-day board cap
+    expect(firstCrawlQuota(1, 60_000, 0)).toBe(0); // never negative
   });
 });
 
@@ -101,24 +113,46 @@ describe("dispatch cron", () => {
     expect(q3.sent.map((m) => m.companyId).slice(0, 5)).toEqual([48, 49, 50, 7, 8]);
   });
 
-  it("caps never-crawled companies per UTC day; already-crawled ones fill the rest", async () => {
-    await addCompanies(48); // N = 2
+  it("dispatches never-crawled companies on top of the stalest N, never-dispatched first", async () => {
+    await addCompanies(48, false); // N = 2
     await db.exec(
       "UPDATE companies SET first_ok_at = '2026-11-20T00:00:00.000Z', last_dispatched_at = '2026-12-01T00:00:00.000Z' WHERE id <= 10",
     );
     const day = "2026-12-10";
-    // 99 first crawls already used today (simulated): 98 succeeded today + 1 dispatched and failed
     await db.exec(
       `UPDATE companies SET first_ok_at = '${day}T01:00:00.000Z', last_dispatched_at = '${day}T01:00:00.000Z' WHERE id BETWEEN 11 AND 12`,
     );
     const q = fakeQueue();
     await runDispatchCron(testEnv(db, { CRAWL_QUEUE: q.queue }), new Date(`${day}T05:05:00.000Z`));
-    expect(q.sent).toHaveLength(2); // quota is far from used up: both are first crawls
-    expect(q.sent.map((m) => m.companyId)).toEqual([13, 14]);
+    // 36 never-crawled (13..48) fit the row budget but the per-run cap is 60, so all 36; plus N = 2 crawled
+    expect(q.sent.map((m) => m.companyId)).toEqual([
+      ...Array.from({ length: 36 }, (_, i) => 13 + i),
+      1,
+      2,
+    ]);
+  });
+
+  it("stops first crawls when the day's row budget is spent, counting finished boards by postings", async () => {
+    await addCompanies(60, false);
+    const day = "2026-12-10";
+    // 18 first crawls done today with 1,000 postings each: 18 x (3,000 + 2) = 54,036 of the 55,000 rows
+    await db.exec(
+      `UPDATE companies SET first_ok_at = '${day}T01:00:00.000Z', last_dispatched_at = '${day}T01:00:00.000Z', open_count = 1000 WHERE id <= 18`,
+    );
+    const q = fakeQueue();
+    await runDispatchCron(testEnv(db, { CRAWL_QUEUE: q.queue }), new Date(`${day}T05:05:00.000Z`));
+    // (55,000 - 54,036) / 240 = 4 more first crawls; no crawled company is left to fill N (all 18 are today's)
+    const first = q.sent.map((m) => m.companyId).filter((id) => id > 18);
+    expect(first).toEqual([19, 20, 21, 22]);
+
+    // the same hour again: those 4 are in flight and charged at the 240-row estimate, so none more
+    const q2 = fakeQueue();
+    await runDispatchCron(testEnv(db, { CRAWL_QUEUE: q2.queue }), new Date(`${day}T06:05:00.000Z`));
+    expect(q2.sent.map((m) => m.companyId).filter((id) => id > 18)).toEqual([]);
   });
 
   it("with the daily first-crawl quota used up, only crawled companies are dispatched", async () => {
-    await addCompanies(48);
+    await addCompanies(48, false);
     await db.exec(
       "UPDATE companies SET first_ok_at = '2026-11-20T00:00:00.000Z', last_dispatched_at = '2026-12-01T00:00:00.000Z' WHERE id <= 2",
     );
@@ -251,6 +285,47 @@ describe("queue consumer", () => {
       finished_at: NOW.toISOString(),
     });
     expect(await all(db, "SELECT id FROM postings")).toHaveLength(base.length);
+  });
+
+  it("chains a big board: queues the next chunk with a cursor and acks, the last chunk queues nothing", async () => {
+    const ids = base.map((j) => j.id).sort();
+    const q = fakeQueue();
+    const go = (m: ReturnType<typeof msg>) =>
+      handleCrawlBatch(batchOf(m), testEnv(db, { CRAWL_QUEUE: q.queue }), {
+        fetch: mockAts({ [listUrl(LEVER)]: base } as never).fetch,
+        now: () => NOW,
+        chunkJobs: 10,
+      });
+    const m0 = msg({ companyId, runId });
+    await go(m0);
+    expect(m0.ack).toHaveBeenCalledTimes(1);
+    expect(q.sent).toEqual([{ companyId, runId, after: ids[9], chunk: 1 }]);
+    expect((await getCompany(db, "outreach"))!.last_status).toBeNull(); // no success claimed yet
+    const m1 = msg(q.sent[0]);
+    await go(m1);
+    expect(q.sent).toHaveLength(1); // 15 postings: chunk 1 is the last
+    expect(m1.ack).toHaveBeenCalledTimes(1);
+    expect(await getCompany(db, "outreach")).toMatchObject({ last_status: "ok" });
+    expect(await all(db, "SELECT id FROM postings")).toHaveLength(base.length);
+    expect(
+      await one(db, "SELECT companies_ok, finished_at FROM crawl_runs WHERE id = ?", runId),
+    ).toEqual({ companies_ok: 1, finished_at: NOW.toISOString() });
+  });
+
+  it("a failed queue send for the next chunk retries the chunk instead of dropping the chain", async () => {
+    const queue = {
+      send: async () => {
+        throw new Error("queue down");
+      },
+    } as unknown as Queue<never>;
+    const m = msg({ companyId, runId }, 1);
+    await handleCrawlBatch(batchOf(m), testEnv(db, { CRAWL_QUEUE: queue }), {
+      fetch: mockAts({ [listUrl(LEVER)]: base } as never).fetch,
+      now: () => NOW,
+      chunkJobs: 10,
+    });
+    expect(m.retry).toHaveBeenCalledTimes(1);
+    expect(m.ack).not.toHaveBeenCalled();
   });
 
   it.each([429, 500, 503])(

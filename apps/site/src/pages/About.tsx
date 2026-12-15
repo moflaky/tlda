@@ -35,7 +35,8 @@ export default function About() {
           <dd>
             Days since we first saw the posting. If it was already up when we started tracking the
             company, we use the date the board gives. Those postings are marked "Already open when
-            tracking began".
+            tracking began". Some boards keep a posting up for years, and the board's own date shows
+            that.
           </dd>
           <dt>Closed</dt>
           <dd>Missing from two checks in a row. A failed check never closes anything.</dd>

@@ -126,6 +126,19 @@ export interface DiffInput {
   baselineCrawl: boolean;
   /** `greenhouse` list jobs carry no pay; their detail_status starts `pending`. */
   ats: "greenhouse" | "lever" | "ashby";
+  /**
+   * Chunked crawl: `fetched` is only this chunk's slice; `allIds` is every ATS id on the board in this fetch.
+   * "Not on the board" is judged against `allIds`, never against the slice. Absent = default `fetched` ids.
+   */
+  allIds?: ReadonlySet<string>;
+  /**
+   * False for every chunk but the last of a chunked crawl: nothing is closed or marked missing, and a live swap
+   * (new id replacing an absent one) only links the repost; the old posting is closed by the last chunk.
+   * Default true (an unchunked crawl is its own last chunk).
+   */
+  final?: boolean;
+  /** Open postings an earlier chunk of this crawl already linked a repost to (`repost_of_id` points at them). */
+  swapped?: ReadonlySet<number>;
 }
 
 /* ───────────── hashing (sync: the crawl has a 10 ms CPU budget) ───────────── */
@@ -340,13 +353,17 @@ export function diffBoard(input: DiffInput): DiffResult {
     fetched.push(j);
   }
 
+  const present = input.allIds ?? fetchedIds;
+  const final = input.final ?? true;
+  const swapped = input.swapped ?? new Set<number>();
+
   const byId = new Map<string, ExistingPosting>();
   for (const r of existing) byId.set(r.ats_job_id, r);
 
   // Repost candidates: postings closed inside the window, newest close first per (title, location).
   const closedByKey = new Map<string, ExistingPosting[]>();
   for (const r of existing) {
-    if (r.closed_at === null || fetchedIds.has(r.ats_job_id)) continue;
+    if (r.closed_at === null || present.has(r.ats_job_id)) continue;
     if (!(Date.parse(r.closed_at) >= cutoff)) continue;
     const key = `${r.title_norm}\u0001${r.location_norm ?? ""}`;
     const list = closedByKey.get(key);
@@ -361,7 +378,7 @@ export function diffBoard(input: DiffInput): DiffResult {
   // the same title and location takes the most recently first-seen one; each is consumed at most once.
   const absentByKey = new Map<string, ExistingPosting[]>();
   for (const r of existing) {
-    if (r.closed_at !== null || fetchedIds.has(r.ats_job_id)) continue;
+    if (r.closed_at !== null || present.has(r.ats_job_id) || swapped.has(r.id)) continue;
     const key = `${r.title_norm}\u0001${r.location_norm ?? ""}`;
     const list = absentByKey.get(key);
     if (list) list.push(r);
@@ -409,9 +426,16 @@ export function diffBoard(input: DiffInput): DiffResult {
       let prevClosedAt = prev ? (prev.closed_at ?? prev.missing_since ?? nowIso) : null;
       if (swap) {
         consumed.add(swap.id);
-        out.closes.push(swap.id);
-        out.stats.closed++;
-        out.events.push({ job: swap.ats_job_id, kind: "closed", at: prevClosedAt!, detail: null });
+        if (final) {
+          out.closes.push(swap.id);
+          out.stats.closed++;
+          out.events.push({
+            job: swap.ats_job_id,
+            kind: "closed",
+            at: prevClosedAt!,
+            detail: null,
+          });
+        } // else: the last chunk closes it (it finds the repost link), so a failed crawl closes nothing
       }
       if (!prev) prevClosedAt = null;
       out.inserts.push({
@@ -466,11 +490,20 @@ export function diffBoard(input: DiffInput): DiffResult {
     out.updates.push({ ...next, id: row.id });
   }
 
-  // Open postings that were not on the board this time.
+  if (!final) return out;
+
+  // Open postings that were not on the board this time (judged against the whole board, not this slice).
   for (const row of existing) {
-    if (row.closed_at !== null || fetchedIds.has(row.ats_job_id) || consumed.has(row.id)) continue;
+    if (row.closed_at !== null || consumed.has(row.id)) continue;
+    if (present.has(row.ats_job_id)) {
+      // On the board but outside this slice (a chunked crawl): it was not processed, so only clear a miss.
+      if (!fetchedIds.has(row.ats_job_id) && row.missing_since !== null) {
+        out.clearMissing.push(row.id);
+      }
+      continue;
+    }
     const misses = row.missing_since === null ? 1 : 2;
-    if (misses >= CRAWL.closeAfterMisses) {
+    if (swapped.has(row.id) || misses >= CRAWL.closeAfterMisses) {
       out.closes.push(row.id);
       out.stats.closed++;
       out.events.push({
@@ -483,6 +516,11 @@ export function diffBoard(input: DiffInput): DiffResult {
       out.markMissing.push(row.id);
       out.openCount++;
     }
+  }
+  if (input.allIds) {
+    // The slice only counted its own postings: recount from the stored open rows and what this chunk changed.
+    const open = existing.reduce((n, r) => n + (r.closed_at === null ? 1 : 0), 0);
+    out.openCount = open + out.inserts.length + out.reopens.length - out.closes.length;
   }
   return out;
 }

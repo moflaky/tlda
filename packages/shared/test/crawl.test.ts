@@ -9,6 +9,18 @@ describe("CRAWL", () => {
     expect(CRAWL.detailFetchesPerRun).toBeLessThan(50);
     expect(CRAWL.userAgent).not.toMatch(/@/); // no email, no personal data
   });
+  it("sizes chunked crawls and the first-crawl row budget inside the free tier", () => {
+    // 717 postings (anthropic) = 3 chunks; the ceiling is a handful of chunks, each 3 queue ops
+    expect(Math.ceil(717 / CRAWL.chunkJobs)).toBe(3);
+    expect(CRAWL.maxBoardJobs).toBeGreaterThanOrEqual(791); // databricks
+    expect(CRAWL.maxBoardJobs).toBeLessThan(3484); // spacex stays too_large
+    expect(1 + CRAWL.detailFetchesPerRun).toBeLessThan(50); // list + details per chunk
+    // the first-crawl budget leaves at least 40% of the 100,000 rows/day for everything else
+    expect(CRAWL.firstCrawlRowBudgetPerDay).toBeLessThanOrEqual(60_000);
+    expect(CRAWL.firstCrawlRowBudgetPerDay / CRAWL.firstCrawlRowsEstimate).toBeGreaterThan(
+      CRAWL.maxFirstCrawlsPerRun,
+    );
+  });
 });
 
 describe("CrawlMessageSchema", () => {
@@ -17,6 +29,17 @@ describe("CrawlMessageSchema", () => {
       companyId: 3,
       runId: 9,
     });
+  });
+  it("accepts a chunk cursor", () => {
+    expect(
+      CrawlMessageSchema.parse({ companyId: 3, runId: 9, after: "8332467", chunk: 2 }),
+    ).toEqual({
+      companyId: 3,
+      runId: 9,
+      after: "8332467",
+      chunk: 2,
+    });
+    expect(CrawlMessageSchema.safeParse({ companyId: 3, runId: 9, after: "" }).success).toBe(false);
   });
   it.each([{}, { companyId: 0, runId: 1 }, { companyId: 1.5, runId: 1 }, { companyId: 1 }])(
     "rejects %j",

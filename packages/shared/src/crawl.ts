@@ -2,10 +2,26 @@ import { z } from "zod";
 
 /** Crawler constants. Sizing reasons are in docs/pivot/LIMITS.md and docs/pivot/I1-DESIGN.md. */
 export const CRAWL = {
-  /** Parse-time guard: a list body above this many characters is skipped (`too_large`). Set from the I1 dry run, see LIMITS.md. */
-  maxBoardBytes: 1_500_000,
-  /** Second guard, after parsing: diff cost grows with the number of postings (about 17 us each, Node). */
-  maxBoardJobs: 500,
+  /**
+   * Parse-time guard for Lever and Ashby lists, in characters: a body above it is skipped (`too_large`). Their
+   * parse costs about 2-3 ms per MB and one invocation re-parses the whole list per chunk. Raised from 1.5 M to 3 M
+   * so cohere (2.1 MB) and the Ashby boards of 1.5-2.8 MB fit; crusoe (4.5 MB) and openai (15 MB) stay over it.
+   */
+  maxBoardBytes: 3_000_000,
+  /** Same guard for Greenhouse lists: many small objects, so parsing costs 10-12 ms per MB (LIMITS.md). */
+  maxBoardBytesGreenhouse: 1_500_000,
+  /**
+   * Ceiling on postings per board (after parsing). Boards up to this many are crawled in chunks of `chunkJobs`;
+   * above it (spacex, 3,484) the board is `too_large`. 1,200 postings is about 0.8 MB of Greenhouse list: parsing
+   * it costs about 7 ms (Node), which with a 250-posting slice is about the most one invocation can do in 10 ms.
+   */
+  maxBoardJobs: 1_200,
+  /**
+   * Postings diffed per queue invocation. Each invocation re-fetches and parses the whole list (that cost is
+   * fixed) but normalizes and diffs only its slice (about 7 us steady, 25-30 us new each, Node), so a slice of
+   * 250 keeps the diff near 2 ms steady / 7 ms on a first crawl. 717 postings (anthropic) = 3 chunks.
+   */
+  chunkJobs: 250,
   /** Greenhouse single-job (pay) fetches per queue invocation; the Workers free plan allows 50 subrequests. */
   detailFetchesPerRun: 30,
   /** A successful fetch with 0 postings for a company with at least this many open ones is treated as an error. */
@@ -23,18 +39,34 @@ export const CRAWL = {
   maxRetries: 2,
   retryDelaySeconds: 600,
   /**
-   * Companies never crawled successfully that may be dispatched per UTC day. A first crawl writes about 3 rows
-   * per posting (about 280 per board), so this keeps bootstrap writes near 30k a day of the 100k limit.
+   * First crawls (companies never crawled successfully) are limited per UTC day by rows written, not boards.
+   * Budget 55,000 of the 100,000 rows/day D1 limit: the rest is 12k Greenhouse pay enrichment of those first
+   * boards, about 10k steady-state edits and closes at 1,000 boards, about 1k rollups and feeds, and 20% headroom.
    */
-  maxFirstCrawlsPerDay: 100,
+  firstCrawlRowBudgetPerDay: 55_000,
+  /** Measured mean rows written by a first crawl: about 80 postings x 3 rows + company and run rows. */
+  firstCrawlRowsEstimate: 240,
+  /** Rows written per posting on a finished first crawl, used to charge the budget from `open_count`. */
+  firstCrawlRowsPerPosting: 3,
+  /** Hard cap on first crawls per UTC day whatever the row estimate says (55,000 / 240 = 229 typical). */
+  maxFirstCrawlsPerDay: 300,
+  /** At most this many first crawls per dispatch run, so a day's budget is spread over several hours. */
+  maxFirstCrawlsPerRun: 60,
   /** Hours over which one full pass over all active companies is spread (N = ceil(active / this)). */
   passHours: 24,
 } as const;
 
-/** One queue message = one board crawl. */
+/** One queue message = one board crawl, or one chunk of a big board's crawl (`after`). */
 export const CrawlMessageSchema = z.object({
   companyId: z.number().int().positive(),
   runId: z.number().int().positive(),
+  /**
+   * Chunk cursor for boards over `chunkJobs`: the last ATS id the previous chunk processed. Lists are sorted by
+   * ATS id (string order), the chunk is the next `chunkJobs` ids after this one. Absent = the first chunk.
+   */
+  after: z.string().min(1).optional(),
+  /** Chunk index (0-based), for logs and the run notes. */
+  chunk: z.number().int().min(0).optional(),
 });
 export type CrawlMessage = z.infer<typeof CrawlMessageSchema>;
 

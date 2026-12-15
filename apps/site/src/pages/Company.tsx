@@ -76,6 +76,8 @@ function CompanyView({ d }: { d: CompanyDetail }) {
   const reposted = series.reduce((s, r) => s + r.reposted, 0);
   const latest = series[series.length - 1];
   const status = company.last_status && company.last_status !== "ok" ? company.last_status : null;
+  // Never checked successfully: zero open postings would be a guess, not an observation.
+  const pending = !company.last_ok_at;
   const ats = ATS_NAMES[company.ats] ?? company.ats;
   const net = opened - closedN;
   const ageDays =
@@ -112,16 +114,22 @@ function CompanyView({ d }: { d: CompanyDetail }) {
           </>
         }
       >
-        {status && (
+        {status ? (
           <p className="notice mt-4 max-w-prose">
             {STATUS_TEXT[status] ?? "The last check did not finish."}
           </p>
+        ) : (
+          pending && (
+            <p className="notice mt-4 max-w-prose">
+              This board is queued for its first check. New companies are checked within a few days.
+            </p>
+          )
         )}
       </PageHead>
 
       <Section id="now-h" title="Now" note={latest ? `As of ${fmtDate(latest.day)}.` : undefined}>
         <Facts label={`${company.name} numbers`}>
-          <Fact label="open postings" value={fmtInt(company.open_count)} />
+          <Fact label="open postings" value={pending ? "—" : fmtInt(company.open_count)} />
           <Fact label="median time open" value={fmtDays(latest?.median_days_open ?? null)} />
           {series.length > 0 && (
             <>
@@ -148,6 +156,7 @@ function CompanyView({ d }: { d: CompanyDetail }) {
       <Roles
         name={company.name}
         openCount={company.open_count}
+        pending={pending}
         showClosed={showClosed}
         setShowClosed={setShowClosed}
         list={showClosed ? closed : open}
@@ -163,12 +172,14 @@ function CompanyView({ d }: { d: CompanyDetail }) {
 function Roles({
   name,
   openCount,
+  pending,
   showClosed,
   setShowClosed,
   list,
 }: {
   name: string;
   openCount: number;
+  pending: boolean;
   showClosed: boolean;
   setShowClosed: (v: boolean) => void;
   list: PagedState<PostingSummary>;
@@ -199,9 +210,11 @@ function Roles({
         <Loading className="h-[calc(var(--tl-space-8)*12)]" label="Loading postings" />
       ) : list.items.length === 0 ? (
         <Empty>
-          {showClosed
-            ? `No closed postings yet at ${name}.`
-            : `${name} has no open roles on its board right now.`}
+          {pending
+            ? `No postings recorded for ${name} yet.`
+            : showClosed
+              ? `No closed postings yet at ${name}.`
+              : `${name} has no open roles on its board right now.`}
         </Empty>
       ) : (
         <div>

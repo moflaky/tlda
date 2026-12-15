@@ -26,6 +26,7 @@ const SCHEMAS: Record<string, Schema> = {
   "companies-none.json": CompaniesPageSchema,
   "company-acme.json": CompanyDetailSchema,
   "company-fresh.json": CompanyDetailSchema,
+  "company-queued.json": CompanyDetailSchema,
   "postings-open-1.json": CompanyPostingsPageSchema,
   "postings-open-2.json": CompanyPostingsPageSchema,
   "postings-closed.json": CompanyPostingsPageSchema,

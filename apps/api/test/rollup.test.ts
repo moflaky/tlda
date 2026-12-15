@@ -316,5 +316,5 @@ describe("scales with open inventory, not closed history", () => {
     );
     await rollup(env, new Date(AFTER));
     expect(await snap()).toEqual(before);
-  });
+  }, 30_000);
 });

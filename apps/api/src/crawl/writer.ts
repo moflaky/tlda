@@ -39,6 +39,30 @@ export async function loadOldClosed(
   return results;
 }
 
+/**
+ * Of these open postings, the ones a new posting replaced during this crawl: an earlier chunk linked them
+ * (`repost_of_id`) and left the closing to the last chunk. Only links from postings first seen after the
+ * company's last complete crawl count; an older link (its source closed, then reopened) must still wait for two
+ * misses. Uses the partial index `idx_postings_repost_of`; empty input reads nothing.
+ */
+export async function loadSwapped(
+  db: D1Database,
+  companyId: number,
+  openIds: number[],
+): Promise<Set<number>> {
+  if (openIds.length === 0) return new Set();
+  const { results } = await db
+    .prepare(
+      `SELECT DISTINCT p.repost_of_id AS id FROM postings p
+       WHERE p.repost_of_id IS NOT NULL AND p.company_id = ?1
+         AND p.repost_of_id IN (SELECT value FROM json_each(?2))
+         AND p.first_seen_at > COALESCE((SELECT last_ok_at FROM companies WHERE id = ?1), '')`,
+    )
+    .bind(companyId, JSON.stringify(openIds))
+    .all<{ id: number }>();
+  return new Set(results.map((r) => r.id));
+}
+
 const INSERT_COLS = [
   "ats_job_id",
   "title",
