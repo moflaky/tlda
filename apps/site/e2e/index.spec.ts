@@ -45,6 +45,19 @@ test.describe("live claims on home", () => {
     await expect(page.getByText("came down since Dec 11.")).toBeVisible();
     await expect(page.getByText("three months or longer")).toHaveCount(0);
   });
+
+  test("a response stored before a deploy shows no broken numbers", async ({ page }) => {
+    const body = JSON.parse(fixtureText("pulse"));
+    delete body.ages;
+    delete body.software_salary_p50;
+    delete body.week.since;
+    await page.route("**/v1/pulse", (r) =>
+      r.fulfill({ contentType: "application/json", body: JSON.stringify(body) }),
+    );
+    await page.goto("/");
+    await expect(page.getByText("don't say what they pay")).toBeVisible();
+    await expect(page.locator("main")).not.toContainText(/NaN|undefined|typical midpoint/);
+  });
 });
 
 test.describe("leaderboards page", () => {

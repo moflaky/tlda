@@ -8,6 +8,8 @@ export interface Env {
   CRAWL_QUEUE: Queue<CrawlMessage>;
   /** Workers Rate Limiting binding for the read API (wrangler.toml `[[ratelimits]]`). Absent in some local setups. */
   API_LIMITER?: RateLimit;
+  /** This deploy's version (wrangler.toml `[version_metadata]`). Absent in unit tests. */
+  CF_VERSION_METADATA?: WorkerVersionMetadata;
   // secrets (`wrangler secret put`) or .dev.vars
   IP_HASH_SALT: string;
   TURNSTILE_SITE_KEY?: string;
