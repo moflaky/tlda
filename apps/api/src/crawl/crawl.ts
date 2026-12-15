@@ -1,9 +1,9 @@
 /** One board crawl: fetch -> parse -> diff -> one `db.batch()` -> company and run counters. */
-import { CRAWL, type AtsProvider, type CompanyCrawlStatus } from "@tlda/shared";
+import { CRAWL, type AtsProvider, type CompanyCrawlStatus, type CrawlMessage } from "@tlda/shared";
 import { fetchBoardList, fetchGreenhouseDetail } from "./ats";
 import { diffBoard, pendingDetailCandidates, type DetailOutcome } from "./diff";
 import type { Fetcher } from "./types";
-import { loadExisting, loadOldClosed, postingStatements, runBatch } from "./writer";
+import { loadExisting, loadOldClosed, loadSwapped, postingStatements, runBatch } from "./writer";
 
 export interface CompanyRow {
   id: number;
@@ -31,6 +31,10 @@ export interface CrawlDeps {
   signal?: (() => AbortSignal | undefined) | undefined;
   maxBytes?: number | undefined;
   maxJobs?: number | undefined;
+  /** Postings per chunk (tests); defaults to CRAWL.chunkJobs. */
+  chunkJobs?: number | undefined;
+  /** Queues the next chunk of a big board. Required only when a board has more than one chunk. */
+  enqueue?: ((msg: CrawlMessage) => Promise<unknown>) | undefined;
   detailBudget?: number | undefined;
   detailConcurrency?: number | undefined;
 }
@@ -51,6 +55,9 @@ export interface CrawlStats {
   reopened: number;
   enriched: number;
   detailFetches: number;
+  /** 0-based index of this chunk, and whether more follow. */
+  chunk: number;
+  moreChunks: boolean;
 }
 
 export interface CrawlResult {
@@ -73,6 +80,8 @@ const emptyStats = (): CrawlStats => ({
   reopened: 0,
   enriched: 0,
   detailFetches: 0,
+  chunk: 0,
+  moreChunks: false,
 });
 
 const day = (iso: string) => iso.slice(0, 10);
@@ -119,7 +128,7 @@ export async function crawlCompany(
   deps: CrawlDeps,
   company: CompanyRow,
   runId: number,
-  opts: { finalAttempt: boolean },
+  opts: { finalAttempt: boolean; after?: string | undefined; chunk?: number | undefined },
 ): Promise<CrawlResult> {
   const { db } = deps;
   const stats = emptyStats();
@@ -130,16 +139,18 @@ export async function crawlCompany(
     ...(deps.baseUrl ? { baseUrl: deps.baseUrl } : {}),
     ...(deps.maxBytes ? { maxBytes: deps.maxBytes } : {}),
     ...(deps.maxJobs ? { maxJobs: deps.maxJobs } : {}),
+    ...(deps.chunkJobs ? { chunkJobs: deps.chunkJobs } : {}),
   };
+  stats.chunk = opts.chunk ?? 0;
   const finish = async (
     status: CompanyCrawlStatus,
-    company_sql: D1PreparedStatement,
+    company_sql: D1PreparedStatement | null,
     counts: { ok: number; failed: number; seen: number; opened: number; closed: number },
     posting: D1PreparedStatement[] = [],
   ): Promise<CrawlResult> => {
     stats.rowsWritten = await runBatch(db, [
       ...posting,
-      company_sql,
+      ...(company_sql ? [company_sql] : []),
       runStatement(db, runId, counts, deps.now().toISOString()),
     ]);
     return { status, retry: false, stats };
@@ -149,7 +160,7 @@ export async function crawlCompany(
   try {
     const now = deps.now();
     const nowIso = now.toISOString();
-    const list = await fetchBoardList(board, ctx);
+    const list = await fetchBoardList(board, ctx, { after: opts.after });
 
     if (list.status === "error") {
       if (list.retryable && !opts.finalAttempt) return { status: "error", retry: true, stats };
@@ -197,11 +208,14 @@ export async function crawlCompany(
     stats.bytes = list.bytes;
     stats.jobs = list.jobs.length;
     stats.parseMs = list.parseMs;
+    const lastChunk = list.next === null;
+    const chunked = !lastChunk || opts.after !== undefined;
+    stats.moreChunks = !lastChunk;
 
     const existing = await loadExisting(db, company.id, now);
     // A 200 with no postings for a board that had plenty is more likely a vendor glitch than a mass closure.
     if (
-      list.jobs.length === 0 &&
+      list.allIds.length === 0 &&
       existing.filter((r) => r.closed_at === null).length >= CRAWL.emptyBoardGuardMin
     ) {
       return await finish(
@@ -237,6 +251,19 @@ export async function crawlCompany(
       });
     }
 
+    // A chunked crawl judges "absent" against the whole board and defers every closure to the last chunk.
+    let chunkInput: { allIds: Set<string>; final: boolean; swapped: Set<number> } | null = null;
+    if (chunked) {
+      const allIds = new Set(list.allIds);
+      const absentOpen = existing
+        .filter((r) => r.closed_at === null && !allIds.has(r.ats_job_id))
+        .map((r) => r.id);
+      chunkInput = {
+        allIds,
+        final: lastChunk,
+        swapped: await loadSwapped(db, company.id, absentOpen),
+      };
+    }
     const t0 = performance.now();
     const diff = diffBoard({
       existing,
@@ -245,6 +272,7 @@ export async function crawlCompany(
       now,
       baselineCrawl: company.first_ok_at === null,
       ats: company.ats,
+      ...(chunkInput ?? {}),
     });
     stats.parseDiffMs = list.parseMs + (performance.now() - t0);
     const statements = postingStatements(db, company.id, diff, nowIso); // not timed: client-side only
@@ -256,6 +284,27 @@ export async function crawlCompany(
       reopened: diff.stats.reopened,
       enriched: diff.stats.enriched,
     });
+
+    if (!lastChunk) {
+      // Not the last chunk: record what changed and queue the next. The company stays as it was (no `ok`, no
+      // `open_count`), so a chain that breaks later has closed nothing and claims no success.
+      const counts = {
+        ok: 0,
+        failed: 0,
+        seen: diff.stats.seen,
+        opened: diff.stats.opened,
+        closed: 0,
+      };
+      if (!deps.enqueue) throw new Error("no queue to chain the next chunk");
+      const result = await finish("ok", null, counts, statements);
+      await deps.enqueue({
+        companyId: company.id,
+        runId,
+        after: list.next!,
+        chunk: (opts.chunk ?? 0) + 1,
+      });
+      return result;
+    }
 
     return await finish(
       "ok",

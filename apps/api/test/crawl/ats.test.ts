@@ -182,10 +182,77 @@ describe("fetchBoardList: failure modes", () => {
     expect(read).toBe(false);
   });
 
-  it("the default cap is CRAWL.maxBoardBytes", async () => {
-    const big = { jobs: [], pad: "x".repeat(CRAWL.maxBoardBytes) };
-    const r = await fetchBoardList(GH, { fetch: mockAts({ [listUrl(GH)]: big }).fetch });
-    expect(r.status).toBe("too_large");
+  it("the default cap is maxBoardBytesGreenhouse for Greenhouse and maxBoardBytes for Lever and Ashby", async () => {
+    const gh = { jobs: [], pad: "x".repeat(CRAWL.maxBoardBytesGreenhouse) };
+    expect((await fetchBoardList(GH, { fetch: mockAts({ [listUrl(GH)]: gh }).fetch })).status).toBe(
+      "too_large",
+    );
+    // the same size is fine for Ashby, whose lists parse about 4x cheaper per MB
+    const ashby = { jobs: [], pad: "x".repeat(CRAWL.maxBoardBytesGreenhouse) };
+    expect(
+      (await fetchBoardList(ASHBY, { fetch: mockAts({ [listUrl(ASHBY)]: ashby }).fetch })).status,
+    ).toBe("ok");
+    const huge = { jobs: [], pad: "x".repeat(CRAWL.maxBoardBytes) };
+    expect(
+      (await fetchBoardList(ASHBY, { fetch: mockAts({ [listUrl(ASHBY)]: huge }).fetch })).status,
+    ).toBe("too_large");
+  });
+
+  describe("chunks", () => {
+    const body = fixture("lever-palantir") as { id: string }[]; // 40 postings
+    const sorted = body.map((j) => j.id).sort();
+    const ctx = (chunkJobs: number) => ({
+      fetch: mockAts({ [listUrl(LEVER)]: body }).fetch,
+      chunkJobs,
+    });
+
+    it("a board that fits in one chunk is returned whole, in the vendor's order, with next = null", async () => {
+      const r = await fetchBoardList(LEVER, ctx(100));
+      if (r.status !== "ok") throw new Error("not ok");
+      expect(r.jobs.map((j) => j.id)).toEqual(body.map((j) => j.id));
+      expect(r.next).toBeNull();
+      expect(r.allIds).toEqual(sorted);
+    });
+
+    it("walks the sorted ids with an id cursor; every chunk sees the whole id set", async () => {
+      const seen: string[] = [];
+      let after: string | undefined;
+      for (let i = 0; i < 10; i++) {
+        const r = await fetchBoardList(LEVER, ctx(15), { after });
+        if (r.status !== "ok") throw new Error("not ok");
+        expect(r.allIds).toEqual(sorted);
+        seen.push(...r.jobs.map((j) => j.id));
+        if (r.next === null) break;
+        expect(r.next).toBe(r.jobs[r.jobs.length - 1]!.id);
+        after = r.next;
+      }
+      expect(seen).toEqual(sorted); // disjoint, complete, in id order
+    });
+
+    it("exactly chunkJobs postings left is the last chunk, and a cursor past the end is an empty last chunk", async () => {
+      const r = await fetchBoardList(LEVER, ctx(10), { after: sorted[29] });
+      if (r.status !== "ok") throw new Error("not ok");
+      expect(r.jobs).toHaveLength(10);
+      expect(r.next).toBeNull();
+      const end = await fetchBoardList(LEVER, ctx(10), { after: "zzzz" });
+      if (end.status !== "ok") throw new Error("not ok");
+      expect(end.jobs).toEqual([]);
+      expect(end.next).toBeNull();
+      expect(end.allIds).toEqual(sorted);
+    });
+
+    it("duplicates and unusable entries are not ids; the ceiling is maxBoardJobs", async () => {
+      const dup = [body[0], body[0], { ...body[1], text: "" }, ...body.slice(2)];
+      const r = await fetchBoardList(LEVER, {
+        fetch: mockAts({ [listUrl(LEVER)]: dup }).fetch,
+        chunkJobs: 100,
+      });
+      if (r.status !== "ok") throw new Error("not ok");
+      expect(r.allIds).toHaveLength(39); // 40 entries: one duplicate, one without a title
+      expect(CRAWL.maxBoardJobs).toBeGreaterThan(CRAWL.chunkJobs * 4);
+      const over = await fetchBoardList(LEVER, { ...ctx(10), maxJobs: 39 });
+      expect(over.status).toBe("too_large");
+    });
   });
 
   it("sends the generic user agent and nothing personal", async () => {

@@ -39,6 +39,27 @@ export async function loadOldClosed(
   return results;
 }
 
+/**
+ * Of these open postings, the ones some other posting is already a repost of (`repost_of_id`): in a chunked
+ * crawl an earlier chunk linked them to a new id and left the closing to the last chunk. Uses the partial index
+ * `idx_postings_repost_of`; empty input reads nothing.
+ */
+export async function loadSwapped(
+  db: D1Database,
+  companyId: number,
+  openIds: number[],
+): Promise<Set<number>> {
+  if (openIds.length === 0) return new Set();
+  const { results } = await db
+    .prepare(
+      `SELECT DISTINCT repost_of_id AS id FROM postings
+       WHERE repost_of_id IS NOT NULL AND company_id = ? AND repost_of_id IN (SELECT value FROM json_each(?))`,
+    )
+    .bind(companyId, JSON.stringify(openIds))
+    .all<{ id: number }>();
+  return new Set(results.map((r) => r.id));
+}
+
 const INSERT_COLS = [
   "ats_job_id",
   "title",

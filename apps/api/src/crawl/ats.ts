@@ -129,18 +129,63 @@ function parseAshby(body: unknown, board: Board): FetchedJob[] | null {
   return out;
 }
 
+/**
+ * The raw list entries of a body, the ATS id of one (null = not a usable posting: no id, no title, or not
+ * listed), and how to wrap a slice of entries so the provider's parser accepts it.
+ */
+const SHAPES: Record<
+  AtsProvider,
+  {
+    items: (body: unknown) => unknown[] | null;
+    key: (item: unknown) => string | null;
+    wrap: (items: unknown[]) => unknown;
+  }
+> = {
+  greenhouse: {
+    items: (b) => (isObj(b) && Array.isArray(b.jobs) ? b.jobs : null),
+    key: (j) => (isObj(j) && str(j.title) ? idOf(j.id) : null),
+    wrap: (jobs) => ({ jobs }),
+  },
+  lever: {
+    items: (b) => (Array.isArray(b) ? b : null),
+    key: (j) => (isObj(j) && str(j.text) ? idOf(j.id) : null),
+    wrap: (items) => items,
+  },
+  ashby: {
+    items: (b) => (isObj(b) && Array.isArray(b.jobs) ? b.jobs : null),
+    key: (j) => (isObj(j) && j.isListed !== false && str(j.title) ? idOf(j.id) : null),
+    wrap: (jobs) => ({ jobs }),
+  },
+};
+
 const PARSERS: Record<AtsProvider, (body: unknown, board: Board) => FetchedJob[] | null> = {
   greenhouse: parseGreenhouse,
   lever: parseLever,
   ashby: parseAshby,
 };
 
+/** The byte guard for a provider: Greenhouse lists parse about 4x slower per MB than Lever and Ashby. */
+const byteCap = (provider: AtsProvider): number =>
+  provider === "greenhouse" ? CRAWL.maxBoardBytesGreenhouse : CRAWL.maxBoardBytes;
+
 const headers = { accept: "application/json", "user-agent": CRAWL.userAgent };
 const retryable = (status: number) => status === 429 || status >= 500;
 
-/** One list call for one board. Never throws: failures become `{ status: "error" }`. */
-export async function fetchBoardList(board: Board, ctx: FetchCtx): Promise<ListResult> {
-  const max = ctx.maxBytes ?? CRAWL.maxBoardBytes;
+/**
+ * One list call for one board. Never throws: failures become `{ status: "error" }`.
+ *
+ * The whole list is parsed every time, but only one chunk is normalized: the ids are put in string order and the
+ * chunk is the next `chunkJobs` of them after `chunk.after` (a cursor on the id, not an offset, so postings that
+ * appear or vanish between two chunks' fetches shift nothing). `allIds` is the complete sorted id set of THIS
+ * fetch, which is what closures are computed from, and `next` is the cursor for the following chunk (null on the
+ * last one). A board of at most `chunkJobs` postings is one chunk, in the vendor's own order.
+ */
+export async function fetchBoardList(
+  board: Board,
+  ctx: FetchCtx,
+  chunk: { after?: string | undefined } = {},
+): Promise<ListResult> {
+  const max = ctx.maxBytes ?? byteCap(board.provider);
   try {
     const init: RequestInit = { headers };
     const signal = ctx.signal?.();
@@ -158,13 +203,38 @@ export async function fetchBoardList(board: Board, ctx: FetchCtx): Promise<ListR
     const text = await res.text();
     if (text.length > max) return { status: "too_large", bytes: text.length };
     const t0 = performance.now();
-    const jobs = PARSERS[board.provider](JSON.parse(text), board);
-    const parseMs = performance.now() - t0;
-    if (!jobs) return { status: "error", retryable: false, httpStatus: res.status };
-    if (jobs.length > (ctx.maxJobs ?? CRAWL.maxBoardJobs)) {
+    const shape = SHAPES[board.provider];
+    const items = shape.items(JSON.parse(text));
+    if (!items) return { status: "error", retryable: false, httpStatus: res.status };
+    if (items.length > (ctx.maxJobs ?? CRAWL.maxBoardJobs)) {
       return { status: "too_large", bytes: text.length };
     }
-    return { status: "ok", jobs, bytes: text.length, parseMs };
+    const size = ctx.chunkJobs ?? CRAWL.chunkJobs;
+    // Unique usable ids with their entry, first one wins (the diff does the same).
+    const seen = new Map<string, unknown>();
+    for (const it of items) {
+      const k = shape.key(it);
+      if (k !== null && !seen.has(k)) seen.set(k, it);
+    }
+    const ids = [...seen.keys()];
+    const single = ids.length <= size && chunk.after === undefined;
+    let next: string | null = null;
+    let slice: unknown[];
+    if (single) {
+      slice = ids.map((k) => seen.get(k));
+      ids.sort(); // allIds is always sorted; the slice keeps the vendor's order
+    } else {
+      ids.sort(); // default sort compares UTF-16 code units: stable and the same in every invocation
+      const after = chunk.after;
+      const rest = after === undefined ? ids : ids.filter((k) => k > after);
+      const part = rest.slice(0, size);
+      next = rest.length > size ? part[part.length - 1]! : null;
+      slice = part.map((k) => seen.get(k));
+    }
+    const jobs = PARSERS[board.provider](shape.wrap(slice), board);
+    const parseMs = performance.now() - t0;
+    if (!jobs) return { status: "error", retryable: false, httpStatus: res.status };
+    return { status: "ok", jobs, allIds: ids, next, bytes: text.length, parseMs };
   } catch {
     return { status: "error", retryable: true, httpStatus: null }; // timeout, network, bad JSON
   }

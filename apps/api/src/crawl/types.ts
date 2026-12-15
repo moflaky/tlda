@@ -13,10 +13,12 @@ export interface FetchCtx {
   signal?: () => AbortSignal | undefined;
   /** ATS_BASE_URL_OVERRIDE: dev/e2e mock root. */
   baseUrl?: string;
-  /** Body size guard in characters; defaults to CRAWL.maxBoardBytes. */
+  /** Body size guard in characters; defaults to CRAWL.maxBoardBytes (Greenhouse: maxBoardBytesGreenhouse). */
   maxBytes?: number;
   /** Postings guard; defaults to CRAWL.maxBoardJobs. */
   maxJobs?: number;
+  /** Postings per chunk; defaults to CRAWL.chunkJobs. */
+  chunkJobs?: number;
 }
 
 /** Pay as stored: integer minor units per year, with the period the source stated. */
@@ -58,7 +60,17 @@ export interface FetchedJob {
 }
 
 export type ListResult =
-  | { status: "ok"; jobs: FetchedJob[]; bytes: number; parseMs: number }
+  | {
+      status: "ok";
+      /** This chunk's postings (the whole board when it fits in one chunk). */
+      jobs: FetchedJob[];
+      /** Every usable ATS id on the board in this fetch, sorted. Closures come from this. */
+      allIds: string[];
+      /** Cursor for the next chunk; null when this is the last (or only) chunk. */
+      next: string | null;
+      bytes: number;
+      parseMs: number;
+    }
   | { status: "missing" } // 404: no such board
   | { status: "too_large"; bytes: number }
   | { status: "error"; retryable: boolean; httpStatus: number | null };

@@ -34,12 +34,18 @@ export async function handleCrawlBatch(
           signal: deps.signal ?? (() => AbortSignal.timeout(CRAWL.fetchTimeoutMs)),
           maxBytes: deps.maxBytes,
           maxJobs: deps.maxJobs,
+          chunkJobs: deps.chunkJobs,
+          enqueue: deps.enqueue ?? ((m) => env.CRAWL_QUEUE.send(m)),
           detailBudget: deps.detailBudget,
           detailConcurrency: deps.detailConcurrency,
         },
         company,
         parsed.data.runId,
-        { finalAttempt: message.attempts > CRAWL.maxRetries },
+        {
+          finalAttempt: message.attempts > CRAWL.maxRetries,
+          after: parsed.data.after,
+          chunk: parsed.data.chunk,
+        },
       );
       if (result.retry) message.retry({ delaySeconds: CRAWL.retryDelaySeconds });
       else message.ack();
