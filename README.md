@@ -1,6 +1,6 @@
 # tl;da: a job market index
 
-**[tlda.app](https://tlda.app)** tracks tech job postings over time and shows what job boards leave out.
+**[tlda.app](https://tlda.app)** tracks job postings over time and shows what job boards leave out.
 
 Look up a company before you apply and see:
 
