@@ -91,12 +91,29 @@ test.describe("home", () => {
     await page.goto("/");
     await expect(page).toHaveTitle(/Job Market Index/);
     await expect(page.locator("h1")).toHaveText(
-      "310 open jobs were posted over a year ago. Check before you apply.",
+      "310 open jobs we track were posted over a year ago. Check before you apply.",
     );
     const meta = page.locator("p.meta");
     await expect(meta).toContainText("4,210 open jobs");
     await expect(meta).toContainText("120 companies");
     await expect(meta).toContainText("each board checked daily");
+  });
+
+  test("opening a page moves focus to its content without drawing a ring around it", async ({
+    page,
+  }) => {
+    await mockApi(page);
+    await page.goto("/");
+    const main = page.locator("#main");
+    const link = page.getByRole("link", { name: /Look up your role and state/ });
+    await link.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/pay$/);
+    await expect(main).toBeFocused();
+    await expect(main).toHaveCSS("box-shadow", "none");
+    // Controls still show the ring.
+    await page.keyboard.press("Tab");
+    await expect(page.locator(":focus")).not.toHaveCSS("box-shadow", "none");
   });
 
   test("search is debounced, finds companies and opens one", async ({ page }) => {

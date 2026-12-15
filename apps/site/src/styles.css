@@ -85,6 +85,10 @@
     box-shadow: var(--tl-focus);
     border-radius: var(--tl-radius-tag);
   }
+  /* Takes focus after a page change so screen readers start there. It is not a control, so no ring. */
+  main:focus-visible {
+    box-shadow: none;
+  }
   summary {
     cursor: pointer;
     list-style: none;

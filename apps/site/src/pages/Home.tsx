@@ -59,7 +59,7 @@ function Headline({ loading, overYear }: { loading: boolean; overYear: number })
     return (
       <h1>
         <span className="invisible" aria-hidden="true">
-          1,000 open jobs were posted over a year ago.{" "}
+          1,000 open jobs we track were posted over a year ago.{" "}
         </span>
         <em>Check before you apply.</em>
       </h1>
@@ -72,7 +72,7 @@ function Headline({ loading, overYear }: { loading: boolean; overYear: number })
     );
   return (
     <h1>
-      <span className="old-text">{plural(overYear, "open job")}</span>{" "}
+      <span className="old-text">{plural(overYear, "open job")}</span> we track{" "}
       {overYear === 1 ? "was" : "were"} posted over a year ago. <em>Check before you apply.</em>
     </h1>
   );
@@ -128,7 +128,8 @@ function Claims({ pulse }: { pulse: Pulse }) {
           claim={
             <>
               <span className="old-text">{old.text}</span>{" "}
-              {old.one ? "open jobs has" : "of open jobs have"} been up for three months or longer.
+              {old.one ? "open jobs we track has" : "of open jobs we track have"} been up for three
+              months or longer.
             </>
           }
         >
