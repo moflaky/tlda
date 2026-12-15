@@ -21,7 +21,8 @@
         "currency": "USD",
         "period": "year",
         "source": "structured"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 901,
@@ -38,7 +39,8 @@
       "days_open": 12,
       "closed_at": "2026-11-28T10:00:00.000Z",
       "repost_count": 0,
-      "salary": null
+      "salary": null,
+      "pay_checked": true
     },
     {
       "id": 902,
@@ -55,7 +57,8 @@
       "days_open": 77,
       "closed_at": "2026-11-20T10:00:00.000Z",
       "repost_count": 1,
-      "salary": null
+      "salary": null,
+      "pay_checked": true
     }
   ],
   "next_cursor": null

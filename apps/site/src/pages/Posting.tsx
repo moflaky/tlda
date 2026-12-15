@@ -196,7 +196,13 @@ function PostingView({ d }: { d: PostingDetail }) {
           {pay ? (
             <span className="tag pay">{pay} / yr</span>
           ) : (
-            <span className="tag nopay">pay not listed</span>
+            <span className="tag nopay">
+              {p.pay_checked !== false
+                ? "pay not listed"
+                : p.closed_at
+                  ? "pay not checked"
+                  : "pay not checked yet"}
+            </span>
           )}
           {safeUrl && (
             <a className="btn ml-auto" href={safeUrl} rel="noopener noreferrer" target="_blank">

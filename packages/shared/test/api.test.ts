@@ -54,6 +54,7 @@ describe("response schemas", () => {
       closed_at: null,
       repost_count: 0,
       salary: null,
+      pay_checked: true,
     });
     expect(ok.success).toBe(true);
   });

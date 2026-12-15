@@ -133,12 +133,12 @@ function CompanyView({ d }: { d: CompanyDetail }) {
           <Fact label="median time open" value={fmtDays(latest?.median_days_open ?? null)} />
           {series.length > 0 && (
             <>
-              <Fact label={`net change, ${series.length} days`} value={fmtNet(net)} />
-              <Fact label={`reposted, ${series.length} days`} value={fmtInt(reposted)} />
+              <Fact label={`net change, ${plural(series.length, "day")}`} value={fmtNet(net)} />
+              <Fact label={`reposted, ${plural(series.length, "day")}`} value={fmtInt(reposted)} />
             </>
           )}
           <Fact
-            label="list a pay range"
+            label="list pay, of those checked"
             value={fmtPct(latest?.pct_with_salary ?? null)}
             tone={latest?.pct_with_salary == null ? undefined : "pay-text"}
           />

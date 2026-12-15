@@ -24,7 +24,8 @@
     "company_slug": "acme-robotics",
     "company_name": "Acme Robotics",
     "employment_type": "Full time",
-    "missing_since": null
+    "missing_since": null,
+    "pay_checked": true
   },
   "events": [
     {

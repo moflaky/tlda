@@ -111,7 +111,7 @@ test.describe("home", () => {
     );
     const pay = page.getByRole("region", { name: "Posted pay" });
     await expect(pay).toContainText("$160K median");
-    await expect(pay).toContainText("48% of open postings list a range");
+    await expect(pay).toContainText("48% of postings checked for pay list a range");
     await expect(page.getByRole("region", { name: "Latest changes" })).toContainText("Last 7 days");
   });
 
@@ -228,6 +228,7 @@ test.describe("company", () => {
       .getByRole("table", { name: "Open roles at Acme Robotics" })
       .locator("tbody tr");
     await expect(rows).toHaveCount(50);
+    await expect(rows.filter({ hasText: "not checked yet" })).toHaveCount(1);
     await expect(page.getByText("Showing 50 postings.")).toBeVisible();
     await page.getByRole("button", { name: "Show more" }).click();
     await expect(rows).toHaveCount(62);
@@ -331,9 +332,11 @@ test.describe("company", () => {
       .getByRole("table", { name: "Open roles at Acme Robotics" })
       .locator("tbody tr");
     await expect(rows).toHaveCount(50);
+    await expect(rows.filter({ hasText: "not checked yet" })).toHaveCount(1);
     await page.getByRole("button", { name: "Show more" }).click();
     await expect(page.getByRole("alert")).toContainText("We could not load this");
     await expect(rows).toHaveCount(50);
+    await expect(rows.filter({ hasText: "not checked yet" })).toHaveCount(1);
     fail = false;
     await page.getByRole("button", { name: "Show more" }).click();
     await expect(rows).toHaveCount(62);

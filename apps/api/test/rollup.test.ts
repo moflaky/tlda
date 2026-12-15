@@ -64,6 +64,70 @@ describe("company_daily", () => {
   });
 });
 
+describe("postings whose pay is not looked up yet", () => {
+  const pct = async (from: string) =>
+    (
+      await rows<{ open_count: number; pct_with_salary: number | null }>(
+        `SELECT open_count, pct_with_salary FROM ${from}`,
+      )
+    )[0];
+
+  it("stay in the open count but leave the pay share", async () => {
+    await db.exec("UPDATE postings SET detail_status = 'pending' WHERE id = 4");
+    await rollup(env, new Date(AFTER));
+    expect(await pct("company_daily WHERE company_id = 1")).toEqual({
+      open_count: 6,
+      pct_with_salary: 80, // 1,2,3,7 of the 5 checked
+    });
+    expect(await pct("market_daily WHERE dimension = 'all'")).toEqual({
+      open_count: 9,
+      pct_with_salary: 75, // 6 of 8
+    });
+  });
+
+  it("give no share, not 0%, when none is checked", async () => {
+    await db.exec("UPDATE postings SET detail_status = 'pending' WHERE role = 'design'");
+    await rollup(env, new Date(AFTER));
+    expect(await pct("market_daily WHERE dimension = 'role' AND key = 'design'")).toEqual({
+      open_count: 2,
+      pct_with_salary: null,
+    });
+  });
+
+  it("count as checked once pay is known", async () => {
+    await db.exec("UPDATE postings SET detail_status = 'pending' WHERE id = 1");
+    await rollup(env, new Date(AFTER));
+    expect(await pct("company_daily WHERE company_id = 1")).toMatchObject({
+      pct_with_salary: 66.7,
+    });
+  });
+
+  it("keep a company with fewer than 10 checked off the pay leaderboard", async () => {
+    const add = async (from: number, to: number, status: string, pay: number | null) => {
+      for (let i = from; i <= to; i++)
+        await db
+          .prepare(
+            `INSERT INTO postings (id, company_id, ats_job_id, title, title_norm, url, change_hash, first_seen_at,
+               detail_status, salary_min, salary_max, salary_currency)
+             VALUES (?, 2, ?, 'T', 't', 'https://jobs.test/x', 'h', '2026-12-06T09:00:00.000Z', ?, ?, ?, 'USD')`,
+          )
+          .bind(i, `x${i}`, status, pay, pay)
+          .run();
+    };
+    const slugs = async () =>
+      (
+        JSON.parse((await meta("leaderboards"))!) as { pay_transparency: { slug: string }[] }
+      ).pay_transparency.map((r) => r.slug);
+    await add(100, 105, "done", 9 * M); // bolt: 3 + 6 = 9 checked
+    await add(200, 219, "pending", null); // 29 open
+    await rollupDay(env, DAY);
+    expect(await slugs()).toEqual([]);
+    await add(106, 106, "done", 9 * M); // 10 checked
+    await rollupDay(env, DAY);
+    expect(await slugs()).toEqual(["bolt"]);
+  });
+});
+
 describe("market_daily", () => {
   const key = (dimension: string, k: string) =>
     rows(

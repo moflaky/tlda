@@ -54,8 +54,10 @@ export default function About() {
           <dd>
             The range as written. We use the pay field when a board gives one, and otherwise read a
             range from the text with fixed rules, not a model. Only US-format amounts are read.
-            Hourly or monthly pay is converted to a year. Pay by role needs 3 listed ranges at a
-            company, and market figures need 5.
+            Hourly or monthly pay is converted to a year. On Greenhouse, pay is looked up one
+            posting at a time, so a newly tracked posting can say "not checked yet". Percentages
+            count only the postings checked. Pay by role needs 3 listed ranges at a company, and
+            market figures need 5.
           </dd>
         </dl>
       </Section>

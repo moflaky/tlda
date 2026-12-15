@@ -30,21 +30,17 @@ describe("leaderboards", () => {
   });
 
   it("puts every value in words with its unit", () => {
-    expect(leaderWords("most_open", 412, 412)).toBe("412 open postings");
-    expect(leaderWords("most_open", 1, 1)).toBe("1 open posting");
-    expect(leaderWords("longest_median", 143, 190)).toBe("open a median of 143 days");
-    expect(leaderWords("most_reposted", 4, 120)).toBe("reposted 4 times in 30 days");
-    expect(leaderWords("most_reposted", 1, 120)).toBe("reposted 1 time in 30 days");
-    expect(leaderWords("pay_transparency", 91.4, 287)).toBe("91% of 287 open postings list pay");
-    expect(leaderWords("fastest_hiring", 22, 412)).toBe(
+    expect(leaderWords("most_open", 412)).toBe("412 open postings");
+    expect(leaderWords("most_open", 1)).toBe("1 open posting");
+    expect(leaderWords("longest_median", 143)).toBe("open a median of 143 days");
+    expect(leaderWords("most_reposted", 4)).toBe("reposted 4 times in 30 days");
+    expect(leaderWords("most_reposted", 1)).toBe("reposted 1 time in 30 days");
+    expect(leaderWords("pay_transparency", 91.4)).toBe("91% of postings checked list pay");
+    expect(leaderWords("fastest_hiring", 22)).toBe(
       "22 more postings opened than closed in 30 days",
     );
-    expect(leaderWords("fastest_hiring", -8, 190)).toBe(
-      "8 more postings closed than opened in 30 days",
-    );
-    expect(leaderWords("fastest_hiring", 0, 10)).toBe(
-      "as many postings opened as closed in 30 days",
-    );
+    expect(leaderWords("fastest_hiring", -8)).toBe("8 more postings closed than opened in 30 days");
+    expect(leaderWords("fastest_hiring", 0)).toBe("as many postings opened as closed in 30 days");
   });
 
   it("formats the figure and the bar scale", () => {

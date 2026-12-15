@@ -144,7 +144,7 @@ function PulseView({ pulse, lb }: { pulse: Pulse; lb: ApiState<Leaderboards> }) 
         <p className="mt-3 text-base text-ink-2">
           {m.pct_with_salary === null
             ? "Not enough data to say how many postings list a range."
-            : `${fmtPct(m.pct_with_salary)} of open postings list a range.`}
+            : `${fmtPct(m.pct_with_salary)} of postings checked for pay list a range.`}
           {m.salary_n > 0 &&
             ` From ${plural(m.salary_n, "posted range")}. As of ${fmtDate(pulse.as_of)}.`}
         </p>

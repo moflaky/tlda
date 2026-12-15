@@ -21,7 +21,8 @@
         "currency": "USD",
         "period": "year",
         "source": "parsed"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1052,
@@ -38,7 +39,8 @@
       "days_open": 19,
       "closed_at": null,
       "repost_count": 0,
-      "salary": null
+      "salary": null,
+      "pay_checked": true
     },
     {
       "id": 1053,
@@ -61,7 +63,8 @@
         "currency": "USD",
         "period": "year",
         "source": "parsed"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1054,
@@ -84,7 +87,8 @@
         "currency": "USD",
         "period": "year",
         "source": "structured"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1055,
@@ -101,7 +105,8 @@
       "days_open": 16,
       "closed_at": null,
       "repost_count": 0,
-      "salary": null
+      "salary": null,
+      "pay_checked": true
     },
     {
       "id": 1056,
@@ -124,7 +129,8 @@
         "currency": "USD",
         "period": "year",
         "source": "structured"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1057,
@@ -147,7 +153,8 @@
         "currency": "USD",
         "period": "year",
         "source": "parsed"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1058,
@@ -164,7 +171,8 @@
       "days_open": 13,
       "closed_at": null,
       "repost_count": 0,
-      "salary": null
+      "salary": null,
+      "pay_checked": true
     },
     {
       "id": 1059,
@@ -187,7 +195,8 @@
         "currency": "USD",
         "period": "year",
         "source": "parsed"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1060,
@@ -210,7 +219,8 @@
         "currency": "USD",
         "period": "year",
         "source": "structured"
-      }
+      },
+      "pay_checked": true
     },
     {
       "id": 1061,
@@ -227,7 +237,8 @@
       "days_open": 10,
       "closed_at": null,
       "repost_count": 1,
-      "salary": null
+      "salary": null,
+      "pay_checked": true
     },
     {
       "id": 1062,
@@ -250,7 +261,8 @@
         "currency": "USD",
         "period": "year",
         "source": "structured"
-      }
+      },
+      "pay_checked": true
     }
   ],
   "next_cursor": null

@@ -96,11 +96,7 @@ test.describe("leaderboards page", () => {
       await expect(page.getByRole("region", { name })).toContainText(text);
     };
     await expectTab("Most reposted", "reposted 4 times in 30 days", "most_reposted");
-    await expectTab(
-      "Lists pay most often",
-      "91% of 287 open postings list pay",
-      "pay_transparency",
-    );
+    await expectTab("Lists pay most often", "91% of postings checked list pay", "pay_transparency");
     await expectTab(
       "Growing fastest",
       "8 more postings closed than opened in 30 days",
@@ -165,7 +161,7 @@ test.describe("pay page", () => {
     await expect(page.getByRole("heading", { name: "All roles" })).toBeVisible();
     await expect(page.getByText("From 1,280 posted ranges")).toBeVisible();
     await expect(page.getByText("48%").first()).toBeVisible();
-    await expect(page.getByText("of 4,210 open postings list a pay range")).toBeVisible();
+    await expect(page.getByText("of those checked for pay list a range")).toBeVisible();
     await expect(page.getByText("25th percentile").locator("xpath=..")).toContainText("$125K");
 
     // Pickers are built from the options the API sent.
@@ -209,7 +205,9 @@ test.describe("pay page", () => {
     await expect(page.getByText("Fewer than 5 posted ranges", { exact: true })).toBeVisible();
     await expect(page.getByText(/Only 2 posted ranges for this choice/)).toBeVisible();
     await expect(page.getByText("25th percentile")).toHaveCount(0);
-    await expect(page.getByText(/of 8 open postings list a pay range/)).toBeVisible();
+    await expect(
+      page.getByText(/8 open postings\. .*of those checked for pay list a range/),
+    ).toBeVisible();
   });
 
   test("an error offers a retry", async ({ page }) => {

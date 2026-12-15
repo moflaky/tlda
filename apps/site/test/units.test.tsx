@@ -118,6 +118,7 @@ const detail = (events: PostingDetail["events"], over = {}): PostingDetail => ({
     closed_at: null,
     repost_count: 0,
     salary: null,
+    pay_checked: true,
     company_slug: "a",
     company_name: "A",
     employment_type: null,

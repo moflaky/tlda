@@ -64,7 +64,7 @@ export default function Pay() {
         note={
           ok
             ? hasRange
-              ? `From ${plural(ok.salary_n, "posted range")}.${ok.pct_with_salary === null ? "" : ` ${fmtPct(ok.pct_with_salary)} of these postings list pay.`}`
+              ? `From ${plural(ok.salary_n, "posted range")}.${ok.pct_with_salary === null ? "" : ` ${fmtPct(ok.pct_with_salary)} of postings checked list pay.`}`
               : undefined
             : undefined
         }
@@ -154,7 +154,7 @@ function Result({ d }: { d: PayData }) {
       <p className="mt-6 text-base text-ink-2">
         {d.open_count === 0
           ? "No open postings for this choice."
-          : `${fmtPct(d.pct_with_salary)} of ${plural(d.open_count, "open posting")} list a pay range${d.pct_with_salary === null ? " (not enough data)" : ""}.`}
+          : `${plural(d.open_count, "open posting")}.${d.pct_with_salary === null ? "" : ` ${fmtPct(d.pct_with_salary)} of those checked for pay list a range.`}`}
         {d.open_count > 0 &&
           d.salary_n > 0 &&
           ` ${fmtInt(d.salary_n)} ${d.salary_n === 1 ? "range is" : "ranges are"} in US dollars per year.`}

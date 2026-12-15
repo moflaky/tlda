@@ -54,7 +54,9 @@ export function PostingsTable({
                   ) : pay ? (
                     <span className="tag pay">{pay}</span>
                   ) : (
-                    <span className="tag nopay">not listed</span>
+                    <span className="tag nopay">
+                      {p.pay_checked === false ? "not checked yet" : "not listed"}
+                    </span>
                   )}
                 </td>
                 <td className="r">
