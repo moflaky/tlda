@@ -211,7 +211,7 @@ function Roles({
       ) : list.items.length === 0 ? (
         <Empty>
           {pending
-            ? `Postings show up here after ${name}'s first check.`
+            ? `No postings recorded for ${name} yet.`
             : showClosed
               ? `No closed postings yet at ${name}.`
               : `${name} has no open roles on its board right now.`}

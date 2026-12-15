@@ -55,7 +55,7 @@ export function companyMeta(
   if (!checked) {
     return {
       title: `${name} · tl;da`,
-      description: `${name}'s job board is queued for its first check on tl;da, the Job Market Index.`,
+      description: `tl;da, the Job Market Index, has no data from ${name}'s public job board yet.`,
     };
   }
   const median =

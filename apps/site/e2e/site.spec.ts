@@ -282,9 +282,7 @@ test.describe("company", () => {
     await expect(
       page.getByText("This board is too large to track on the free tier."),
     ).toBeVisible();
-    await expect(
-      page.getByText("Postings show up here after Fresh Co's first check."),
-    ).toBeVisible();
+    await expect(page.getByText("No postings recorded for Fresh Co yet.")).toBeVisible();
     await expect(page.getByText("No daily summary yet.")).toBeVisible();
     await expect(
       page.getByText("No role has 3 or more postings with a pay range listed yet."),
@@ -296,9 +294,7 @@ test.describe("company", () => {
     await page.goto("/company/queued-co");
     await expect(page.locator("h1")).toHaveText("Queued Co");
     await expect(page.getByText("This board is queued for its first check.")).toBeVisible();
-    await expect(
-      page.getByText("Postings show up here after Queued Co's first check."),
-    ).toBeVisible();
+    await expect(page.getByText("No postings recorded for Queued Co yet.")).toBeVisible();
     await expect(page.getByText("has no open roles")).toHaveCount(0);
   });
 
