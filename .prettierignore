@@ -10,3 +10,4 @@ apps/api/wrangler.toml
 .mcp.json
 docs
 *.md
+scripts/discover/out/

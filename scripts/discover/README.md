@@ -36,3 +36,19 @@ node scripts/discover/select.mjs --write                        # 4. add the pic
 At least 10 open postings; at least 40% of sampled titles are tech/go-to-market roles; at least 30% of sampled locations are
 US or Remote; agency/staffing/aggregator/VC/test-like tokens are dropped; one board per company (same domain or token,
 larger board kept); companies already in the file are skipped; a domain is required (schema). Existing entries are never changed.
+
+## Audit: does a board belong to the listed company?
+
+```
+node scripts/discover/audit.mjs [--only slug,slug] [--below 60] [--offline]
+```
+
+A board token is first come, first served, so `neon` on Lever is a Brazilian bank and not the Postgres company. The audit
+reads every board in `data/companies.json` once (public list endpoint, at most 4 requests/s) and scores 0-100 how well it
+fits the listed domain: postings hosted on it, postings that mention it, another domain with the same name that is mentioned
+more, the Greenhouse board name, the language. A matching name counts little, because a namesake has it too.
+
+- Responses are cached in `out/audit/`; delete a file to fetch that board again. Full evidence: `out/audit.json`.
+- It never edits `companies.json`. A low score means "read this one": most are right and just never print their domain,
+  or moved to a new one. Run it after `select.mjs --write` and read the `intro` line of everything below 40.
+- What a correction needs in production is in `DEPLOY.md` section 2.

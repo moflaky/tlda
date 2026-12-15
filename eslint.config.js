@@ -10,6 +10,7 @@ export default tseslint.config(
       "**/coverage/**",
       "**/.wrangler/**",
       ".github/modernize/**",
+      "scripts/discover/out/**",
     ],
   },
   js.configs.recommended,

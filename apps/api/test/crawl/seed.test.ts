@@ -67,6 +67,29 @@ describe("seed loader", () => {
     });
   });
 
+  it("corrects a mislabelled company in place, and needs the slug renamed first", async () => {
+    const row = () =>
+      db
+        .prepare("SELECT id, slug, domain FROM companies WHERE board_token = 'palantir'")
+        .first<{ id: number; slug: string; domain: string }>();
+    const before = await row();
+    const { companies } = parseSeed(seed);
+    const fixed = companies.map((c) =>
+      c.slug === "palantir" ? { ...c, slug: "other", name: "Other", domain: "other.com" } : c,
+    );
+    const sql = seedSql(fixed, "2026-12-15T00:00:00.000Z");
+    await expect(db.exec(sql)).rejects.toThrow(/UNIQUE/); // the board still belongs to the old slug
+    expect(await row()).toEqual(before);
+    await db.exec("UPDATE companies SET slug = 'other' WHERE slug = 'palantir'");
+    await db.exec(sql);
+    expect(await row()).toEqual({ id: before?.id, slug: "other", domain: "other.com" });
+  });
+
+  it("accepts the real company list", () => {
+    const file = new URL("../../../../data/companies.json", import.meta.url);
+    expect(parseSeed(JSON.parse(readFileSync(file, "utf8"))).errors).toEqual([]);
+  });
+
   it("splits large lists into several statements", () => {
     const many = Array.from({ length: 120 }, (_, i) => ({
       slug: `s${i}`,

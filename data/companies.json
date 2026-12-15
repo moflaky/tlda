@@ -1576,10 +1576,17 @@
   },
   {
     "slug": "current",
-    "name": "Current",
-    "domain": "current.com",
+    "name": "Current (agency)",
+    "domain": "currentagency.com",
     "ats": "greenhouse",
     "board_token": "current"
+  },
+  {
+    "slug": "current-fintech",
+    "name": "Current (fintech)",
+    "domain": "current.com",
+    "ats": "greenhouse",
+    "board_token": "current81"
   },
   {
     "slug": "customer-io",
@@ -3928,8 +3935,8 @@
   },
   {
     "slug": "neon",
-    "name": "Neon",
-    "domain": "neon.tech",
+    "name": "Neon Pagamentos",
+    "domain": "neon.com.br",
     "ats": "lever",
     "board_token": "neon"
   },
@@ -5314,10 +5321,17 @@
   },
   {
     "slug": "runway",
-    "name": "Runway",
-    "domain": "runwayml.com",
+    "name": "Runway Financial",
+    "domain": "runway.com",
     "ats": "ashby",
     "board_token": "runway"
+  },
+  {
+    "slug": "runway-ml",
+    "name": "Runway ML",
+    "domain": "runwayml.com",
+    "ats": "ashby",
+    "board_token": "runway-ml"
   },
   {
     "slug": "rush-street-interactive",
@@ -5335,8 +5349,8 @@
   },
   {
     "slug": "safe",
-    "name": "Safe",
-    "domain": "safe.global",
+    "name": "Safe Software",
+    "domain": "safe.com",
     "ats": "ashby",
     "board_token": "safe"
   },
@@ -6777,8 +6791,8 @@
   },
   {
     "slug": "wise",
-    "name": "Wise",
-    "domain": "wise.com",
+    "name": "Horace Mann (Wise Benefits)",
+    "domain": "horacemann.com",
     "ats": "greenhouse",
     "board_token": "wise"
   },
@@ -6923,11 +6937,18 @@
     "board_token": "zapier"
   },
   {
-    "slug": "zeta-global",
-    "name": "Zeta Global",
-    "domain": "zetaglobal.com",
+    "slug": "zeta",
+    "name": "Zeta",
+    "domain": "zeta.tech",
     "ats": "lever",
     "board_token": "zeta"
+  },
+  {
+    "slug": "zetaglobal",
+    "name": "Zeta Global",
+    "domain": "zetaglobal.com",
+    "ats": "greenhouse",
+    "board_token": "zetaglobal"
   },
   {
     "slug": "zimperium",
