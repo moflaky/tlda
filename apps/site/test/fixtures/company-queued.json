@@ -1,0 +1,15 @@
+{
+  "company": {
+    "slug": "queued-co",
+    "name": "Queued Co",
+    "domain": null,
+    "ats": "lever",
+    "open_count": 0,
+    "last_ok_at": null,
+    "last_status": null,
+    "tracked_since": "2026-12-10T00:00:00.000Z"
+  },
+  "series": [],
+  "salary_by_role": [],
+  "feed_url": "/v1/feeds/companies/queued-co.atom"
+}

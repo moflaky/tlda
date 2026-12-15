@@ -46,7 +46,7 @@ export async function mockApi(page: Page): Promise<ApiLog> {
     }
     let m = /^\/v1\/companies\/([^/]+)\/postings$/.exec(path);
     if (m) {
-      if (m[1] === "fresh-co") return json(route, "postings-empty");
+      if (m[1] === "fresh-co" || m[1] === "queued-co") return json(route, "postings-empty");
       if (m[1] !== "acme-robotics") return notFound(route);
       if (q.get("status") === "closed") return json(route, "postings-closed");
       return json(route, q.get("cursor") ? "postings-open-2" : "postings-open-1");
@@ -55,6 +55,7 @@ export async function mockApi(page: Page): Promise<ApiLog> {
     if (m) {
       if (m[1] === "acme-robotics") return json(route, "company-acme");
       if (m[1] === "fresh-co") return json(route, "company-fresh");
+      if (m[1] === "queued-co") return json(route, "company-queued");
       return notFound(route);
     }
     m = /^\/v1\/postings\/(\d+)$/.exec(path);
