@@ -81,7 +81,7 @@ const names = new Map(readJsonl(nameCache).map((x) => [x.token, x.name]));
 if (WRITE) {
   for (const r of chosen.filter((r) => r.ats === "greenhouse" && !names.has(r.token))) {
     const res = await politeGet(`https://boards-api.greenhouse.io/v1/boards/${r.token}`);
-    let name = null;
+    let name;
     try { name = JSON.parse(res.text).name ?? null; } catch { name = null; }
     names.set(r.token, name ?? "");
     appendJsonl(nameCache, { token: r.token, name: name ?? "" });
