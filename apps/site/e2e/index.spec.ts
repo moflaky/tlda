@@ -3,68 +3,47 @@ import { fixtureText, mockApi } from "./mock";
 
 const ORIGIN = "http://localhost:4173";
 
-test.describe("recent feed and sections on home", () => {
+test.describe("live claims on home", () => {
   test.beforeEach(async ({ page }) => {
     await page.clock.setFixedTime(new Date("2026-12-13T15:30:00Z"));
     await mockApi(page);
   });
 
-  test("two columns with short times, days open on closed postings, and an as-of time", async ({
-    page,
-  }) => {
+  test("each claim has its support line and leads to the page behind it", async ({ page }) => {
     await page.goto("/");
-    const feed = page.getByRole("region", { name: "Latest changes" });
-    await expect(feed).toContainText("As of Dec 13, 3:05 PM UTC");
-    const opened = feed.getByRole("list", { name: "Opened" });
-    const closed = feed.getByRole("list", { name: "Closed" });
-    // Ten were sent; five are shown.
-    await expect(opened.getByRole("listitem")).toHaveCount(5);
-    await expect(closed.getByRole("listitem")).toHaveCount(3);
-    await expect(opened.getByRole("listitem").first()).toContainText("20m");
-    await expect(opened.getByRole("link", { name: "Senior Software Engineer" })).toHaveAttribute(
+    const old = page.getByRole("region", { name: "1 in 3 open jobs has been up for three months" });
+    await expect(old).toContainText("That's 1,400 jobs.");
+    await expect(old).toContainText("posted 640 days ago on average");
+    await expect(old.getByRole("link")).toHaveAttribute("href", "/leaderboards");
+    const week = page.getByRole("region", {
+      name: "612 jobs opened and 498 came down in the last 7 days.",
+    });
+    await expect(week).toContainText(
+      "Newest: Senior Software Engineer at Acme Robotics, 20 minutes ago.",
+    );
+    await expect(week.getByRole("link", { name: "Senior Software Engineer" })).toHaveAttribute(
       "href",
       "/posting/3000",
     );
-    await expect(closed.getByRole("listitem").first()).toContainText("was open 143 days");
-    await expect(closed.getByRole("listitem").first()).toContainText("1h");
-    await expect(closed.getByRole("link", { name: "Backend Engineer" })).toHaveAttribute(
-      "href",
-      "/posting/900",
-    );
-  });
-
-  test("an empty feed shows designed empty states", async ({ page }) => {
-    await page.route("**/v1/recent", (r) =>
-      r.fulfill({ contentType: "application/json", body: fixtureText("recent-empty") }),
-    );
-    await page.goto("/");
-    await expect(page.getByText("Postings appear here as new ones are seen.")).toBeVisible();
-    await expect(page.getByText("Postings appear here after they leave a board.")).toBeVisible();
-  });
-
-  test("reposted lately lists the most reposted companies; pay links to the checker", async ({
-    page,
-  }) => {
-    await page.goto("/");
-    const re = page.getByRole("region", { name: "Reposted lately" });
-    await expect(re.locator("tbody tr")).toHaveCount(2);
-    await expect(re.getByRole("link", { name: "Initech" })).toHaveAttribute(
-      "href",
-      "/company/initech",
-    );
-    const pay = page.getByRole("region", { name: "Posted pay" });
-    await pay.getByRole("link", { name: /Check pay for a role and state/ }).click();
+    const pay = page.getByRole("region", {
+      name: "52% of the jobs we checked don't say what they pay.",
+    });
+    await expect(pay).toContainText("the typical midpoint is $185K");
+    await pay.getByRole("link", { name: /Look up your role and state/ }).click();
     await expect(page).toHaveURL(`${ORIGIN}/pay`);
   });
 
-  test("an empty reposted list says so", async ({ page }) => {
-    await page.route("**/v1/leaderboards", (r) =>
-      r.fulfill({ contentType: "application/json", body: fixtureText("leaderboards-empty") }),
+  test("a summary without ages keeps the plain headline and the other claims", async ({ page }) => {
+    const body = JSON.parse(fixtureText("pulse"));
+    body.ages = null;
+    body.week.since = "2026-12-11";
+    await page.route("**/v1/pulse", (r) =>
+      r.fulfill({ contentType: "application/json", body: JSON.stringify(body) }),
     );
     await page.goto("/");
-    await expect(
-      page.getByText("No company has reposted a posting in the last 30 days."),
-    ).toBeVisible();
+    await expect(page.locator("h1")).toContainText("Look up a company before you apply.");
+    await expect(page.getByText("came down since Dec 11.")).toBeVisible();
+    await expect(page.getByText("three months or longer")).toHaveCount(0);
   });
 });
 

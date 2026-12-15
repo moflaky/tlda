@@ -14,6 +14,7 @@ import {
   ErrorState,
   Fact,
   Facts,
+  Fold,
   Loading,
   PageHead,
   Section,
@@ -69,7 +70,7 @@ function CompanyView({ d }: { d: CompanyDetail }) {
   useFeedLink(d.feed_url, `${company.name} postings`);
   const [showClosed, setShowClosed] = useState(false);
   const base = `/v1/companies/${company.slug}/postings?status=`;
-  const open = usePaged<PostingSummary>(`${base}open`);
+  const open = usePaged<PostingSummary>(`${base}open&age=under_year`);
   const closed = usePaged<PostingSummary>(showClosed ? `${base}closed` : null);
   const opened = series.reduce((s, r) => s + r.opened, 0);
   const closedN = series.reduce((s, r) => s + r.closed, 0);
@@ -80,9 +81,10 @@ function CompanyView({ d }: { d: CompanyDetail }) {
   const pending = !company.last_ok_at;
   const ats = ATS_NAMES[company.ats] ?? company.ats;
   const net = opened - closedN;
+  const overYear = open.state.status === "ok" ? (open.state.data.over_year_count ?? 0) : 0;
   const ageDays =
-    open.state.status === "ok" && !open.hasMore && open.items.length > 0
-      ? open.items.map((p) => p.days_open)
+    open.state.status === "ok" && !open.hasMore && open.items.length + overYear > 0
+      ? [...open.items.map((p) => p.days_open), ...Array<number>(overYear).fill(365)]
       : null;
   return (
     <>
@@ -160,6 +162,8 @@ function CompanyView({ d }: { d: CompanyDetail }) {
         showClosed={showClosed}
         setShowClosed={setShowClosed}
         list={showClosed ? closed : open}
+        overYear={overYear}
+        overYearPath={`${base}open&age=over_year`}
       />
 
       <Section id="pay-h" title="Posted pay by role" note="Roles with 3+ listed ranges.">
@@ -176,6 +180,8 @@ function Roles({
   showClosed,
   setShowClosed,
   list,
+  overYear,
+  overYearPath,
 }: {
   name: string;
   openCount: number;
@@ -183,6 +189,9 @@ function Roles({
   showClosed: boolean;
   setShowClosed: (v: boolean) => void;
   list: PagedState<PostingSummary>;
+  /** Open postings a year or more old: folded away, fetched from `overYearPath` when opened. */
+  overYear: number;
+  overYearPath: string;
 }) {
   return (
     <Section
@@ -204,48 +213,79 @@ function Roles({
           </button>
         </div>
       </div>
-      {list.state.status === "error" ? (
-        <ErrorState failure={list.state.failure} retry={list.state.retry} />
-      ) : list.state.status !== "ok" ? (
-        <Loading className="h-[calc(var(--tl-space-8)*12)]" label="Loading postings" />
-      ) : list.items.length === 0 ? (
-        <Empty>
-          {pending
+      <PostingList
+        list={list}
+        closed={showClosed}
+        caption={`${showClosed ? "Closed" : "Open"} roles at ${name}`}
+        empty={
+          pending
             ? `No postings recorded for ${name} yet.`
             : showClosed
               ? `No closed postings yet at ${name}.`
-              : `${name} has no open roles on its board right now.`}
-        </Empty>
-      ) : (
-        <div>
-          <PostingsTable
-            items={list.items}
-            closed={showClosed}
-            caption={`${showClosed ? "Closed" : "Open"} roles at ${name}`}
-          />
-          <div className="flex items-center gap-4 flex-wrap mt-3" aria-live="polite">
-            <span className="text-sm text-ink-2">
-              Showing {plural(list.items.length, "posting")}.
-            </span>
-            {list.hasMore && (
-              <button
-                type="button"
-                className="more"
-                disabled={list.loadingMore}
-                onClick={list.loadMore}
-              >
-                {list.loadingMore ? "Loading…" : "Show more"}
-              </button>
-            )}
-            {list.moreFailure && (
-              <span role="alert" className="text-sm text-ink-2">
-                {list.moreFailure.message}
-              </span>
-            )}
-          </div>
+              : overYear > 0
+                ? `Every open role at ${name} was posted a year or more ago.`
+                : `${name} has no open roles on its board right now.`
+        }
+      />
+      {!showClosed && overYear > 0 && (
+        <div className="mt-4">
+          <Fold label={`${plural(overYear, "role")} posted a year or more ago`}>
+            <OverYear path={overYearPath} name={name} />
+          </Fold>
         </div>
       )}
     </Section>
+  );
+}
+
+function OverYear({ path, name }: { path: string; name: string }) {
+  return (
+    <PostingList
+      list={usePaged<PostingSummary>(path)}
+      caption={`Roles posted a year or more ago at ${name}`}
+      empty="None right now."
+    />
+  );
+}
+
+function PostingList({
+  list,
+  caption,
+  empty,
+  closed = false,
+}: {
+  list: PagedState<PostingSummary>;
+  caption: string;
+  empty: string;
+  closed?: boolean;
+}) {
+  if (list.state.status === "error")
+    return <ErrorState failure={list.state.failure} retry={list.state.retry} />;
+  if (list.state.status !== "ok")
+    return <Loading className="h-[calc(var(--tl-space-8)*12)]" label="Loading postings" />;
+  if (list.items.length === 0) return <Empty>{empty}</Empty>;
+  return (
+    <div>
+      <PostingsTable items={list.items} closed={closed} caption={caption} />
+      <div className="flex items-center gap-4 flex-wrap mt-3" aria-live="polite">
+        <span className="text-sm text-ink-2">Showing {plural(list.items.length, "posting")}.</span>
+        {list.hasMore && (
+          <button
+            type="button"
+            className="more"
+            disabled={list.loadingMore}
+            onClick={list.loadMore}
+          >
+            {list.loadingMore ? "Loading…" : "Show more"}
+          </button>
+        )}
+        {list.moreFailure && (
+          <span role="alert" className="text-sm text-ink-2">
+            {list.moreFailure.message}
+          </span>
+        )}
+      </div>
+    </div>
   );
 }
 

@@ -82,9 +82,11 @@ read/written per day) from Cloudflare's docs before sizing the crawl, and write 
 ## 5. API (Hono, read-only, cached)
 All GET, public, JSON, typed with Zod schemas in `packages/shared`, cached at the edge (Cache API,
 short TTL, purge on rollup). Pagination by cursor.
-- `GET /v1/pulse` — this week's market numbers for the home page.
+- `GET /v1/pulse` — the home page's live sentences: market numbers, `ages` (open 90+ and 365+ days, from
+  `meta.open_ages`, written by the nightly rollup), this week's opened and closed, software pay.
 - `GET /v1/companies?q=&cursor=` and `GET /v1/companies/:slug` (+ daily series).
-- `GET /v1/companies/:slug/postings?status=open|closed&cursor=`
+- `GET /v1/companies/:slug/postings?status=open|closed&age=under_year|over_year&cursor=`. The company page lists
+  `under_year` and folds the rest (`over_year_count`) behind a button; counts and medians still include them.
 - `GET /v1/postings/:id` (+ events timeline).
 - `GET /v1/explore?role=&city=&state=&remote=` (aggregates from `market_daily`).
 - `GET /v1/feeds/companies/:slug.atom` (new and closed postings).

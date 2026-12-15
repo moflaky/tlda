@@ -88,17 +88,14 @@ describe("GET /v1/pulse", () => {
     const pulse = PulseSchema.parse(body);
     expect(pulse.as_of).toBe(DAY);
     expect(pulse.market).toMatchObject({ day: DAY, open_count: 9, opened: 1, closed: 1 });
-    expect(pulse.week).toEqual({ days: 7, opened: 1, closed: 1 });
-    // posting 5 is a baseline posting with an ATS date of 2026-11-20; posting 4 has no known start;
-    // posting 9 was first seen after the rolled-up day but is open now. At most 2 per company, so Acme
-    // contributes only its two longest (5, 1) and the rest of the list is Bolt's.
-    expect(pulse.longest_open.map((p) => p.id)).toEqual([5, 1, 10, 11]);
-    expect(pulse.longest_open.every((p) => Number.isInteger(p.repost_count))).toBe(true);
-    expect(pulse.longest_open[0]).toMatchObject({
-      company_slug: "acme",
-      company_name: "Acme",
-      days_open: 21,
+    expect(pulse.week).toEqual({ days: 7, opened: 1, closed: 1, since: DAY });
+    expect(pulse.ages).toEqual({
+      companies: 2,
+      over_90: 0,
+      over_year: 0,
+      over_year_avg_days: null,
     });
+    expect(pulse.software_salary_p50).toBe(9_500_000); // mids 5,7,9,10,11,13 M, all software
     // CA and NY are the only states in the fixture, 4 open postings each, 3 list pay each
     expect(pulse.pay_transparency.open_count).toBe(8);
     expect(pulse.pay_transparency.pct_with_salary).toBe(75);
@@ -113,35 +110,38 @@ describe("GET /v1/pulse", () => {
     expect(PulseSchema.parse(await res.json())).toMatchObject({
       as_of: null,
       market: null,
-      longest_open: [],
+      ages: null,
     });
     await empty.dispose();
   });
 
-  it("lists at most 2 open postings per company, keeping the order by days open", async () => {
+  it("counts open postings of 90 and 365 days or more, with the mean age of the oldest", async () => {
     const big = createTestDb();
     await seedMarket(big.db);
-    // Acme gets 60 more very old open postings: a page of 40 holds only Acme, so paging must continue.
-    for (let i = 0; i < 60; i++) {
+    // Rolled up for 2026-12-10: 89, 90, 364, 365 and 735 days before it.
+    const starts = ["2026-09-12", "2026-09-11", "2025-12-11", "2025-12-10", "2024-12-05"];
+    for (const [i, d] of starts.entries()) {
       await big.db
         .prepare(
           `INSERT INTO postings (id, company_id, ats_job_id, title, title_norm, url, change_hash, first_seen_at, baseline, posted_at)
-           VALUES (?, 1, ?, 'Old', 'old', 'https://jobs.test/x', 'h', '2026-12-01T00:00:00.000Z', 1, '2019-03-01T00:00:00.000Z')`,
+           VALUES (?, 1, ?, 'Old', 'old', 'https://jobs.test/x', 'h', '2026-12-01T00:00:00.000Z', 1, ?)`,
         )
-        .bind(1000 + i, `old${i}`)
+        .bind(1000 + i, `old${i}`, `${d}T10:00:00.000Z`)
         .run();
     }
     await rollup(testEnv(big.db), new Date(AFTER));
     const a = createApp({ cache: null, limiter: null });
     const res = await a.request("/v1/pulse", {}, testEnv(big.db));
-    const list = PulseSchema.parse(await res.json()).longest_open;
-    expect(list.map((p) => p.id).slice(0, 2)).toEqual([1000, 1001]);
-    const per = new Map<string, number>();
-    for (const p of list) per.set(p.company_slug, (per.get(p.company_slug) ?? 0) + 1);
-    expect(Math.max(...per.values())).toBe(2);
-    expect(per.get("bolt")).toBe(2);
-    const days = list.map((p) => p.days_open);
-    expect([...days].sort((x, y) => y - x)).toEqual(days);
+    expect(PulseSchema.parse(await res.json()).ages).toEqual({
+      companies: 2,
+      over_90: 4,
+      over_year: 2,
+      over_year_avg_days: 550,
+    });
+    // Before the first rollup that writes them (right after a deploy) they are computed on the spot.
+    await big.db.exec("DELETE FROM meta WHERE key = 'open_ages'");
+    const again = await a.request("/v1/pulse", {}, testEnv(big.db));
+    expect(PulseSchema.parse(await again.json()).ages).toMatchObject({ over_90: 4, over_year: 2 });
     await big.dispose();
   });
 
@@ -267,6 +267,27 @@ describe("GET /v1/companies/:slug/postings", () => {
     expect(page.items.find((p) => p.id === 5)!.posted_at).not.toBeNull();
     expect(page.items.find((p) => p.id === 1)).toMatchObject({ baseline: false });
     expect(page.next_cursor).toBeNull();
+  });
+
+  it("splits open postings at 365 days and counts the older ones", async () => {
+    // "Now" is 2026-12-11: 2025-12-11 is 365 days ago, 2025-12-12 is 364.
+    const set = (id: number, at: string) =>
+      db.prepare("UPDATE postings SET first_seen_at = ? WHERE id = ?").bind(at, id).run();
+    await set(1, "2025-12-11T23:59:00.000Z");
+    await set(2, "2025-12-12T00:00:00.000Z");
+    const load = async (q: string) =>
+      CompanyPostingsPageSchema.parse((await json(`/v1/companies/acme/postings?${q}`)).body);
+    const under = await load("age=under_year");
+    const over = await load("status=open&age=over_year");
+    const all = await load("status=open");
+    await set(1, "2026-11-30T09:00:00.000Z");
+    await set(2, "2026-12-05T09:00:00.000Z");
+    expect(over.items.map((p) => [p.id, p.days_open])).toEqual([[1, 365]]);
+    expect(over.over_year_count).toBeNull();
+    expect(under.items.map((p) => p.id)).toEqual([2, 5, 3, 7, 9, 4]); // unknown start (4) stays here
+    expect(under.over_year_count).toBe(1);
+    expect(all.items).toHaveLength(7);
+    expect((await get("/v1/companies/acme/postings?age=old")).status).toBe(400);
   });
 
   it("says when a posting's pay has not been looked up yet", async () => {

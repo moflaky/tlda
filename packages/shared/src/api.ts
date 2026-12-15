@@ -37,6 +37,8 @@ export type CompaniesQuery = z.infer<typeof CompaniesQuerySchema>;
 
 export const CompanyPostingsQuerySchema = z.object({
   status: z.enum(["open", "closed"]).default("open"),
+  /** Open postings only: `over_year` is open 365 days or more; `under_year` is the rest, unknown start included. */
+  age: z.enum(["under_year", "over_year"]).optional(),
   cursor: CursorSchema.optional(),
 });
 export type CompanyPostingsQuery = z.infer<typeof CompanyPostingsQuerySchema>;
@@ -138,22 +140,32 @@ export const PulseMoverSchema = z.object({
 });
 export type PulseMover = z.infer<typeof PulseMoverSchema>;
 
+export const OpenAgesSchema = z.object({
+  /** Companies with at least one open posting. */
+  companies: z.number().int(),
+  /** Postings open 90 days or more. */
+  over_90: z.number().int(),
+  /** Postings open 365 days or more, and their mean age in whole days (null when there are none). */
+  over_year: z.number().int(),
+  over_year_avg_days: z.number().int().nullable(),
+});
+export type OpenAges = z.infer<typeof OpenAgesSchema>;
+
 export const PulseSchema = z.object({
   /** Last rolled-up day, or null before the first rollup. */
   as_of: DayKeySchema.nullable(),
   market: MarketDailySchema.nullable(),
-  week: z.object({ days: z.number().int(), opened: z.number().int(), closed: z.number().int() }),
-  longest_open: z.array(
-    z.object({
-      id: z.number().int(),
-      title: z.string(),
-      company_slug: z.string(),
-      company_name: z.string(),
-      first_seen_at: z.string(),
-      days_open: z.number().int(),
-      repost_count: z.number().int(),
-    }),
-  ),
+  /** Opened and closed over the last `days` days. `since` is the first day counted when tracking is younger than that. */
+  week: z.object({
+    days: z.number().int(),
+    opened: z.number().int(),
+    closed: z.number().int(),
+    since: DayKeySchema.nullable(),
+  }),
+  /** Open postings by age, from the daily rollup. Null until it has run. */
+  ages: OpenAgesSchema.nullable(),
+  /** Median of software engineering range midpoints, minor units per year. Null below the publishing minimum. */
+  software_salary_p50: z.number().int().nullable(),
   /** 30-day net (opened minus closed). */
   hiring: z.array(PulseMoverSchema),
   slowing: z.array(PulseMoverSchema),
@@ -189,7 +201,10 @@ export const CompanyDetailSchema = z.object({
 });
 export type CompanyDetail = z.infer<typeof CompanyDetailSchema>;
 
-export const CompanyPostingsPageSchema = PageSchema(PostingSummarySchema);
+export const CompanyPostingsPageSchema = PageSchema(PostingSummarySchema).extend({
+  /** How many postings `age=under_year` left out. Set on its first page only, otherwise null. */
+  over_year_count: z.number().int().nullable(),
+});
 export type CompanyPostingsPage = z.infer<typeof CompanyPostingsPageSchema>;
 
 export const PostingEventSchema = z.object({

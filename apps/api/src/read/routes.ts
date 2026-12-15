@@ -22,6 +22,7 @@ import {
   StoredLeaderboardsSchema,
   PAGE_SIZE,
   PAY_TRANSPARENCY_STATES,
+  OpenAgesSchema,
   PulseMoverSchema,
   SlugParamSchema,
   type CompaniesPage,
@@ -41,18 +42,13 @@ import type { AppBindings } from "../env";
 import { now } from "../lib/clock";
 import { HttpError } from "../lib/errors";
 import { dayKey } from "../lib/time";
-import { START_EXPR } from "../cron/rollup";
+import { OPEN_AGES_SELECT, START_EXPR } from "../cron/rollup";
 import { renderAtom } from "./atom";
 import { makeCached, TTL_LIVE, TTL_ROLLUP, type ReadDeps } from "./cache";
 import { decodeCursor, encodeCursor } from "./cursor";
 import type { Reader } from "./db";
 
 const DAY_MS = 86_400_000;
-/** Pulse "Open the longest": list size, per-company cap, and the keyset paging bound (reads <= pages x page). */
-const LONGEST_LIMIT = 10;
-const LONGEST_PER_COMPANY = 2;
-const LONGEST_PAGE = 40;
-const LONGEST_MAX_PAGES = 5;
 type Ctx = Context<AppBindings>;
 
 /* ───────────── helpers ───────────── */
@@ -198,14 +194,15 @@ export function registerReadRoutes(app: Hono<AppBindings>, deps: ReadDeps = {}):
   app.get("/v1/pulse", cached(TTL_ROLLUP), async (c) => {
     const rd = c.var.reader;
     const meta = await rd.all<{ key: string; value: string }>(
-      "SELECT key, value FROM meta WHERE key IN ('rollup_day', 'pulse_movers')",
+      "SELECT key, value FROM meta WHERE key IN ('rollup_day', 'pulse_movers', 'open_ages')",
     );
     const asOf = meta.find((m) => m.key === "rollup_day")?.value ?? null;
     const body: Pulse = {
       as_of: asOf,
       market: null,
-      week: { days: 7, opened: 0, closed: 0 },
-      longest_open: [],
+      week: { days: 7, opened: 0, closed: 0, since: null },
+      ages: null,
+      software_salary_p50: null,
       hiring: [],
       slowing: [],
       pay_transparency: {
@@ -225,6 +222,12 @@ export function registerReadRoutes(app: Hono<AppBindings>, deps: ReadDeps = {}):
       body.market = week.find((r) => r.day === asOf) ?? null;
       body.week.opened = week.reduce((s, r) => s + r.opened, 0);
       body.week.closed = week.reduce((s, r) => s + r.closed, 0);
+      if (week[0] && week[0].day > from) body.week.since = week[0].day;
+      const software = await rd.first<{ salary_p50: number | null }>(
+        "SELECT salary_p50 FROM market_daily WHERE day = ?1 AND dimension = 'role' AND key = 'software'",
+        asOf,
+      );
+      body.software_salary_p50 = software?.salary_p50 ?? null;
 
       // Each state's share covers its checked postings; states are weighted by their open postings.
       const states = [...PAY_TRANSPARENCY_STATES];
@@ -237,6 +240,17 @@ export function registerReadRoutes(app: Hono<AppBindings>, deps: ReadDeps = {}):
       if (pay?.open_count) {
         body.pay_transparency.open_count = pay.open_count;
         body.pay_transparency.pct_with_salary = round1((pay.weighted ?? 0) / pay.open_count);
+      }
+    }
+    // Written by the nightly rollup; computed here only until the first one that does.
+    const ages =
+      meta.find((m) => m.key === "open_ages")?.value ??
+      (asOf ? (await rd.first<{ value: string }>(OPEN_AGES_SELECT, asOf))?.value : undefined);
+    if (ages) {
+      try {
+        body.ages = OpenAgesSchema.parse(JSON.parse(ages));
+      } catch {
+        /* a malformed row is skipped, not fatal */
       }
     }
     const movers = meta.find((m) => m.key === "pulse_movers")?.value;
@@ -254,53 +268,6 @@ export function registerReadRoutes(app: Hono<AppBindings>, deps: ReadDeps = {}):
         /* a malformed movers row is skipped, not fatal */
       }
     }
-    // Longest open: the expression index on open postings, no sort, no scan. At most PULSE_PER_COMPANY per
-    // company so one employer with many old postings cannot fill the list: walk the index in small keyset
-    // pages (oldest first) and keep the first rows that pass, for a bounded number of pages.
-    type Longest = {
-      id: number;
-      title: string;
-      first_seen_at: string;
-      start_at: string;
-      slug: string;
-      name: string;
-    };
-    const longest: Longest[] = [];
-    const perCompany = new Map<string, number>();
-    let after: { start: string; id: number } | null = null;
-    for (let page = 0; page < LONGEST_MAX_PAGES && longest.length < LONGEST_LIMIT; page++) {
-      const rows: Longest[] = await rd.all<Longest>(
-        `SELECT p.id, p.title, p.first_seen_at, ${START_EXPR} AS start_at, c.slug, c.name
-         FROM postings p JOIN companies c ON c.id = p.company_id
-         WHERE p.closed_at IS NULL AND ${START_EXPR} IS NOT NULL AND c.retired_at IS NULL
-           ${after ? `AND (${START_EXPR} > ?1 OR (${START_EXPR} = ?1 AND p.id > ?2))` : ""}
-         ORDER BY ${START_EXPR} ASC, p.id ASC LIMIT ${LONGEST_PAGE}`,
-        ...(after ? [after.start, after.id] : []),
-      );
-      for (const r of rows) {
-        const n = perCompany.get(r.slug) ?? 0;
-        if (n >= LONGEST_PER_COMPANY || longest.length >= LONGEST_LIMIT) continue;
-        perCompany.set(r.slug, n + 1);
-        longest.push(r);
-      }
-      const last = rows[rows.length - 1];
-      if (rows.length < LONGEST_PAGE || !last) break;
-      after = { start: last.start_at, id: last.id };
-    }
-    const today = now().toISOString();
-    const reposts = await repostCounts(
-      rd,
-      longest.map((r) => r.id),
-    );
-    body.longest_open = longest.map((r) => ({
-      id: r.id,
-      title: r.title,
-      company_slug: r.slug,
-      company_name: r.name,
-      first_seen_at: r.first_seen_at,
-      days_open: daysBetween(r.start_at, today),
-      repost_count: reposts.get(r.id) ?? 0,
-    }));
     return c.json(body);
   });
 
@@ -385,51 +352,69 @@ export function registerReadRoutes(app: Hono<AppBindings>, deps: ReadDeps = {}):
   });
 
   /* company postings */
-  app.get("/v1/companies/:slug/postings", cached(TTL_LIVE, ["status", "cursor"]), async (c) => {
-    const rd = c.var.reader;
-    const q = parse(CompanyPostingsQuerySchema, c.req.query());
-    const company = await companyBySlug(rd, parseSlug(c));
-    let rows: (PostingRow & { sort_key: string })[];
-    if (q.status === "open") {
-      // Oldest start first; postings with no known start sort last. Keyset on (sort_key, id).
-      const after = q.cursor ? decodeCursor("o", q.cursor) : null;
-      rows = await rd.all(
-        `SELECT * FROM (
+  app.get(
+    "/v1/companies/:slug/postings",
+    cached(TTL_LIVE, ["status", "age", "cursor"]),
+    async (c) => {
+      const rd = c.var.reader;
+      const q = parse(CompanyPostingsQuerySchema, c.req.query());
+      const company = await companyBySlug(rd, parseSlug(c));
+      let rows: (PostingRow & { sort_key: string })[];
+      let overYear: number | null = null;
+      if (q.status === "open") {
+        // Oldest start first; postings with no known start sort last. Keyset on (sort_key, id).
+        const after = q.cursor ? decodeCursor("o", q.cursor) : null;
+        // Open 365 days or more = started before the day 364 days ago.
+        const yearAgo = daysAgo(364);
+        const age = q.age ? `AND sort_key ${q.age === "over_year" ? "<" : ">="} ?4` : "";
+        rows = await rd.all(
+          `SELECT * FROM (
            SELECT ${POSTING_COLS}, coalesce(${START_EXPR}, '9999') AS sort_key
            FROM postings WHERE company_id = ?1 AND closed_at IS NULL
-         ) WHERE (?2 IS NULL OR sort_key > ?2 OR (sort_key = ?2 AND id > ?3))
+         ) WHERE (?2 IS NULL OR sort_key > ?2 OR (sort_key = ?2 AND id > ?3)) ${age}
          ORDER BY sort_key, id LIMIT ${PAGE_SIZE + 1}`,
-        company.id,
-        after?.[0] ?? null,
-        after?.[1] ?? 0,
-      );
-    } else {
-      const after = q.cursor ? decodeCursor("x", q.cursor) : null;
-      rows = await rd.all(
-        `SELECT ${POSTING_COLS}, closed_at AS sort_key FROM postings
+          company.id,
+          after?.[0] ?? null,
+          after?.[1] ?? 0,
+          ...(q.age ? [yearAgo] : []),
+        );
+        if (q.age === "under_year" && !after) {
+          const r = await rd.first<{ n: number }>(
+            `SELECT COUNT(*) AS n FROM postings WHERE company_id = ?1 AND closed_at IS NULL AND ${START_EXPR} < ?2`,
+            company.id,
+            yearAgo,
+          );
+          overYear = r?.n ?? 0;
+        }
+      } else {
+        const after = q.cursor ? decodeCursor("x", q.cursor) : null;
+        rows = await rd.all(
+          `SELECT ${POSTING_COLS}, closed_at AS sort_key FROM postings
          WHERE company_id = ?1 AND closed_at IS NOT NULL
            AND (?2 IS NULL OR closed_at < ?2 OR (closed_at = ?2 AND id < ?3))
          ORDER BY closed_at DESC, id DESC LIMIT ${PAGE_SIZE + 1}`,
-        company.id,
-        after?.[0] ?? null,
-        after?.[1] ?? 0,
+          company.id,
+          after?.[0] ?? null,
+          after?.[1] ?? 0,
+        );
+      }
+      const page = rows.slice(0, PAGE_SIZE);
+      const counts = await repostCounts(
+        rd,
+        page.map((r) => r.id),
       );
-    }
-    const page = rows.slice(0, PAGE_SIZE);
-    const counts = await repostCounts(
-      rd,
-      page.map((r) => r.id),
-    );
-    const last = page[page.length - 1];
-    const body: CompanyPostingsPage = {
-      items: page.map((r) => summarize(r, counts.get(r.id) ?? 0)),
-      next_cursor:
-        rows.length > PAGE_SIZE && last
-          ? encodeCursor(q.status === "open" ? "o" : "x", [last.sort_key, last.id])
-          : null,
-    };
-    return c.json(body);
-  });
+      const last = page[page.length - 1];
+      const body: CompanyPostingsPage = {
+        items: page.map((r) => summarize(r, counts.get(r.id) ?? 0)),
+        next_cursor:
+          rows.length > PAGE_SIZE && last
+            ? encodeCursor(q.status === "open" ? "o" : "x", [last.sort_key, last.id])
+            : null,
+        over_year_count: overYear,
+      };
+      return c.json(body);
+    },
+  );
 
   /* posting detail */
   app.get("/v1/postings/:id", cached(TTL_LIVE), async (c) => {
