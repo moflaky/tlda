@@ -6,11 +6,12 @@ export const OUT = new URL("./out/", import.meta.url);
 mkdirSync(OUT, { recursive: true });
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** GET with backoff on 429/5xx/network errors. Returns { status, text } (4xx other than 429 returned as is). */
-export async function politeGet(url, { tries = 5, timeoutMs = 30000 } = {}) {
+/** GET with backoff on 429/5xx/network errors. `gate` is awaited before every try, retries included. Returns { status, text } (4xx other than 429 returned as is). */
+export async function politeGet(url, { tries = 5, timeoutMs = 30000, gate } = {}) {
   let wait = 2000;
   for (let i = 0; i < tries; i++) {
     try {
+      await gate?.();
       const res = await fetch(url, {
         headers: { "User-Agent": UA, Accept: "application/json,text/plain,*/*" },
         signal: AbortSignal.timeout(timeoutMs),

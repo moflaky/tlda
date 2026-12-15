@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 // @ts-expect-error plain JS module of the manual discovery tool, no type declarations
 import * as audit from "../../../../scripts/discover/audit-lib.mjs";
+// @ts-expect-error same
+import { politeGet } from "../../../../scripts/discover/lib.mjs";
 
 const { assess, boardUrl, hostsIn, language, readBoard, registrable } = audit;
 
@@ -26,6 +28,20 @@ const EN =
   "<p>Neon is the serverless Postgres company and we are hiring. You will work with the team that builds this for developers. <a href='https://neon.tech/careers'>Careers</a></p>";
 
 describe("board audit", () => {
+  it("waits for the rate limiter before every try, retries included", async () => {
+    const busy = () => new Response("", { status: 429, headers: { "retry-after": "0.01" } });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(busy())
+      .mockResolvedValueOnce(new Response("[]"));
+    vi.stubGlobal("fetch", fetchMock);
+    const gate = vi.fn().mockResolvedValue(undefined);
+    expect(await politeGet("https://board.test", { gate })).toEqual({ status: 200, text: "[]" });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(gate).toHaveBeenCalledTimes(2);
+    vi.unstubAllGlobals();
+  });
+
   it("builds one public endpoint per provider", () => {
     expect(boardUrl(neon)).toBe("https://api.lever.co/v0/postings/neon?mode=json");
     expect(boardUrl({ ats: "ashby", board_token: "A b" })).toBe(

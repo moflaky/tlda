@@ -21,7 +21,7 @@ const cacheFile = (c) => new URL(`${c.ats}-${encodeURIComponent(c.board_token)}.
 const file = new URL("../../data/companies.json", import.meta.url);
 const list = JSON.parse(readFileSync(file, "utf8")).filter((c) => !only || only.includes(c.slug));
 
-/** Starts are spaced 300 ms apart over all workers, so never more than 4 requests a second. Retries back off on their own. */
+/** Starts are spaced 300 ms apart over all workers, so never more than 4 requests a second, retries included. */
 let next = 0;
 const slot = async () => {
   const at = Math.max(Date.now(), next);
@@ -33,8 +33,7 @@ async function load(c) {
   const f = cacheFile(c);
   if (existsSync(f)) return { status: 200, text: gunzipSync(readFileSync(f)).toString("utf8") };
   if (offline) return { status: -1, text: "" };
-  await slot();
-  const r = await politeGet(boardUrl(c), { timeoutMs: 90000 });
+  const r = await politeGet(boardUrl(c), { timeoutMs: 90000, gate: slot });
   if (r.status === 200) writeFileSync(f, gzipSync(r.text));
   return r;
 }
