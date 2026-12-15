@@ -7,9 +7,20 @@
  * Writes about 150 open and 60 closed postings per company over the last 120 days (some reposts, some
  * baseline), then runs the rollup for the last 30 days. The data is invented; it is not a statement about
  * any real company.
+ *
+ * Options (all local):
+ *   --companies=N   pad the companies table with synthetic `synth-N` companies up to N (scale checks)
+ *   --open=M        mean open postings per company (default: uniform 40..260, mean 150; real boards average ~80)
+ *   --persist=DIR   use a separate, empty local state directory (the migrations are applied to it first),
+ *                   so a running dev server's database is untouched
+ *   --measure-only  re-measure an already seeded database, seed nothing
+ *   --measure       after seeding, print rows read/written by the nightly rollup and the hourly dispatch
+ *   --flat-check    rollup reads must not grow with old closed history
  */
+import { readdirSync, readFileSync } from "node:fs";
 import { getPlatformProxy } from "wrangler";
 import { rollupDay } from "../src/cron";
+import { runDispatchCron } from "../src/crawl";
 import { deriveFields } from "../src/lib/derive";
 import { dayKey } from "../src/lib/time";
 import type { Env } from "../src/env";
@@ -94,11 +105,120 @@ interface Row {
   baseline: number;
 }
 
+const persist = process.argv.find((a) => a.startsWith("--persist="))?.slice("--persist=".length);
 const { env, dispose } = await getPlatformProxy<Env>({
+  ...(persist ? { persist: { path: persist } } : {}),
   configPath: new URL("../wrangler.toml", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"),
 });
 try {
   const db = env.DB;
+
+  const measure = async (now: number, companies: { length: number }) => {
+    // Nightly rollup, one day, with D1's own counters (the local counter includes sort and CTE rows).
+    const day = dayKey(new Date(now - DAY_MS));
+    const weekly = await rollupDay(env, day, { latest: true, roleState: true });
+    const night = await rollupDay(env, day, { latest: true, roleState: false });
+    console.log(
+      `measure: ${companies.length} companies, nightly rollup (no role_state) rows read ${night.rowsRead}, written ${night.rowsWritten}; weekly day (with role_state) rows read ${weekly.rowsRead}, written ${weekly.rowsWritten}`,
+    );
+    // Hourly dispatch: wrap the binding so every statement reports its meta counters.
+    let reads = 0;
+    let writes = 0;
+    const tally = (m: unknown) => {
+      const x = m as { rows_read?: number; rows_written?: number } | undefined;
+      reads += x?.rows_read ?? 0;
+      writes += x?.rows_written ?? 0;
+    };
+    const wrap = (st: D1PreparedStatement): D1PreparedStatement =>
+      ({
+        bind: (...a: unknown[]) => wrap(st.bind(...a)),
+        first: async (col?: string) => {
+          const r = await st.all();
+          tally(r.meta);
+          const row = (r.results[0] ?? null) as Record<string, unknown> | null;
+          return col ? (row?.[col] ?? null) : row;
+        },
+        all: async () => {
+          const r = await st.all();
+          tally(r.meta);
+          return r;
+        },
+        run: async () => {
+          const r = await st.run();
+          tally(r.meta);
+          return r;
+        },
+      }) as unknown as D1PreparedStatement;
+    const counted = {
+      prepare: (sql: string) => wrap(env.DB.prepare(sql)),
+      batch: async (xs: D1PreparedStatement[]) => {
+        const rs = await env.DB.batch(xs);
+        for (const r of rs) tally(r.meta);
+        return rs;
+      },
+    } as unknown as D1Database;
+    let sent = 0;
+    const queue = {
+      sendBatch: async (m: unknown[]) => void (sent += m.length),
+    } as unknown as Env["CRAWL_QUEUE"];
+    // Mark half of the companies as never crawled so the first-crawl path runs too.
+    await db.prepare("UPDATE companies SET first_ok_at = NULL WHERE id % 2 = 0").run();
+    const d = await runDispatchCron({ ...env, DB: counted, CRAWL_QUEUE: queue }, new Date(now));
+    console.log(
+      `measure: hourly dispatch (+ recent feed) sent ${sent} messages, rows read ${reads}, written ${writes}, dispatched ${d.dispatched}`,
+    );
+  };
+
+  if (persist) {
+    const have = await db
+      .prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'companies'")
+      .first<{ n: number }>();
+    if (!have?.n) {
+      const dir = new URL("../migrations/", import.meta.url);
+      for (const f of readdirSync(dir)
+        .filter((x) => x.endsWith(".sql"))
+        .sort()) {
+        // D1 `exec` runs one statement per line; migration files are multi-line, so split on ";" at line ends.
+        const sql = readFileSync(new URL(f, dir), "utf8").replace(/--[^\n]*/g, ""); // no string holds "--"
+        for (const stmt of sql.split(/;\s*\n/)) {
+          const clean = stmt.trim();
+          if (clean) await db.prepare(clean).run();
+        }
+      }
+    }
+  }
+  if (process.argv.includes("--measure-only")) {
+    // Re-measure an already seeded database (for example after changing the rollup SQL), seeding nothing.
+    const n = (await db.prepare("SELECT COUNT(*) AS n FROM companies").first<{ n: number }>())!.n;
+    await measure(Date.now(), { length: n });
+    await dispose();
+    process.exit(0);
+  }
+  const arg = (name: string): number | null => {
+    const hit = process.argv.find((a) => a.startsWith(`--${name}=`));
+    return hit ? Number(hit.split("=")[1]) : null;
+  };
+  const wantCompanies = arg("companies");
+  const openMean = arg("open");
+  if (wantCompanies) {
+    const have = (await db.prepare("SELECT COUNT(*) AS n FROM companies").first<{ n: number }>())!
+      .n;
+    const ats = ["greenhouse", "lever", "ashby"] as const;
+    for (let i = have; i < wantCompanies; i++) {
+      await db
+        .prepare(
+          "INSERT OR IGNORE INTO companies (slug, name, domain, ats, board_token, added_at) VALUES (?1, ?2, ?3, ?4, ?1, ?5)",
+        )
+        .bind(
+          `synth-${i}`,
+          `Synthetic ${i}`,
+          `synth-${i}.example`,
+          ats[i % 3],
+          new Date().toISOString(),
+        )
+        .run();
+    }
+  }
   const { results: companies } = await db
     .prepare("SELECT id, ats, board_token FROM companies ORDER BY id")
     .all<{
@@ -134,7 +254,10 @@ try {
   for (const { id, ats, board_token } of companies) {
     // Sample postings link to the company's real public board, not a made-up job page.
     const board = BOARD_ROOT[ats as keyof typeof BOARD_ROOT] ?? BOARD_ROOT.greenhouse;
-    const open = 40 + Math.floor(rnd() * 220);
+    const open =
+      openMean === null
+        ? 40 + Math.floor(rnd() * 220)
+        : Math.round(openMean * (0.25 + 1.5 * rnd()));
     const closed = Math.floor(open * 0.4);
     for (let i = 0; i < open + closed; i++) {
       const isClosed = i >= open;
@@ -202,6 +325,8 @@ try {
   console.log(
     `seeded ${total} postings for ${companies.length} companies; rolled up the 30 days before ${today}`,
   );
+
+  if (process.argv.includes("--measure")) await measure(now, companies);
 
   if (process.argv.includes("--flat-check")) {
     // Rollup reads must follow the open inventory, not the closed history: add 100k old closed postings, re-measure.
