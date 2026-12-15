@@ -24,7 +24,7 @@ for (const crawl of crawls) {
     const base = `https://index.commoncrawl.org/${crawl}-index?url=${encodeURIComponent(pat)}&output=json&fl=url`;
     const np = await politeGet(base + "&showNumPages=true");
     await sleep(2000);
-    let pages = 0;
+    let pages;
     try { pages = JSON.parse(np.text).pages; } catch { console.error(`skip ${crawl} ${pat}: status ${np.status}`); continue; }
     console.error(`${crawl} ${pat}: ${pages} pages`);
     for (let p = 0; p < pages; p++) {

@@ -27,7 +27,7 @@ const url = (c) => ({
 const hostOf = (u) => { try { return new URL(u).hostname.toLowerCase(); } catch { return null; } };
 
 function summarize(c, data) {
-  let jobs = [];
+  let jobs;
   if (c.ats === "greenhouse") jobs = (data.jobs ?? []).map((j) => ({ t: j.title, l: j.location?.name ?? "", u: j.absolute_url, d: "" }));
   else if (c.ats === "lever") jobs = (Array.isArray(data) ? data : []).map((j) => ({ t: j.text, l: j.categories?.location ?? (j.categories?.allLocations ?? []).join(";"), u: j.hostedUrl, d: j.categories?.team ?? "" }));
   else jobs = (data.jobs ?? []).filter((j) => j.isListed !== false).map((j) => ({ t: j.title, l: [j.location, j.address?.postalAddress?.addressCountry].filter(Boolean).join(" "), u: j.jobUrl, d: j.department ?? j.team ?? "" }));
