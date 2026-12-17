@@ -57,7 +57,7 @@ export default function About() {
             Hourly or monthly pay is converted to a year. On Greenhouse, pay is looked up one
             posting at a time, so a newly tracked posting can say "not checked yet". Percentages
             count only the postings checked. Pay by role needs 3 listed ranges at a company, and
-            market figures need 5.
+            market figures need 5. A range written any other way, such as weekly pay, is missed.
           </dd>
           <dt>Market trend</dt>
           <dd>

@@ -3,6 +3,7 @@ import { CRAWL, type CrawlMessage } from "@tlda/shared";
 import type { Env } from "../env";
 import { now } from "../lib/clock";
 import { refreshRecentFeed } from "../read/recent";
+import { payRowCap, setPayBudget } from "./pay";
 
 export interface DispatchResult {
   runId: number | null;
@@ -14,16 +15,22 @@ export function dispatchCount(active: number): number {
   return Math.ceil(active / CRAWL.passHours);
 }
 
+/** Rows today's first crawls are charged: finished ones by their postings, the rest at the estimate. */
+export function firstCrawlRows(done: number, postings: number, pending: number): number {
+  return (
+    postings * CRAWL.firstCrawlRowsPerPosting +
+    done * 2 + // company and run rows
+    pending * CRAWL.firstCrawlRowsEstimate
+  );
+}
+
 /**
  * How many never-crawled companies this run may start, given today's first crawls so far: `done` finished
  * ones holding `postings` open postings, and `pending` dispatched but not finished (or failed). Limited by the
  * day's row budget, the per-day board cap and the per-run cap.
  */
 export function firstCrawlQuota(done: number, postings: number, pending: number): number {
-  const rows =
-    postings * CRAWL.firstCrawlRowsPerPosting +
-    done * 2 + // company and run rows
-    pending * CRAWL.firstCrawlRowsEstimate;
+  const rows = firstCrawlRows(done, postings, pending);
   const byRows = Math.floor(
     (CRAWL.firstCrawlRowBudgetPerDay - rows) / CRAWL.firstCrawlRowsEstimate,
   );
@@ -53,11 +60,21 @@ async function dispatch(env: Env, at: Date): Promise<DispatchResult> {
   const today = await env.DB.prepare(
     `SELECT COALESCE(SUM(CASE WHEN first_ok_at >= ?1 THEN 1 ELSE 0 END), 0) AS done,
             COALESCE(SUM(CASE WHEN first_ok_at >= ?1 THEN open_count ELSE 0 END), 0) AS postings,
-            COALESCE(SUM(CASE WHEN first_ok_at IS NULL AND last_dispatched_at >= ?1 THEN 1 ELSE 0 END), 0) AS pending
+            COALESCE(SUM(CASE WHEN first_ok_at IS NULL AND last_dispatched_at >= ?1 THEN 1 ELSE 0 END), 0) AS pending,
+            COALESCE(SUM(CASE WHEN first_ok_at IS NULL AND retired_at IS NULL AND last_status IS NULL
+                         THEN 1 ELSE 0 END), 0) AS waiting
      FROM companies`,
   )
     .bind(dayStart)
-    .first<{ done: number; postings: number; pending: number }>();
+    .first<{ done: number; postings: number; pending: number; waiting: number }>();
+  await setPayBudget(
+    env.DB,
+    nowIso.slice(0, 10),
+    payRowCap(
+      firstCrawlRows(today?.done ?? 0, today?.postings ?? 0, today?.pending ?? 0),
+      (today?.waiting ?? 0) > 0,
+    ),
+  );
   const firstQuota = firstCrawlQuota(today?.done ?? 0, today?.postings ?? 0, today?.pending ?? 0);
   const order = "ORDER BY last_dispatched_at IS NOT NULL, last_dispatched_at, id LIMIT ?";
   const fresh = firstQuota

@@ -3,6 +3,7 @@ import { CRAWL, CrawlMessageSchema } from "@tlda/shared";
 import type { Env } from "../env";
 import { now } from "../lib/clock";
 import { COMPANY_COLUMNS, crawlCompany, type CompanyRow, type CrawlDeps } from "./crawl";
+import { runPayRound } from "./pay";
 
 export type ConsumerDeps = Partial<Omit<CrawlDeps, "db">>;
 
@@ -25,28 +26,31 @@ export async function handleCrawlBatch(
         message.ack();
         continue;
       }
-      const result = await crawlCompany(
-        {
-          db: env.DB,
-          fetch: deps.fetch ?? ((input, init) => fetch(input, init)),
-          now: deps.now ?? now,
-          baseUrl: deps.baseUrl ?? env.ATS_BASE_URL_OVERRIDE,
-          signal: deps.signal ?? (() => AbortSignal.timeout(CRAWL.fetchTimeoutMs)),
-          maxBytes: deps.maxBytes,
-          maxJobs: deps.maxJobs,
-          chunkJobs: deps.chunkJobs,
-          enqueue: deps.enqueue ?? ((m) => env.CRAWL_QUEUE.send(m)),
-          detailBudget: deps.detailBudget,
-          detailConcurrency: deps.detailConcurrency,
-        },
-        company,
-        parsed.data.runId,
-        {
-          finalAttempt: message.attempts > CRAWL.maxRetries,
-          after: parsed.data.after,
-          chunk: parsed.data.chunk,
-        },
-      );
+      const crawl: CrawlDeps = {
+        db: env.DB,
+        fetch: deps.fetch ?? ((input, init) => fetch(input, init)),
+        now: deps.now ?? now,
+        baseUrl: deps.baseUrl ?? env.ATS_BASE_URL_OVERRIDE,
+        signal: deps.signal ?? (() => AbortSignal.timeout(CRAWL.fetchTimeoutMs)),
+        maxBytes: deps.maxBytes,
+        maxJobs: deps.maxJobs,
+        chunkJobs: deps.chunkJobs,
+        enqueue: deps.enqueue ?? ((m) => env.CRAWL_QUEUE.send(m)),
+        detailBudget: deps.detailBudget,
+        detailConcurrency: deps.detailConcurrency,
+        textChars: deps.textChars,
+      };
+      if (parsed.data.pay !== undefined) {
+        // Never retried: what a round leaves unchecked is picked up after the board's next daily crawl.
+        await runPayRound(crawl, company, parsed.data.runId, parsed.data.pay);
+        message.ack();
+        continue;
+      }
+      const result = await crawlCompany(crawl, company, parsed.data.runId, {
+        finalAttempt: message.attempts > CRAWL.maxRetries,
+        after: parsed.data.after,
+        chunk: parsed.data.chunk,
+      });
       if (result.retry) message.retry({ delaySeconds: CRAWL.retryDelaySeconds });
       else message.ack();
     } catch {

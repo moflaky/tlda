@@ -55,8 +55,13 @@ export interface FetchedJob {
    * null: the list carries pay fields but this posting has none structured.
    */
   salary: SalaryFields | null | undefined;
-  /** Text to run the pay parser over. Only read for postings we have not stored yet. */
+  /** Text to run the pay parser over. Read once per posting, never stored. */
   salaryText: string | null;
+  /**
+   * Lever's bulleted sections that mention a currency, still HTML. Converting HTML is the costly part, so it is
+   * done only when the posting's pay is actually read (`payText`), never on every crawl.
+   */
+  salaryHtml?: string[];
 }
 
 export type ListResult =

@@ -110,7 +110,7 @@ function CompanyView({ d }: { d: CompanyDetail }) {
             {company.last_ok_at && <> · Last checked {fmtDate(company.last_ok_at)}</>}
             {" · "}
             <a href={d.feed_url}>
-              Follow (Atom)
+              RSS feed
               <span className="sr-only"> for {company.name}</span>
             </a>
           </>

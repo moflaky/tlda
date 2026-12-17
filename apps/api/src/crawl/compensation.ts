@@ -99,6 +99,17 @@ export function ashbyPay(compensation: unknown): SalaryFields | null {
   return null;
 }
 
+/** The text pay is read from: the description, plus Lever's currency sections converted only now. */
+export function payText(job: { salaryText: string | null; salaryHtml?: string[] }): string | null {
+  const html = job.salaryHtml?.length ? job.salaryHtml.map(htmlToText).join("\n") : "";
+  const all = [job.salaryText, html].filter(Boolean).join("\n");
+  return all || null;
+}
+
+/** Characters a posting's pay text costs to read, counted before converting anything. */
+export const payTextSize = (job: { salaryText: string | null; salaryHtml?: string[] }): number =>
+  (job.salaryText?.length ?? 0) + (job.salaryHtml ?? []).reduce((n, h) => n + h.length, 0);
+
 /** Rules-based fallback over description text (read in memory, never stored). */
 export function textPay(text: string | null): SalaryFields {
   if (!text) return NO_SALARY;
@@ -115,6 +126,8 @@ const ENTITIES: Record<string, string> = {
   quot: '"',
   apos: "'",
   nbsp: " ",
+  euro: "€",
+  pound: "£",
   ndash: "–",
   mdash: "—",
 };

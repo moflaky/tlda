@@ -96,6 +96,7 @@ test.describe("home", () => {
     const meta = page.locator("p.meta");
     await expect(meta).toContainText("4,210 open jobs");
     await expect(meta).toContainText("120 companies");
+    await expect(meta).toContainText("as of Dec 12");
     await expect(meta).toContainText("each board checked daily");
   });
 
@@ -281,7 +282,7 @@ test.describe("company", () => {
     await expect(pay).toContainText("$155K");
 
     // Feed.
-    await expect(page.getByRole("link", { name: /Follow \(Atom\)/ })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: /RSS feed/ })).toHaveAttribute(
       "href",
       "/v1/feeds/companies/acme-robotics.atom",
     );

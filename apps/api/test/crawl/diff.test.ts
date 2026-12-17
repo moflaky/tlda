@@ -52,7 +52,7 @@ function rowFor(j: FetchedJob, over: Partial<ExistingPosting> = {}): ExistingPos
     salary_currency: null,
     salary_period: null,
     salary_source: "none",
-    detail_status: "n/a",
+    detail_status: "done", // its description was read at insert
     change_hash: "",
     missing_since: null,
     closed_at: null,
@@ -502,20 +502,76 @@ describe("salary merge", () => {
     expect(none.inserts[0]).toMatchObject({ salary_source: "none", salary_min: null });
   });
 
-  it("is not re-parsed for stored postings (text only matters for new ones)", () => {
+  const unpaid = (over: Partial<ExistingPosting> = {}) => {
     const r = stored({
       salary_source: "none",
       salary_min: null,
       salary_max: null,
       salary_currency: null,
       salary_period: null,
+      ...over,
     });
     r.change_hash = changeHash(r);
-    const d = diff(
-      [r],
-      [job({ id: "a1", salary: null, salaryText: "$100,000 - $120,000 per year" })],
-    );
-    expect(d.updates).toEqual([]);
+    return r;
+  };
+  const paid = job({ id: "a1", salary: null, salaryText: "$100,000 - $120,000 per year" });
+
+  it("reads the description once for rows stored before descriptions were read, without an edit", () => {
+    const d = diff([unpaid({ detail_status: "n/a" })], [paid]);
+    expect(d.updates[0]).toMatchObject({
+      salary_min: 10_000_000,
+      salary_source: "parsed",
+      detail_status: "done",
+    });
+    expect(d.events).toEqual([]);
+    expect(d.stats).toMatchObject({ enriched: 1, edited: 0 });
+    // nothing found is recorded too, so it is read once and not on every crawl
+    const none = diff([unpaid({ detail_status: "n/a" })], [{ ...paid, salaryText: "Great perks" }]);
+    expect(none.updates[0]).toMatchObject({ salary_min: null, detail_status: "done" });
+    expect(none.events).toEqual([]);
+  });
+
+  it("past the text budget a new posting is pending, and an older row is left alone", () => {
+    const long = "x".repeat(60);
+    const d = diffBoard({
+      existing: [unpaid({ detail_status: "n/a" })],
+      fetched: [
+        job({ id: "n1", salary: null, salaryText: long }),
+        job({ id: "n2", salary: null, salaryText: long }),
+        paid,
+      ],
+      now: NOW,
+      baselineCrawl: false,
+      ats: "ashby",
+      textChars: 100,
+    });
+    expect(d.inserts.map((i) => i.detail_status)).toEqual(["done", "pending"]);
+    expect(d.updates.map((u) => u.detail_status)).toEqual(["done"]); // 60 + 28 characters still fit
+    const tight = diffBoard({
+      existing: [unpaid({ detail_status: "n/a" })],
+      fetched: [job({ id: "n1", salary: null, salaryText: long }), paid],
+      now: NOW,
+      baselineCrawl: false,
+      ats: "ashby",
+      textChars: 70,
+    });
+    expect(tight.updates).toEqual([]);
+  });
+
+  it("a pay field filled in later is still an edit by the company", () => {
+    const pay = {
+      min: 1e7,
+      max: 2e7,
+      currency: "USD",
+      period: "year",
+      source: "structured",
+    } as const;
+    const d = diff([unpaid({ detail_status: "n/a" })], [job({ id: "a1", salary: pay })]);
+    expect(d.events.map((e) => e.kind)).toEqual(["edited"]);
+  });
+
+  it("is not re-parsed once its description was read", () => {
+    expect(diff([unpaid({ detail_status: "done" })], [paid]).updates).toEqual([]);
   });
 });
 

@@ -281,3 +281,40 @@ Steady-state add: about 1 row per new posting and 1 per closed posting, a few hu
 inventory. Applying the migration to a database that already has postings builds both indexes once (one row per
 matching posting) and rebuilds `market_daily` (copy of a few thousand rows); run it in a quiet hour.
 Retired companies are not filtered out of the recent feed (a filter would break the LIMIT seek).
+
+## Pay rounds and the corrected row budget (2026-12-17)
+
+The bootstrap day of 2026-12-15 UTC came in at about the 100,000 rows-written limit. A first crawl writes **4 rows per
+posting** at most (the row and three indexes: company + ATS id, company + closed_at, open start), but the budget charged 3.
+
+| Constant | Was | Now | Why |
+|---|---|---|---|
+| `firstCrawlRowsPerPosting` | 3 | 4 | the row and 3 indexes (3 when the ATS gives no publish date). Production insert statements on 2026-12-16 wrote about 3.3 per posting, so 4 errs on the safe side. Local D1 does not report rows written. |
+| `firstCrawlRowsEstimate` | 240 | 322 | 80 postings x 4 + company and run rows |
+| `payRowsPerDay` | - | 30,000 | pay rounds, one row per posting checked |
+| `firstCrawlAndPayRowsPerDay` | - | 60,000 | both together; first crawls keep their full 55,000 while any company waits |
+| `payTextChars` | - | 200,000 | description characters read per invocation, about 3-4 ms (Node, 15-20 ms per million) |
+
+**Pay rounds.** A daily crawl checks pay on 30 Greenhouse postings, so a 741-posting board took about 25 days. A crawl
+that leaves pay unchecked now queues a message that only checks pay (30 more detail calls, or the next 200,000
+characters of Ashby / Lever descriptions) and chains until the board is done. A 429, 5xx or timeout ends the chain
+until the next daily crawl. Rows are reserved from `meta.pay_budget` before a message is queued; the hourly dispatch
+sets the day's cap: 5,000 while a company waits for its first crawl, otherwise up to 30,000. Every message reserves a
+full round (31 rows) whatever it ends up checking, so the cap also bounds messages: at most about 970 a day.
+
+| Rows written, worst day | Bootstrap | After |
+|---|---|---|
+| First crawls | 55,000 | 0 |
+| Pay rounds | 5,000 | 30,000 |
+| Pay checked inside daily crawls | 12,000 | 12,000 |
+| Opens, edits, closes, company and run rows | 10,000 | 10,000 |
+| Rollups and feeds | 1,100 | 1,100 |
+| Older Ashby / Lever postings read once (deploy day only) | 8,000 | 0 |
+| **Total of 100,000** | **91,100** | **53,100** |
+
+The older Ashby and Lever rows are those stored without pay before descriptions were read: one row each as they are
+marked `done`, an estimated 6,000 to 8,000 in all, spread over the first day after the deploy. Lever's bulleted sections
+are kept as HTML and converted only when a posting's pay is read (at most 3 sections of 20,000 characters).
+
+Queue: at most about 1,000 pay messages (3,000 operations) on top of about 4,300: 7,300 of 10,000. Each Greenhouse
+round is 30 external subrequests of 50. Each round reads its company's open postings, so about 0.4 M rows a day at most.

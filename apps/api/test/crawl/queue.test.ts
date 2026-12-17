@@ -47,11 +47,11 @@ describe("dispatchCount", () => {
 
 describe("firstCrawlQuota", () => {
   it("is the row budget over the per-crawl estimate, capped per run and per day", () => {
-    expect(firstCrawlQuota(0, 0, 0)).toBe(CRAWL.maxFirstCrawlsPerRun); // 55,000 / 240 = 229, run cap 60
-    // 80 done with 80 postings each: 80 x (240 + 2) = 19,360 rows; (55,000 - 19,360) / 240 = 148
+    expect(firstCrawlQuota(0, 0, 0)).toBe(CRAWL.maxFirstCrawlsPerRun); // 55,000 / 322 = 170, run cap 60
+    // 80 done with 80 postings each: 80 x (320 + 2) = 25,760 rows; (55,000 - 25,760) / 322 = 90
     expect(firstCrawlQuota(80, 6400, 0)).toBe(CRAWL.maxFirstCrawlsPerRun);
-    expect(firstCrawlQuota(200, 16_000, 0)).toBe(Math.floor((55_000 - 48_400) / 240)); // 27
-    expect(firstCrawlQuota(0, 0, 229)).toBe(0); // 229 x 240 = 54,960
+    expect(firstCrawlQuota(160, 12_800, 0)).toBe(Math.floor((55_000 - 51_520) / 322)); // 10
+    expect(firstCrawlQuota(0, 0, 170)).toBe(0); // 170 x 322 = 54,740
     expect(firstCrawlQuota(300, 0, 0)).toBe(0); // the per-day board cap
     expect(firstCrawlQuota(1, 60_000, 0)).toBe(0); // never negative
   });
@@ -135,17 +135,17 @@ describe("dispatch cron", () => {
   it("stops first crawls when the day's row budget is spent, counting finished boards by postings", async () => {
     await addCompanies(60, false);
     const day = "2026-12-10";
-    // 18 first crawls done today with 1,000 postings each: 18 x (3,000 + 2) = 54,036 of the 55,000 rows
+    // 18 first crawls done today with 750 postings each: 18 x (3,000 + 2) = 54,036 of the 55,000 rows
     await db.exec(
-      `UPDATE companies SET first_ok_at = '${day}T01:00:00.000Z', last_dispatched_at = '${day}T01:00:00.000Z', open_count = 1000 WHERE id <= 18`,
+      `UPDATE companies SET first_ok_at = '${day}T01:00:00.000Z', last_dispatched_at = '${day}T01:00:00.000Z', open_count = 750 WHERE id <= 18`,
     );
     const q = fakeQueue();
     await runDispatchCron(testEnv(db, { CRAWL_QUEUE: q.queue }), new Date(`${day}T05:05:00.000Z`));
-    // (55,000 - 54,036) / 240 = 4 more first crawls; no crawled company is left to fill N (all 18 are today's)
+    // (55,000 - 54,036) / 322 = 2 more first crawls; no crawled company is left to fill N (all 18 are today's)
     const first = q.sent.map((m) => m.companyId).filter((id) => id > 18);
-    expect(first).toEqual([19, 20, 21, 22]);
+    expect(first).toEqual([19, 20]);
 
-    // the same hour again: those 4 are in flight and charged at the 240-row estimate, so none more
+    // the same hour again: those 2 are in flight and charged at the 322-row estimate, so none more
     const q2 = fakeQueue();
     await runDispatchCron(testEnv(db, { CRAWL_QUEUE: q2.queue }), new Date(`${day}T06:05:00.000Z`));
     expect(q2.sent.map((m) => m.companyId).filter((id) => id > 18)).toEqual([]);

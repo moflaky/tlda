@@ -21,6 +21,18 @@ describe("CRAWL", () => {
       CRAWL.maxFirstCrawlsPerRun,
     );
   });
+  it("sizes pay rounds so a bootstrap day stays under 100,000 rows and the queue under 10,000 operations", () => {
+    // pay inside daily crawls, edits and closes, rollups, and once the older Ashby / Lever rows read
+    const elsewhere = 12_000 + 10_000 + 1_000 + 8_000;
+    expect(CRAWL.firstCrawlAndPayRowsPerDay + elsewhere).toBeLessThanOrEqual(92_000);
+    expect(CRAWL.firstCrawlRowBudgetPerDay).toBeLessThan(CRAWL.firstCrawlAndPayRowsPerDay);
+    expect(CRAWL.payPostingsPerRound).toBe(CRAWL.detailFetchesPerRun);
+    // every round reserves a full round's rows, so the cap bounds the messages: 3 queue operations each
+    expect((CRAWL.payRowsPerDay / (CRAWL.payPostingsPerRound + 1)) * 3 + 4_300).toBeLessThan(8_000);
+    expect(CRAWL.maxPayRounds * CRAWL.payPostingsPerRound).toBeGreaterThanOrEqual(
+      CRAWL.maxBoardJobs,
+    );
+  });
 });
 
 describe("CrawlMessageSchema", () => {
