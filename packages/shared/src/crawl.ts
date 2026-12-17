@@ -40,20 +40,45 @@ export const CRAWL = {
   retryDelaySeconds: 600,
   /**
    * First crawls (companies never crawled successfully) are limited per UTC day by rows written, not boards.
-   * Budget 55,000 of the 100,000 rows/day D1 limit: the rest is 12k Greenhouse pay enrichment of those first
-   * boards, about 10k steady-state edits and closes at 1,000 boards, about 1k rollups and feeds, and 20% headroom.
+   * Budget 55,000 of the 100,000 rows/day D1 limit: the rest is 5k pay rounds (below), about 12k pay checked inside
+   * the daily crawls, about 10k steady-state edits and closes at 1,000 boards, about 1k rollups and feeds, and on
+   * the deploy day 8k of older Ashby / Lever postings read once: 91k.
    */
   firstCrawlRowBudgetPerDay: 55_000,
-  /** Measured mean rows written by a first crawl: about 80 postings x 3 rows + company and run rows. */
-  firstCrawlRowsEstimate: 240,
-  /** Rows written per posting on a finished first crawl, used to charge the budget from `open_count`. */
-  firstCrawlRowsPerPosting: 3,
-  /** Hard cap on first crawls per UTC day whatever the row estimate says (55,000 / 240 = 229 typical). */
+  /** Estimated rows written by a first crawl: about 80 postings x 4 rows + company and run rows. */
+  firstCrawlRowsEstimate: 322,
+  /**
+   * Rows written per posting on a finished first crawl, used to charge the budget from `open_count`: the row and
+   * three indexes (company + ATS id, company + closed_at, open start). It was 3 until 2026-12-17, which let a
+   * bootstrap day reach the 100,000 limit.
+   */
+  firstCrawlRowsPerPosting: 4,
+  /** Hard cap on first crawls per UTC day whatever the row estimate says (55,000 / 322 = 170 at the estimate). */
   maxFirstCrawlsPerDay: 300,
   /** At most this many first crawls per dispatch run, so a day's budget is spread over several hours. */
   maxFirstCrawlsPerRun: 60,
   /** Hours over which one full pass over all active companies is spread (N = ceil(active / this)). */
   passHours: 24,
+  /**
+   * Pay rounds: extra messages that check pay on a board the daily crawl could not finish (30 Greenhouse detail
+   * calls, or `payTextChars` of Ashby / Lever descriptions, per message). At most this many rows per UTC day, so at
+   * most about 1,000 messages (3,000 of the 10,000 queue operations).
+   */
+  payRowsPerDay: 30_000,
+  /**
+   * First crawls and pay rounds together. First crawls come first: while any company waits for its first crawl,
+   * their full budget is held back and pay rounds get the remaining 5,000.
+   */
+  firstCrawlAndPayRowsPerDay: 60_000,
+  /** Postings settled per round at most: what a round reserves from the budget. Equals `detailFetchesPerRun`. */
+  payPostingsPerRound: 30,
+  /** Rounds in a row for one board: covers `maxBoardJobs` at 30 a round, and stops a chain that cannot finish. */
+  maxPayRounds: 40,
+  /**
+   * Description characters read for pay per queue invocation (Ashby, Lever). Reading costs about 15-20 ms per
+   * million characters (Node), so this is about 3-4 ms of the 10 ms of CPU; the list parse takes the rest.
+   */
+  payTextChars: 200_000,
 } as const;
 
 /** One queue message = one board crawl, or one chunk of a big board's crawl (`after`). */
@@ -67,6 +92,8 @@ export const CrawlMessageSchema = z.object({
   after: z.string().min(1).optional(),
   /** Chunk index (0-based), for logs and the run notes. */
   chunk: z.number().int().min(0).optional(),
+  /** A pay round (1 = the first): check pay only, change nothing else about the board or the run. */
+  pay: z.number().int().min(1).optional(),
 });
 export type CrawlMessage = z.infer<typeof CrawlMessageSchema>;
 

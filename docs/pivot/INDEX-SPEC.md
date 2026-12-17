@@ -110,7 +110,7 @@ PR #2 site shell. Pages:
 - `/` Market pulse: opened/closed this week, longest-open roles, companies hiring or freezing, % of
   postings in pay-transparency states that list a range, search box.
 - `/company/:slug` open roles with days open and repost marks, hiring trend chart, salary ranges by role,
-  Atom feed link.
+  feed link (labelled "RSS feed"; the file is Atom).
 - `/posting/:id` timeline (first seen, edits, reposts, closed) and a link to the real posting.
 - `/explore` role × city filters, median range and trend.
 - `/about` method: sources, how "closed" and "reposted" are decided, limits of the data. `/privacy`,

@@ -127,7 +127,10 @@ describe("Lever board, day by day (recorded fixture)", () => {
     expect(structured.length).toBeGreaterThan(0);
     expect(structured[0]).toMatchObject({ salary_currency: "USD", salary_period: "year" });
     expect(rows.every((r) => Number.isInteger(r.salary_min ?? 0))).toBe(true);
-    expect(rows.every((r) => r.detail_status === "n/a")).toBe(true);
+    // "done" once the description was read; "n/a" when the pay field made reading it unnecessary
+    for (const r of rows) {
+      expect(r.detail_status).toBe(r.salary_source === "structured" ? "n/a" : "done");
+    }
   });
 
   it("an unchanged re-crawl writes only the company row and the run counter", async () => {

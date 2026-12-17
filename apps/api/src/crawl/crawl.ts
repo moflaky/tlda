@@ -1,7 +1,8 @@
 /** One board crawl: fetch -> parse -> diff -> one `db.batch()` -> company and run counters. */
 import { CRAWL, type AtsProvider, type CompanyCrawlStatus, type CrawlMessage } from "@tlda/shared";
 import { fetchBoardList, fetchGreenhouseDetail } from "./ats";
-import { diffBoard, pendingDetailCandidates, type DetailOutcome } from "./diff";
+import { diffBoard, payUnread, pendingDetailCandidates, type DetailOutcome } from "./diff";
+import { queuePayRound } from "./pay";
 import type { Fetcher } from "./types";
 import { loadExisting, loadOldClosed, loadSwapped, postingStatements, runBatch } from "./writer";
 
@@ -37,6 +38,8 @@ export interface CrawlDeps {
   enqueue?: ((msg: CrawlMessage) => Promise<unknown>) | undefined;
   detailBudget?: number | undefined;
   detailConcurrency?: number | undefined;
+  /** Description characters read for pay per run (tests); defaults to CRAWL.payTextChars. */
+  textChars?: number | undefined;
 }
 
 export interface CrawlStats {
@@ -103,7 +106,7 @@ function runStatement(
 }
 
 /** Run `fn` over `items` with at most `limit` in flight. */
-async function pool<T>(
+export async function pool<T>(
   items: T[],
   limit: number,
   fn: (item: T) => Promise<boolean>,
@@ -239,6 +242,7 @@ export async function crawlCompany(
 
     // Greenhouse pay: details for new and still-pending postings, within the per-run budget.
     const details = new Map<string, DetailOutcome>();
+    let backedOff = false;
     if (company.ats === "greenhouse") {
       const budget = deps.detailBudget ?? CRAWL.detailFetchesPerRun;
       const todo = pendingDetailCandidates(existing, list.jobs, budget);
@@ -247,7 +251,8 @@ export async function crawlCompany(
         const r = await fetchGreenhouseDetail(company.board_token, job.id, ctx);
         if (r.status === "ok") details.set(job.id, r.salary);
         else if (r.status === "gone") details.set(job.id, "n/a");
-        return !(r.status === "error" && r.retryable); // back off for this run on 429 / 5xx / timeout
+        if (r.status === "error" && r.retryable) backedOff = true;
+        return !backedOff; // back off for this run on 429 / 5xx / timeout
       });
     }
 
@@ -272,6 +277,7 @@ export async function crawlCompany(
       now,
       baselineCrawl: company.first_ok_at === null,
       ats: company.ats,
+      ...(deps.textChars ? { textChars: deps.textChars } : {}),
       ...(chunkInput ?? {}),
     });
     stats.parseDiffMs = list.parseMs + (performance.now() - t0);
@@ -306,7 +312,22 @@ export async function crawlCompany(
       return result;
     }
 
-    return await finish(
+    // Pay still to check on this board: stored rows (earlier chunks included) and this run's, less what it settled.
+    const settled = new Set(
+      diff.updates.filter((u) => u.detail_status !== "pending").map((u) => u.id),
+    );
+    const onBoard = new Set(list.allIds);
+    const payLeft =
+      diff.inserts.filter((i) => i.detail_status === "pending").length +
+      existing.filter(
+        (r) =>
+          r.closed_at === null &&
+          onBoard.has(r.ats_job_id) &&
+          payUnread(r, company.ats) &&
+          !settled.has(r.id),
+      ).length;
+
+    const result = await finish(
       "ok",
       db
         .prepare(
@@ -323,6 +344,10 @@ export async function crawlCompany(
       },
       statements,
     );
+    if (payLeft > 0 && !backedOff) {
+      await queuePayRound(deps, { companyId: company.id, runId }, 1, payLeft);
+    }
+    return result;
   } catch {
     // D1 or an unexpected bug: treat as a retryable failure; never throw out of a queue consumer.
     if (!opts.finalAttempt) return { status: "error", retry: true, stats };

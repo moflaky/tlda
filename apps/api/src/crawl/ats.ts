@@ -71,6 +71,22 @@ function parseGreenhouse(body: unknown, board: Board): FetchedJob[] | null {
   return out;
 }
 
+/** Lever keeps bulleted sections ("Compensation: ...") apart from the description, as HTML. */
+const LIST_CURRENCY = /[$€£]|&(?:euro|pound|#36);|\b(?:USD|CAD|GBP|EUR|AUD|NZD|CHF)\b/;
+/** At most this many sections of at most this many characters: bounds the work for one posting. */
+const LIST_MAX = 3;
+const LIST_CHARS = 20_000;
+function leverLists(lists: unknown): string[] {
+  if (!Array.isArray(lists)) return [];
+  const out: string[] = [];
+  for (const l of lists) {
+    const html = isObj(l) ? str(l.content) : null;
+    if (html && LIST_CURRENCY.test(html)) out.push(html.slice(0, LIST_CHARS));
+    if (out.length === LIST_MAX) break;
+  }
+  return out;
+}
+
 function parseLever(body: unknown, board: Board): FetchedJob[] | null {
   if (!Array.isArray(body)) return null;
   const out: FetchedJob[] = [];
@@ -100,6 +116,7 @@ function parseLever(body: unknown, board: Board): FetchedJob[] | null {
       remoteHint: j.workplaceType === "remote" ? true : null,
       salary: structured,
       salaryText: text || null,
+      ...(structured ? {} : { salaryHtml: leverLists(j.lists) }),
     });
   }
   return out;
@@ -113,6 +130,7 @@ function parseAshby(body: unknown, board: Board): FetchedJob[] | null {
     const id = idOf(j.id);
     const title = str(j.title);
     if (!id || !title) continue;
+    const structured = ashbyPay(j.compensation);
     out.push({
       id,
       title,
@@ -122,8 +140,9 @@ function parseAshby(body: unknown, board: Board): FetchedJob[] | null {
       url: str(j.jobUrl) ?? `${boardUrl(board)}/${id}`,
       postedAt: isoOf(j.publishedAt),
       remoteHint: j.workplaceType === "Remote" ? true : null,
-      salary: ashbyPay(j.compensation),
-      salaryText: null,
+      salary: structured,
+      // Many boards leave the pay field empty and write the range in the description.
+      salaryText: structured ? null : str(j.descriptionPlain),
     });
   }
   return out;

@@ -11,7 +11,7 @@ import {
   type PostingEventKind,
   type RoleFamily,
 } from "@tlda/shared";
-import { textPay } from "./compensation";
+import { payText, payTextSize, textPay } from "./compensation";
 import { NO_SALARY, type FetchedJob, type SalaryFields } from "./types";
 
 const DAY_MS = 86_400_000;
@@ -139,6 +139,8 @@ export interface DiffInput {
   final?: boolean;
   /** Open postings an earlier chunk of this crawl already linked a repost to (`repost_of_id` points at them). */
   swapped?: ReadonlySet<number>;
+  /** Description characters this run may read for pay (Ashby, Lever). Default CRAWL.payTextChars. */
+  textChars?: number;
 }
 
 /* ───────────── hashing (sync: the crawl has a 10 ms CPU budget) ───────────── */
@@ -190,6 +192,30 @@ export function changeHash(t: Tracked): string {
 
 /* ───────────── helpers ───────────── */
 
+/**
+ * True when a stored posting's pay is still to be looked up.
+ * Greenhouse: `pending` until its detail call. Ashby and Lever: `pending` when a run had no room to read the
+ * description, and `n/a` without pay for rows stored before descriptions were read (they become `done`).
+ */
+export function payUnread(
+  row: Pick<ExistingPosting, "detail_status" | "salary_source">,
+  ats: DiffInput["ats"],
+): boolean {
+  if (row.detail_status === "pending") return true;
+  return ats !== "greenhouse" && row.detail_status === "n/a" && row.salary_source === "none";
+}
+
+/** Room left for reading descriptions in one run. The first read is always allowed, however long the text. */
+export class TextBudget {
+  private used = 0;
+  constructor(private readonly max: number = CRAWL.payTextChars) {}
+  take(chars: number): boolean {
+    if (this.used > 0 && this.used + chars > this.max) return false;
+    this.used += chars;
+    return true;
+  }
+}
+
 /** Which postings need a Greenhouse detail call: new ids and stored postings still `pending`. Newest first. */
 export function pendingDetailCandidates(
   existing: readonly ExistingPosting[],
@@ -210,6 +236,7 @@ function salaryFor(
   job: FetchedJob,
   row: ExistingPosting | undefined,
   detail: DetailOutcome | undefined,
+  text: TextBudget,
 ): { s: SalaryFields; detailStatus: "pending" | "done" | "n/a" } {
   const fromRow = (): SalaryFields =>
     row
@@ -222,14 +249,20 @@ function salaryFor(
         }
       : NO_SALARY;
 
-  if (job.salary) return { s: job.salary, detailStatus: row?.detail_status ?? "n/a" };
+  if (job.salary) {
+    return { s: job.salary, detailStatus: row?.detail_status === "done" ? "done" : "n/a" };
+  }
   if (job.salary === null) {
-    // The list carries pay fields and this posting has no structured pay.
-    if (row) {
-      const cur = fromRow();
-      return { s: cur.source === "structured" ? NO_SALARY : cur, detailStatus: row.detail_status };
-    }
-    return { s: textFromJob(job), detailStatus: "n/a" };
+    // The list carries pay fields and this posting has no structured pay: read its description, once.
+    const read = !row || row.salary_source === "structured" || payUnread(row, "ashby");
+    if (!read) return { s: fromRow(), detailStatus: row.detail_status };
+    const size = payTextSize(job);
+    if (size === 0) return { s: NO_SALARY, detailStatus: "done" };
+    if (text.take(size)) return { s: textPay(payText(job)), detailStatus: "done" };
+    // No room left in this run: say "not checked yet" rather than "no pay". A row stored before descriptions were
+    // read keeps its `n/a` (no write); a later run or a pay round reads it.
+    const keep = row && row.salary_source !== "structured";
+    return { s: NO_SALARY, detailStatus: keep ? row.detail_status : "pending" };
   }
   // undefined: Greenhouse. Pay arrives through the detail call.
   const pending = !row || row.detail_status === "pending";
@@ -239,10 +272,6 @@ function salaryFor(
       : { s: detail, detailStatus: "done" };
   }
   return { s: fromRow(), detailStatus: row ? row.detail_status : "pending" };
-}
-
-function textFromJob(job: FetchedJob): SalaryFields {
-  return textPay(job.salaryText);
 }
 
 interface Resolved {
@@ -256,8 +285,9 @@ function resolve(
   job: FetchedJob,
   row: ExistingPosting | undefined,
   detail: DetailOutcome | undefined,
+  text: TextBudget,
 ): Resolved {
-  const { s, detailStatus } = salaryFor(job, row, detail);
+  const { s, detailStatus } = salaryFor(job, row, detail, text);
   const hash = changeHash({
     title: job.title,
     department: job.department,
@@ -343,6 +373,7 @@ export function diffBoard(input: DiffInput): DiffResult {
   const nowIso = now.toISOString();
   const cutoff = now.getTime() - CRAWL.repostWindowDays * DAY_MS;
   const details = input.details ?? new Map<string, DetailOutcome>();
+  const text = new TextBudget(input.textChars);
 
   // One entry per ATS id, first wins.
   const fetched: FetchedJob[] = [];
@@ -415,7 +446,7 @@ export function diffBoard(input: DiffInput): DiffResult {
     const detail = details.get(job.id);
 
     if (!row) {
-      const f = buildFields(job, resolve(job, undefined, detail), memo);
+      const f = buildFields(job, resolve(job, undefined, detail, text), memo);
       const key = `${f.title_norm}\u0001${f.location_norm ?? ""}`;
       const swap = absentByKey.get(key)?.find((r) => !consumed.has(r.id)) ?? null;
       const closedMatch = swap
@@ -477,9 +508,12 @@ export function diffBoard(input: DiffInput): DiffResult {
       if (row.missing_since !== null) out.clearMissing.push(row.id);
     }
 
-    const res = resolve(job, row, detail);
-    const enriching = row.detail_status === "pending" && res.detailStatus !== "pending";
-    if (res.hash === row.change_hash && !enriching) continue; // unchanged: no write, nothing normalized
+    const res = resolve(job, row, detail, text);
+    // Pay looked up for the first time is not an edit by the company.
+    const enriching =
+      !job.salary && payUnread(row, input.ats) && res.detailStatus !== row.detail_status;
+    const statusChanged = res.detailStatus !== row.detail_status;
+    if (res.hash === row.change_hash && !statusChanged) continue; // unchanged: no write, nothing normalized
     const next = buildFields(job, res, memo);
     const edit = editDetail(row, next, !enriching);
     if (enriching) out.stats.enriched++;

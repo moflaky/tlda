@@ -136,3 +136,67 @@ describe("parseSalary: things that are not pay", () => {
     expect(parseSalary("€70.000 - €90.000 per year")).toBeNull();
   });
 });
+
+describe("pay found in real descriptions (2026-12-17)", () => {
+  const usd = (text: string) => {
+    const p = parseSalary(text);
+    return p && [p.min / 100, p.max / 100, p.currency, p.period];
+  };
+  it("a word like Equity on the next line does not disqualify a range", () => {
+    expect(usd("Base Salary: $130,000 - $155,000 \nEquity in the form of stock options")).toEqual([
+      130_000,
+      155_000,
+      "USD",
+      "year",
+    ]);
+    expect(usd("a $5,000 - $10,000 signing bonus")).toBeNull();
+  });
+  it("reads the period from earlier in the sentence", () => {
+    expect(usd("The monthly salary range for this position is $5,500 to $9,500.")).toEqual([
+      66_000,
+      114_000,
+      "USD",
+      "month",
+    ]);
+  });
+  it("reads a sign after the figure", () => {
+    expect(usd("The base salary range for this role is 103,000€ - 130,000€.")).toEqual([
+      103_000,
+      130_000,
+      "EUR",
+      "year",
+    ]);
+  });
+  it("a code before a bare dollar sign says whose dollars they are", () => {
+    expect(usd("at a CAD $30/hour contract rate")).toEqual([62_400, 62_400, "CAD", "hour"]);
+    expect(usd("USD $100,000 - $165,000")).toEqual([100_000, 165_000, "USD", "year"]);
+  });
+  it("reads an hourly range with the unit on each figure", () => {
+    expect(usd("Level 1-5: $23/hr-$26/hr")).toEqual([47_840, 54_080, "USD", "hour"]);
+    expect(usd("Wireman: $32/hr - $37hr.")).toEqual([66_560, 76_960, "USD", "hour"]);
+  });
+  it.each([
+    "consistently hitting quota (typically in the $300K–$750K range) sold through multi-stakeholder cycles",
+    "a portfolio of Enterprise customers, typically €20K–€100K ARR, handling renewals",
+    "a track record in the $50K-250K ACV range",
+    "closing $100K - $400K deals",
+    "Own a €300K annual budget covering field marketing",
+  ])("does not read a sales figure as pay: %s", (text) => {
+    expect(parseSalary(text)).toBeNull();
+  });
+  it("still reads pay that mentions a quota or OTE", () => {
+    expect(
+      usd("Quota-carrying role. Salary range is $220,500 - $231,600 OTE (50/50 split)"),
+    ).toEqual([220_500, 231_600, "USD", "year"]);
+    expect(usd("Base compensation range: $185,000 - $205,000 Equity is included")).toEqual([
+      185_000,
+      205_000,
+      "USD",
+      "year",
+    ]);
+  });
+  it("finds pay deep inside a long description", () => {
+    const filler = "We build things for people in Europe and beyond. ".repeat(400);
+    expect(usd(`${filler}Pay: $120k-$150k${filler}`)).toEqual([120_000, 150_000, "USD", "year"]);
+  });
+});

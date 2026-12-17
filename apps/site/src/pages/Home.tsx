@@ -35,6 +35,12 @@ export function Home() {
                   </span>
                 </>
               )}
+              {p.as_of && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>as of {fmtShortDate(p.as_of)}</span>
+                </>
+              )}
               <span aria-hidden="true">·</span>
               <span>each board checked daily</span>
             </>
