@@ -43,7 +43,7 @@ test.describe("live claims on home", () => {
       r.fulfill({ contentType: "application/json", body: JSON.stringify(body) }),
     );
     await page.goto("/");
-    await expect(page.locator("h1")).toContainText("Look up a company before you apply.");
+    await expect(page.locator("h1")).toHaveText("Know the job before you apply.");
     await expect(page.getByText("came down since Dec 11.")).toBeVisible();
     await expect(page.getByText("three months or longer")).toHaveCount(0);
   });
@@ -66,7 +66,7 @@ test.describe("leaderboards page", () => {
   test("five ranked lists with words, links and bars, one tab at a time", async ({ page }) => {
     await mockApi(page);
     await page.goto("/leaderboards");
-    await expect(page).toHaveTitle("Leaderboards · tl;da");
+    await expect(page).toHaveTitle("Companies · tl;da");
     await expect(page.locator("h1")).toHaveCount(1);
     await expect(page.getByText("Updated daily · Dec 12, 2026.")).toBeVisible();
     const longest = page.getByRole("region", { name: "Longest median time open" });
@@ -123,22 +123,22 @@ test.describe("leaderboards page", () => {
     await expect(page.getByText(/The first daily summary has not run/)).toBeVisible();
   });
 
-  test("nav has Leaderboards, Pay, Explore and Method in the header; the footer links the rest", async ({
+  test("nav has Pay check, Market, Companies and Method in the header; the footer links the rest", async ({
     page,
   }) => {
     await mockApi(page);
     await page.goto("/");
     const main = page.getByRole("navigation", { name: "Main" });
     const footer = page.getByRole("navigation", { name: "Footer" });
-    for (const name of ["Leaderboards", "Pay", "Explore", "Method"]) {
+    for (const name of ["Pay check", "Market", "Companies", "Method"]) {
       await expect(main.getByRole("link", { name })).toBeVisible();
     }
     for (const name of ["Method", "Privacy", "Terms", "GitHub"]) {
       await expect(footer.getByRole("link", { name })).toBeVisible();
     }
-    await main.getByRole("link", { name: "Leaderboards" }).click();
-    await expect(page.locator("h1")).toHaveText("Leaderboards");
-    await expect(main.getByRole("link", { name: "Leaderboards" })).toHaveAttribute(
+    await main.getByRole("link", { name: "Companies" }).click();
+    await expect(page.locator("h1")).toHaveText("Companies");
+    await expect(main.getByRole("link", { name: "Companies" })).toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -152,16 +152,16 @@ test.describe("pay page", () => {
     const log = await mockApi(page);
     await page.goto("/pay");
     await expect(page.locator("h1")).toHaveCount(1);
-    await expect(page.getByRole("heading", { name: "All roles" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "All roles", exact: true })).toBeVisible();
     await expect(page.getByText("From 1,280 posted ranges")).toBeVisible();
     await expect(page.getByText("48%").first()).toBeVisible();
     await expect(page.getByText("of those checked for pay list a range")).toBeVisible();
     await expect(page.getByText("25th percentile").locator("xpath=..")).toContainText("$125K");
 
     // Pickers are built from the options the API sent.
-    const role = page.getByLabel("Role", { exact: true });
+    const role = page.getByRole("group", { name: "Role" });
     const state = page.getByLabel("State", { exact: true });
-    await expect(role.locator("option")).toHaveText([
+    await expect(role.getByRole("button")).toHaveText([
       "All roles",
       "Data",
       "Design",
@@ -174,7 +174,7 @@ test.describe("pay page", () => {
       "Wyoming",
     ]);
 
-    await role.selectOption("software");
+    await role.getByRole("button", { name: "Software engineering" }).click();
     await expect(page).toHaveURL(`${ORIGIN}/pay?role=software`);
     await state.selectOption("TX");
     await expect(page).toHaveURL(`${ORIGIN}/pay?role=software&state=TX`);
@@ -187,10 +187,37 @@ test.describe("pay page", () => {
 
     // The address is the state: a reload keeps it, back goes to the earlier choice.
     await page.reload();
-    await expect(page.getByLabel("Role", { exact: true })).toHaveValue("software");
+    await expect(
+      page
+        .getByRole("group", { name: "Role" })
+        .getByRole("button", { name: "Software engineering" }),
+    ).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByLabel("State", { exact: true })).toHaveValue("TX");
     await page.goBack();
     await expect(page).toHaveURL(`${ORIGIN}/pay?role=software`);
+  });
+
+  test("the offer check places an offer on the range and says nothing until it is set", async ({
+    page,
+  }) => {
+    await mockApi(page);
+    await page.goto("/pay");
+    const verdict = page.locator("output.verdict");
+    await expect(verdict).toHaveText("");
+    await page.getByRole("textbox", { name: "Your offer, per year" }).fill("100");
+    await expect(verdict).toContainText("Below the middle half of posted ranges.");
+    await page.getByRole("textbox", { name: "Your offer, per year" }).fill("250k");
+    await expect(verdict).toContainText("Above the middle half of posted ranges.");
+    await page.getByRole("textbox", { name: "Your offer, per year" }).fill("160,000");
+    await expect(verdict).toContainText("Inside the middle half");
+    await expect(verdict).toContainText("That is at the middle.");
+    // The slider moves the same offer and works from the keyboard.
+    const slider = page.getByRole("slider", { name: "Your offer, per year" });
+    await slider.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("textbox", { name: "Your offer, per year" })).toHaveValue(
+      "161,000",
+    );
   });
 
   test("fewer than five posted ranges says so and shows no range", async ({ page }) => {

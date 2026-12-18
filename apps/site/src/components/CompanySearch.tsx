@@ -124,7 +124,7 @@ export function CompanySearch({ variant = "hero" }: { variant?: "hero" | "compac
   return (
     <div
       ref={root}
-      className={`relative w-full ${hero ? "" : "flex-1 max-w-[300px] max-md:max-w-none max-md:basis-full max-md:order-3"}`}
+      className="relative w-full"
       onBlur={(e) => {
         if (!root.current?.contains(e.relatedTarget as Node | null)) {
           setOpen(false);
@@ -144,8 +144,8 @@ export function CompanySearch({ variant = "hero" }: { variant?: "hero" | "compac
         <label htmlFor={inputId} className="sr-only">
           Search companies
         </label>
-        <div className={hero ? "search" : "mini"}>
-          <SearchIcon size={hero ? 18 : 15} />
+        <div className={hero ? "sbox" : "mini"}>
+          {!hero && <SearchIcon size={16} />}
           <input
             ref={input}
             id={inputId}
@@ -156,7 +156,7 @@ export function CompanySearch({ variant = "hero" }: { variant?: "hero" | "compac
             maxLength={60}
             autoComplete="off"
             spellCheck={false}
-            placeholder={hero ? "Company name, like Stripe" : "Search companies"}
+            placeholder={hero ? "Search a company" : "Search companies"}
             aria-keyshortcuts="/"
             aria-expanded={listOpen}
             aria-controls={listId}
@@ -171,9 +171,13 @@ export function CompanySearch({ variant = "hero" }: { variant?: "hero" | "compac
             onFocus={() => setOpen(true)}
             onKeyDown={onKeyDown}
           />
-          <kbd aria-hidden="true" className="hidden sm:inline-block">
-            /
-          </kbd>
+          {hero ? (
+            <button type="submit">Look up</button>
+          ) : (
+            <kbd aria-hidden="true" className="hidden sm:inline-block">
+              /
+            </kbd>
+          )}
         </div>
       </form>
 

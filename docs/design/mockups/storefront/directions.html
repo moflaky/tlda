@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tl;da whole-site directions</title>
+<meta name="claude:search" content="Three whole-site redesign directions for tl;da, a public job market index, with a design critique of the live site. Each direction is a working mockup with live numbers: a home page, a company page and a data page, in light and dark and at phone width. Front page is editorial, Storefront is retail, Freshness uses age colors as the brand.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Archivo:wdth,wght@100..125,400..900&family=Schibsted+Grotesk:wght@400;600;800&family=Geist:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(oklch(97.5% .004 90),oklch(16% .01 260));--ink:light-dark(oklch(20% .015 260),oklch(95% .005 90));--ink2:light-dark(oklch(43% .015 260),oklch(78% .01 260));--rule:light-dark(oklch(89% .008 90),oklch(30% .01 260));--card:light-dark(oklch(99.5% .002 90),oklch(20% .01 260));--acc:light-dark(oklch(50% .16 255),oklch(74% .13 255))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1180px;margin:0 auto;padding:0 20px}
+a{color:var(--acc)}:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+header{padding:48px 0 20px}
+h1{font:600 clamp(32px,4.6vw,50px)/1.05 Geist;letter-spacing:-.025em;margin:0;max-width:20ch}
+.lead{font-size:18px;color:var(--ink2);max-width:66ch;margin:14px 0 0}
+h2{font:600 24px/1.2 Geist;letter-spacing:-.01em;margin:0 0 14px}
+section{padding:36px 0;border-top:1px solid var(--rule)}
+.dirs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:900px){.dirs{grid-template-columns:1fr}}
+.dir{display:grid;grid-template-rows:auto 1fr auto;border:1px solid var(--rule);border-radius:18px;overflow:hidden;background:var(--card);text-decoration:none;color:inherit;transition:transform .3s cubic-bezier(.16,1,.3,1)}
+.dir:hover{transform:translateY(-4px)}
+.sw{height:210px;padding:22px;display:flex;flex-direction:column;justify-content:space-between}
+.sw b{font-size:44px;line-height:.95;letter-spacing:-.02em}
+.body{padding:18px 20px}
+.body h3{margin:0 0 6px;font:600 19px Geist}
+.body p{margin:0 0 10px;color:var(--ink2);font-size:15px}
+.body dl{margin:0;font-size:14px;display:grid;grid-template-columns:5.5em 1fr;gap:4px 10px}.body dt{color:var(--ink2)}.body dd{margin:0}
+.go{padding:14px 20px;border-top:1px solid var(--rule);font-weight:600;color:var(--acc)}
+.A{background:oklch(98.6% .007 85);color:oklch(20% .012 260)}.A b{font:400 64px/.9 "Instrument Serif",serif}.A b i{color:oklch(55% .2 28)}
+.B{background:oklch(71% .17 38);color:oklch(20% .03 35)}.B b{font:850 50px/.95 Archivo;font-stretch:120%;letter-spacing:-.03em}
+.C{background:oklch(15.5% .014 250);color:oklch(96% .006 230)}.C b{font:800 50px/.95 "Schibsted Grotesk";letter-spacing:-.03em}
+.waf{display:grid;grid-template-columns:repeat(24,1fr);gap:2px}.waf i{aspect-ratio:1;border-radius:1px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:500;color:var(--ink2);font-size:13px}
+.sc{font-family:ui-monospace,monospace;white-space:nowrap}
+.issues{display:grid;gap:12px;counter-reset:n}
+.issues div{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:14px 16px}
+.issues div::before{counter-increment:n;content:counter(n);grid-row:span 2;font:600 22px Geist;color:var(--ink2)}
+.issues b{font-weight:600}.issues span{color:var(--ink2);font-size:15px}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:1px 7px;border-radius:6px;margin-right:6px;background:light-dark(oklch(94% .04 30),oklch(30% .06 30));color:light-dark(oklch(48% .16 30),oklch(80% .12 30))}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px}@media(max-width:800px){.two{grid-template-columns:1fr}}
+ul{padding-left:1.1em;margin:0}li{margin:6px 0}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<header class="w">
+  <h1>Three ways to make tl;da look like a product</h1>
+  <p class="lead">A critique of the live site, then three whole-site directions. Each is a working mockup with live numbers from 17 Dec: home, a company page (Toast) and a data page, with light and dark and a phone-width view in the bar at the top. Pick one and I'll carry it through every page.</p>
+</header>
+
+<section><div class="w">
+  <h2>Pick a direction</h2>
+  <div class="dirs">
+    <a class="dir" href="a.html"><div class="sw A"><span style="font:500 13px Geist">A</span><b>tl<i>;</i>da<br>Front page</b></div>
+      <div class="body"><h3>A · Front page</h3><p>A daily market report. Big serif headlines, a stats board, “this week's moves” stories, and every Toast posting drawn as a dot by age.</p>
+      <dl><dt>Feels like</dt><dd>The FT's markets page, made for job seekers</dd><dt>Best for</dt><dd>Credibility on LinkedIn; people who read</dd><dt>Risk</dt><dd>Least “retail”; still text-led</dd></dl></div><span class="go">Open A →</span></a>
+    <a class="dir" href="b.html"><div class="sw B"><span style="font:600 13px Archivo">B</span><b>Know the job before you apply.</b></div>
+      <div class="body"><h3>B · Storefront</h3><p>A consumer product. Coral hero, a printed market receipt, “shop by role” tiles, company shelves, and a Pay check with a price tag and an offer slider.</p>
+      <dl><dt>Feels like</dt><dd>A shopping app for job postings</dd><dt>Best for</dt><dd>The “retail” ask; scanning on a phone</dd><dt>Risk</dt><dd>Playful tone next to serious data</dd></dl></div><span class="go">Open B →</span></a>
+    <a class="dir" href="c.html"><div class="sw C"><span style="font:600 13px 'Schibsted Grotesk'">C</span><div class="waf" aria-hidden="true" id="waf"></div><b>How fresh is the job market?</b></div>
+      <div class="body"><h3>C · Freshness</h3><p>Age is the brand. Every open job as a colored square on home, every Toast posting as one square on its page, roles ranked by how long they sit open.</p>
+      <dl><dt>Feels like</dt><dd>A data instrument with one big idea</dd><dt>Best for</dt><dd>A memorable signature; the core tl;da fact</dd><dt>Risk</dt><dd>Leans on one metric; pay is secondary</dd></dl></div><span class="go">Open C →</span></a>
+  </div>
+</div></section>
+
+<section><div class="w">
+  <h2>Critique of the live site</h2>
+  <p style="color:var(--ink2);margin:-6px 0 18px;max-width:70ch">Reviewed tlda.app home, Leaderboards, Pay, Explore, a company page (Toast), a posting page and Method, at desktop and phone width. Nielsen's 10 heuristics, 0 to 4 each.</p>
+  <div class="scroll"><table>
+    <tr><th>#</th><th>Heuristic</th><th>Score</th><th>Key issue</th></tr>
+    <tr><td>1</td><td>Visibility of system status</td><td class="sc">3</td><td>“As of Dec 17 · each board checked daily” is clear. Charts with 3 points don't say they're 3 days old until you read the axis.</td></tr>
+    <tr><td>2</td><td>Match with the real world</td><td class="sc">2</td><td>“Median days open”, “net change”, “p25/p75” are analyst words. Pay shows “not checked yet” on rows of a company that is “79% list pay”.</td></tr>
+    <tr><td>3</td><td>User control and freedom</td><td class="sc">3</td><td>Filters live in the URL; Explore allows one filter at a time.</td></tr>
+    <tr><td>4</td><td>Consistency and standards</td><td class="sc">3</td><td>Same label-column layout everywhere; nav says Explore, page says Explore the market, data says role.</td></tr>
+    <tr><td>5</td><td>Error prevention</td><td class="sc">3</td><td>Thin samples are hidden on Pay, but ranked on Leaderboards (6 postings tops “longest median”).</td></tr>
+    <tr><td>6</td><td>Recognition over recall</td><td class="sc">2</td><td>No company logos or visual anchors; every company page looks identical; you must remember what a number meant two sections up.</td></tr>
+    <tr><td>7</td><td>Flexibility and efficiency</td><td class="sc">3</td><td>“/” search and a good combobox. No follow, compare or save.</td></tr>
+    <tr><td>8</td><td>Aesthetic and minimalist design</td><td class="sc">2</td><td>Minimal to the point of empty: text, hairlines and one accent. Nothing on home is a picture; the eye has nowhere to land.</td></tr>
+    <tr><td>9</td><td>Error recovery</td><td class="sc">3</td><td>Empty states say what to try next.</td></tr>
+    <tr><td>10</td><td>Help and documentation</td><td class="sc">3</td><td>Method page is clear and honest, but it's a wall of definitions.</td></tr>
+    <tr><th></th><th>Total</th><th class="sc">27 / 40</th><th>Solid and honest; under-designed.</th></tr>
+  </table></div>
+
+  <div class="two" style="margin-top:28px">
+    <div><h3 style="margin:0 0 8px">Does it look AI-made?</h3><p style="color:var(--ink2);margin:0">Not the usual tells (no gradients, glass or neon), but it fails the other way: it reads as a careful template. Geist plus hairline sections plus a big-number hero is the default “tasteful dev tool” look. Dark mode with an orange-highlighted headline number is the hero-metric pattern.</p></div>
+    <div><h3 style="margin:0 0 8px">What's working</h3><ul style="color:var(--ink2)"><li>The copy: “3,129 open jobs were posted over a year ago. Check before you apply.” is a strong hook.</li><li>Facts, not verdicts, done well: “Already open when tracking began”, “Listed by the company on Feb 2”.</li><li>Accessible bones: real buttons, table fallbacks, visible focus.</li></ul></div>
+  </div>
+
+  <h3 style="margin:28px 0 12px">Priority issues</h3>
+  <div class="issues">
+    <div><b><span class="pill">P1</span>Home has no picture</b><span>Three sentences between hairlines. Nothing shows the market at a glance, so the site doesn't look like a product in a LinkedIn screenshot. Fix: one signature visual of the data in the hero (all three directions do this differently).</span></div>
+    <div><b><span class="pill">P1</span>Company pages all look the same and lead with weak charts</b><span>A 3-point line that is mostly a flat block, then a 315-row table. Fix: lead with the company's own shape (age of every posting), team mix and a Follow button; list as cards or grouped rows.</span></div>
+    <div><b><span class="pill">P2</span>Numbers without a sentence</b><span>Stat rows (315 · 30 days · +70 · 1 · 79%) make the reader do the work. Fix: a one-line answer first, numbers second.</span></div>
+    <div><b><span class="pill">P2</span>Confusing pay states</b><span>“Not checked yet” on most rows while the header says 79% list pay. Fix: show the range where known and hide unchecked rows' tag, or say “pay check in progress” once.</span></div>
+    <div><b><span class="pill">P3</span>No brand</b><span>“tl;da job market index” in Geist is a label, not a mark. Fix: a logo with one ownable idea (serif semicolon, coral pill or the four age colors).</span></div>
+  </div>
+
+  <h3 style="margin:28px 0 8px">Who it fails</h3>
+  <ul style="color:var(--ink2);max-width:80ch">
+    <li><b>First-time visitor from LinkedIn:</b> lands on a dark page of text, can't tell what the product does in 5 seconds beyond “a number”, no visual to share.</li>
+    <li><b>Job seeker on a phone:</b> Toast's page is a long table with “not checked yet” in every row; no filter by team or location; no way to come back to it.</li>
+    <li><b>Recruiter or seller (GTM):</b> can't see which teams are growing at a company, can't follow or compare companies.</li>
+  </ul>
+</div></section>
+
+<section><div class="w">
+  <h2>Holds for every direction</h2>
+  <ul style="color:var(--ink2);max-width:80ch">
+    <li>Tokens only: each direction is a new token set in <code>tokens.css</code>, with dark values. Fonts self-hosted (free Google fonts, one or two families) so pages stay fast; target Lighthouse 95 or more.</li>
+    <li>Accessibility: real buttons, 44px targets, visible focus, a table behind every chart, motion off under reduced-motion; axe 0 serious to be checked when built.</li>
+    <li>Facts, not verdicts: counts and days only. Nothing calls a posting fake or real.</li>
+    <li>The combined Market / Pay / Companies design from earlier folds into whichever direction you pick.</li>
+    <li>Mockups load 41 companies and Toast's postings; numbers are live from the API on 17 Dec. Fonts may not load in every preview.</li>
+  </ul>
+</div></section>
+<script>{const w=document.getElementById("waf");const c=["oklch(78% .17 150)","oklch(83% .14 85)","oklch(72% .17 30)"],n=[156,68,16];let h="";n.forEach((x,i)=>{for(let j=0;j<x;j++)h+=`<i style="background:${c[i]}"></i>`});w.innerHTML=h}</script>
+</body>
+</html>

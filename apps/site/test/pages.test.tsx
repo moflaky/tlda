@@ -1,15 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { modeFor } from "../src/pages/Explore";
+import { filterQuery, parseFilter } from "../src/pages/Explore";
 import { comparisons } from "../src/pages/Posting";
 
-describe("explore tabs", () => {
-  const none = { role: "", state: "", remote: false };
-  it("follow the address, else the tab the visitor picked", () => {
-    expect(modeFor({ ...none, role: "design" }, "all")).toBe("role");
-    expect(modeFor({ ...none, state: "NY" }, "all")).toBe("state");
-    expect(modeFor({ ...none, remote: true }, "role")).toBe("remote");
-    expect(modeFor(none, "state")).toBe("state");
-    expect(modeFor(none, "remote")).toBe("all");
+describe("market filter in the address", () => {
+  it("is one slice at a time: role wins, then state, then remote", () => {
+    expect(parseFilter("?role=design&state=NY&remote=true")).toEqual({
+      role: "design",
+      state: "",
+      remote: false,
+    });
+    expect(parseFilter("?state=ny&remote=true")).toEqual({ role: "", state: "NY", remote: false });
+    expect(parseFilter("?remote=true")).toEqual({ role: "", state: "", remote: true });
+    expect(parseFilter("?role=nope&state=ZZ")).toEqual({ role: "", state: "", remote: false });
+  });
+  it("builds the same query back", () => {
+    expect(filterQuery({ role: "design", state: "", remote: false })).toBe("?role=design");
+    expect(filterQuery({ role: "", state: "NY", remote: false })).toBe("?state=NY");
+    expect(filterQuery({ role: "", state: "", remote: true })).toBe("?remote=true");
+    expect(filterQuery({ role: "", state: "", remote: false })).toBe("");
   });
 });
 

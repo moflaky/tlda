@@ -1,26 +1,42 @@
-/* tl;da design tokens: "Lookup". Quiet paper, ink text, one blue accent. Color appears only where
-   it carries a fact:
-     age of a posting   new (<1 month) Â· mid (1-3 months) Â· old (3-12 months) Â· long (1 year+)
+/* tl;da design tokens: "Storefront". Warm paper, dark ink, a coral brand field. Color on data appears
+   only where it carries a fact:
+     age of a posting   new (<1 month) · mid (1-3 months) · old (3-12 months) · long (1 year+)
      reposted           repost (violet)
      pay listed         pay (green)
      opened / closed    up (green) / down (rust)
-   Everything else is ink on paper. Light is the lead theme; dark keeps the same meanings.
+   Coral is the brand: the hero field, the logo, buttons and the price tag, always with --tl-on-coral
+   text. As text or a line on paper use --tl-accent (the coral dark enough to read).
+   Light is the lead theme; dark keeps the same meanings.
    Contrast for every pair that is drawn is checked by packages/ui/test/contrast.test.ts and listed
-   in docs/design/contrast.md. Fonts (Geist 400-600, Geist Mono 400-500) are self-hosted by the app
+   in docs/design/contrast.md. Fonts (Archivo variable, Geist Mono 400-500) are self-hosted by the app
    via @font-face. No runtime font requests. */
 :root {
   color-scheme: light;
-  /* Surface and text */
-  --tl-paper: oklch(98.4% 0.005 95);      /* page ground */
-  --tl-paper-2: oklch(96.6% 0.008 95);    /* row hover, bar tracks, quiet chips */
-  --tl-card: oklch(99.6% 0.002 95);       /* inputs, menus, segmented control */
-  --tl-ink: oklch(23% 0.012 260);         /* text, primary button */
-  --tl-ink-2: oklch(46% 0.012 260);       /* secondary text */
-  --tl-ink-3: oklch(50% 0.01 260);        /* labels, meta, axis text (still 4.5:1) */
-  --tl-rule: oklch(90.5% 0.007 95);       /* hairlines, gridlines. Never carries information alone */
-  --tl-line: oklch(62% 0.01 260);         /* input outlines (3:1) */
-  --tl-accent: oklch(54% 0.16 255);       /* links, focus, the search box, chart line */
-  --tl-accent-soft: oklch(95% 0.03 255);  /* active row, focus halo, chart fill */
+  /* Surface and text: warm paper, dark ink */
+  --tl-paper: oklch(98.6% 0.005 60);      /* page ground */
+  --tl-paper-2: oklch(96% 0.01 60);       /* quiet chips, bar tracks, row hover, kv tiles */
+  --tl-card: oklch(100% 0 0);             /* cards, inputs, menus */
+  --tl-ink: oklch(21% 0.02 40);           /* text, primary button, active chip */
+  --tl-ink-2: oklch(42% 0.02 40);         /* secondary text */
+  --tl-ink-3: oklch(47% 0.015 40);        /* labels, meta, axis text (still 4.5:1) */
+  --tl-rule: oklch(90% 0.01 60);          /* hairlines, card borders. Never carries information alone */
+  --tl-line: oklch(62% 0.015 40);         /* input outlines (3:1) */
+  --tl-accent: oklch(50% 0.17 35);        /* links, chart line: the coral, dark enough for text */
+  --tl-accent-soft: oklch(95% 0.03 40);   /* active row, chart fill */
+  /* Brand: the coral field and what sits on it */
+  --tl-coral: oklch(71% 0.17 38);         /* hero field, logo, buttons, price tag */
+  --tl-on-coral: oklch(20% 0.03 35);      /* text on the coral */
+  /* Dark ink band: pay check call-out and the footer */
+  --tl-band: oklch(21% 0.02 40);
+  --tl-on-band: oklch(98.6% 0.005 60);
+  --tl-on-band-2: oklch(80% 0.012 60);
+  /* The printed receipt on the home page, and the white search box on coral. Paper in both themes. */
+  --tl-slip: oklch(99% 0.004 80);
+  --tl-slip-ink: oklch(22% 0.02 40);
+  --tl-slip-2: oklch(45% 0.02 40);
+  /* Company monogram tiles. Dark text on all of them (--tl-on-coral). */
+  --tl-tile-1: oklch(78% 0.12 38);  --tl-tile-2: oklch(78% 0.12 160); --tl-tile-3: oklch(78% 0.12 240);
+  --tl-tile-4: oklch(78% 0.12 300); --tl-tile-5: oklch(78% 0.12 75);  --tl-tile-6: oklch(78% 0.12 20);
   /* Age of a posting */
   --tl-new: oklch(50% 0.11 160);   --tl-new-bg: oklch(95.5% 0.035 160);
   --tl-mid: oklch(50% 0.1 240);    --tl-mid-bg: oklch(95.5% 0.025 240);
@@ -32,30 +48,41 @@
   --tl-pay: var(--tl-new);  --tl-pay-bg: var(--tl-new-bg);  --tl-pay-line: oklch(80% 0.07 160);
   /* Opened and closed */
   --tl-up: var(--tl-new);   --tl-down: var(--tl-long);
-  /* Type */
-  --tl-font-sans: "Geist", system-ui, sans-serif;
+  /* Type: Archivo (variable width and weight) for text and display, Geist Mono for numbers */
+  --tl-font-sans: "Archivo", system-ui, sans-serif;
   --tl-font-mono: "Geist Mono", ui-monospace, monospace;
-  --tl-text-xs: 12px;  --tl-text-sm: 13px;  --tl-text-base: 14px;  --tl-text-md: 15.5px;
-  --tl-text-lg: 17px;  --tl-text-xl: 26px;  --tl-text-2xl: 30px;   --tl-text-3xl: 40px;
-  --tl-text-h1: clamp(26px, 3.4vw, 34px);
-  --tl-text-hero: clamp(30px, 4.2vw, 42px);
+  --tl-display-weight: 850;
+  --tl-display-stretch: 118%;
+  --tl-text-xs: 12px;  --tl-text-sm: 13px;  --tl-text-base: 15px;  --tl-text-md: 16px;
+  --tl-text-lg: 18px;  --tl-text-xl: 26px;  --tl-text-2xl: 32px;   --tl-text-3xl: 44px;
+  --tl-text-display-sm: clamp(26px, 3.2vw, 38px);
+  --tl-text-display-md: clamp(30px, 4vw, 48px);
+  --tl-text-h1: clamp(38px, 5.6vw, 76px);
+  --tl-text-hero: clamp(44px, 7.4vw, 104px);
   /* Shape & space (4px grid) */
   --tl-radius-xs: 3px;
-  --tl-radius-tag: 6px;
-  --tl-radius-control: 10px;
-  --tl-radius-card: 12px;
+  --tl-radius-tag: 7px;
+  --tl-radius-control: 12px;
+  --tl-radius-tile: 14px;
+  --tl-radius-card: 20px;
+  --tl-radius-panel: 24px;
+  --tl-radius-band: 28px;
   --tl-radius-chip: 999px;
   --tl-space-1: 4px; --tl-space-2: 8px; --tl-space-3: 12px; --tl-space-4: 16px;
   --tl-space-5: 20px; --tl-space-6: 24px; --tl-space-8: 32px;
-  --tl-page-width: 1080px;
-  --tl-prose-width: 620px;
+  --tl-page-width: 1240px;
+  --tl-prose-width: 640px;
   --tl-label-col: 210px;
   --tl-touch: 44px;
-  /* Elevation: the home search and floating menus only */
-  --tl-shadow-search: 0 1px 0 oklch(0% 0 0 / 0.03), 0 10px 28px -14px oklch(40% 0.08 255 / 0.28);
-  --tl-shadow-menu: 0 12px 28px -12px oklch(30% 0.05 255 / 0.3);
-  /* Focus: a gap of paper, then an accent ring. */
-  --tl-focus: 0 0 0 2px var(--tl-paper), 0 0 0 4px var(--tl-accent);
+  /* Elevation: the hero search, lifted cards on hover, floating menus, the receipt */
+  --tl-shadow-search: 0 18px 40px -20px oklch(30% 0.1 35 / 0.55);
+  --tl-shadow-lift: 0 1px 0 oklch(0% 0 0 / 0.04), 0 14px 34px -18px oklch(35% 0.08 40 / 0.35);
+  --tl-shadow-menu: 0 12px 28px -12px oklch(30% 0.06 40 / 0.35);
+  --tl-shadow-receipt: 0 30px 60px -30px oklch(25% 0.1 35 / 0.6);
+  /* Focus: a gap of paper, then an ink ring (3:1 on paper in both themes). On a dark band the colors swap. */
+  --tl-focus: 0 0 0 3px var(--tl-paper), 0 0 0 5px var(--tl-ink);
+  --tl-focus-coral: 0 0 0 4px var(--tl-on-coral);
+  --tl-focus-band: 0 0 0 3px var(--tl-band), 0 0 0 5px var(--tl-on-band);
 }
 
 /*
@@ -66,46 +93,70 @@
  */
 [data-theme="dark"] {
   color-scheme: dark;
-  --tl-paper: oklch(17% 0.008 260);
-  --tl-paper-2: oklch(21% 0.01 260);
-  --tl-card: oklch(20% 0.01 260);
-  --tl-ink: oklch(94% 0.006 95);
-  --tl-ink-2: oklch(76% 0.01 260);
-  --tl-ink-3: oklch(68% 0.01 260);
-  --tl-rule: oklch(29% 0.01 260);
-  --tl-line: oklch(54% 0.01 260);
-  --tl-accent: oklch(72% 0.14 255);
-  --tl-accent-soft: oklch(28% 0.06 255);
+  --tl-paper: oklch(16.5% 0.012 40);
+  --tl-paper-2: oklch(25% 0.014 40);
+  --tl-card: oklch(21.5% 0.014 40);
+  --tl-ink: oklch(96% 0.008 60);
+  --tl-ink-2: oklch(80% 0.012 60);
+  --tl-ink-3: oklch(72% 0.012 60);
+  --tl-rule: oklch(30% 0.014 40);
+  --tl-line: oklch(54% 0.014 40);
+  --tl-accent: oklch(78% 0.13 38);
+  --tl-accent-soft: oklch(30% 0.06 38);
+  --tl-coral: oklch(66% 0.16 38);
+  --tl-on-coral: oklch(20% 0.03 35);
+  --tl-band: oklch(27% 0.02 40);
+  --tl-on-band: oklch(96% 0.008 60);
+  --tl-on-band-2: oklch(80% 0.012 60);
+  --tl-slip: oklch(99% 0.004 80);
+  --tl-slip-ink: oklch(22% 0.02 40);
+  --tl-slip-2: oklch(45% 0.02 40);
+  --tl-tile-1: oklch(78% 0.12 38);  --tl-tile-2: oklch(78% 0.12 160); --tl-tile-3: oklch(78% 0.12 240);
+  --tl-tile-4: oklch(78% 0.12 300); --tl-tile-5: oklch(78% 0.12 75);  --tl-tile-6: oklch(78% 0.12 20);
   --tl-new: oklch(76% 0.13 160);   --tl-new-bg: oklch(28% 0.05 160);
   --tl-mid: oklch(76% 0.1 240);    --tl-mid-bg: oklch(28% 0.045 240);
   --tl-old: oklch(80% 0.12 80);    --tl-old-bg: oklch(29% 0.05 80);
   --tl-long: oklch(74% 0.13 35);   --tl-long-bg: oklch(28% 0.05 35);
   --tl-repost: oklch(76% 0.12 300); --tl-repost-bg: oklch(28% 0.05 300);
   --tl-pay-line: oklch(46% 0.08 160);
-  --tl-shadow-search: 0 1px 0 oklch(0% 0 0 / 0.2), 0 10px 28px -14px oklch(0% 0 0 / 0.6);
+  --tl-shadow-search: 0 18px 40px -20px oklch(0% 0 0 / 0.6);
+  --tl-shadow-lift: 0 1px 0 oklch(0% 0 0 / 0.2), 0 14px 34px -18px oklch(0% 0 0 / 0.7);
   --tl-shadow-menu: 0 12px 28px -12px oklch(0% 0 0 / 0.7);
+  --tl-shadow-receipt: 0 30px 60px -30px oklch(0% 0 0 / 0.7);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --tl-paper: oklch(17% 0.008 260);
-    --tl-paper-2: oklch(21% 0.01 260);
-    --tl-card: oklch(20% 0.01 260);
-    --tl-ink: oklch(94% 0.006 95);
-    --tl-ink-2: oklch(76% 0.01 260);
-    --tl-ink-3: oklch(68% 0.01 260);
-    --tl-rule: oklch(29% 0.01 260);
-    --tl-line: oklch(54% 0.01 260);
-    --tl-accent: oklch(72% 0.14 255);
-    --tl-accent-soft: oklch(28% 0.06 255);
+    --tl-paper: oklch(16.5% 0.012 40);
+    --tl-paper-2: oklch(25% 0.014 40);
+    --tl-card: oklch(21.5% 0.014 40);
+    --tl-ink: oklch(96% 0.008 60);
+    --tl-ink-2: oklch(80% 0.012 60);
+    --tl-ink-3: oklch(72% 0.012 60);
+    --tl-rule: oklch(30% 0.014 40);
+    --tl-line: oklch(54% 0.014 40);
+    --tl-accent: oklch(78% 0.13 38);
+    --tl-accent-soft: oklch(30% 0.06 38);
+    --tl-coral: oklch(66% 0.16 38);
+    --tl-on-coral: oklch(20% 0.03 35);
+    --tl-band: oklch(27% 0.02 40);
+    --tl-on-band: oklch(96% 0.008 60);
+    --tl-on-band-2: oklch(80% 0.012 60);
+    --tl-slip: oklch(99% 0.004 80);
+    --tl-slip-ink: oklch(22% 0.02 40);
+    --tl-slip-2: oklch(45% 0.02 40);
+    --tl-tile-1: oklch(78% 0.12 38);  --tl-tile-2: oklch(78% 0.12 160); --tl-tile-3: oklch(78% 0.12 240);
+    --tl-tile-4: oklch(78% 0.12 300); --tl-tile-5: oklch(78% 0.12 75);  --tl-tile-6: oklch(78% 0.12 20);
     --tl-new: oklch(76% 0.13 160);   --tl-new-bg: oklch(28% 0.05 160);
     --tl-mid: oklch(76% 0.1 240);    --tl-mid-bg: oklch(28% 0.045 240);
     --tl-old: oklch(80% 0.12 80);    --tl-old-bg: oklch(29% 0.05 80);
     --tl-long: oklch(74% 0.13 35);   --tl-long-bg: oklch(28% 0.05 35);
     --tl-repost: oklch(76% 0.12 300); --tl-repost-bg: oklch(28% 0.05 300);
     --tl-pay-line: oklch(46% 0.08 160);
-    --tl-shadow-search: 0 1px 0 oklch(0% 0 0 / 0.2), 0 10px 28px -14px oklch(0% 0 0 / 0.6);
+    --tl-shadow-search: 0 18px 40px -20px oklch(0% 0 0 / 0.6);
+    --tl-shadow-lift: 0 1px 0 oklch(0% 0 0 / 0.2), 0 14px 34px -18px oklch(0% 0 0 / 0.7);
     --tl-shadow-menu: 0 12px 28px -12px oklch(0% 0 0 / 0.7);
+    --tl-shadow-receipt: 0 30px 60px -30px oklch(0% 0 0 / 0.7);
   }
 }

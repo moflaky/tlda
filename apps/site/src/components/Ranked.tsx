@@ -2,7 +2,7 @@ import type { LeaderboardKey, LeaderboardList } from "@tlda/shared";
 import { ageBucket } from "../age";
 import { fmtInt, fmtNet } from "../format";
 import { leaderFigure, leaderMax, leaderWords, LB_EMPTY } from "../leaderboards";
-import { Bar, Empty } from "./ui";
+import { Bar, Empty, Monogram } from "./ui";
 
 /** The value shown at the right of a row: an age pill, a tag or a colored figure, by list. */
 function Figure({ listKey, value }: { listKey: LeaderboardKey; value: number }) {
@@ -70,7 +70,10 @@ export function Ranked({
               </td>
             )}
             <td>
-              <a href={`/company/${c.slug}`}>{c.name}</a>
+              <div className="who">
+                <Monogram name={c.name} slug={c.slug} size="sm" />
+                <a href={`/company/${c.slug}`}>{c.name}</a>
+              </div>
             </td>
             {!compact && (
               <td className="hide-sm" style={{ width: "42%" }}>

@@ -5,22 +5,26 @@ import { BarChart } from "../charts/BarChart";
 import { ChartFigure } from "../charts/ChartFigure";
 import { DataTable } from "../charts/DataTable";
 import { LineChart } from "../charts/LineChart";
-import { RangeBar, spanOn } from "../components/PayRange";
-import { PostingsTable } from "../components/PostingsTable";
+import { spanOn } from "../components/PayRange";
+import { PostingCards } from "../components/PostingsTable";
 import {
   AgeStack,
   Async,
+  Chips,
+  Deferred,
   Empty,
   ErrorState,
   Fact,
   Facts,
   Fold,
   Loading,
+  Monogram,
   PageHead,
   Section,
 } from "../components/ui";
-import { ATS_NAMES, fmtDate, fmtDays, fmtInt, fmtMoney, fmtNet, fmtPct, plural } from "../format";
+import { ATS_NAMES, fmtDate, fmtDays, fmtInt, fmtMoney, fmtNet, plural } from "../format";
 import { useTitle } from "../nav";
+import { payFact, payHeadline, payStatus } from "../pay";
 import { roleLabel } from "../roles";
 import { NotFoundView } from "./NotFound";
 
@@ -43,7 +47,9 @@ export default function Company({ slug }: { slug: string }) {
       loading={
         <>
           <PageHead title="Company" />
-          <Loading className="h-[calc(var(--tl-space-8)*20)]" label="Loading company" />
+          <div className="w">
+            <Loading className="h-[calc(var(--tl-space-8)*20)]" label="Loading company" />
+          </div>
         </>
       }
     >
@@ -82,96 +88,118 @@ function CompanyView({ d }: { d: CompanyDetail }) {
   const ats = ATS_NAMES[company.ats] ?? company.ats;
   const net = opened - closedN;
   const overYear = open.state.status === "ok" ? (open.state.data.over_year_count ?? 0) : 0;
+  const allLoaded = open.state.status === "ok" && !open.hasMore;
   const ageDays =
-    open.state.status === "ok" && !open.hasMore && open.items.length + overYear > 0
+    allLoaded && open.items.length + overYear > 0
       ? [...open.items.map((p) => p.days_open), ...Array<number>(overYear).fill(365)]
       : null;
+  // The header's share counts only the postings checked, so say how many of the ones we know are not.
+  const unchecked = open.items.filter((p) => !p.pay_checked).length;
+  const pay = payStatus(pending ? null : (latest?.pct_with_salary ?? null), unchecked);
+  const payNum = payFact(pay);
   return (
-    <>
-      <PageHead
-        crumb={
-          <>
-            <a href="/">Companies</a> / {company.name}
-          </>
-        }
-        title={company.name}
-        sub={
-          <>
-            {company.domain && (
+    <div className="w">
+      <div className="sec cwrap">
+        <aside className="panel" aria-label={`About ${company.name}`}>
+          <Monogram name={company.name} slug={company.slug} size="lg" />
+          <div>
+            <h1>{company.name}</h1>
+            <p className="meta">
+              Board on {ats} · Tracked since {fmtDate(company.tracked_since)}
+              {company.last_ok_at && <> · Last checked {fmtDate(company.last_ok_at)}</>}
+            </p>
+          </div>
+          <Facts label={`${company.name} numbers`} narrow>
+            <Fact label="open postings" value={pending ? "—" : fmtInt(company.open_count)} />
+            <Fact label="median time open" value={fmtDays(latest?.median_days_open ?? null)} />
+            {series.length > 0 && (
               <>
-                <a href={`https://${company.domain}`} rel="noopener noreferrer" target="_blank">
-                  {company.domain}
-                  <span className="sr-only"> (opens in a new tab)</span>
-                </a>
-                {" · "}
+                <Fact label={`net change, ${plural(series.length, "day")}`} value={fmtNet(net)} />
+                <Fact
+                  label={`reposted, ${plural(series.length, "day")}`}
+                  value={fmtInt(reposted)}
+                />
               </>
             )}
-            Board on {ats} · Tracked since {fmtDate(company.tracked_since)}
-            {company.last_ok_at && <> · Last checked {fmtDate(company.last_ok_at)}</>}
-            {" · "}
-            <a href={d.feed_url}>
-              RSS feed
-              <span className="sr-only"> for {company.name}</span>
+            <Fact
+              label={payNum.label}
+              value={payNum.value}
+              tone={pay.kind === "some" ? "pay-text" : undefined}
+            />
+          </Facts>
+          {!pending && <p className="paynote">{payHeadline(pay, company.name)}</p>}
+          <div className="actions">
+            <a className="btn" href={d.feed_url}>
+              Follow by feed
+              <span className="sr-only"> (RSS) for {company.name}</span>
             </a>
-          </>
-        }
-      >
-        {status ? (
-          <p className="notice mt-4 max-w-prose">
-            {STATUS_TEXT[status] ?? "The last check did not finish."}
-          </p>
-        ) : (
-          pending && (
-            <p className="notice mt-4 max-w-prose">
-              This board is queued for its first check. New companies are checked within a few days.
-            </p>
-          )
-        )}
-      </PageHead>
-
-      <Section id="now-h" title="Now" note={latest ? `As of ${fmtDate(latest.day)}.` : undefined}>
-        <Facts label={`${company.name} numbers`}>
-          <Fact label="open postings" value={pending ? "—" : fmtInt(company.open_count)} />
-          <Fact label="median time open" value={fmtDays(latest?.median_days_open ?? null)} />
-          {series.length > 0 && (
-            <>
-              <Fact label={`net change, ${plural(series.length, "day")}`} value={fmtNet(net)} />
-              <Fact label={`reposted, ${plural(series.length, "day")}`} value={fmtInt(reposted)} />
-            </>
+            {company.domain && (
+              <a
+                className="btn outline"
+                href={`https://${company.domain}`}
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                <span>
+                  {company.domain} ↗<span className="sr-only"> (opens in a new tab)</span>
+                </span>
+              </a>
+            )}
+          </div>
+          {ageDays ? (
+            <section aria-labelledby="age-h">
+              <h2 id="age-h" className="mb-2">
+                How fresh are its roles
+              </h2>
+              <AgeStack days={ageDays} />
+            </section>
+          ) : (
+            !pending &&
+            open.state.status === "ok" && (
+              <p className="paynote">The age mix shows once every open role is loaded.</p>
+            )
           )}
-          <Fact
-            label="list pay, of those checked"
-            value={fmtPct(latest?.pct_with_salary ?? null)}
-            tone={latest?.pct_with_salary == null ? undefined : "pay-text"}
+        </aside>
+
+        <div>
+          {status ? (
+            <p className="notice mb-4 max-w-prose">
+              {STATUS_TEXT[status] ?? "The last check did not finish."}
+            </p>
+          ) : (
+            pending && (
+              <p className="notice mb-4 max-w-prose">
+                This board is queued for its first check. New companies are checked within a few
+                days.
+              </p>
+            )
+          )}
+          <Roles
+            name={company.name}
+            openCount={company.open_count}
+            pending={pending}
+            showClosed={showClosed}
+            setShowClosed={setShowClosed}
+            list={showClosed ? closed : open}
+            overYear={overYear}
+            overYearPath={`${base}open&age=over_year`}
           />
-        </Facts>
-      </Section>
-
-      {ageDays && (
-        <Section id="age-h" title="How long they've been up" note="Open postings by age.">
-          <AgeStack days={ageDays} />
-        </Section>
-      )}
-
-      <Trend d={d} />
-
-      <Roles
-        name={company.name}
-        openCount={company.open_count}
-        pending={pending}
-        showClosed={showClosed}
-        setShowClosed={setShowClosed}
-        list={showClosed ? closed : open}
-        overYear={overYear}
-        overYearPath={`${base}open&age=over_year`}
-      />
-
-      <Section id="pay-h" title="Posted pay by role" note="Roles with 3+ listed ranges.">
-        <PayByRole rows={d.salary_by_role} />
-      </Section>
-    </>
+          <Trend d={d} />
+          <Section
+            id="pay-h"
+            title="What it posts for pay"
+            note="Middle of posted ranges, by team."
+            wrap={false}
+          >
+            <PayByRole rows={d.salary_by_role} name={company.name} />
+          </Section>
+        </div>
+      </div>
+    </div>
   );
 }
+
+type TeamKey = "all" | string;
 
 function Roles({
   name,
@@ -193,40 +221,68 @@ function Roles({
   overYear: number;
   overYearPath: string;
 }) {
+  const [team, setTeam] = useState<TeamKey>("all");
+  // Teams come from the postings loaded so far; the counts say so.
+  const teams = new Map<string, number>();
+  for (const p of list.items) teams.set(p.role ?? "other", (teams.get(p.role ?? "other") ?? 0) + 1);
+  const top = [...teams.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const active = team === "all" || teams.has(team) ? team : "all";
+  const shown =
+    active === "all" ? list.items : list.items.filter((p) => (p.role ?? "other") === active);
   return (
     <Section
       id="roles-h"
-      title={showClosed ? "Closed roles" : "Open roles"}
+      wrap={false}
+      title={showClosed ? "Closed roles" : plural(openCount, "open role")}
       note={
         showClosed
           ? "Most recently closed first."
-          : `${plural(openCount, "posting")}. Oldest first.`
+          : "Oldest first. Filter by team, or open the closed list."
       }
     >
-      <div className="mb-3">
-        <div className="seg" role="group" aria-label="Which postings">
-          <button type="button" aria-pressed={!showClosed} onClick={() => setShowClosed(false)}>
-            Open
-          </button>
-          <button type="button" aria-pressed={showClosed} onClick={() => setShowClosed(true)}>
-            Closed
-          </button>
-        </div>
+      <div className="grid gap-1">
+        <Chips
+          label="Which postings"
+          value={showClosed ? "closed" : "open"}
+          onChange={(v) => {
+            setShowClosed(v === "closed");
+            setTeam("all");
+          }}
+          items={[
+            { value: "open", label: "Open" },
+            { value: "closed", label: "Closed" },
+          ]}
+        />
+        {top.length > 1 && (
+          <Chips
+            label="Team"
+            value={active}
+            onChange={setTeam}
+            items={[
+              { value: "all", label: "All teams", count: list.items.length },
+              ...top.map(([r, n]) => ({ value: r, label: roleLabel(r), count: n })),
+            ]}
+          />
+        )}
       </div>
-      <PostingList
-        list={list}
-        closed={showClosed}
-        caption={`${showClosed ? "Closed" : "Open"} roles at ${name}`}
-        empty={
-          pending
-            ? `No postings recorded for ${name} yet.`
-            : showClosed
-              ? `No closed postings yet at ${name}.`
-              : overYear > 0
-                ? `Every open role at ${name} was posted a year or more ago.`
-                : `${name} has no open roles on its board right now.`
-        }
-      />
+      <div className="mt-3">
+        <PostingList
+          list={list}
+          shown={shown}
+          team={active === "all" ? null : roleLabel(active)}
+          closed={showClosed}
+          caption={`${showClosed ? "Closed" : "Open"} roles at ${name}`}
+          empty={
+            pending
+              ? `No postings recorded for ${name} yet.`
+              : showClosed
+                ? `No closed postings yet at ${name}.`
+                : overYear > 0
+                  ? `Every open role at ${name} was posted a year or more ago.`
+                  : `${name} has no open roles on its board right now.`
+          }
+        />
+      </div>
       {!showClosed && overYear > 0 && (
         <div className="mt-4">
           <Fold label={`${plural(overYear, "role")} posted a year or more ago`}>
@@ -239,9 +295,12 @@ function Roles({
 }
 
 function OverYear({ path, name }: { path: string; name: string }) {
+  const list = usePaged<PostingSummary>(path);
   return (
     <PostingList
-      list={usePaged<PostingSummary>(path)}
+      list={list}
+      shown={list.items}
+      team={null}
       caption={`Roles posted a year or more ago at ${name}`}
       empty="None right now."
     />
@@ -250,11 +309,17 @@ function OverYear({ path, name }: { path: string; name: string }) {
 
 function PostingList({
   list,
+  shown,
+  team,
   caption,
   empty,
   closed = false,
 }: {
   list: PagedState<PostingSummary>;
+  /** The loaded postings after the team filter. */
+  shown: PostingSummary[];
+  /** The team name when a team filter is on. */
+  team: string | null;
   caption: string;
   empty: string;
   closed?: boolean;
@@ -266,9 +331,20 @@ function PostingList({
   if (list.items.length === 0) return <Empty>{empty}</Empty>;
   return (
     <div>
-      <PostingsTable items={list.items} closed={closed} caption={caption} />
+      {shown.length > 0 ? (
+        <PostingCards items={shown} closed={closed} caption={caption} />
+      ) : (
+        <Empty title="None loaded yet">
+          No {team} postings among the {plural(list.items.length, "posting")} loaded so far. Show
+          more to look further.
+        </Empty>
+      )}
       <div className="flex items-center gap-4 flex-wrap mt-3" aria-live="polite">
-        <span className="text-sm text-ink-2">Showing {plural(list.items.length, "posting")}.</span>
+        <span className="text-sm text-ink-2">
+          {team
+            ? `Showing ${shown.length} of ${plural(list.items.length, "posting")} loaded, in ${team}.`
+            : `Showing ${plural(list.items.length, "posting")}.`}
+        </span>
         {list.hasMore && (
           <button
             type="button"
@@ -293,7 +369,7 @@ function Trend({ d }: { d: CompanyDetail }) {
   const s = d.series;
   if (s.length < 2) {
     return (
-      <Section id="trend-h" title="Open postings">
+      <Section id="trend-h" title="Open postings" wrap={false}>
         <Empty>
           {s[0]
             ? `Tracking began ${fmtDate(s[0].day)}. A trend needs at least two daily summaries.`
@@ -306,93 +382,95 @@ function Trend({ d }: { d: CompanyDetail }) {
   const range = `${fmtDate(days[0])} to ${fmtDate(days[days.length - 1])}`;
   return (
     <>
-      <Section id="trend-h" title="Open postings" note={`Last ${s.length} days.`}>
-        <ChartFigure title="Open postings" note={`Postings open at the end of each day, ${range}.`}>
-          <LineChart
-            days={days}
-            values={s.map((r) => r.open_count)}
-            summary={`Open postings per day, ${range}. From ${s[0]!.open_count} to ${s[s.length - 1]!.open_count}.`}
-          />
-          <DataTable
-            caption={`Open postings per day at ${d.company.name}`}
-            columns={["Day", "Open", "Opened", "Closed", "Reposted"]}
-            rows={s.map((r) => [fmtDate(r.day), r.open_count, r.opened, r.closed, r.reposted])}
-          />
-        </ChartFigure>
+      <Section id="trend-h" title="Open postings" note={`Last ${s.length} days.`} wrap={false}>
+        <Deferred height="300px">
+          <ChartFigure
+            title="Open postings"
+            note={`Postings open at the end of each day, ${range}.`}
+          >
+            <LineChart
+              days={days}
+              values={s.map((r) => r.open_count)}
+              summary={`Open postings per day, ${range}. From ${s[0]!.open_count} to ${s[s.length - 1]!.open_count}.`}
+            />
+            <DataTable
+              caption={`Open postings per day at ${d.company.name}`}
+              columns={["Day", "Open", "Opened", "Closed", "Reposted"]}
+              rows={s.map((r) => [fmtDate(r.day), r.open_count, r.opened, r.closed, r.reposted])}
+            />
+          </ChartFigure>
+        </Deferred>
       </Section>
-      <Section id="flow-h" title="Opened and closed" note="Per day.">
-        <ChartFigure title="Opened and closed" note="Postings opened and closed each day.">
-          <BarChart
-            days={days}
-            up={s.map((r) => r.opened)}
-            down={s.map((r) => r.closed)}
-            summary={`Postings opened and closed per day, ${range}.`}
-          />
-          <DataTable
-            caption={`Postings opened and closed per day at ${d.company.name}`}
-            columns={["Day", "Opened", "Closed"]}
-            rows={s.map((r) => [fmtDate(r.day), r.opened, r.closed])}
-          />
-        </ChartFigure>
+      <Section id="flow-h" title="Opened and closed" note="Per day." wrap={false}>
+        <Deferred height="330px">
+          <ChartFigure title="Opened and closed" note="Postings opened and closed each day.">
+            <BarChart
+              days={days}
+              up={s.map((r) => r.opened)}
+              down={s.map((r) => r.closed)}
+              summary={`Postings opened and closed per day, ${range}.`}
+            />
+            <DataTable
+              caption={`Postings opened and closed per day at ${d.company.name}`}
+              columns={["Day", "Opened", "Closed"]}
+              rows={s.map((r) => [fmtDate(r.day), r.opened, r.closed])}
+            />
+          </ChartFigure>
+        </Deferred>
       </Section>
     </>
   );
 }
 
-function PayByRole({ rows }: { rows: CompanyDetail["salary_by_role"] }) {
+function PayByRole({ rows, name }: { rows: CompanyDetail["salary_by_role"]; name: string }) {
   if (rows.length === 0)
     return (
       <Empty title="No pay table yet">
         No role has 3 or more postings with a pay range listed yet.
       </Empty>
     );
+  const sorted = [...rows].sort((a, b) => b.median - a.median);
   const min = Math.min(...rows.map((r) => r.low));
   const max = Math.max(...rows.map((r) => r.high));
   return (
-    <div
-      role="region"
-      aria-label="Listed pay per year, by role (scrolls sideways)"
-      tabIndex={0}
-      className="scroll"
-    >
-      <table className="tbl">
-        <caption className="sr-only">Listed pay per year, by role</caption>
-        <thead>
-          <tr>
-            <th scope="col">Role</th>
-            <th scope="col" className="hide-sm">
-              Range
-            </th>
-            <th scope="col" className="r">
-              Low to high
-            </th>
-            <th scope="col" className="r">
-              Median
-            </th>
-            <th scope="col" className="r">
-              Postings
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => {
+    <Deferred height="260px">
+      <figure className="card">
+        <figcaption className="sr-only">
+          Listed pay per year at {name}, by team. The bar runs from the lowest to the highest range.
+          The tick is the middle.
+        </figcaption>
+        <ul>
+          {sorted.map((r) => {
             const pos = spanOn(r.low, r.median, r.high, min, max);
             return (
-              <tr key={r.role}>
-                <td>{roleLabel(r.role)}</td>
-                <td className="hide-sm" style={{ width: "34%" }}>
-                  <RangeBar left={pos.left} right={pos.right} med={pos.med} />
-                </td>
-                <td className="r dim">
-                  {fmtMoney(r.low)}–{fmtMoney(r.high)}
-                </td>
-                <td className="r">{fmtMoney(r.median)}</td>
-                <td className="r dim">{fmtInt(r.n)}</td>
-              </tr>
+              <li key={r.role} className="hb">
+                <span>
+                  {roleLabel(r.role)}
+                  <small>
+                    {fmtMoney(r.low)}–{fmtMoney(r.high)}
+                  </small>
+                </span>
+                <span className="t" aria-hidden="true">
+                  <i style={{ left: `${pos.left}%`, right: `${pos.right}%` }} />
+                  <u style={{ left: `${pos.med}%` }} />
+                </span>
+                <span className="v">{fmtMoney(r.median)}</span>
+              </li>
             );
           })}
-        </tbody>
-      </table>
-    </div>
+        </ul>
+        <DataTable
+          caption="Listed pay per year, by role"
+          columns={["Role", "Low", "Middle", "High", "Postings"]}
+          rows={sorted.map((r) => [
+            roleLabel(r.role),
+            fmtMoney(r.low),
+            fmtMoney(r.median),
+            fmtMoney(r.high),
+            fmtInt(r.n),
+          ])}
+        />
+      </figure>
+    </Deferred>
   );
 }

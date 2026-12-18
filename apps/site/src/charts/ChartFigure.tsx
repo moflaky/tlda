@@ -14,7 +14,7 @@ export function ChartFigure({
   children: ReactNode;
 }) {
   return (
-    <figure>
+    <figure className="card">
       <figcaption className="sr-only">
         {title}. {note}
       </figcaption>

@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B · Storefront — tl;da</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+:root{color-scheme:light dark;
+--paper:light-dark(oklch(98.6% .005 60),oklch(16.5% .012 40));
+--card:light-dark(oklch(100% 0 0 / .9),oklch(21.5% .014 40));
+--card2:light-dark(oklch(96% .01 60),oklch(25% .014 40));
+--ink:light-dark(oklch(21% .02 40),oklch(96% .008 60));
+--ink2:light-dark(oklch(42% .02 40),oklch(80% .012 60));
+--ink3:light-dark(oklch(47% .015 40),oklch(72% .012 60));
+--rule:light-dark(oklch(90% .01 60),oklch(30% .014 40));
+--coral:light-dark(oklch(71% .17 38),oklch(66% .16 38));
+--coraldk:light-dark(oklch(50% .17 35),oklch(78% .13 38));
+--onc:oklch(20% .03 35);
+--pay:light-dark(oklch(48% .12 160),oklch(78% .13 160));--paybg:light-dark(oklch(94% .05 160),oklch(29% .06 160));
+--a1:light-dark(oklch(50% .12 160),oklch(78% .13 160));--a2:light-dark(oklch(50% .12 240),oklch(78% .1 240));
+--a3:light-dark(oklch(58% .13 75),oklch(82% .12 80));--a4:light-dark(oklch(50% .16 30),oklch(74% .14 30));
+--shadow:0 1px 0 oklch(0% 0 0 / .04),0 14px 34px -18px oklch(35% .08 40 / .35);
+--focus:0 0 0 3px var(--paper),0 0 0 5px var(--ink);
+--f:"Archivo",system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--f);font-stretch:100%;overflow-x:clip}
+#site{background:var(--paper)}
+a{color:inherit}
+:focus-visible{outline:none;box-shadow:var(--focus)}
+.w{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.disp{font-weight:850;font-stretch:118%;letter-spacing:-.025em;line-height:.95;margin:0}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;background:var(--paper);padding:8px;z-index:9}
+/* header */
+.top{position:sticky;top:0;z-index:20;background:color-mix(in oklch,var(--paper) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule)}
+.top .w{display:flex;align-items:center;gap:10px;min-height:66px}
+.logo{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 14px;border-radius:12px;background:var(--coral);color:var(--onc);font:900 20px/1 var(--f);font-stretch:125%;letter-spacing:-.03em;text-decoration:none;margin-right:8px}
+.nav{display:flex;gap:2px}
+.nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;text-decoration:none;font-weight:600}
+.nav a:hover{background:var(--card2)}.nav a[aria-current]{background:var(--ink);color:var(--paper)}
+.mini{margin-left:auto;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;background:var(--card2);color:var(--ink2);text-decoration:none;font-size:15px;min-width:220px}
+@media(max-width:760px){.top .w{flex-wrap:wrap;padding-block:8px}.nav{order:3;width:100%;overflow-x:auto}.mini{min-width:0;flex:1}}
+/* hero */
+.hero{background:var(--coral);color:var(--onc);position:relative;overflow:hidden}
+.hero .w{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);padding-block:clamp(36px,6vw,80px);align-items:center}
+@media(max-width:900px){.hero .w{grid-template-columns:1fr}}
+.hero h1{font-size:clamp(46px,7.4vw,104px)}
+.hero p{font-size:clamp(17px,1.6vw,20px);max-width:44ch;margin:18px 0 0;font-weight:500}
+.sbox{display:flex;align-items:center;gap:8px;background:oklch(99% .004 60);border-radius:999px;padding:7px 7px 7px 24px;margin-top:30px;box-shadow:0 18px 40px -20px oklch(30% .1 35 / .55);max-width:600px}
+.sbox input{flex:1;border:0;background:none;font:500 19px var(--f);color:oklch(21% .02 40);min-height:52px}
+.sbox input:focus-visible{box-shadow:none}.sbox:focus-within{box-shadow:0 0 0 4px var(--onc)}
+.sbox button{min-height:52px;padding:0 24px;border-radius:999px;border:0;background:oklch(21% .02 40);color:oklch(98% .005 60);font:700 16px var(--f);cursor:pointer}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.quick a{min-height:40px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;border:1.5px solid color-mix(in oklch,var(--onc) 45%,transparent);text-decoration:none;font-weight:600;font-size:14px}
+.quick a:hover{background:color-mix(in oklch,var(--onc) 10%,transparent)}
+/* receipt signature */
+.receipt{background:oklch(99% .004 80);color:oklch(22% .02 40);font:14px/1.5 var(--mono);padding:22px 22px 30px;border-radius:4px 4px 0 0;box-shadow:0 30px 60px -30px oklch(25% .1 35 / .6);position:relative;max-width:380px;justify-self:end;width:100%;transform:rotate(1.6deg);animation:print 1.1s cubic-bezier(.16,1,.3,1) both;
+  mask:radial-gradient(8px at 50% 100%,#0000 98%,#000) bottom/16px 100% repeat-x, linear-gradient(#000 0 0) top/100% calc(100% - 8px) no-repeat;}
+@keyframes print{from{transform:translateY(-40px) rotate(1.6deg);clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+.receipt h2{font:800 22px/1 var(--f);font-stretch:118%;text-align:center;margin:0 0 4px;letter-spacing:-.02em}
+.receipt .c{text-align:center;font-size:12px;color:oklch(45% .02 40)}
+.receipt hr{border:0;border-top:1.5px dashed oklch(70% .02 40);margin:12px 0}
+.receipt .l{display:flex;justify-content:space-between;gap:10px}
+.receipt .t{font-weight:600;font-size:17px}
+.receipt .bar{height:34px;margin-top:14px;background:repeating-linear-gradient(90deg,oklch(22% .02 40) 0 2px,transparent 2px 4px,oklch(22% .02 40) 4px 5px,transparent 5px 9px,oklch(22% .02 40) 9px 12px,transparent 12px 13px)}
+@media(max-width:900px){.receipt{justify-self:start;transform:none;animation:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* sections */
+.sec{padding:clamp(34px,5vw,64px) 0}
+.sh{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:18px}
+.sh h2{font-size:clamp(26px,3.2vw,38px)}
+.sh p{margin:6px 0 0;color:var(--ink2)}
+.sh a{font-weight:700;text-decoration:none;white-space:nowrap}
+.cats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+@media(max-width:1000px){.cats{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:560px){.cats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cat{display:block;text-decoration:none;background:var(--card);border:1px solid var(--rule);border-radius:18px;padding:16px;min-height:132px;transition:transform .25s cubic-bezier(.16,1,.3,1),box-shadow .25s}
+.cat:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.cat b{display:block;font-weight:750;font-size:17px}
+.cat .n{display:block;font:500 26px/1 var(--mono);margin-top:22px}
+.cat .p{font-size:13px;color:var(--ink2)}
+.shelf{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(260px,1fr);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 14px;scrollbar-width:thin}
+.shelf>*{scroll-snap-align:start}
+.cc{background:var(--card);border:1px solid var(--rule);border-radius:20px;padding:18px;display:grid;gap:12px;text-decoration:none;transition:transform .25s cubic-bezier(.16,1,.3,1),box-shadow .25s}
+.cc:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.mono{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font:850 24px/1 var(--f);font-stretch:118%;color:var(--onc)}
+.cc .h{display:flex;gap:12px;align-items:center}.cc .h b{font-size:19px;font-weight:750}.cc .h span{display:block;font-size:13px;color:var(--ink2)}
+.badge{font:600 13px var(--mono);padding:3px 9px;border-radius:999px;white-space:nowrap}
+.badge.up{background:var(--paybg);color:var(--pay)}.badge.dn{background:color-mix(in oklch,var(--a4) 14%,var(--paper));color:var(--a4)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font:500 12px var(--mono);padding:3px 8px;border-radius:7px;background:var(--card2);color:var(--ink2);white-space:nowrap}
+.tag.pay{background:var(--paybg);color:var(--pay)}
+.age{display:inline-flex;align-items:center;gap:6px;font:500 12px var(--mono);padding:3px 9px;border-radius:999px;background:color-mix(in oklch,var(--c) 15%,var(--paper));color:var(--c);white-space:nowrap}
+.age::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.mix{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--card2)}.mix i{display:block}
+.pc{background:var(--card);border:1px solid var(--rule);border-radius:18px;padding:16px;display:grid;gap:8px;text-decoration:none}
+.pc .t{font-weight:700;line-height:1.25}.pc .m{font-size:14px;color:var(--ink2)}
+.band{background:var(--ink);color:var(--paper);border-radius:28px;padding:clamp(24px,4vw,48px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}
+@media(max-width:860px){.band{grid-template-columns:1fr}}
+.band h2{font-size:clamp(30px,4vw,48px)}
+.band p{color:color-mix(in oklch,var(--paper) 78%,var(--ink))}
+/* price tag */
+.ptag{position:relative;display:inline-flex;align-items:center;gap:12px;background:var(--coral);color:var(--onc);padding:14px 26px 14px 46px;border-radius:12px 18px 18px 12px;clip-path:polygon(22px 0,100% 0,100% 100%,22px 100%,0 50%);font:850 clamp(44px,6vw,76px)/1 var(--f);font-stretch:112%;letter-spacing:-.03em}
+.ptag::before{content:"";position:absolute;left:24px;top:50%;width:12px;height:12px;border-radius:50%;background:var(--paper);translate:0 -50%}
+.range{position:relative;height:16px;border-radius:99px;background:var(--card2);margin:40px 0 12px}
+.range .m{position:absolute;top:0;bottom:0;border-radius:99px;background:var(--pay)}
+.range .y{position:absolute;top:-9px;width:34px;height:34px;margin-left:-17px;border-radius:50%;background:var(--ink);border:4px solid var(--paper);transition:left .35s cubic-bezier(.16,1,.3,1)}
+.range .lab{position:absolute;top:-30px;font:12px var(--mono);translate:-50% 0;white-space:nowrap;color:var(--ink2)}
+.offer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:30px}
+.money{display:flex;align-items:center;gap:4px;border:2px solid var(--ink);border-radius:999px;padding:0 6px 0 18px;background:var(--card)}
+.money input{border:0;background:none;color:var(--ink);font:500 18px var(--mono);width:8em;min-height:50px}
+.money input:focus-visible{box-shadow:none}.money:focus-within{box-shadow:var(--focus)}
+.verdict{font-weight:600;font-size:17px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px;scrollbar-width:none}
+.chips button{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--rule);background:var(--card);color:var(--ink);font:600 15px var(--f);cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.chips button .c{font:12px var(--mono);opacity:.7;margin-left:6px}
+.hb{display:grid;grid-template-columns:8em minmax(0,1fr) 4em;gap:12px;align-items:center;min-height:40px;font-weight:600;padding:0 10px;border-radius:12px;border:0;background:none;color:inherit;font-family:inherit;font-size:15px;width:100%;text-align:left;cursor:pointer}
+.hb:hover{background:var(--card2)}.hb.on{background:var(--card2)}
+.hb .t{height:14px;border-radius:99px;background:var(--card2)}.hb .t i{display:block;height:100%;border-radius:99px;background:var(--pay)}
+/* company */
+.cwrap{display:grid;grid-template-columns:340px minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:900px){.cwrap{grid-template-columns:1fr}}
+.panel{position:sticky;top:86px;background:var(--card);border:1px solid var(--rule);border-radius:24px;padding:22px;display:grid;gap:16px}
+@media(max-width:900px){.panel{position:static}}
+.panel .mono{width:76px;height:76px;border-radius:20px;font-size:36px}
+.panel h1{font-size:44px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kv div{background:var(--card2);border-radius:14px;padding:12px}
+.kv b{display:block;font:500 24px/1.1 var(--mono)}.kv span{font-size:13px;color:var(--ink2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 20px;border-radius:999px;border:0;background:var(--coral);color:var(--onc);font:750 16px var(--f);cursor:pointer;text-decoration:none}
+.btn.ghost{background:none;border:2px solid var(--ink);color:var(--ink)}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.fresh{display:flex;height:18px;border-radius:99px;overflow:hidden;gap:2px}.fresh i{display:block}
+.lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--ink2);margin-top:8px}
+.lg span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:6px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:640px){.grid2{grid-template-columns:1fr}}
+details{font-size:14px;margin-top:8px}summary{cursor:pointer;min-height:32px;font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:6px 8px;border-bottom:1px solid var(--rule);text-align:left}
+footer{margin-top:40px;background:var(--ink);color:var(--paper)}
+footer .w{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;padding-block:36px 48px;font-size:14px}
+</style>
+</head>
+<body>
+<div id="site">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="w">
+  <a class="logo" href="#home" aria-label="tl;da home">tl;da</a>
+  <nav class="nav" aria-label="Main"><a href="#market" data-nav="market">Pay check</a><a href="#home" data-nav="home">Market</a><a href="#company" data-nav="company">Companies</a></nav>
+  <a class="mini" href="#home"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search companies</a>
+</div></header>
+<main id="main">
+
+<!-- HOME -->
+<div data-view="home">
+  <div class="hero"><div class="w">
+    <div>
+      <h1 class="disp">Know the job before you apply.</h1>
+      <p id="h-p"></p>
+      <form class="sbox" role="search" onsubmit="event.preventDefault();location.hash='company'"><label class="skip" for="q">Search companies</label><input id="q" placeholder="Search 897 companies" autocomplete="off"><button type="submit">Look up</button></form>
+      <div class="quick"><a href="#company">Toast</a><a href="#company">Stripe</a><a href="#market">Software pay</a><a href="#market">Remote jobs</a></div>
+    </div>
+    <div class="receipt" id="h-receipt" aria-label="Today's market summary"></div>
+  </div></div>
+
+  <div class="sec"><div class="w">
+    <div class="sh"><div><h2 class="disp">Shop by role</h2><p>Open jobs and the middle posted pay for each.</p></div><a href="#market">All roles →</a></div>
+    <div class="cats" id="h-cats"></div>
+  </div></div>
+
+  <div class="sec" style="padding-top:0"><div class="w">
+    <div class="sh"><div><h2 class="disp">Adding roles this week</h2><p>Opened minus closed since 15 Dec.</p></div><a href="#company">All companies →</a></div>
+    <div class="shelf" id="h-shelf"></div>
+  </div></div>
+
+  <div class="sec" style="padding-top:0"><div class="w">
+    <div class="sh"><div><h2 class="disp">Fresh today</h2><p>Posted in the last few hours.</p></div></div>
+    <div class="shelf" id="h-fresh"></div>
+  </div></div>
+
+  <div class="sec" style="padding-top:0"><div class="w"><div class="band">
+    <div><h2 class="disp">Got an offer? Check the price.</h2><p>See where it sits against what companies post for the same role and state.</p><a class="btn" href="#market" style="margin-top:12px">Open the pay check</a></div>
+    <div id="h-band"></div>
+  </div></div></div>
+</div>
+
+<!-- COMPANY -->
+<div data-view="company" hidden>
+  <div class="sec"><div class="w cwrap">
+    <aside class="panel" aria-label="About Toast">
+      <div class="mono" style="background:var(--coral)">T</div>
+      <div><h1 class="disp">Toast</h1><div style="color:var(--ink2);font-size:14px;margin-top:6px">toasttab.com · Greenhouse board · tracked since 15 Dec</div></div>
+      <div class="kv" id="c-kv"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" id="follow" type="button" aria-pressed="false">Follow</button><a class="btn ghost" href="#company">Job board ↗</a></div>
+      <div><b style="font-size:14px">How fresh are its roles</b><div class="fresh" id="c-fresh" role="img" style="margin-top:8px"></div><div class="lg" id="c-lg"></div></div>
+    </aside>
+    <div>
+      <div class="sh" style="margin-bottom:12px"><div><h2 class="disp">315 open roles</h2><p>Filter by team. Newest first.</p></div></div>
+      <div class="chips" id="c-teams" role="group" aria-label="Team"></div>
+      <div class="grid2" id="c-list" style="margin-top:14px"></div>
+      <div class="sh" style="margin-top:34px"><div><h2 class="disp" style="font-size:28px">What Toast posts for pay</h2><p>Middle of posted ranges, by team.</p></div></div>
+      <div id="c-pay"></div>
+    </div>
+  </div></div>
+</div>
+
+<!-- PAY CHECK -->
+<div data-view="market" hidden>
+  <div class="hero"><div class="w" style="grid-template-columns:1fr;padding-block:clamp(28px,4vw,48px)">
+    <div><h1 class="disp" style="font-size:clamp(40px,6vw,80px)">Pay check</h1><p>What companies post for a role, and where your offer lands.</p></div>
+  </div></div>
+  <div class="sec" style="padding-top:24px"><div class="w">
+    <div class="chips" id="p-role" role="group" aria-label="Role"></div>
+    <div class="chips" id="p-where" role="group" aria-label="Where" style="margin-top:6px"></div>
+    <div style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);margin-top:34px" class="pgrid">
+      <div id="p-main"></div>
+      <div><h2 class="disp" style="font-size:26px;margin-bottom:12px" id="p-oh"></h2><div id="p-states"></div></div>
+    </div>
+  </div></div>
+</div>
+</main>
+<footer><div class="w"><span class="logo" style="margin:0">tl;da</span><span>Data from public job boards. Each board checked daily. Facts, not verdicts.</span><span>How it works · Privacy · Terms · GitHub</span></div></footer>
+</div>
+<style>@media(max-width:860px){.pgrid{grid-template-columns:1fr!important}}</style>
+
+<script>
+window.D={"asof":"2026-12-17","role":{"software":[9158,267,151,71,156,199,238,4361,61.1],"data":[1290,40,13,63,145,189,228,711,63.4],"ml_ai":[2518,79,45,73,180,225,270,1417,64.8],"infra":[2319,61,33,64,153,191,230,1161,63.3],"security":[1460,64,23,52,163,204,248,734,61],"mobile":[249,6,6,63,150,202,237,119,58.1],"design":[806,24,10,57,154,190,223,415,60.3],"product":[2009,61,26,55,176,210,243,1121,65],"sales":[9383,415,190,50,116,169,227,4211,54.6],"marketing":[2183,83,29,41,134,172,208,1253,64.3],"support":[1958,100,42,45,95,126,168,688,44.4],"operations":[2593,110,46,44,115,156,200,1365,60.6],"finance":[1623,72,36,43,118,154,199,907,63.2],"people":[1322,41,32,48,114,148,183,696,59.3],"legal":[944,36,22,37,153,200,250,579,68.8],"other":[9530,316,153,51,98,146,199,4287,53.3],"all":[49345,1775,857,55,130,177,225,24025,58.5]},"st":{"CA":[6856,213,135,62,145,188,230,5122,87.6],"NY":[1922,70,30,51,129,177,220,1577,88.3],"WA":[671,17,14,64,140,182,213,507,89.1],"TX":[1149,32,14,56,85,132,170,387,39.2],"MA":[1036,29,8,52,120,150,190,604,81.1],"IL":[581,21,8,50,92,135,175,466,86.3],"CO":[284,12,2,38,93,133,161,195,81.9],"remote":[10313,447,193,48,136,180,225,5425,63.8]},"rs":{"software|CA":[1804,162,203,238,1366,91.7],"software|NY":[297,171,208,239,233,88.6],"software|WA":[162,157,200,215,116,93.5],"software|TX":[147,115,150,179,37,30.6],"software|MA":[211,128,149,183,108,85],"software|IL":[26,122,189,225,19,90.5],"software|CO":[62,115,147,163,38,88.4],"data|CA":[150,164,205,248,122,89.7],"data|NY":[85,155,190,216,69,84.1],"data|WA":[10,196,204,241,7,100],"data|TX":[15,129,158,188,7,58.3],"data|MA":[28,179,190,266,19,82.6],"data|IL":[12,110,148,175,10,83.3],"data|CO":[3,null,null,null,1,50],"ml_ai|CA":[445,183,223,275,356,89.5],"ml_ai|NY":[75,180,208,235,62,89.9],"ml_ai|WA":[34,177,208,212,27,93.1],"ml_ai|TX":[15,115,153,236,7,53.8],"ml_ai|MA":[54,184,208,223,40,87],"ml_ai|IL":[19,167,183,203,17,89.5],"ml_ai|CO":[0,null,null,null,0,null],"infra|CA":[405,160,198,238,312,91],"infra|NY":[48,175,209,225,41,91.1],"infra|WA":[55,175,191,216,49,98],"infra|TX":[30,100,167,177,12,46.2],"infra|MA":[41,150,171,190,29,78.4],"infra|IL":[11,108,163,225,10,100],"infra|CO":[14,133,140,176,11,91.7],"security|CA":[158,183,221,261,126,92.6],"security|NY":[53,158,200,244,43,81.1],"security|WA":[35,167,198,222,29,93.5],"security|TX":[16,46,152,280,11,73.3],"security|MA":[17,120,173,195,8,57.1],"security|IL":[7,125,178,200,7,100],"security|CO":[10,104,145,174,8,100],"mobile|CA":[27,84,139,208,21,84],"mobile|NY":[8,165,184,213,8,100],"mobile|WA":[3,null,null,null,3,100],"mobile|TX":[1,null,null,null,0,0],"mobile|MA":[5,null,null,null,1,25],"mobile|IL":[1,null,null,null,1,100],"mobile|CO":[0,null,null,null,0,null],"design|CA":[82,143,188,216,59,81.9],"design|NY":[51,154,190,230,45,95.7],"design|WA":[20,104,138,187,16,100],"design|TX":[11,null,null,null,1,11.1],"design|MA":[23,135,172,190,5,55.6],"design|IL":[3,null,null,null,2,100],"design|CO":[1,null,null,null,1,100],"product|CA":[269,186,212,241,209,88.9],"product|NY":[119,180,216,239,105,92.9],"product|WA":[39,177,189,211,28,93.3],"product|TX":[17,175,178,178,5,33.3],"product|MA":[50,167,185,198,27,87.1],"product|IL":[10,133,140,148,9,90],"product|CO":[5,null,null,null,3,75],"sales|CA":[535,138,189,236,421,88.7],"sales|NY":[336,116,162,215,263,89.5],"sales|WA":[74,145,193,230,58,90.6],"sales|TX":[238,100,150,198,121,63.4],"sales|MA":[135,88,128,176,104,89.7],"sales|IL":[181,110,157,193,149,89.2],"sales|CO":[78,80,121,163,60,85.7],"marketing|CA":[283,139,185,220,234,90.7],"marketing|NY":[128,135,169,199,113,89.7],"marketing|WA":[15,115,160,184,15,100],"marketing|TX":[25,126,135,170,7,30.4],"marketing|MA":[61,122,138,190,38,84.4],"marketing|IL":[23,84,105,135,19,86.4],"marketing|CO":[6,93,97,108,6,100],"support|CA":[97,109,130,190,66,82.5],"support|NY":[64,103,137,175,54,88.5],"support|WA":[9,52,139,143,6,85.7],"support|TX":[21,66,98,124,13,65],"support|MA":[24,95,117,135,18,90],"support|IL":[25,88,113,160,23,95.8],"support|CO":[10,118,118,135,7,77.8],"operations|CA":[421,130,173,216,312,85.5],"operations|NY":[126,115,147,205,107,89.9],"operations|WA":[37,156,181,212,24,77.4],"operations|TX":[91,97,120,175,18,22.2],"operations|MA":[60,115,131,165,36,76.6],"operations|IL":[36,89,133,170,27,87.1],"operations|CO":[20,115,143,150,17,89.5],"finance|CA":[232,137,163,210,193,91.9],"finance|NY":[115,113,140,178,97,90.7],"finance|WA":[18,109,142,184,17,94.4],"finance|TX":[54,114,134,148,24,47.1],"finance|MA":[38,125,144,185,21,91.3],"finance|IL":[29,120,146,166,27,93.1],"finance|CO":[3,null,null,null,2,100],"people|CA":[184,128,158,190,154,91.1],"people|NY":[67,120,155,185,55,85.9],"people|WA":[19,109,137,151,16,100],"people|TX":[24,73,121,138,12,50],"people|MA":[39,125,133,166,25,86.2],"people|IL":[11,90,100,155,9,81.8],"people|CO":[5,70,98,197,5,100],"legal|CA":[113,157,202,272,92,86.8],"legal|NY":[56,140,220,245,43,82.7],"legal|WA":[11,184,193,245,9,90],"legal|TX":[22,115,162,184,15,68.2],"legal|MA":[18,150,201,249,12,85.7],"legal|IL":[9,75,133,150,7,100],"legal|CO":[1,null,null,null,0,0],"other|CA":[1651,111,159,201,1079,79.8],"other|NY":[294,97,135,201,239,84.8],"other|WA":[130,105,142,193,87,73.7],"other|TX":[422,65,85,130,97,26.7],"other|MA":[232,104,135,166,113,70.6],"other|IL":[178,64,103,150,130,77.8],"other|CO":[66,72,102,147,36,64.3]},"co":[{"n":"Alan","s":"alan","o":129,"op":6,"cl":8,"rp":3,"md":24,"pp":2,"t":{}},{"n":"ALKU","s":"alku","o":13,"op":0,"cl":0,"rp":0,"md":528,"pp":100,"t":{"sales":[12,35]}},{"n":"Anthropic","s":"anthropic","o":721,"op":30,"cl":11,"rp":0,"md":63,"pp":87,"t":{"data":[5,333],"design":[7,308],"finance":[33,285],"infra":[25,363],"legal":[23,308],"marketing":[22,290],"ml_ai":[87,363],"mobile":[3,363],"operations":[43,293],"other":[68,293],"people":[9,268],"product":[17,345],"sales":[63,415],"security":[39,353],"software":[104,445],"support":[12,264]}},{"n":"Array","s":"array","o":18,"op":0,"cl":0,"rp":0,"md":570,"pp":100,"t":{"finance":[3,120],"sales":[6,135],"software":[3,200]}},{"n":"Axon","s":"axon","o":465,"op":13,"cl":11,"rp":2,"md":55,"pp":51,"t":{"finance":[15,184],"infra":[10,175],"legal":[7,249],"ml_ai":[7,203],"operations":[20,134],"other":[50,142],"people":[11,132],"product":[10,171],"sales":[27,132],"software":[25,174],"support":[3,141]}},{"n":"Bounteous","s":"bounteous","o":36,"op":0,"cl":4,"rp":0,"md":43,"pp":47,"t":{"data":[4,129],"marketing":[4,169],"other":[3,183],"support":[4,190]}},{"n":"Brex","s":"brex","o":274,"op":7,"cl":16,"rp":4,"md":40,"pp":93,"t":{"design":[3,216],"finance":[12,153],"infra":[6,243],"legal":[7,245],"marketing":[19,160],"operations":[8,154],"other":[21,149],"people":[18,167],"product":[9,207],"sales":[47,217],"software":[31,216],"support":[6,149]}},{"n":"Canonical","s":"canonical","o":320,"op":0,"cl":0,"rp":0,"md":881,"pp":0,"t":{}},{"n":"Carta Healthcare","s":"carta-healthcare","o":15,"op":0,"cl":0,"rp":0,"md":559,"pp":100,"t":{"other":[15,67]}},{"n":"Celonis","s":"celonis","o":252,"op":10,"cl":6,"rp":2,"md":49,"pp":17,"t":{"ml_ai":[4,194],"software":[19,170]}},{"n":"ClickUp","s":"clickup","o":44,"op":0,"cl":7,"rp":0,"md":46,"pp":61,"t":{"ml_ai":[5,225],"sales":[7,210],"software":[8,225]}},{"n":"Cloudflare","s":"cloudflare","o":560,"op":18,"cl":10,"rp":0,"md":54,"pp":43,"t":{"finance":[3,183],"infra":[22,203],"marketing":[5,186],"ml_ai":[4,230],"operations":[3,188],"other":[10,229],"people":[3,219],"product":[8,194],"sales":[38,315],"security":[5,194],"software":[26,230],"support":[18,248]}},{"n":"Cognition","s":"cognition","o":178,"op":28,"cl":5,"rp":0,"md":26,"pp":4,"t":{}},{"n":"Cohere","s":"cohere","o":128,"op":21,"cl":3,"rp":0,"md":42,"pp":66,"t":{"data":[4,289],"infra":[3,250],"marketing":[3,180],"ml_ai":[4,259],"people":[5,128],"sales":[8,280]}},{"n":"Cottingham & Butler","s":"cottingham-butler","o":91,"op":2,"cl":1,"rp":0,"md":602,"pp":1,"t":{}},{"n":"Coursera","s":"coursera","o":25,"op":1,"cl":10,"rp":0,"md":21,"pp":20,"t":{}},{"n":"Databricks","s":"databricks","o":784,"op":28,"cl":27,"rp":5,"md":91,"pp":50,"t":{"data":[5,265],"finance":[15,257],"infra":[9,195],"legal":[9,261],"marketing":[23,198],"ml_ai":[17,216],"operations":[10,203],"other":[17,204],"people":[5,214],"product":[24,186],"sales":[118,214],"security":[17,225],"software":[103,216],"support":[3,196]}},{"n":"DoorDash","s":"doordash","o":405,"op":37,"cl":17,"rp":1,"md":71,"pp":86,"t":{"data":[7,168],"design":[9,154],"finance":[9,129],"infra":[9,170],"legal":[6,265],"marketing":[10,148],"ml_ai":[22,207],"mobile":[3,161],"operations":[46,130],"other":[55,135],"product":[4,150],"sales":[38,116],"security":[8,218],"software":[32,239],"support":[6,118]}},{"n":"Elastic","s":"elastic","o":316,"op":25,"cl":39,"rp":0,"md":36,"pp":73,"t":{"finance":[4,160],"infra":[4,172],"marketing":[4,156],"other":[4,193],"sales":[29,102],"security":[3,172],"software":[11,172]}},{"n":"Epic Games","s":"epic-games","o":103,"op":6,"cl":4,"rp":4,"md":57,"pp":43,"t":{"design":[4,235],"ml_ai":[7,234],"other":[6,241],"product":[3,250],"software":[10,237]}},{"n":"Eqvilent","s":"eqvilent","o":24,"op":0,"cl":0,"rp":0,"md":442,"pp":0,"t":{}},{"n":"Esri","s":"esri","o":421,"op":11,"cl":4,"rp":4,"md":80,"pp":92,"t":{"finance":[5,94],"infra":[12,159],"legal":[5,126],"operations":[5,128],"other":[33,145],"product":[3,126],"sales":[42,136],"security":[7,126],"software":[22,126],"support":[3,78]}},{"n":"Fastly","s":"fastly","o":49,"op":1,"cl":5,"rp":0,"md":43,"pp":76,"t":{"finance":[4,147],"legal":[4,164],"operations":[3,126],"product":[5,233],"sales":[4,189],"security":[6,199],"software":[4,200]}},{"n":"gFiber","s":"gfiber","o":80,"op":3,"cl":3,"rp":3,"md":41,"pp":88,"t":{"operations":[13,131],"other":[14,81],"sales":[28,75],"software":[6,169]}},{"n":"Lucid Motors","s":"lucid-motors","o":615,"op":58,"cl":31,"rp":13,"md":35,"pp":39,"t":{"design":[3,169],"marketing":[22,48],"ml_ai":[3,223],"mobile":[16,77],"operations":[9,173],"other":[125,97],"sales":[16,48],"software":[35,160]}},{"n":"Mixpanel","s":"mixpanel","o":37,"op":0,"cl":5,"rp":0,"md":43,"pp":62,"t":{"other":[3,146],"product":[3,243],"sales":[3,227],"software":[6,199]}},{"n":"MongoDB","s":"mongodb","o":455,"op":19,"cl":12,"rp":1,"md":42,"pp":39,"t":{"finance":[13,116],"infra":[11,187],"marketing":[5,113],"ml_ai":[3,187],"operations":[9,115],"other":[12,125],"people":[12,96],"product":[10,195],"sales":[44,154],"security":[7,187],"software":[24,187]}},{"n":"Mozilla","s":"mozilla","o":158,"op":31,"cl":3,"rp":0,"md":30,"pp":85,"t":{"data":[4,175],"security":[3,160],"software":[5,243]}},{"n":"Neon Pagamentos","s":"neon","o":6,"op":0,"cl":1,"rp":0,"md":1507,"pp":0,"t":{}},{"n":"Perpay","s":"perpay","o":14,"op":0,"cl":0,"rp":0,"md":634,"pp":21,"t":{"software":[3,160]}},{"n":"Pure Storage","s":"pure-storage","o":465,"op":39,"cl":10,"rp":1,"md":33,"pp":53,"t":{"finance":[7,173],"infra":[27,177],"ml_ai":[3,239],"operations":[8,235],"other":[24,201],"people":[9,192],"product":[8,248],"sales":[58,184],"security":[4,251],"software":[16,225]}},{"n":"Railway","s":"railway","o":7,"op":0,"cl":0,"rp":0,"md":503,"pp":0,"t":{}},{"n":"Relativity Space","s":"relativity-space","o":367,"op":12,"cl":32,"rp":2,"md":61,"pp":75,"t":{"finance":[3,149],"infra":[14,152],"operations":[13,150],"other":[96,155],"people":[5,129],"software":[61,152]}},{"n":"Robinhood","s":"robinhood","o":215,"op":32,"cl":3,"rp":0,"md":31,"pp":78,"t":{"data":[3,158],"design":[7,181],"finance":[12,141],"infra":[6,213],"legal":[10,178],"marketing":[6,199],"ml_ai":[3,167],"mobile":[8,181],"operations":[5,175],"other":[12,148],"product":[10,181],"security":[3,204],"software":[37,213],"support":[3,120]}},{"n":"Rocket Lab","s":"rocket-lab","o":578,"op":13,"cl":2,"rp":2,"md":49,"pp":66,"t":{"infra":[19,148],"operations":[13,133],"other":[72,98],"people":[5,83],"sales":[3,318],"security":[3,213],"software":[64,143]}},{"n":"Samsara","s":"samsara","o":310,"op":4,"cl":13,"rp":0,"md":52,"pp":82,"t":{"design":[3,184],"finance":[6,128],"marketing":[4,134],"ml_ai":[5,226],"operations":[8,138],"other":[38,151],"people":[4,165],"product":[4,205],"sales":[62,171],"security":[5,230],"software":[13,207],"support":[15,123]}},{"n":"Seven Research","s":"seven-research","o":16,"op":0,"cl":0,"rp":0,"md":430,"pp":88,"t":{"ml_ai":[4,250],"people":[3,150],"software":[5,250]}},{"n":"Stripe","s":"stripe","o":743,"op":31,"cl":7,"rp":1,"md":59,"pp":1,"t":{}},{"n":"Toast","s":"toast","o":315,"op":78,"cl":8,"rp":1,"md":30,"pp":79,"t":{"finance":[3,152],"marketing":[4,155],"other":[5,121],"people":[4,135],"sales":[134,167],"software":[13,251]}},{"n":"Twitch","s":"twitch","o":43,"op":0,"cl":7,"rp":0,"md":43,"pp":100,"t":{"finance":[3,99],"marketing":[3,220],"operations":[4,139],"other":[11,138],"product":[4,178],"security":[3,135],"software":[12,156]}},{"n":"Writer","s":"writer","o":50,"op":22,"cl":21,"rp":21,"md":33,"pp":72,"t":{"marketing":[4,166],"ml_ai":[15,193],"sales":[8,259]}}],"recent":[["Director, Product Marketing - Analyst Relations & Market Influence","Okta","2026-12-18T00:15:52.899Z"],["Partner Marketing Manager, Cloud Service Providers","Okta","2026-12-18T00:15:52.899Z"],["Principal, Product Strategy","Okta","2026-12-18T00:15:52.899Z"],["Staff Blueprint Activation Engineer","Okta","2026-12-18T00:15:52.899Z"],["Senior Manager, Partner Sales Programs and Offerings","MongoDB","2026-12-18T00:15:52.601Z"],["Executive Assistant","MongoDB","2026-12-18T00:15:52.601Z"],["Kettering Co-Op, Engineering","Scout Motors","2026-12-18T00:15:52.388Z"],["Engineer, Battery Structures","Scout Motors","2026-12-18T00:15:52.388Z"],["Senior Software Engineer","DEPT","2026-12-18T00:15:52.198Z"],["Senior Manager, Paid Social","DEPT","2026-12-18T00:15:52.198Z"],["Senior Account Manager, Retail Search","DEPT","2026-12-18T00:15:52.198Z"],["Senior Account Director","DEPT","2026-12-18T00:15:52.198Z"]],"pulse":{"open":49345,"companies":897,"over90":17222,"overYear":3129,"overYearAvg":724,"weekOpened":1775,"weekClosed":857,"pct":58.5,"p50":177,"sw50":199,"med":55,"payLaw":86.2},"toast":{"name":"Toast","domain":"toasttab.com","ats":"Greenhouse","since":"Dec 15","open":315,"med":30,"series":[["12-15",300,45,2],["12-16",315,26,6],["12-17",315,7,0]],"pct":79,"payN":184,"checked":233,"ages":[568,374,367,367,319,297,295,281,281,281,281,274,274,274,273,262,253,248,240,240,240,240,240,240,233,232,232,218,212,205,198,198,198,198,198,175,175,170,170,170,165,165,165,164,164,164,163,161,155,141,135,123,119,115,115,112,112,108,107,106,101,99,99,99,94,92,91,91,88,85,84,84,84,80,80,80,80,78,77,77,77,74,73,72,71,67,65,65,65,65,64,63,63,63,60,58,56,56,53,53,52,52,52,50,50,50,46,45,45,45,45,45,45,45,45,45,45,44,44,43,42,42,39,39,39,38,38,37,37,37,37,37,37,37,37,37,37,37,37,36,36,35,34,32,32,32,32,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,30,30,30,30,29,29,29,29,29,28,28,25,25,25,24,24,23,23,18,18,18,18,18,18,18,17,17,17,17,16,16,16,16,16,15,15,15,15,15,15,15,15,15,15,14,14,11,11,10,10,10,10,10,10,10,10,9,9,9,9,9,9,9,9,9,8,8,7,7,7,7,7,4,4,4,4,4,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1,1,1,1,1,1,1],"roles":{"people":8,"software":50,"sales":194,"mobile":5,"finance":14,"data":4,"ml_ai":6,"infra":5,"product":7,"other":9,"marketing":4,"security":1,"support":3,"operations":2,"legal":2,"design":1},"byRole":[["finance",3,102,152,187],["marketing",4,95,155,227],["other",5,90,121,238],["people",4,92,135,254],["sales",134,115,167,307],["software",13,124,251,453]],"newest":[{"i":50329,"t":"Senior Software Engineer, AI Agent & Experience Team","l":"Bengaluru, Karnataka, India","d":1,"r":"ml_ai","s":null,"rp":0,"pc":false},{"i":50330,"t":"Manager, Training Delivery","l":"Remote","d":1,"r":"other","s":[149,238],"rp":0,"pc":true},{"i":50331,"t":"GTM Engineer, Payments","l":"Remote, US","d":1,"r":"software","s":[128,205],"rp":0,"pc":true},{"i":50332,"t":"Staff Software Engineer, Toast Books","l":"Remote - US","d":1,"r":"software","s":[193,309],"rp":0,"pc":true},{"i":50337,"t":"Enterprise Onboarding Consultant III, Sports & Entertainment","l":"Remote, US","d":1,"r":"other","s":[93,149],"rp":0,"pc":true},{"i":50338,"t":"North Seattle, WA Strategic Markets Account Executive","l":"Seattle, WA","d":1,"r":"sales","s":[148,237],"rp":0,"pc":true},{"i":50339,"t":"Bilingual Strategic Cuisines Account Executive (Spanish) - Central Coast, CA","l":"Santa Cruz, CA","d":1,"r":"sales","s":[148,237],"rp":0,"pc":true},{"i":37937,"t":"Staff Analytics Engineer","l":"Remote, USA","d":2,"r":"data","s":null,"rp":0,"pc":false}],"oldest":[{"i":22165,"t":"Talent Acquisition Partner, CS Contractor","l":"Remote - USA","d":568,"r":"people","s":null,"rp":0,"pc":false},{"i":22166,"t":"Senior Software Engineer - BE","l":"Chennai","d":374,"r":"software","s":null,"rp":0,"pc":false},{"i":22168,"t":"Territory Account Executive, Retail - Columbus, GA","l":"Columbus, GA","d":367,"r":"sales","s":null,"rp":0,"pc":false},{"i":22167,"t":"Territory Account Executive, Retail - Montgomery, AL","l":"Montgomery, AL","d":367,"r":"sales","s":null,"rp":0,"pc":false},{"i":22170,"t":"Territory Account Executive, Retail - Burlington, VT","l":"Burlington, VT","d":319,"r":"sales","s":null,"rp":0,"pc":false},{"i":22171,"t":"Senior Software Engineer, Enterprise","l":"Remote, Canada","d":297,"r":"software","s":null,"rp":0,"pc":false}]},"feed":[["Director, Product Marketing - Analyst Relations & Market Influence","Okta","2026-12-18T00:15:52.899Z"],["Partner Marketing Manager, Cloud Service Providers","Okta","2026-12-18T00:15:52.899Z"],["Principal, Product Strategy","Okta","2026-12-18T00:15:52.899Z"],["Staff Blueprint Activation Engineer","Okta","2026-12-18T00:15:52.899Z"],["Senior Manager, Partner Sales Programs and Offerings","MongoDB","2026-12-18T00:15:52.601Z"],["Executive Assistant","MongoDB","2026-12-18T00:15:52.601Z"],["Kettering Co-Op, Engineering","Scout Motors","2026-12-18T00:15:52.388Z"],["Engineer, Battery Structures","Scout Motors","2026-12-18T00:15:52.388Z"],["Senior Software Engineer","DEPT","2026-12-18T00:15:52.198Z"],["Senior Manager, Paid Social","DEPT","2026-12-18T00:15:52.198Z"]]};
+
+</script>
+<script>
+/* Shared helpers for the three tl;da direction mockups. Data: window.D from data.js (live API, 17 Dec 2026). */
+(function () {
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const fmt = (n) => (n == null ? "—" : Math.round(n).toLocaleString("en-US"));
+  const k = (v) => (v == null ? "—" : "$" + Math.round(v) + "k");
+  const ROLES = [["all", "All roles"], ["software", "Software"], ["sales", "Sales"], ["ml_ai", "ML / AI"], ["product", "Product"], ["data", "Data"], ["infra", "Infrastructure"], ["security", "Security"], ["design", "Design"], ["marketing", "Marketing"], ["operations", "Operations"], ["finance", "Finance"], ["people", "People"], ["legal", "Legal"], ["support", "Support"], ["mobile", "Mobile"]];
+  const RL = Object.fromEntries(ROLES.concat([["other", "Other"]]));
+  const NOUN = { all: "jobs", software: "software jobs", sales: "sales jobs", ml_ai: "ML and AI jobs", product: "product jobs", data: "data jobs", infra: "infrastructure jobs", security: "security jobs", design: "design jobs", marketing: "marketing jobs", operations: "operations jobs", finance: "finance jobs", people: "people jobs", legal: "legal jobs", support: "support jobs", mobile: "mobile jobs" };
+  const PLACES = [["any", "Anywhere"], ["remote", "Remote"], ["CA", "California"], ["NY", "New York"], ["WA", "Washington"], ["TX", "Texas"], ["MA", "Massachusetts"], ["IL", "Illinois"], ["CO", "Colorado"]];
+  const PL = Object.fromEntries(PLACES);
+  const STATES = ["CA", "NY", "WA", "TX", "MA", "IL", "CO"];
+
+  function slice(role, where) {
+    const D = window.D;
+    const full = (r) => ({ open: r[0], op: r[1], cl: r[2], md: r[3], p25: r[4], p50: r[5], p75: r[6], n: r[7], pct: r[8] });
+    if (where === "any") return full(D.role[role]);
+    if (role === "all") return full(D.st[where]);
+    if (where === "remote") return null;
+    const r = D.rs[role + "|" + where];
+    const ok = r[4] >= 5;
+    return { open: r[0], op: null, cl: null, md: null, p25: ok ? r[1] : null, p50: ok ? r[2] : null, p75: ok ? r[3] : null, n: r[4], pct: r[5] };
+  }
+  /* Toast age buckets */
+  function buckets(ages) {
+    const b = [0, 0, 0, 0];
+    for (const d of ages) b[d < 30 ? 0 : d < 90 ? 1 : d < 365 ? 2 : 3]++;
+    return b;
+  }
+  const marketBuckets = () => {
+    const p = window.D.pulse;
+    /* under 90 is split by the market median being 55; only the three cut points are published */
+    return { under90: p.open - p.over90, d90to365: p.over90 - p.overYear, overYear: p.overYear };
+  };
+  const ago = (iso) => {
+    const m = Math.max(1, Math.round((Date.parse("2026-12-18T01:05:26Z") - Date.parse(iso)) / 60000));
+    return m < 60 ? m + " min ago" : Math.round(m / 60) + " h ago";
+  };
+
+  /* review strip: pages, theme, phone frame */
+  function review(name, pages) {
+    if (/[?&]embed/.test(location.search)) {
+      const th = new URLSearchParams(location.search).get("th");
+      if (th) document.documentElement.dataset.theme = th;
+      return null;
+    }
+    const bar = document.createElement("div");
+    bar.className = "rv";
+    bar.innerHTML = `<a href="index.html" class="rv-back">← All directions</a><b>${esc(name)}</b>
+      <nav aria-label="Mockup pages">${pages.map(([h, l]) => `<a href="#${h}" data-pg="${h}">${l}</a>`).join("")}</nav>
+      <span class="rv-sp"></span>
+      <div class="rv-seg" role="group" aria-label="Theme"><button type="button" data-th="light">Light</button><button type="button" data-th="dark">Dark</button></div>
+      <div class="rv-seg" role="group" aria-label="Width"><button type="button" data-w="full">Desktop</button><button type="button" data-w="phone">Phone</button></div>`;
+    document.body.prepend(bar);
+    const st = document.createElement("style");
+    st.textContent = `.rv{position:relative;z-index:50;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:6px 14px;background:#1d1f24;color:#f3f1ea;font:13px/1.3 system-ui,sans-serif}
+      .rv a{color:inherit;text-decoration:none;display:inline-flex;align-items:center;min-height:36px;padding:0 10px;border-radius:8px}
+      .rv a:hover,.rv a[aria-current]{background:#3a3d45}.rv nav{display:flex;gap:2px;flex-wrap:wrap}.rv-sp{flex:1}
+      .rv-seg{display:inline-flex;background:#2b2e35;border-radius:9px;padding:2px}.rv-seg button{font:inherit;color:#c9c7c0;background:none;border:0;min-height:34px;padding:0 10px;border-radius:7px;cursor:pointer}
+      .rv-seg button[aria-pressed=true]{background:#f3f1ea;color:#1d1f24}.rv :focus-visible{outline:2px solid #8fb4ff;outline-offset:2px}
+      html.phone body{background:#1d1f24}html.phone #site{display:none}
+      .rv-phone{display:none;width:390px;max-width:calc(100vw - 24px);height:min(844px,calc(100vh - 80px));margin:16px auto;border:0;border-radius:30px;box-shadow:0 0 0 10px #2b2e35;background:#fff}
+      html.phone .rv-phone{display:block}`;
+    document.head.append(st);
+    const mem = { th: null, w: null };
+    const get = (key, d) => { if (mem[key]) return mem[key]; try { return localStorage.getItem("tlda-" + key) || d; } catch (e) { return d; } };
+    const set = () => {
+      const th = get("th", matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"), w = get("w", "full");
+      document.documentElement.dataset.theme = th;
+      document.documentElement.classList.toggle("phone", w === "phone");
+      if (w === "phone") {
+        let f = document.querySelector(".rv-phone");
+        if (!f) { f = document.createElement("iframe"); f.className = "rv-phone"; f.title = "Phone-width preview"; bar.after(f); }
+        const src = location.pathname.split("/").pop() + "?embed&th=" + th + (location.hash || "");
+        if (f.dataset.src !== src) { f.dataset.src = src; f.src = src; }
+      }
+      bar.querySelectorAll("[data-th]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.th === th));
+      bar.querySelectorAll("[data-w]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.w === w));
+    };
+    bar.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      for (const key of ["th", "w"]) if (b.dataset[key]) { mem[key] = b.dataset[key]; try { localStorage.setItem("tlda-" + key, b.dataset[key]); } catch (x) {} }
+      set();
+      window.dispatchEvent(new Event("resize"));
+    });
+    set();
+    return bar;
+  }
+  function route(pages, show) {
+    const go = () => {
+      const h = (location.hash || "#" + pages[0][0]).slice(1);
+      const pg = pages.some((p) => p[0] === h) ? h : pages[0][0];
+      document.querySelectorAll("[data-view]").forEach((v) => (v.hidden = v.dataset.view !== pg));
+      document.querySelectorAll(".rv [data-pg]").forEach((a) => (a.dataset.pg === pg ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+      document.querySelectorAll("[data-nav]").forEach((a) => (a.dataset.nav === pg ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+      show && show(pg);
+    };
+    addEventListener("hashchange", () => { go(); scrollTo(0, 0); const f = document.querySelector(".rv-phone"); if (f && f.contentWindow) try { f.contentWindow.location.hash = location.hash; } catch (e) {} });
+    go();
+  }
+  window.T = { esc, fmt, k, ROLES, RL, NOUN, PLACES, PL, STATES, slice, buckets, marketBuckets, ago, review, route };
+})();
+
+</script>
+<script>
+{
+const {esc,fmt,k,ROLES,RL,NOUN,PLACES,PL,STATES,slice,buckets,marketBuckets,ago,review,route}=window.T;const D=window.D,$=id=>document.getElementById(id),P=D.pulse;
+const AGE=["var(--a1)","var(--a2)","var(--a3)","var(--a4)"],AGEL=["Under a month","1–3 months","3–12 months","A year +"];
+const HUE=[38,160,240,300,75,20,200];const mono=(n,i)=>`<div class="mono" style="background:oklch(78% .12 ${HUE[i%HUE.length]})" aria-hidden="true">${esc(n[0])}</div>`;
+$("h-p").textContent=`We check ${fmt(P.companies)} companies' job boards every day. See how long a role has been up, whether it was reposted, and what it pays.`;
+$("h-receipt").innerHTML=`<h2>tl;da market</h2><div class="c">Thu 17 Dec 2026 · ${fmt(P.companies)} boards</div><hr>
+${[["Open jobs",fmt(P.open)],["Opened this week","+"+fmt(P.weekOpened)],["Closed this week","−"+fmt(P.weekClosed)],["Up over a year",fmt(P.overYear)],["List pay",Math.round(P.pct)+"%"]].map(r=>`<div class="l"><span>${r[0]}</span><span>${r[1]}</span></div>`).join("")}<hr>
+<div class="l t"><span>Middle pay</span><span>${k(P.p50)}</span></div><div class="l"><span>Software</span><span>${k(P.sw50)}</span></div><hr><div class="c">Facts, not verdicts. Thank you for checking.</div><div class="bar" aria-hidden="true"></div>`;
+$("h-cats").innerHTML=["software","sales","ml_ai","product","data","security","infra","marketing","operations","design","finance","support"].map(r=>{const s=D.role[r];return `<a class="cat" href="#market"><b>${RL[r]}</b><span class="n">${fmt(s[0])}</span><span class="p">open · middle ${k(s[5])}</span></a>`}).join("");
+const movers=[...D.co].map(c=>({...c,net:c.op-c.cl})).sort((a,b)=>b.net-a.net).slice(0,8);
+const TC={software:"var(--a1)",sales:"var(--coral)",ml_ai:"oklch(60% .14 300)",infra:"var(--a3)",other:"var(--rule)"};
+const mixOf=c=>{const seg={};let t=0;for(const [r,v] of Object.entries(c.t)){const kk=r in TC?r:"other";seg[kk]=(seg[kk]||0)+v[0];t+=v[0]}return t?`<div class="mix" role="img" aria-label="Team mix of roles with pay">${Object.keys(TC).filter(x=>seg[x]).map(x=>`<i style="width:${seg[x]/t*100}%;background:${TC[x]}"></i>`).join("")}</div>`:""};
+$("h-shelf").innerHTML=movers.map((c,i)=>`<a class="cc" href="#company"><div class="h">${mono(c.n,i)}<div><b>${esc(c.n)}</b><span>${fmt(c.o)} open roles</span></div></div><div class="tags"><span class="badge up">+${c.net} this week</span>${c.pp!=null?`<span class="tag ${c.pp>=50?"pay":""}">${c.pp}% list pay</span>`:""}<span class="tag">half older than ${c.md}d</span></div>${mixOf(c)}</a>`).join("");
+$("h-fresh").innerHTML=D.toast.newest.slice(1,8).map(p=>`<a class="pc" href="#company"><span class="t">${esc(p.t)}</span><span class="m">Toast · ${esc(p.l)}</span><div class="tags"><span class="age" style="--c:var(--a1)">${p.d} ${p.d===1?"day":"days"}</span>${p.s?`<span class="tag pay">$${p.s[0]}k–$${p.s[1]}k</span>`:`<span class="tag">pay not listed</span>`}</div></a>`).join("");
+const sw=slice("software","any");
+$("h-band").innerHTML=`<div class="ptag num" style="font-family:var(--f)">${k(sw.p50)}</div><p style="margin-top:14px">Software jobs, middle posted pay. Most ranges: ${k(sw.p25)}–${k(sw.p75)}.</p>`;
+
+/* company */
+const T=D.toast,cb=buckets(T.ages),toast=D.co.find(c=>c.s==="toast");
+$("c-kv").innerHTML=[[fmt(T.open),"open roles"],["+"+(toast.op-toast.cl),"net this week"],[T.med+"d","half older than"],[T.pct+"%","list pay"]].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join("");
+$("c-fresh").setAttribute("aria-label","Open roles by age: "+cb.map((n,i)=>AGEL[i]+" "+n).join(", "));
+$("c-fresh").innerHTML=cb.map((n,i)=>`<i style="flex:${n};background:${AGE[i]}"></i>`).join("");
+$("c-lg").innerHTML=cb.map((n,i)=>`<span style="--c:${AGE[i]}"><b class="num">${n}</b> ${AGEL[i].toLowerCase()}</span>`).join("");
+const teams=Object.entries(T.roles).sort((a,b)=>b[1]-a[1]).slice(0,6);let team="all";
+const list=()=>{$("c-teams").innerHTML=[["all",T.open]].concat(teams).map(([r,n])=>`<button type="button" data-team="${r}" aria-pressed="${team===r}">${r==="all"?"All teams":RL[r]}<span class="c">${n}</span></button>`).join("");
+ const ps=[...T.newest,...T.oldest].filter(p=>team==="all"||p.r===team);
+ $("c-list").innerHTML=ps.map(p=>{const b=p.d<30?0:p.d<90?1:p.d<365?2:3;return `<a class="pc" href="#company"><span class="t">${esc(p.t)}</span><span class="m">${esc(p.l)} · ${RL[p.r]}</span><div class="tags"><span class="age" style="--c:${AGE[b]}">${p.d} ${p.d===1?"day":"days"}</span>${p.s?`<span class="tag pay">$${p.s[0]}k–$${p.s[1]}k</span>`:`<span class="tag">${p.pc?"pay not listed":"pay not checked yet"}</span>`}${p.rp?`<span class="tag">reposted ${p.rp}×</span>`:""}</div></a>`}).join("")||`<p style="color:var(--ink2)">No roles in this sample. The full list loads 50 at a time.</p>`};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-team]");if(b){team=b.dataset.team;list()}});list();
+const pr=T.byRole.sort((a,b)=>b[3]-a[3]),pmx=Math.max(...pr.map(r=>r[3]));
+$("c-pay").innerHTML=pr.map(r=>`<div class="hb" style="cursor:default"><span>${RL[r[0]]}</span><span class="t"><i style="width:${r[3]/pmx*100}%"></i></span><span class="num" style="text-align:right">${k(r[3])}</span></div>`).join("")+`<details><summary>Show as a table</summary><table><tr><th>Team</th><th>Low</th><th>Middle</th><th>High</th><th>Ranges</th></tr>${pr.map(r=>`<tr><td>${RL[r[0]]}</td><td class="num">${k(r[2])}</td><td class="num">${k(r[3])}</td><td class="num">${k(r[4])}</td><td class="num">${r[1]}</td></tr>`).join("")}</table></details>`;
+$("follow").onclick=e=>{const on=e.currentTarget.getAttribute("aria-pressed")!=="true";e.currentTarget.setAttribute("aria-pressed",on);e.currentTarget.textContent=on?"Following ✓":"Follow"};
+
+/* pay check */
+const S={role:"software",where:"TX"};let offer=165;
+function pay(){
+ $("p-role").innerHTML=ROLES.map(([r,l])=>`<button type="button" data-r="${r}" aria-pressed="${S.role===r}">${l}</button>`).join("");
+ $("p-where").innerHTML=PLACES.map(([w,l])=>`<button type="button" data-w2="${w}" aria-pressed="${S.where===w}">${l}</button>`).join("");
+ const s=slice(S.role,S.where),place=S.where==="any"?"anywhere":S.where==="remote"?"remote":"in "+PL[S.where];
+ if(!s||s.p50==null){$("p-main").innerHTML=`<h2 class="disp" style="font-size:34px">Not enough posted pay for ${esc(NOUN[S.role])} ${esc(place)} yet.</h2><p style="color:var(--ink2)">Try a wider choice.</p>`}
+ else{const w=s.p75-s.p25,lo=Math.max(0,s.p25-w*1.2),hi=s.p75+w*1.2,x=v=>Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100));
+  $("p-main").innerHTML=`<p style="margin:0 0 12px;font-weight:600;color:var(--ink2)">${esc(NOUN[S.role].replace(/^./,c=>c.toUpperCase()))} ${esc(place)} · middle posted pay</p><div class="ptag">${k(s.p50)}</div>
+  <div class="range"><div class="m" style="left:${x(s.p25)}%;width:${x(s.p75)-x(s.p25)}%"></div><span class="lab" style="left:${x(s.p25)}%">${k(s.p25)}</span><span class="lab" style="left:${x(s.p75)}%">${k(s.p75)}</span><div class="y" id="py" style="left:${x(offer)}%"></div></div>
+  <p style="color:var(--ink2);margin:6px 0 0;font-size:14px">Green: the middle half of ${fmt(s.n)} posted ranges. ${Math.round(s.pct)}% of these ${fmt(s.open)} postings list pay.</p>
+  <form class="offer" onsubmit="event.preventDefault()"><label for="off" style="font-weight:700">Your offer</label><span class="money"><span aria-hidden="true">$</span><input id="off" inputmode="numeric" value="${offer},000"></span><output class="verdict" id="pv" for="off" aria-live="polite"></output></form>`;
+  const upd=()=>{const v=(+$("off").value.replace(/[^0-9]/g,""))/1000;offer=v||offer;$("py").style.left=x(v)+"%";$("pv").textContent=!v?"":v<s.p25?`Below most posted ranges.`:v>s.p75?`Above most posted ranges.`:`Inside the middle half, ${v<s.p50?"under":"over"} the middle.`};
+  $("off").oninput=upd;upd()}
+ $("p-oh").textContent=(S.role==="all"?"All roles":RL[S.role])+" in other places";
+ const st=[["any","Anywhere"]].concat(STATES.map(x=>[x,PL[x]])).map(([w,l])=>{const z=slice(S.role,w);return [w,l,z&&z.p50]}),mx=Math.max(...st.map(r=>r[2]||0));
+ $("p-states").innerHTML=st.map(r=>`<button type="button" class="hb ${S.where===r[0]?"on":""}" data-w2="${r[0]}"><span>${r[1]}</span><span class="t">${r[2]?`<i style="width:${r[2]/mx*100}%"></i>`:""}</span><span class="num" style="text-align:right">${r[2]?k(r[2]):"few"}</span></button>`).join("");
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-r],[data-w2]");if(!b)return;if(b.dataset.r)S.role=b.dataset.r;if(b.dataset.w2)S.where=b.dataset.w2;pay()});pay();
+const pages=[["home","Home"],["company","Company: Toast"],["market","Pay check"]];
+review("B · Storefront",pages);route(pages);
+}
+</script>
+</body>
+</html>

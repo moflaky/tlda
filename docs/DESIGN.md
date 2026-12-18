@@ -1,4 +1,4 @@
-Note (2026-12-14): this file describes the public site (`apps/site`), direction A "Lookup". The static mockups in `docs/design/mockups/app/` are the visual spec. Screens 1–13 at the bottom describe the retired extension and are kept for history only.
+Note (2026-12-17): this file describes the public site (`apps/site`), direction B "Storefront". The picked mockup is `docs/design/mockups/storefront/b.html` (home, a company page and the pay check, light and dark, desktop and phone); `combined-pages.html` supplied the shared role and place filter for Market, Pay and Companies. Screens 1–13 at the bottom describe the retired extension and are kept for history only.
 
 # tl;da — design spec
 
@@ -6,77 +6,92 @@ Tokens: `packages/ui/tokens.css` (light values on `:root`, dark values under `[d
 
 ## Principles
 
-1. **Look it up.** The home page is one sentence, one search box and one meta line, then a few quiet sections. No marketing copy.
-2. **Ink on paper; color only where it means something.** One blue accent for links, focus and the search box. Every other color carries a fact (see below).
-3. **Facts, not verdicts.** Show dates and counts ("open 143 days", "reposted 4 times"). Never call a posting fake, real or ghost. Say "each board checked daily".
-4. **Company search is the main action.** Biggest control on home, one tap away in the header on every other page, `/` focuses it.
-5. **Never color alone.** Every pill prints its number, every chart has a table.
+1. **Shop for the facts.** The site reads like a storefront for the job market: big type, a coral field, tiles and cards you can tap, and prices (pay) shown as price tags. Behind it, every figure is a dated fact.
+2. **Coral is the brand, color on data is a fact.** Coral (with dark `on-coral` ink) fills the hero, the logo, buttons and the price tag. Age, repost, pay and opened/closed colors carry facts and nothing else.
+3. **Facts, not verdicts.** Show dates and counts ("open 143 days", "reposted 4 times"). Never call a posting fake, real or ghost. Say "each board checked daily". A board "doesn't list pay" only when its postings were checked; otherwise it says "not checked yet" (`src/pay.ts`).
+4. **Company search is the main action.** A pill search in the coral hero, one tap away in the header on every other page, `/` focuses it.
+5. **Never color alone.** Every pill prints its number, every chart has a table, every bar has its value beside it.
 
 ## Tokens
 
 | Group | Tokens |
 |---|---|
-| Surfaces | `paper` (page), `paper-2` (row hover, bar tracks, quiet chips), `card` (inputs, menus, segmented control) |
+| Surfaces | `paper` (warm page ground), `paper-2` (quiet chips, bar tracks, kv tiles, hover), `card` (cards, inputs, menus) |
 | Text | `ink`, `ink-2` (secondary), `ink-3` (labels, axis text; 4.5:1 on paper) |
-| Lines | `rule` (hairlines, gridlines; never carries information alone), `line` (input outlines, 3:1) |
-| Accent | `accent` (links, focus, search, chart line), `accent-soft` (active row, focus halo, chart fill) |
+| Lines | `rule` (hairlines, card borders; never carries information alone), `line` (input outlines, 3:1) |
+| Accent | `accent` (the coral dark enough for text: links, chart line), `accent-soft` (active row, chart fill) |
+| Brand field | `coral` (hero, logo, buttons, price tag), `on-coral` (text on coral, 4.5:1) |
+| Dark ink band | `band`, `on-band`, `on-band-2` (the pay-check call-out, the footer; in dark mode a lifted panel) |
+| Slip | `slip`, `slip-ink`, `slip-2` (the home receipt and the hero search box; paper in both themes) |
+| Tiles | `tile-1` to `tile-6` (company monograms, dark `on-coral` letter; color from a hash of the slug) |
 | Age | `new` / `mid` / `old` / `long` with `-bg` washes |
 | Facts | `repost` (+ `-bg`), `pay` (+ `-bg`, `-line`; same green as `new`), `up` (opened, green), `down` (closed, rust) |
-| Type | `font-sans` Geist, `font-mono` Geist Mono (numbers, dates, table headings) |
-| Scale | `xs 12`, `sm 13`, `base 14`, `md 15.5` (body), `lg 17`, `xl 26`, `2xl 30`, `3xl 40`; fluid `h1` 26–34, `hero` 30–42 |
-| Shape | radius `tag 6`, `control 10`, `card 12`, `chip 999`; 4px grid; `page` 1080px, `prose` 620px, label column 210px; `touch` 44px |
+| Type | `font-sans` Archivo variable (display: weight 850, width 118%, `--tl-display-*`; body: normal), `font-mono` Geist Mono (numbers, dates, table headings) |
+| Scale | `xs 12`, `sm 13`, `base 15`, `md 16` (body), `lg 18`, `xl 26`, `2xl 32`, `3xl 44`; fluid `display-sm` 26–38, `display-md` 30–48, `h1` 38–76, `hero` 44–104 |
+| Shape | radius `tag 7`, `control 12`, `tile 14`, `card 20`, `panel 24`, `band 28`, `chip 999`; 4px grid; `page` 1240px, `prose` 640px; `touch` 44px |
+| Elevation | `shadow-search` (hero box), `shadow-lift` (card hover), `shadow-menu`, `shadow-receipt` |
+| Focus | `focus` (3px paper gap, 5px ink ring; 3:1 on paper both themes), `focus-coral` (on-coral ring on the hero), `focus-band` (on bands and the footer) |
 
-Colors are `oklch()`. Fonts are self-hosted in `apps/site/src/fonts` (latin woff2, `font-display: swap`, no third-party origins): Geist 400/500/600, Geist Mono 400/500.
+Colors are `oklch()`. Fonts are self-hosted in `apps/site/src/fonts` (latin woff2, `font-display: swap`, no third-party origins): `archivo-latin-wdth.woff2` (one variable file, weight 400–900, width 100–125, subset to Latin, about 31 KB, preloaded) and Geist Mono 400/500 (about 10 KB each).
 
 ## Semantic color rules
 
 | Meaning | Rule |
 |---|---|
-| Age of a posting | `a1` under 1 month (green), `a2` 1–3 months (blue), `a3` 3–12 months (amber), `a4` 1 year or more (rust). Bucket logic lives in `src/age.ts` (`ageBucket`, `ageDistribution`), tested. Shown as a pill with a dot and the number (`AgePill`), as bar colors and as the stacked bar. |
+| Age of a posting | `a1` under 1 month (green), `a2` 1–3 months (blue), `a3` 3–12 months (amber), `a4` 1 year or more (rust). Bucket logic lives in `src/age.ts`, tested. Shown as a pill with a dot and the number (`AgePill`), as bar colors and as the freshness bar. |
 | Reposted | violet tag, "reposted 2×" |
-| Pay | green tag with the range when listed, grey "not listed" tag; pay ranges are a green bar with a median marker |
+| Pay | green tag with the range when listed; grey "not listed" only when the posting's pay was checked, else "not checked yet". Ranges are a green bar with a median tick. |
 | Opened / closed | ▲ green / ▼ rust; chart bars the same |
-| Link, focus, search | the one blue accent |
+| Brand | coral field with `on-coral` ink; `accent` for links |
 
 ## Dark mode
 
-Same tokens, a second set of values, with the same meanings. `prefers-color-scheme: dark` applies unless `<html data-theme="light">` is set; `[data-theme="dark"]` pins dark (there is no visible toggle yet). Every drawn pair is at least 4.5:1 (UI parts 3:1) in both themes; `packages/ui/test/contrast.test.ts` fails the build otherwise and regenerates `docs/design/contrast.md`.
+Same tokens, a second set of values, with the same meanings. `prefers-color-scheme: dark` applies unless `<html data-theme="light">` is set; `[data-theme="dark"]` pins dark (there is no visible toggle; the site follows the system setting). Coral dims a little, the band becomes a lifted panel, the receipt stays paper. Every drawn pair is at least 4.5:1 (UI parts 3:1) in both themes; `packages/ui/test/contrast.test.ts` fails the build otherwise and regenerates `docs/design/contrast.md`.
 
 ## Layout
 
-- Page container `max-w-page` (1080px), 20px gutters on a phone, 28px from `sm`.
-- Header: no border on home, a hairline elsewhere. Wordmark left ("tl;da job market index" on home), mini search (inner pages), nav right: Leaderboards, Pay, Explore, Method. On a phone the nav and search wrap onto their own rows.
-- Page head: crumb, one `h1`, a plain sub line.
-- Sections use the label-column grid: 210px label (h2 plus one quiet line) and the content, one column on a phone. Hairline between sections.
-- Footer: hairline, one sentence ("Each board checked daily."), links (Method, Privacy, Terms, GitHub).
+- Page container `.w` (1240px), 16–32px fluid gutters.
+- Header: sticky, solid paper, hairline below. Coral pill logo, nav (Pay check, Market, Companies, Method; current page is an ink pill), compact search on the right (hidden on home, where the hero has it). On a phone the logo and search share a row and the nav scrolls on its own row.
+- Home: coral hero (display headline, sub, pill search with "Look up", quick chips) beside the printed receipt of market stats; then "Shop by role" tiles, "Adding roles" and "Slowing down" shelves, "Fresh today" shelf, "What the numbers say" cards and the dark band with the price tag.
+- Data pages (Market, Pay check, Companies, Method): a compact coral head with a display `h1`, then a shared filter bar (role chips, a place control), then sections with a display heading and one quiet line.
+- Company page: a sticky side panel (monogram, name, kv tiles, pay line, "Follow by feed", company site, freshness bar) beside the roles: team chips over posting cards, charts, then pay by team. One column on a phone, the panel first.
+- Footer: dark band with the logo, one sentence and links (Method, Privacy, Terms, GitHub).
 
 ## Components (`apps/site/src/components`, `apps/site/src/charts`, classes in `src/styles.css`)
 
 | Component | Spec |
 |---|---|
-| `CompanySearch` | ARIA 1.2 combobox with list popup. `hero` 58px field with soft shadow, `compact` 44px for the header; `/` hint (`kbd`) and shortcut. Typeahead from `/v1/companies?q=`, 250ms debounce, up to 8 options (name and open count); Down/Up wrap, Enter opens, Escape closes. Options at least 44px. |
+| `CompanySearch` | ARIA 1.2 combobox with list popup. `hero` is the white pill box with a "Look up" button; `compact` is the 44px header pill with a `/` hint (`kbd`) and shortcut. Typeahead from `/v1/companies?q=`, 250ms debounce, up to 8 options; Down/Up wrap, Enter opens, Escape closes. Options at least 44px. |
+| `Monogram` / `.tile` | Rounded square with the company's first letter, six token colors picked by a hash of the slug. Decorative (`aria-hidden`); the name is always printed beside it. |
+| `Chips` | A named group of pill buttons with `aria-pressed` (filters, lists, Open/Closed). 44px. Scrolls sideways on a phone. |
+| `.card` / `.lift` | Rounded 20px card with a hairline border; interactive cards lift 3px on hover (transform only, fine pointers only). |
+| `.pc` posting card | Title is the link (its `::after` covers the card), meta line, age pill, pay tag, repost tag. |
+| Receipt (`Home`) | Paper slip with mono rows, dashed rules, a torn bottom edge and a barcode. Prints in with a slide and fade; no animation under reduced motion. |
+| Role tile (`.cat`) | Role name, open jobs and middle pay, fetched from `/v1/pay?role=` when the tile nears the screen. |
 | `AgePill` / `.age` | Mono pill, dot plus number, colored by bucket. |
 | `.tag` | Mono 12px chip: `re` (reposted), `pay`, `nopay`. |
-| `Bar` / `.bar` | 6px track, fill tone by age bucket, `pay`, `up`, `down` or `acc`; `aria-hidden`, number beside it. |
-| `AgeStack` / `.stack` | One stacked bar of open postings by age with a legend that prints each count. Shown on a company page when its whole open list is loaded. |
-| `PayRange` / `RangeBar` | Green span from p25 to p75 with the median marked; figures printed under it (`large` for the pay page). `spanOn` shares one scale across table rows. |
-| `Facts` / `Fact` | Inline key facts (big mono number over a small label), not cards. |
-| `.seg` | Segmented control of real buttons with `aria-pressed` (company Open/Closed, explore tabs, leaderboard tabs). 44px buttons. |
-| `SelectField` | Labelled native `select` in the `.select` look, 44px. |
-| `Section`, `PageHead` | The label-column grid and the page head. |
-| Tables (`.tbl`) | Hairline rows, mono headings in `ink-3`, hover wash, 44px rows. |
-| `LineChart` / `BarChart` | Blue line with soft fill and a "now" label; opened/closed as paired green and rust bars with a legend that prints totals. Dashed gridlines. |
-| `DataTable` | The table fallback for every chart, behind "Show data". |
+| `Bar` / `.bar` | 8px rounded track, fill tone by age bucket, `pay`, `up`, `down` or `acc`; `aria-hidden`, number beside it. |
+| `AgeStack` / `.stack` | One rounded stacked bar of open postings by age with a legend that prints each count. Shown on a company page when its whole open list is loaded; otherwise the panel says so. |
+| Price tag (`.ptag`) | Coral tag with a punched hole and a notched left edge; the middle posted pay. |
+| Offer check (`Pay`) | Range bar (green middle half, ink tick for the middle) with a native slider as the offer dot and a typed field beside it. Says nothing until the offer is set, then where it sits and how far from the middle. |
+| `PayRange` | The static range bar used on Market. |
+| `.hb` rows | Label, bar and value rows for pay by team and for pay by state. Bars are decorative; values are printed. |
+| `Facts` / `Fact` | Key facts as small tiles: a big mono number over a small label. |
+| `SelectField` | Labelled native `select` in a pill, 44px. |
+| `Section`, `PageHead` | Display-heading sections; the coral head for data pages and a plain head for detail pages. |
+| Tables (`.tbl`) | Hairline rows, mono headings in `ink-3`, 44px rows. Ranked lists put a monogram beside each name. |
+| `LineChart` / `BarChart` | Coral-dark line with soft fill and a "now" label; opened/closed as paired green and rust bars with a legend that prints totals. Inside a card. |
+| `DataTable` | The table fallback for every chart and bar list, behind "Show data". |
 | `Empty`, `ErrorState`, `Loading` | Dashed panel with a title and one sentence; `role="alert"` panel with "Try again"; fixed-height placeholders with a pulse only when motion is allowed. |
-| `.btn` | Ink fill, paper text, 44px. |
+| `.btn` | Coral pill with `on-coral` text, 50px; `.outline` is an ink outline. |
 
 ## Motion
 
-Charts draw their line in 700ms and bars grow in 600ms, only under `prefers-reduced-motion: no-preference`. Nothing else moves.
+Charts draw their line in 700ms, bars grow in 600ms, the receipt prints in over about a second, and cards lift on hover, only under `prefers-reduced-motion: no-preference` and only with transform and opacity. Nothing else moves.
 
 ## Accessibility
 
-Real `<button>` and `<a>`; `aria-label` on icon-only buttons; 44px touch targets; the focus ring is a 2px paper gap plus a 2px accent ring (`--tl-focus`); inline links in text are underlined; every chart has a table fallback; one `h1` per page; skip link; axe reports 0 violations in both themes at 360 and 1280px (`pnpm e2e`).
+Real `<button>` and `<a>`; `aria-label` on icon-only buttons; 44px touch targets; the focus ring is a paper gap plus an ink ring (`--tl-focus`), swapped on the coral hero and dark bands; inline links in text are underlined; every chart has a table fallback; one `h1` per page; skip link; axe reports 0 violations in both themes at 360, 390 and 1280px (`pnpm e2e`).
 
 ## Copy rules
 
