@@ -35,8 +35,12 @@ export function LineChart({
   const lastIdx = lastIndex(values);
   const peak = peakIndex(values);
   const first = pts.find((p) => p.y !== null);
+  // One outline through every known point (bridging gaps), so a gap never leaves a stray wedge of fill.
+  const known = pts.filter((p): p is { x: number; y: number } => p.y !== null);
   const area =
-    d && first && lastIdx >= 0 ? `${d}L${x(lastIdx)} ${M.t + ih}L${first.x} ${M.t + ih}Z` : "";
+    d && first && lastIdx >= 0
+      ? `M${known.map((p) => `${p.x} ${p.y}`).join("L")}L${x(lastIdx)} ${M.t + ih}L${first.x} ${M.t + ih}Z`
+      : "";
   const lastY = lastIdx >= 0 ? y(values[lastIdx]!) : 0;
 
   return (
