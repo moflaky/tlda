@@ -47,7 +47,7 @@ export function Layout({ children, pathname = "/" }: { children: ReactNode; path
           )}
         </div>
       </header>
-      <main id="main" tabIndex={-1} className="outline-none min-h-[60vh]">
+      <main id="main" tabIndex={-1} className="outline-none min-h-[90vh]">
         {children}
       </main>
       <footer className="foot">

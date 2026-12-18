@@ -42,6 +42,12 @@ async function ready(page: Page, wait: string | RegExp) {
   await expect(page.getByText(wait).first()).toBeVisible();
   await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
+  // Charts far down the page are built when scrolled near: scroll through so axe sees them too.
+  for (const y of [0.25, 0.5, 0.75, 1]) {
+    await page.evaluate((f) => window.scrollTo(0, document.body.scrollHeight * f), y);
+    await page.waitForTimeout(60);
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
   // Open every chart table so axe sees them too.
   await page.evaluate(() => document.querySelectorAll("details").forEach((d) => (d.open = true)));
 }
@@ -297,6 +303,8 @@ test.describe("company", () => {
     await expect(rows).toHaveCount(62);
 
     // Chart with table fallback.
+    // Charts are built when scrolled near.
+    await page.getByRole("heading", { name: "Open postings" }).scrollIntoViewIfNeeded();
     const fig = page.getByRole("figure").first();
     await expect(fig).toContainText("Open postings");
     await expect(fig.getByRole("img")).toBeVisible();
@@ -306,6 +314,7 @@ test.describe("company", () => {
     await expect(fig.getByRole("table").locator("tbody tr")).toHaveCount(90);
 
     // Pay by role.
+    await page.getByRole("heading", { name: "What it posts for pay" }).scrollIntoViewIfNeeded();
     await page.getByText("Show data").last().click();
     const pay = page.getByRole("table", { name: "Listed pay per year, by role" });
     await expect(pay).toContainText("Software engineering");

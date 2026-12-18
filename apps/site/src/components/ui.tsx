@@ -1,7 +1,8 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import type { ApiState, Failure } from "../api";
 import { ageBucket, ageDistribution, type AgeBucket } from "../age";
 import { fmtDays, fmtInt } from "../format";
+import { useInView } from "../useInView";
 
 /** Container width and gutters shared by every page (the `.w` class in styles.css). */
 export const PAGE = "w";
@@ -383,4 +384,15 @@ export function SelectField({
       </span>
     </div>
   );
+}
+
+/**
+ * Renders its children once they are near the screen, and holds `height` until then. Keeps the first
+ * paint of a long page light: charts far below the fold are built when the visitor scrolls to them.
+ */
+export function Deferred({ height, children }: { height: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const seen = useInView(ref, "500px");
+  if (seen) return <>{children}</>;
+  return <div ref={ref} style={{ height }} aria-hidden="true" />;
 }

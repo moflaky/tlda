@@ -11,6 +11,7 @@ import {
   AgeStack,
   Async,
   Chips,
+  Deferred,
   Empty,
   ErrorState,
   Fact,
@@ -382,33 +383,40 @@ function Trend({ d }: { d: CompanyDetail }) {
   return (
     <>
       <Section id="trend-h" title="Open postings" note={`Last ${s.length} days.`} wrap={false}>
-        <ChartFigure title="Open postings" note={`Postings open at the end of each day, ${range}.`}>
-          <LineChart
-            days={days}
-            values={s.map((r) => r.open_count)}
-            summary={`Open postings per day, ${range}. From ${s[0]!.open_count} to ${s[s.length - 1]!.open_count}.`}
-          />
-          <DataTable
-            caption={`Open postings per day at ${d.company.name}`}
-            columns={["Day", "Open", "Opened", "Closed", "Reposted"]}
-            rows={s.map((r) => [fmtDate(r.day), r.open_count, r.opened, r.closed, r.reposted])}
-          />
-        </ChartFigure>
+        <Deferred height="300px">
+          <ChartFigure
+            title="Open postings"
+            note={`Postings open at the end of each day, ${range}.`}
+          >
+            <LineChart
+              days={days}
+              values={s.map((r) => r.open_count)}
+              summary={`Open postings per day, ${range}. From ${s[0]!.open_count} to ${s[s.length - 1]!.open_count}.`}
+            />
+            <DataTable
+              caption={`Open postings per day at ${d.company.name}`}
+              columns={["Day", "Open", "Opened", "Closed", "Reposted"]}
+              rows={s.map((r) => [fmtDate(r.day), r.open_count, r.opened, r.closed, r.reposted])}
+            />
+          </ChartFigure>
+        </Deferred>
       </Section>
       <Section id="flow-h" title="Opened and closed" note="Per day." wrap={false}>
-        <ChartFigure title="Opened and closed" note="Postings opened and closed each day.">
-          <BarChart
-            days={days}
-            up={s.map((r) => r.opened)}
-            down={s.map((r) => r.closed)}
-            summary={`Postings opened and closed per day, ${range}.`}
-          />
-          <DataTable
-            caption={`Postings opened and closed per day at ${d.company.name}`}
-            columns={["Day", "Opened", "Closed"]}
-            rows={s.map((r) => [fmtDate(r.day), r.opened, r.closed])}
-          />
-        </ChartFigure>
+        <Deferred height="330px">
+          <ChartFigure title="Opened and closed" note="Postings opened and closed each day.">
+            <BarChart
+              days={days}
+              up={s.map((r) => r.opened)}
+              down={s.map((r) => r.closed)}
+              summary={`Postings opened and closed per day, ${range}.`}
+            />
+            <DataTable
+              caption={`Postings opened and closed per day at ${d.company.name}`}
+              columns={["Day", "Opened", "Closed"]}
+              rows={s.map((r) => [fmtDate(r.day), r.opened, r.closed])}
+            />
+          </ChartFigure>
+        </Deferred>
       </Section>
     </>
   );
@@ -425,42 +433,44 @@ function PayByRole({ rows, name }: { rows: CompanyDetail["salary_by_role"]; name
   const min = Math.min(...rows.map((r) => r.low));
   const max = Math.max(...rows.map((r) => r.high));
   return (
-    <figure className="card">
-      <figcaption className="sr-only">
-        Listed pay per year at {name}, by team. The bar runs from the lowest to the highest range.
-        The tick is the middle.
-      </figcaption>
-      <ul>
-        {sorted.map((r) => {
-          const pos = spanOn(r.low, r.median, r.high, min, max);
-          return (
-            <li key={r.role} className="hb">
-              <span>
-                {roleLabel(r.role)}
-                <small>
-                  {fmtMoney(r.low)}–{fmtMoney(r.high)}
-                </small>
-              </span>
-              <span className="t" aria-hidden="true">
-                <i style={{ left: `${pos.left}%`, right: `${pos.right}%` }} />
-                <u style={{ left: `${pos.med}%` }} />
-              </span>
-              <span className="v">{fmtMoney(r.median)}</span>
-            </li>
-          );
-        })}
-      </ul>
-      <DataTable
-        caption="Listed pay per year, by role"
-        columns={["Role", "Low", "Middle", "High", "Postings"]}
-        rows={sorted.map((r) => [
-          roleLabel(r.role),
-          fmtMoney(r.low),
-          fmtMoney(r.median),
-          fmtMoney(r.high),
-          fmtInt(r.n),
-        ])}
-      />
-    </figure>
+    <Deferred height="260px">
+      <figure className="card">
+        <figcaption className="sr-only">
+          Listed pay per year at {name}, by team. The bar runs from the lowest to the highest range.
+          The tick is the middle.
+        </figcaption>
+        <ul>
+          {sorted.map((r) => {
+            const pos = spanOn(r.low, r.median, r.high, min, max);
+            return (
+              <li key={r.role} className="hb">
+                <span>
+                  {roleLabel(r.role)}
+                  <small>
+                    {fmtMoney(r.low)}–{fmtMoney(r.high)}
+                  </small>
+                </span>
+                <span className="t" aria-hidden="true">
+                  <i style={{ left: `${pos.left}%`, right: `${pos.right}%` }} />
+                  <u style={{ left: `${pos.med}%` }} />
+                </span>
+                <span className="v">{fmtMoney(r.median)}</span>
+              </li>
+            );
+          })}
+        </ul>
+        <DataTable
+          caption="Listed pay per year, by role"
+          columns={["Role", "Low", "Middle", "High", "Postings"]}
+          rows={sorted.map((r) => [
+            roleLabel(r.role),
+            fmtMoney(r.low),
+            fmtMoney(r.median),
+            fmtMoney(r.high),
+            fmtInt(r.n),
+          ])}
+        />
+      </figure>
+    </Deferred>
   );
 }

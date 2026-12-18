@@ -22,7 +22,12 @@ export function NotFoundView({ what = "page" }: { what?: string }) {
           <a href="/" className="btn">
             Home
           </a>
-          <a href={SUGGEST_COMPANY} rel="noopener noreferrer" target="_blank" className="btn outline">
+          <a
+            href={SUGGEST_COMPANY}
+            rel="noopener noreferrer"
+            target="_blank"
+            className="btn outline"
+          >
             Suggest a company ↗<span className="sr-only"> (opens in a new tab)</span>
           </a>
         </div>
