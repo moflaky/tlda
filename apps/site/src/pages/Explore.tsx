@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId } from "react";
 import type { Explore as ExploreData } from "@tlda/shared";
 import { useApi, type ApiState } from "../api";
 import { BarChart } from "../charts/BarChart";
@@ -8,6 +8,7 @@ import { LineChart } from "../charts/LineChart";
 import { PayRange } from "../components/PayRange";
 import {
   Async,
+  Chips,
   Empty,
   Fact,
   Facts,
@@ -52,45 +53,23 @@ function filterLabel(f: Filter): string {
   return "All roles";
 }
 
-export type Mode = "all" | "role" | "state" | "remote";
-
-/** Which tab is showing: the one the address implies, else the one the visitor just picked. */
-export function modeFor(f: Filter, picked: Mode): Mode {
-  if (f.role) return "role";
-  if (f.state) return "state";
-  if (f.remote) return "remote";
-  return picked === "role" || picked === "state" ? picked : "all";
-}
-
-const MODES: { mode: Mode; label: string }[] = [
-  { mode: "all", label: "All" },
-  { mode: "role", label: "By role" },
-  { mode: "state", label: "By state" },
-  { mode: "remote", label: "Remote" },
-];
-
 export default function Explore() {
   const { search } = useLocation();
   const filter = parseFilter(search);
   const query = filterQuery(filter);
   const data = useApi<ExploreData>(`/v1/explore${query}`);
-  const [picked, setPicked] = useState<Mode>("all");
-  useTitle("Explore the market · tl;da");
+  useTitle("Market · tl;da");
   const go = (next: Filter) => navigate(`/explore${filterQuery(next)}`);
-  const mode = modeFor(filter, picked);
-  const choose = (m: Mode) => {
-    setPicked(m);
-    if (m === "all") go({ role: "", state: "", remote: false });
-    else if (m === "remote") go({ role: "", state: "", remote: true });
-    else if (mode !== m) go({ role: "", state: "", remote: false });
-  };
   return (
     <>
       <PageHead
-        title="Explore the market"
-        sub="All companies together. Pick one slice at a time."
+        coral
+        title="Market"
+        sub="All companies together. Pick one slice at a time: a role, a state, or remote."
       />
-      <Filters filter={filter} mode={mode} choose={choose} go={go} />
+      <div className="w pt-6">
+        <Filters filter={filter} go={go} />
+      </div>
       <Section id="result-h" title={filterLabel(filter)} note={asOfNote(data)}>
         <Async
           state={data}
@@ -110,59 +89,50 @@ function asOfNote(state: ApiState<ExploreData>): string | undefined {
     : undefined;
 }
 
-function Filters({
-  filter,
-  mode,
-  choose,
-  go,
-}: {
-  filter: Filter;
-  mode: Mode;
-  choose: (m: Mode) => void;
-  go: (f: Filter) => void;
-}) {
+const ROLE_ITEMS = [
+  { value: "", label: "All roles" },
+  ...ROLE_KEYS.map((r) => ({ value: r as string, label: ROLE_LABELS[r] })),
+];
+
+/**
+ * One filter at a time, like the API: picking a role clears the state or remote choice, and the other
+ * way round. The role chips and the where chips read from the address, so a shared link opens as sent.
+ */
+function Filters({ filter, go }: { filter: Filter; go: (f: Filter) => void }) {
   const id = useId();
+  const where = filter.remote ? "remote" : filter.state ? "state" : "any";
   return (
-    <form
-      onSubmit={(e) => e.preventDefault()}
-      className="flex flex-wrap items-stretch gap-4 pb-8"
-      aria-label="Filters"
-    >
-      <div className="seg" role="group" aria-label="Slice">
-        {MODES.map((m) => (
-          <button
-            key={m.mode}
-            type="button"
-            aria-pressed={mode === m.mode}
-            onClick={() => choose(m.mode)}
-          >
-            {m.label}
-          </button>
-        ))}
-      </div>
-      {mode === "role" && (
-        <SelectField
-          id={`${id}-role`}
+    <form onSubmit={(e) => e.preventDefault()} className="filters" aria-label="Filters">
+      <div className="row">
+        <span className="lab" aria-hidden="true">
+          Role
+        </span>
+        <Chips
           label="Role"
+          wrap
           value={filter.role}
-          minWidth="240px"
-          bare
+          items={ROLE_ITEMS}
           onChange={(role) => go({ role, state: "", remote: false })}
-        >
-          <option value="">Choose a role</option>
-          {ROLE_KEYS.map((r) => (
-            <option key={r} value={r}>
-              {ROLE_LABELS[r]}
-            </option>
-          ))}
-        </SelectField>
-      )}
-      {mode === "state" && (
+        />
+      </div>
+      <div className="row">
+        <span className="lab" aria-hidden="true">
+          Where
+        </span>
+        <Chips
+          label="Where"
+          value={where}
+          items={[
+            { value: "any", label: "Anywhere" },
+            { value: "remote", label: "Remote" },
+          ]}
+          onChange={(w) => go({ role: "", state: "", remote: w === "remote" })}
+        />
         <SelectField
           id={`${id}-state`}
           label="State"
           value={filter.state}
-          minWidth="240px"
+          minWidth="200px"
           bare
           onChange={(state) => go({ role: "", state, remote: false })}
         >
@@ -173,7 +143,7 @@ function Filters({
             </option>
           ))}
         </SelectField>
-      )}
+      </div>
     </form>
   );
 }
@@ -202,7 +172,7 @@ function Result({ d }: { d: ExploreData }) {
           tone={cur.salary_p50 === null ? undefined : "pay-text"}
         />
       </Facts>
-      <div className="mt-8">
+      <div className="card mt-6">
         {hasPay ? (
           <PayRange
             p25={cur.salary_p25!}

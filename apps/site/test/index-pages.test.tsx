@@ -158,14 +158,16 @@ describe("pay range positions", () => {
 });
 
 describe("navigation", () => {
-  it("lists Leaderboards, Pay, Explore and Method", () => {
-    expect(NAV.map((n) => n.label)).toEqual(["Leaderboards", "Pay", "Explore", "Method"]);
+  it("lists Pay check, Market, Companies and Method, on the same addresses as before", () => {
+    expect(NAV.map((n) => n.label)).toEqual(["Pay check", "Market", "Companies", "Method"]);
+    expect(NAV.map((n) => n.href)).toEqual(["/pay", "/explore", "/leaderboards", "/about"]);
+    for (const n of NAV) expect(routeFor(n.href).route).not.toBe("not-found");
   });
   it("routes and titles the new pages", () => {
     expect(routeFor("/leaderboards")).toEqual({ route: "leaderboards" });
     expect(routeFor("/pay/")).toEqual({ route: "pay" });
-    expect(TITLES.pay).toContain("Pay");
-    expect(TITLES.leaderboards).toContain("Leaderboards");
+    expect(TITLES.pay).toContain("Pay check");
+    expect(TITLES.leaderboards).toContain("Companies");
   });
 });
 

@@ -19,7 +19,9 @@ export default function Posting({ id }: { id: string }) {
       loading={
         <>
           <PageHead title="Posting" />
-          <Loading className="h-[calc(var(--tl-space-8)*16)]" label="Loading posting" />
+          <div className="w">
+            <Loading className="h-[calc(var(--tl-space-8)*16)]" label="Loading posting" />
+          </div>
         </>
       }
     >
@@ -205,7 +207,7 @@ function PostingView({ d }: { d: PostingDetail }) {
             </span>
           )}
           {safeUrl && (
-            <a className="btn ml-auto" href={safeUrl} rel="noopener noreferrer" target="_blank">
+            <a className="btn sm:ml-auto" href={safeUrl} rel="noopener noreferrer" target="_blank">
               View on {p.company_name}'s job board ↗
               <span className="sr-only"> (opens in a new tab)</span>
             </a>
@@ -218,18 +220,20 @@ function PostingView({ d }: { d: PostingDetail }) {
         {steps.length === 0 ? (
           <Empty>No events are recorded for this posting yet.</Empty>
         ) : (
-          <ol className="tl">
-            {steps.map((s) => (
-              <li key={s.key} className={s.tone}>
-                <b>{s.title}</b>
-                <time dateTime={s.at}>{fmtDate(s.at)}</time>
-                {s.note && <p>{s.note}</p>}
-              </li>
-            ))}
-          </ol>
+          <div className="card">
+            <ol className="tl">
+              {steps.map((s) => (
+                <li key={s.key} className={s.tone}>
+                  <b>{s.title}</b>
+                  <time dateTime={s.at}>{fmtDate(s.at)}</time>
+                  {s.note && <p>{s.note}</p>}
+                </li>
+              ))}
+            </ol>
+          </div>
         )}
         {!p.closed_at && p.missing_since && (
-          <p className="mt-3 text-base text-ink-2">
+          <p className="mt-3 text-base text-ink-2 max-w-prose">
             Not on the board at the last check ({fmtDate(p.missing_since)}). It closes after a
             second missed check.
           </p>
@@ -238,20 +242,22 @@ function PostingView({ d }: { d: PostingDetail }) {
 
       {compare.length > 0 && (
         <Section id="compare-h" title="Compared with" note="Median time open of open postings.">
-          <table className="tbl">
-            <caption className="sr-only">Days open, compared with medians</caption>
-            <tbody>
-              {compare.map((c) => (
-                <tr key={c.label}>
-                  <td className={c.self ? "" : "dim"}>{c.label}</td>
-                  <td style={{ width: "50%" }}>
-                    <Bar value={c.days} max={compareMax} tone={ageBucket(c.days)} />
-                  </td>
-                  <td className="r">{fmtDays(c.days)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="card scroll">
+            <table className="tbl">
+              <caption className="sr-only">Days open, compared with medians</caption>
+              <tbody>
+                {compare.map((c) => (
+                  <tr key={c.label}>
+                    <td className={c.self ? "" : "dim"}>{c.label}</td>
+                    <td style={{ width: "50%" }}>
+                      <Bar value={c.days} max={compareMax} tone={ageBucket(c.days)} />
+                    </td>
+                    <td className="r">{fmtDays(c.days)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </Section>
       )}
 
@@ -261,28 +267,30 @@ function PostingView({ d }: { d: PostingDetail }) {
           title="Same role, posted again"
           note={`${plural(d.repost_chain.length, "posting")} with the same title and location.`}
         >
-          <table className="tbl">
-            <caption className="sr-only">Postings in this repost chain, oldest first</caption>
-            <tbody>
-              {d.repost_chain.map((l) => (
-                <tr key={l.id}>
-                  <td>
-                    {l.id === p.id ? (
-                      <span className="font-medium" aria-current="page">
-                        This posting
-                      </span>
-                    ) : (
-                      <a href={`/posting/${l.id}`}>Posting {l.id}</a>
-                    )}
-                  </td>
-                  <td className="dim text-right">
-                    First seen {fmtDate(l.first_seen_at)}
-                    {l.closed_at ? `, closed ${fmtDate(l.closed_at)}` : ", still open"}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="card scroll">
+            <table className="tbl">
+              <caption className="sr-only">Postings in this repost chain, oldest first</caption>
+              <tbody>
+                {d.repost_chain.map((l) => (
+                  <tr key={l.id}>
+                    <td>
+                      {l.id === p.id ? (
+                        <span className="font-medium" aria-current="page">
+                          This posting
+                        </span>
+                      ) : (
+                        <a href={`/posting/${l.id}`}>Posting {l.id}</a>
+                      )}
+                    </td>
+                    <td className="dim text-right">
+                      First seen {fmtDate(l.first_seen_at)}
+                      {l.closed_at ? `, closed ${fmtDate(l.closed_at)}` : ", still open"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </Section>
       )}
     </>

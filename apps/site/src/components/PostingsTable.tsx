@@ -1,12 +1,15 @@
 import type { PostingSummary } from "@tlda/shared";
 import { fmtDate, fmtPay } from "../format";
+import { postingPayTag } from "../pay";
+import { roleLabel } from "../roles";
 import { AgePill } from "./ui";
 
 /**
- * Postings at one company: title (with a reposted tag), location, pay and days open. Location is
- * hidden on a phone; the numbers stay. Closed postings swap the pay column for the close date.
+ * Postings at one company as cards: title (the link), where and what team, days open, pay and a
+ * reposted tag. Closed postings show when they closed. A pay tag says "not listed" only when the
+ * posting's pay was checked; otherwise it says "not checked yet".
  */
-export function PostingsTable({
+export function PostingCards({
   items,
   caption,
   closed = false,
@@ -16,57 +19,25 @@ export function PostingsTable({
   closed?: boolean;
 }) {
   return (
-    <div role="region" aria-label={`${caption} (scrolls sideways)`} tabIndex={0} className="scroll">
-      <table className="tbl">
-        <caption className="sr-only">{caption}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Title</th>
-            <th scope="col" className="hide-sm">
-              Location
-            </th>
-            <th scope="col">{closed ? "Closed" : "Pay"}</th>
-            <th scope="col" className="r">
-              {closed ? "Was open" : "Open"}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((p) => {
-            const pay = fmtPay(p.salary);
-            return (
-              <tr key={p.id}>
-                <td>
-                  <a href={`/posting/${p.id}`}>{p.title}</a>
-                  {p.repost_count > 0 && (
-                    <>
-                      {" "}
-                      <span className="tag re">reposted {p.repost_count}×</span>
-                    </>
-                  )}
-                </td>
-                <td className="dim hide-sm">{p.location ?? "—"}</td>
-                <td>
-                  {closed ? (
-                    <span className="mono text-base text-ink-2">
-                      {p.closed_at ? fmtDate(p.closed_at) : "—"}
-                    </span>
-                  ) : pay ? (
-                    <span className="tag pay">{pay}</span>
-                  ) : (
-                    <span className="tag nopay">
-                      {p.pay_checked === false ? "not checked yet" : "not listed"}
-                    </span>
-                  )}
-                </td>
-                <td className="r">
-                  <AgePill days={p.days_open} />
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <ul className="pgrid" aria-label={caption}>
+      {items.map((p) => {
+        const tag = postingPayTag(fmtPay(p.salary), p.pay_checked, closed);
+        const where = [p.location, p.role ? roleLabel(p.role) : null].filter(Boolean).join(" · ");
+        return (
+          <li key={p.id} className="pc rel lift">
+            <a className="t stretch" href={`/posting/${p.id}`}>
+              {p.title}
+            </a>
+            {where && <span className="m">{where}</span>}
+            <div className="tags">
+              <AgePill days={p.days_open} prefix={closed ? "Was open " : ""} />
+              {closed && p.closed_at && <span className="tag">closed {fmtDate(p.closed_at)}</span>}
+              {!closed && <span className={`tag ${tag.listed ? "pay" : "nopay"}`}>{tag.text}</span>}
+              {p.repost_count > 0 && <span className="tag re">reposted {p.repost_count}×</span>}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

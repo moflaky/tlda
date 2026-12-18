@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tl;da combined redesign</title>
+<meta name="claude:search" content="A working mockup of a redesign for tl;da, a public job market index: one shared filter for role, place and level drives the Market, Pay and Companies pages, with live numbers. Pay includes an offer checker; Market has a role by state map; Companies has a sortable table with team mix and follow buttons. A Data plan tab lists new data worth adding and its cost.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+:root{color-scheme:light dark;
+--paper:light-dark(oklch(98.4% .005 95),oklch(17% .008 260));
+--paper2:light-dark(oklch(96.6% .008 95),oklch(21% .01 260));
+--card:light-dark(oklch(99.6% .002 95),oklch(20% .01 260));
+--ink:light-dark(oklch(23% .012 260),oklch(94% .006 95));
+--ink2:light-dark(oklch(46% .012 260),oklch(76% .01 260));
+--ink3:light-dark(oklch(50% .01 260),oklch(68% .01 260));
+--rule:light-dark(oklch(90.5% .007 95),oklch(29% .01 260));
+--line:light-dark(oklch(62% .01 260),oklch(54% .01 260));
+--accent:light-dark(oklch(54% .16 255),oklch(72% .14 255));
+--asoft:light-dark(oklch(95% .03 255),oklch(28% .06 255));
+--new:light-dark(oklch(50% .11 160),oklch(76% .13 160));--newbg:light-dark(oklch(95.5% .035 160),oklch(28% .05 160));
+--mid:light-dark(oklch(50% .1 240),oklch(76% .1 240));
+--long:light-dark(oklch(50% .14 35),oklch(74% .13 35));--longbg:light-dark(oklch(95% .035 35),oklch(28% .05 35));
+--old:light-dark(oklch(50% .12 70),oklch(80% .12 80));--oldbg:light-dark(oklch(95.5% .045 80),oklch(29% .05 80));
+--repost:light-dark(oklch(50% .14 300),oklch(76% .12 300));--repostbg:light-dark(oklch(95.5% .03 300),oklch(28% .05 300));
+--payline:light-dark(oklch(80% .07 160),oklch(46% .08 160));
+--focus:0 0 0 2px var(--paper),0 0 0 4px var(--accent)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+.scroll{overflow-x:auto}
+h1,h2,h3,h4{line-height:1.12;margin:0;font-weight:600}
+a{color:var(--accent)}
+button{font:inherit;color:inherit}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:none;box-shadow:var(--focus)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.num{font-family:"Geist Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.muted{color:var(--ink2)}.small{font-size:13px}
+/* review strip */
+.review{background:var(--ink);color:var(--paper);font-size:13px}
+.review .wrap{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;min-height:44px;padding-block:6px}
+.review a{color:inherit}
+.review label{display:inline-flex;align-items:center;gap:8px;cursor:pointer;min-height:44px;margin-left:auto}
+.review input{width:18px;height:18px;accent-color:var(--new)}
+/* site header */
+.site{border-bottom:1px solid var(--rule);background:var(--paper)}
+.site .wrap{display:flex;align-items:center;gap:8px;min-height:60px;flex-wrap:wrap}
+.logo{font-weight:600;font-size:20px;letter-spacing:-.02em;margin-right:18px;text-decoration:none;color:var(--ink)}
+.tabs{display:flex;gap:2px;overflow-x:auto}
+.tabs a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;text-decoration:none;color:var(--ink2);font-weight:500;font-size:15px}
+.tabs a:hover{background:var(--paper2);color:var(--ink)}
+.tabs a[aria-current=page]{color:var(--ink);background:var(--paper2)}
+.tabs a.plan{color:var(--old)}
+/* filter bar */
+.fbar{position:sticky;top:0;z-index:10;background:color-mix(in oklch,var(--paper) 94%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
+.fbar .wrap{display:grid;gap:4px;padding-block:10px}
+.frow{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none;padding:2px}.frow::-webkit-scrollbar{display:none}
+.frow .lab{flex:none;width:3.6em;font-size:13px;color:var(--ink3)}
+.chip{flex:none;min-height:40px;padding:0 13px;border-radius:999px;border:1px solid var(--rule);background:var(--card);font-size:14px;cursor:pointer;white-space:nowrap}
+.chip:hover{border-color:var(--line)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.chip[disabled]{cursor:not-allowed;color:var(--ink3);background:var(--paper2)}
+select.chip{appearance:none;padding-right:28px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+/* marks */
+.need{display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:1.4;padding:1px 7px;border-radius:6px;background:var(--oldbg);color:var(--old);font-weight:500;white-space:nowrap;vertical-align:2px}
+.need.soft{background:var(--asoft);color:var(--accent)}
+body.nomarks .need{display:none}
+/* page */
+main{padding:30px 0 70px}
+.view[hidden]{display:none}
+.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:end;margin-bottom:26px}
+@media(max-width:860px){.hero{grid-template-columns:1fr}}
+.kicker{font-size:14px;color:var(--ink3);margin-bottom:8px}
+.say{font-size:clamp(28px,3.6vw,42px);line-height:1.1;letter-spacing:-.02em;font-weight:600;margin:0}
+.say em{font-style:normal;color:var(--new)}
+.say .b{color:var(--accent)}
+.sub{font-size:16px;color:var(--ink2);margin:12px 0 0;max-width:60ch}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:34px}
+@media(max-width:860px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:16px}
+.card .v{font-size:28px;font-weight:600;letter-spacing:-.015em;line-height:1.1}
+.card .l{font-size:14px;color:var(--ink2);margin-top:6px}
+.card .d{font-size:13px;color:var(--ink3);margin-top:8px}
+.up{color:var(--new)}.down{color:var(--long)}
+.sec{margin-top:38px}
+.sech{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:12px}
+.sech h2{font-size:21px;letter-spacing:-.01em}
+.sech p{margin:0;color:var(--ink2);font-size:14px}
+.sech .r{margin-left:auto}
+.grid2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:10px;padding:2px;background:var(--card)}
+.seg button{min-height:38px;padding:0 12px;border:0;background:none;border-radius:8px;cursor:pointer;font-size:14px;color:var(--ink2)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+/* heat */
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font-weight:500;color:var(--ink3);text-align:left;font-size:13px;padding:8px 10px;border-bottom:1px solid var(--rule);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:middle}
+.r{text-align:right}
+.heat{table-layout:fixed;min-width:560px}
+.heat th{text-align:center;border:0;padding:4px}
+.heat th.rl,.heat td.rl{text-align:left;width:8.5em;font-size:13px;color:var(--ink2);padding-left:0}
+.heat td{padding:2px;border:0}
+.heat button{display:block;width:100%;min-height:38px;border:0;border-radius:6px;cursor:pointer;font-size:13px}
+.heat tr.on td.rl{color:var(--ink);font-weight:600}
+.heat button.on{box-shadow:inset 0 0 0 2px var(--ink)}
+.heat button.dim{opacity:.35}
+/* bars */
+.bars{display:grid;gap:2px}
+.br{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4.4em;gap:10px;align-items:center;min-height:36px;padding:0 6px;border-radius:8px;border:0;background:none;text-align:left;cursor:pointer;font-size:14px;width:100%}
+.br:hover{background:var(--paper2)}
+.br.on{background:var(--asoft);font-weight:600}
+.br .t{height:10px;border-radius:3px;background:var(--paper2);position:relative}
+.br .t i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--accent)}
+.br .t i.g{background:var(--new)}.br .t i.o{background:var(--long)}
+.br .v{text-align:right}
+/* ranges */
+.rr{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4.4em;gap:10px;align-items:center;min-height:34px;padding:0 6px;border-radius:8px;font-size:14px;border:0;background:none;width:100%;text-align:left;cursor:pointer}
+.rr:hover{background:var(--paper2)}.rr.on{background:var(--asoft);font-weight:600}
+.rr .tr{position:relative;height:16px}
+.rr .m{position:absolute;top:2px;bottom:2px;background:var(--newbg);border:1.5px solid var(--payline);border-radius:5px}
+.rr .d{position:absolute;top:-1px;bottom:-1px;width:3px;margin-left:-1px;background:var(--new);border-radius:2px}
+.rr .mk{position:absolute;top:-4px;bottom:-4px;width:0;border-left:1px dashed var(--ink3)}
+.axis{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4.4em;gap:10px;padding:0 6px;font-size:12px;color:var(--ink3)}
+.axis div{display:flex;justify-content:space-between}
+/* pay big */
+.big{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:22px}
+.rng{position:relative;height:46px;margin:34px 0 8px;border-radius:10px;background:var(--paper2)}
+.rng .m{position:absolute;top:0;bottom:0;background:var(--newbg);border:2px solid var(--payline);border-radius:10px}
+.rng .d{position:absolute;top:-7px;bottom:-7px;width:4px;margin-left:-2px;background:var(--new);border-radius:2px}
+.rng .lab{position:absolute;top:-26px;font-size:12px;color:var(--ink2);transform:translateX(-50%);white-space:nowrap}
+.rng .you{position:absolute;top:-10px;bottom:-10px;width:0;border-left:2px solid var(--accent);transition:left .25s}
+.rng .you span{position:absolute;bottom:-24px;left:-4px;font-size:12px;font-weight:600;color:var(--accent);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.rng .you{transition:none}}
+.scale{display:flex;justify-content:space-between;font-size:12px;color:var(--ink3);margin-top:30px}
+.offer{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:20px;padding-top:18px;border-top:1px solid var(--rule)}
+.offer label{font-size:14px;font-weight:500}
+.money{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--paper);padding-left:12px}
+.money input{font:inherit;font-size:16px;border:0;background:none;color:var(--ink);width:8em;min-height:44px;padding:0 10px 0 4px;font-family:"Geist Mono",monospace}
+.money input:focus-visible{box-shadow:none}.money:focus-within{box-shadow:var(--focus)}
+.verdict{font-size:15px;flex:1 1 240px}
+.trust{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:3px 9px;border-radius:999px;background:var(--paper2);color:var(--ink2)}
+.trust i{width:8px;height:8px;border-radius:50%;background:var(--new)}
+.trust.fair i{background:var(--old)}.trust.thin i{background:var(--long)}
+.ghost{border:1px dashed var(--line);border-radius:12px;padding:16px;color:var(--ink2);font-size:14px;background:repeating-linear-gradient(135deg,transparent 0 10px,var(--paper2) 10px 20px)}
+.ghost b{color:var(--ink)}
+/* lists */
+.lists{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:900px){.lists{grid-template-columns:1fr}}
+.lst{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:14px 16px}
+.lst h3{font-size:16px}.lst .s{font-size:13px;color:var(--ink3);margin:2px 0 8px}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;padding:9px 0;border-top:1px solid var(--rule)}
+.li .n{font-weight:600}
+.li .w{grid-column:1/-1;font-size:13px;color:var(--ink2)}
+.mix{display:flex;height:8px;border-radius:3px;overflow:hidden;background:var(--paper2);grid-column:1/-1}
+.mix i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--ink3);margin-top:10px}
+.legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;background:var(--c);vertical-align:-1px}
+.feed .li{grid-template-columns:minmax(0,1fr) auto}
+.feed .li .t{font-weight:500}
+.ctable th button{border:0;background:none;padding:0;min-height:36px;cursor:pointer;font-size:13px;color:var(--ink3);font-weight:500}
+.ctable th button[aria-sort]{color:var(--ink)}
+.ctable td{white-space:nowrap}
+.ib{display:flex;align-items:center;gap:8px}
+.ib i{display:block;height:8px;border-radius:2px;background:var(--accent);flex:none}
+.fol{min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:13px}
+.fol[aria-pressed=true]{background:var(--newbg);border-color:var(--new);color:var(--new)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.search{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px;font:inherit;font-size:16px;color:var(--ink);width:min(100%,260px)}
+.note{font-size:13px;color:var(--ink3);margin-top:10px}
+/* data plan */
+.plan h1{font-size:clamp(30px,4vw,44px);letter-spacing:-.02em;max-width:20ch}
+.plan .lead{font-size:17px;color:var(--ink2);max-width:66ch;margin:12px 0 0}
+.rank{counter-reset:r;display:grid;gap:10px;margin-top:18px}
+.rank div{display:grid;grid-template-columns:2em minmax(0,1fr);gap:10px;align-items:baseline;background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:12px 16px}
+.rank div::before{counter-increment:r;content:counter(r);font-family:"Geist Mono",monospace;font-weight:500;color:var(--ink3)}
+.rank b{font-weight:600}
+.pt td{vertical-align:top;white-space:normal}
+.pt td:first-child{font-weight:600;min-width:11em}
+.st{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;white-space:nowrap;font-weight:500}
+.st.y{background:var(--newbg);color:var(--new)}.st.l{background:var(--asoft);color:var(--accent)}.st.n{background:var(--longbg);color:var(--long)}
+.meter{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:12px 0 6px;background:var(--paper2)}
+.meter i{display:block;height:100%}
+@media(max-width:600px){.ctable{font-size:13px}.br,.rr,.axis{grid-template-columns:6.5em minmax(0,1fr) 3.8em}.cards .v{font-size:23px}
+ .stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--ink3);font-weight:400}}
+</style>
+</head>
+<body>
+<div class="review"><div class="wrap">
+  <span><b>Mockup</b> · live numbers from tlda.app, 17 Dec 2026 · filters and sorting work</span>
+  <label><input type="checkbox" id="marks" checked> Show what needs new data</label>
+</div></div>
+
+<header class="site"><div class="wrap">
+  <a class="logo" href="#market">tl;da</a>
+  <nav class="tabs" aria-label="Pages">
+    <a href="#market" data-v="market">Market</a>
+    <a href="#pay" data-v="pay">Pay</a>
+    <a href="#companies" data-v="companies">Companies</a>
+    <a href="#plan" data-v="plan" class="plan">Data plan</a>
+  </nav>
+</div></header>
+
+<div class="fbar" id="fbar"><div class="wrap">
+  <div class="frow" role="group" aria-label="Role" id="fRole"><span class="lab">Role</span></div>
+  <div class="frow" role="group" aria-label="Where" id="fWhere"><span class="lab">Where</span></div>
+  <div class="frow" role="group" aria-label="Level" id="fLevel"><span class="lab">Level</span></div>
+</div></div>
+
+<main><div class="wrap">
+
+<!-- MARKET -->
+<section class="view" id="v-market" aria-labelledby="m-say">
+  <div class="hero">
+    <div><div class="kicker" id="m-kick"></div><h1 class="say" id="m-say"></h1><p class="sub" id="m-sub"></p></div>
+    <div id="m-pay"></div>
+  </div>
+  <div class="cards" id="m-cards"></div>
+
+  <div class="grid2">
+    <div class="sec" style="margin-top:0">
+      <div class="sech"><h2>Where the jobs are</h2><p>Tap a square to filter.</p>
+        <div class="seg r" role="group" aria-label="Map shows" id="m-metric"></div></div>
+      <div class="scroll"><table class="heat" id="m-heat"></table></div>
+      <p class="note">Seven largest pay-law states shown; the full map lists all 51. <span class="need soft">map endpoint: data exists, not served yet</span></p>
+    </div>
+    <div class="sec" style="margin-top:0">
+      <div class="sech"><h2>Teams adding roles</h2><p>Opened minus closed, since 15 Dec.</p></div>
+      <div class="bars" id="m-teams"></div>
+      <p class="note" id="m-teams-note"></p>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="sec">
+      <div class="sech"><h2>Just posted</h2><p>Newest postings across all companies.</p><span class="need r">filtering by role and place</span></div>
+      <div class="lst feed" id="m-feed"></div>
+    </div>
+    <div class="sec">
+      <div class="sech"><h2>How long until roles close</h2></div>
+      <div class="ghost"><b>Coming once there are 30 days of history.</b> Half of closed software roles were up for <b>__ days</b>; 1 in 4 stayed past <b>__ days</b>. A fairer answer than “how old are open roles”, because it counts roles that actually came down. <span class="need">days to close</span></div>
+      <div class="sech" style="margin-top:22px"><h2>Workplace</h2></div>
+      <div id="m-remote"></div>
+    </div>
+  </div>
+</section>
+
+<!-- PAY -->
+<section class="view" id="v-pay" hidden aria-labelledby="p-say">
+  <div class="hero" style="align-items:start">
+    <div><div class="kicker" id="p-kick"></div><h1 class="say" id="p-say"></h1><p class="sub" id="p-sub"></p></div>
+    <div class="big" id="p-big">
+      <div id="p-trust"></div>
+      <div class="rng" id="p-rng" aria-hidden="true"></div>
+      <div class="scale num" id="p-scale" aria-hidden="true"></div>
+      <form class="offer" id="p-form">
+        <label for="offer">Check an offer</label>
+        <span class="money"><span aria-hidden="true">$</span><input id="offer" inputmode="numeric" autocomplete="off" value="165,000" aria-describedby="p-verdict"></span>
+        <span class="small muted">a year</span>
+        <output class="verdict" id="p-verdict" for="offer" aria-live="polite"></output>
+      </form>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="sec" style="margin-top:8px">
+      <div class="sech"><h2 id="p-roles-h">Every role, same place</h2><p>Green band: the middle half of posted ranges. Tick: the middle. Tap a role.</p></div>
+      <div class="bars" id="p-roles"></div>
+      <div class="axis num" id="p-axis" aria-hidden="true"></div><p class="note" id="p-axis-n"></p>
+    </div>
+    <div class="sec" style="margin-top:8px">
+      <div class="sech"><h2 id="p-states-h">Same role, other places</h2></div>
+      <div class="bars" id="p-states"></div>
+      <div class="sech" style="margin-top:26px"><h2>By level</h2><span class="need">level from title</span></div>
+      <div class="ghost" id="p-level"></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sech"><h2 id="p-co-h">What companies post</h2><p id="p-co-p"></p></div>
+    <div class="scroll"><table class="ctable stack" id="p-co"></table></div>
+    <p class="note">From each company's pay by team (3 or more posted ranges). One nightly rollup row would serve this for every role. <span class="need soft">one rollup row</span></p>
+  </div>
+</section>
+
+<!-- COMPANIES -->
+<section class="view" id="v-companies" hidden aria-labelledby="c-say">
+  <div class="hero"><div><div class="kicker">Companies · since tracking began on 15 Dec</div><h1 class="say" id="c-say"></h1><p class="sub" id="c-sub"></p></div></div>
+  <div class="lists" id="c-lists"></div>
+  <div class="legend" id="c-legend"></div>
+  <div class="sec">
+    <div class="sech"><h2>All companies</h2><p>Sort by any column. Follow to get new and closed postings by feed.</p></div>
+    <div class="tools">
+      <input class="search" id="c-q" type="search" placeholder="Find a company" aria-label="Find a company">
+      <div class="seg" role="group" aria-label="Size" id="c-size"></div>
+    </div>
+    <div class="scroll"><table class="ctable" id="c-table"></table></div>
+    <p class="note" id="c-note"></p>
+  </div>
+</section>
+
+<!-- PLAN -->
+<section class="view plan" id="v-plan" hidden aria-labelledby="pl-h">
+  <h1 id="pl-h">What data to add, and what it costs</h1>
+  <p class="lead">Everything below comes from boards we already crawl or from data we already store. Nothing needs a paid API, another website, or AI. Together it adds about 3,000 rows written a day on top of a worst day of about 53,000, against the free limit of 100,000.</p>
+  <div class="meter" role="img" aria-label="Rows written per day: about 53,100 today on the worst day, about 3,000 added, 100,000 limit">
+    <i style="width:53.1%;background:var(--mid)"></i><i style="width:3%;background:var(--new)"></i>
+  </div>
+  <div class="legend"><span style="--c:var(--mid)">Worst day today, 53,100</span><span style="--c:var(--new)">Added, about 3,000</span><span style="--c:var(--paper2)">Free headroom to 100,000</span></div>
+
+  <div class="sec"><div class="sech"><h2>What job seekers use most</h2><p>My ranking, in order of how often it changes what someone does.</p></div>
+  <div class="rank">
+    <div><span><b>New postings in my lane.</b> Applying in the first few days matters. Needs role, place and level filters on the newest postings.</span></div>
+    <div><span><b>Pay for my level and place, and is my offer fair.</b> Needs level from titles; pay by place already exists.</span></div>
+    <div><span><b>Remote, hybrid or on-site.</b> Lever and Ashby say so outright; today we keep only “remote”.</span></div>
+    <div><span><b>Mentions visa sponsorship.</b> A make-or-break filter for many. Read from descriptions we already fetch for pay; shown as “mentions sponsorship”, never a promise.</span></div>
+    <div><span><b>Which companies are growing my team.</b> Needs opened and closed by team per company.</span></div>
+    <div><span><b>How long roles stay up before they close, and reposts.</b> Repost history exists; days to close needs a month of history.</span></div>
+  </div></div>
+
+  <div class="sec"><div class="sech"><h2>Each item, with cost</h2></div>
+  <div class="scroll"><table class="pt stack" id="pl-table"></table></div></div>
+
+  <div class="sec"><div class="sech"><h2>What we can't get, and why</h2></div>
+  <ul class="muted" style="margin:0;padding-left:1.1em;max-width:70ch">
+    <li>Applicant counts, interview rates, response times: no public board API publishes them.</li>
+    <li>Layoffs, headcount, funding, reviews: they live on other sites or paid APIs. The rules allow only the three public board APIs and zero spend.</li>
+    <li>Whether a posting is “real”: we show what was observed (open 143 days, reposted 4 times) and leave the verdict to the reader.</li>
+  </ul></div>
+</section>
+
+</div></main>
+
+<script>
+const D={"asof":"2026-12-17","role":{"software":[9158,267,151,71,156,199,238,4361,61.1],"data":[1290,40,13,63,145,189,228,711,63.4],"ml_ai":[2518,79,45,73,180,225,270,1417,64.8],"infra":[2319,61,33,64,153,191,230,1161,63.3],"security":[1460,64,23,52,163,204,248,734,61],"mobile":[249,6,6,63,150,202,237,119,58.1],"design":[806,24,10,57,154,190,223,415,60.3],"product":[2009,61,26,55,176,210,243,1121,65],"sales":[9383,415,190,50,116,169,227,4211,54.6],"marketing":[2183,83,29,41,134,172,208,1253,64.3],"support":[1958,100,42,45,95,126,168,688,44.4],"operations":[2593,110,46,44,115,156,200,1365,60.6],"finance":[1623,72,36,43,118,154,199,907,63.2],"people":[1322,41,32,48,114,148,183,696,59.3],"legal":[944,36,22,37,153,200,250,579,68.8],"other":[9530,316,153,51,98,146,199,4287,53.3],"all":[49345,1775,857,55,130,177,225,24025,58.5]},"st":{"CA":[6856,213,135,62,145,188,230,5122,87.6],"NY":[1922,70,30,51,129,177,220,1577,88.3],"WA":[671,17,14,64,140,182,213,507,89.1],"TX":[1149,32,14,56,85,132,170,387,39.2],"MA":[1036,29,8,52,120,150,190,604,81.1],"IL":[581,21,8,50,92,135,175,466,86.3],"CO":[284,12,2,38,93,133,161,195,81.9],"remote":[10313,447,193,48,136,180,225,5425,63.8]},"rs":{"software|CA":[1804,162,203,238,1366,91.7],"software|NY":[297,171,208,239,233,88.6],"software|WA":[162,157,200,215,116,93.5],"software|TX":[147,115,150,179,37,30.6],"software|MA":[211,128,149,183,108,85],"software|IL":[26,122,189,225,19,90.5],"software|CO":[62,115,147,163,38,88.4],"data|CA":[150,164,205,248,122,89.7],"data|NY":[85,155,190,216,69,84.1],"data|WA":[10,196,204,241,7,100],"data|TX":[15,129,158,188,7,58.3],"data|MA":[28,179,190,266,19,82.6],"data|IL":[12,110,148,175,10,83.3],"data|CO":[3,null,null,null,1,50],"ml_ai|CA":[445,183,223,275,356,89.5],"ml_ai|NY":[75,180,208,235,62,89.9],"ml_ai|WA":[34,177,208,212,27,93.1],"ml_ai|TX":[15,115,153,236,7,53.8],"ml_ai|MA":[54,184,208,223,40,87],"ml_ai|IL":[19,167,183,203,17,89.5],"ml_ai|CO":[0,null,null,null,0,null],"infra|CA":[405,160,198,238,312,91],"infra|NY":[48,175,209,225,41,91.1],"infra|WA":[55,175,191,216,49,98],"infra|TX":[30,100,167,177,12,46.2],"infra|MA":[41,150,171,190,29,78.4],"infra|IL":[11,108,163,225,10,100],"infra|CO":[14,133,140,176,11,91.7],"security|CA":[158,183,221,261,126,92.6],"security|NY":[53,158,200,244,43,81.1],"security|WA":[35,167,198,222,29,93.5],"security|TX":[16,46,152,280,11,73.3],"security|MA":[17,120,173,195,8,57.1],"security|IL":[7,125,178,200,7,100],"security|CO":[10,104,145,174,8,100],"mobile|CA":[27,84,139,208,21,84],"mobile|NY":[8,165,184,213,8,100],"mobile|WA":[3,null,null,null,3,100],"mobile|TX":[1,null,null,null,0,0],"mobile|MA":[5,null,null,null,1,25],"mobile|IL":[1,null,null,null,1,100],"mobile|CO":[0,null,null,null,0,null],"design|CA":[82,143,188,216,59,81.9],"design|NY":[51,154,190,230,45,95.7],"design|WA":[20,104,138,187,16,100],"design|TX":[11,null,null,null,1,11.1],"design|MA":[23,135,172,190,5,55.6],"design|IL":[3,null,null,null,2,100],"design|CO":[1,null,null,null,1,100],"product|CA":[269,186,212,241,209,88.9],"product|NY":[119,180,216,239,105,92.9],"product|WA":[39,177,189,211,28,93.3],"product|TX":[17,175,178,178,5,33.3],"product|MA":[50,167,185,198,27,87.1],"product|IL":[10,133,140,148,9,90],"product|CO":[5,null,null,null,3,75],"sales|CA":[535,138,189,236,421,88.7],"sales|NY":[336,116,162,215,263,89.5],"sales|WA":[74,145,193,230,58,90.6],"sales|TX":[238,100,150,198,121,63.4],"sales|MA":[135,88,128,176,104,89.7],"sales|IL":[181,110,157,193,149,89.2],"sales|CO":[78,80,121,163,60,85.7],"marketing|CA":[283,139,185,220,234,90.7],"marketing|NY":[128,135,169,199,113,89.7],"marketing|WA":[15,115,160,184,15,100],"marketing|TX":[25,126,135,170,7,30.4],"marketing|MA":[61,122,138,190,38,84.4],"marketing|IL":[23,84,105,135,19,86.4],"marketing|CO":[6,93,97,108,6,100],"support|CA":[97,109,130,190,66,82.5],"support|NY":[64,103,137,175,54,88.5],"support|WA":[9,52,139,143,6,85.7],"support|TX":[21,66,98,124,13,65],"support|MA":[24,95,117,135,18,90],"support|IL":[25,88,113,160,23,95.8],"support|CO":[10,118,118,135,7,77.8],"operations|CA":[421,130,173,216,312,85.5],"operations|NY":[126,115,147,205,107,89.9],"operations|WA":[37,156,181,212,24,77.4],"operations|TX":[91,97,120,175,18,22.2],"operations|MA":[60,115,131,165,36,76.6],"operations|IL":[36,89,133,170,27,87.1],"operations|CO":[20,115,143,150,17,89.5],"finance|CA":[232,137,163,210,193,91.9],"finance|NY":[115,113,140,178,97,90.7],"finance|WA":[18,109,142,184,17,94.4],"finance|TX":[54,114,134,148,24,47.1],"finance|MA":[38,125,144,185,21,91.3],"finance|IL":[29,120,146,166,27,93.1],"finance|CO":[3,null,null,null,2,100],"people|CA":[184,128,158,190,154,91.1],"people|NY":[67,120,155,185,55,85.9],"people|WA":[19,109,137,151,16,100],"people|TX":[24,73,121,138,12,50],"people|MA":[39,125,133,166,25,86.2],"people|IL":[11,90,100,155,9,81.8],"people|CO":[5,70,98,197,5,100],"legal|CA":[113,157,202,272,92,86.8],"legal|NY":[56,140,220,245,43,82.7],"legal|WA":[11,184,193,245,9,90],"legal|TX":[22,115,162,184,15,68.2],"legal|MA":[18,150,201,249,12,85.7],"legal|IL":[9,75,133,150,7,100],"legal|CO":[1,null,null,null,0,0],"other|CA":[1651,111,159,201,1079,79.8],"other|NY":[294,97,135,201,239,84.8],"other|WA":[130,105,142,193,87,73.7],"other|TX":[422,65,85,130,97,26.7],"other|MA":[232,104,135,166,113,70.6],"other|IL":[178,64,103,150,130,77.8],"other|CO":[66,72,102,147,36,64.3]},"co":[{"n":"Alan","s":"alan","o":129,"op":6,"cl":8,"rp":3,"md":24,"pp":2,"t":{}},{"n":"ALKU","s":"alku","o":13,"op":0,"cl":0,"rp":0,"md":528,"pp":100,"t":{"sales":[12,35]}},{"n":"Anthropic","s":"anthropic","o":721,"op":30,"cl":11,"rp":0,"md":63,"pp":87,"t":{"data":[5,333],"design":[7,308],"finance":[33,285],"infra":[25,363],"legal":[23,308],"marketing":[22,290],"ml_ai":[87,363],"mobile":[3,363],"operations":[43,293],"other":[68,293],"people":[9,268],"product":[17,345],"sales":[63,415],"security":[39,353],"software":[104,445],"support":[12,264]}},{"n":"Array","s":"array","o":18,"op":0,"cl":0,"rp":0,"md":570,"pp":100,"t":{"finance":[3,120],"sales":[6,135],"software":[3,200]}},{"n":"Axon","s":"axon","o":465,"op":13,"cl":11,"rp":2,"md":55,"pp":51,"t":{"finance":[15,184],"infra":[10,175],"legal":[7,249],"ml_ai":[7,203],"operations":[20,134],"other":[50,142],"people":[11,132],"product":[10,171],"sales":[27,132],"software":[25,174],"support":[3,141]}},{"n":"Bounteous","s":"bounteous","o":36,"op":0,"cl":4,"rp":0,"md":43,"pp":47,"t":{"data":[4,129],"marketing":[4,169],"other":[3,183],"support":[4,190]}},{"n":"Brex","s":"brex","o":274,"op":7,"cl":16,"rp":4,"md":40,"pp":93,"t":{"design":[3,216],"finance":[12,153],"infra":[6,243],"legal":[7,245],"marketing":[19,160],"operations":[8,154],"other":[21,149],"people":[18,167],"product":[9,207],"sales":[47,217],"software":[31,216],"support":[6,149]}},{"n":"Canonical","s":"canonical","o":320,"op":0,"cl":0,"rp":0,"md":881,"pp":0,"t":{}},{"n":"Carta Healthcare","s":"carta-healthcare","o":15,"op":0,"cl":0,"rp":0,"md":559,"pp":100,"t":{"other":[15,67]}},{"n":"Celonis","s":"celonis","o":252,"op":10,"cl":6,"rp":2,"md":49,"pp":17,"t":{"ml_ai":[4,194],"software":[19,170]}},{"n":"ClickUp","s":"clickup","o":44,"op":0,"cl":7,"rp":0,"md":46,"pp":61,"t":{"ml_ai":[5,225],"sales":[7,210],"software":[8,225]}},{"n":"Cloudflare","s":"cloudflare","o":560,"op":18,"cl":10,"rp":0,"md":54,"pp":43,"t":{"finance":[3,183],"infra":[22,203],"marketing":[5,186],"ml_ai":[4,230],"operations":[3,188],"other":[10,229],"people":[3,219],"product":[8,194],"sales":[38,315],"security":[5,194],"software":[26,230],"support":[18,248]}},{"n":"Cognition","s":"cognition","o":178,"op":28,"cl":5,"rp":0,"md":26,"pp":4,"t":{}},{"n":"Cohere","s":"cohere","o":128,"op":21,"cl":3,"rp":0,"md":42,"pp":66,"t":{"data":[4,289],"infra":[3,250],"marketing":[3,180],"ml_ai":[4,259],"people":[5,128],"sales":[8,280]}},{"n":"Cottingham & Butler","s":"cottingham-butler","o":91,"op":2,"cl":1,"rp":0,"md":602,"pp":1,"t":{}},{"n":"Coursera","s":"coursera","o":25,"op":1,"cl":10,"rp":0,"md":21,"pp":20,"t":{}},{"n":"Databricks","s":"databricks","o":784,"op":28,"cl":27,"rp":5,"md":91,"pp":50,"t":{"data":[5,265],"finance":[15,257],"infra":[9,195],"legal":[9,261],"marketing":[23,198],"ml_ai":[17,216],"operations":[10,203],"other":[17,204],"people":[5,214],"product":[24,186],"sales":[118,214],"security":[17,225],"software":[103,216],"support":[3,196]}},{"n":"DoorDash","s":"doordash","o":405,"op":37,"cl":17,"rp":1,"md":71,"pp":86,"t":{"data":[7,168],"design":[9,154],"finance":[9,129],"infra":[9,170],"legal":[6,265],"marketing":[10,148],"ml_ai":[22,207],"mobile":[3,161],"operations":[46,130],"other":[55,135],"product":[4,150],"sales":[38,116],"security":[8,218],"software":[32,239],"support":[6,118]}},{"n":"Elastic","s":"elastic","o":316,"op":25,"cl":39,"rp":0,"md":36,"pp":73,"t":{"finance":[4,160],"infra":[4,172],"marketing":[4,156],"other":[4,193],"sales":[29,102],"security":[3,172],"software":[11,172]}},{"n":"Epic Games","s":"epic-games","o":103,"op":6,"cl":4,"rp":4,"md":57,"pp":43,"t":{"design":[4,235],"ml_ai":[7,234],"other":[6,241],"product":[3,250],"software":[10,237]}},{"n":"Eqvilent","s":"eqvilent","o":24,"op":0,"cl":0,"rp":0,"md":442,"pp":0,"t":{}},{"n":"Esri","s":"esri","o":421,"op":11,"cl":4,"rp":4,"md":80,"pp":92,"t":{"finance":[5,94],"infra":[12,159],"legal":[5,126],"operations":[5,128],"other":[33,145],"product":[3,126],"sales":[42,136],"security":[7,126],"software":[22,126],"support":[3,78]}},{"n":"Fastly","s":"fastly","o":49,"op":1,"cl":5,"rp":0,"md":43,"pp":76,"t":{"finance":[4,147],"legal":[4,164],"operations":[3,126],"product":[5,233],"sales":[4,189],"security":[6,199],"software":[4,200]}},{"n":"gFiber","s":"gfiber","o":80,"op":3,"cl":3,"rp":3,"md":41,"pp":88,"t":{"operations":[13,131],"other":[14,81],"sales":[28,75],"software":[6,169]}},{"n":"Lucid Motors","s":"lucid-motors","o":615,"op":58,"cl":31,"rp":13,"md":35,"pp":39,"t":{"design":[3,169],"marketing":[22,48],"ml_ai":[3,223],"mobile":[16,77],"operations":[9,173],"other":[125,97],"sales":[16,48],"software":[35,160]}},{"n":"Mixpanel","s":"mixpanel","o":37,"op":0,"cl":5,"rp":0,"md":43,"pp":62,"t":{"other":[3,146],"product":[3,243],"sales":[3,227],"software":[6,199]}},{"n":"MongoDB","s":"mongodb","o":455,"op":19,"cl":12,"rp":1,"md":42,"pp":39,"t":{"finance":[13,116],"infra":[11,187],"marketing":[5,113],"ml_ai":[3,187],"operations":[9,115],"other":[12,125],"people":[12,96],"product":[10,195],"sales":[44,154],"security":[7,187],"software":[24,187]}},{"n":"Mozilla","s":"mozilla","o":158,"op":31,"cl":3,"rp":0,"md":30,"pp":85,"t":{"data":[4,175],"security":[3,160],"software":[5,243]}},{"n":"Neon Pagamentos","s":"neon","o":6,"op":0,"cl":1,"rp":0,"md":1507,"pp":0,"t":{}},{"n":"Perpay","s":"perpay","o":14,"op":0,"cl":0,"rp":0,"md":634,"pp":21,"t":{"software":[3,160]}},{"n":"Pure Storage","s":"pure-storage","o":465,"op":39,"cl":10,"rp":1,"md":33,"pp":53,"t":{"finance":[7,173],"infra":[27,177],"ml_ai":[3,239],"operations":[8,235],"other":[24,201],"people":[9,192],"product":[8,248],"sales":[58,184],"security":[4,251],"software":[16,225]}},{"n":"Railway","s":"railway","o":7,"op":0,"cl":0,"rp":0,"md":503,"pp":0,"t":{}},{"n":"Relativity Space","s":"relativity-space","o":367,"op":12,"cl":32,"rp":2,"md":61,"pp":75,"t":{"finance":[3,149],"infra":[14,152],"operations":[13,150],"other":[96,155],"people":[5,129],"software":[61,152]}},{"n":"Robinhood","s":"robinhood","o":215,"op":32,"cl":3,"rp":0,"md":31,"pp":78,"t":{"data":[3,158],"design":[7,181],"finance":[12,141],"infra":[6,213],"legal":[10,178],"marketing":[6,199],"ml_ai":[3,167],"mobile":[8,181],"operations":[5,175],"other":[12,148],"product":[10,181],"security":[3,204],"software":[37,213],"support":[3,120]}},{"n":"Rocket Lab","s":"rocket-lab","o":578,"op":13,"cl":2,"rp":2,"md":49,"pp":66,"t":{"infra":[19,148],"operations":[13,133],"other":[72,98],"people":[5,83],"sales":[3,318],"security":[3,213],"software":[64,143]}},{"n":"Samsara","s":"samsara","o":310,"op":4,"cl":13,"rp":0,"md":52,"pp":82,"t":{"design":[3,184],"finance":[6,128],"marketing":[4,134],"ml_ai":[5,226],"operations":[8,138],"other":[38,151],"people":[4,165],"product":[4,205],"sales":[62,171],"security":[5,230],"software":[13,207],"support":[15,123]}},{"n":"Seven Research","s":"seven-research","o":16,"op":0,"cl":0,"rp":0,"md":430,"pp":88,"t":{"ml_ai":[4,250],"people":[3,150],"software":[5,250]}},{"n":"Stripe","s":"stripe","o":743,"op":31,"cl":7,"rp":1,"md":59,"pp":1,"t":{}},{"n":"Toast","s":"toast","o":315,"op":78,"cl":8,"rp":1,"md":30,"pp":79,"t":{"finance":[3,152],"marketing":[4,155],"other":[5,121],"people":[4,135],"sales":[134,167],"software":[13,251]}},{"n":"Twitch","s":"twitch","o":43,"op":0,"cl":7,"rp":0,"md":43,"pp":100,"t":{"finance":[3,99],"marketing":[3,220],"operations":[4,139],"other":[11,138],"product":[4,178],"security":[3,135],"software":[12,156]}},{"n":"Writer","s":"writer","o":50,"op":22,"cl":21,"rp":21,"md":33,"pp":72,"t":{"marketing":[4,166],"ml_ai":[15,193],"sales":[8,259]}}],"recent":[["Director, Product Marketing - Analyst Relations & Market Influence","Okta","2026-12-18T00:15:52.899Z"],["Partner Marketing Manager, Cloud Service Providers","Okta","2026-12-18T00:15:52.899Z"],["Principal, Product Strategy","Okta","2026-12-18T00:15:52.899Z"],["Staff Blueprint Activation Engineer","Okta","2026-12-18T00:15:52.899Z"],["Senior Manager, Partner Sales Programs and Offerings","MongoDB","2026-12-18T00:15:52.601Z"],["Executive Assistant","MongoDB","2026-12-18T00:15:52.601Z"],["Kettering Co-Op, Engineering","Scout Motors","2026-12-18T00:15:52.388Z"],["Engineer, Battery Structures","Scout Motors","2026-12-18T00:15:52.388Z"],["Senior Software Engineer","DEPT","2026-12-18T00:15:52.198Z"],["Senior Manager, Paid Social","DEPT","2026-12-18T00:15:52.198Z"],["Senior Account Manager, Retail Search","DEPT","2026-12-18T00:15:52.198Z"],["Senior Account Director","DEPT","2026-12-18T00:15:52.198Z"]]};
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>n==null?"—":Math.round(n).toLocaleString("en-US");
+const m=k=>k==null?"—":"$"+Math.round(k)+"k";
+const ROLES=[["all","All roles"],["software","Software"],["sales","Sales"],["ml_ai","ML / AI"],["product","Product"],["data","Data"],["infra","Infrastructure"],["security","Security"],["design","Design"],["marketing","Marketing"],["operations","Operations"],["finance","Finance"],["people","People"],["legal","Legal"],["support","Support"],["mobile","Mobile"],["other","Other"]];
+const RL=Object.fromEntries(ROLES);
+const NOUN={all:"jobs",software:"software jobs",sales:"sales jobs",ml_ai:"ML and AI jobs",product:"product jobs",data:"data jobs",infra:"infrastructure jobs",security:"security jobs",design:"design jobs",marketing:"marketing jobs",operations:"operations jobs",finance:"finance jobs",people:"people and HR jobs",legal:"legal jobs",support:"support jobs",mobile:"mobile jobs",other:"other jobs"};
+const PLACES=[["any","Anywhere"],["remote","Remote"],["CA","California"],["NY","New York"],["WA","Washington"],["TX","Texas"],["MA","Massachusetts"],["IL","Illinois"],["CO","Colorado"]];
+const PL=Object.fromEntries(PLACES);
+const STATES=["CA","NY","WA","TX","MA","IL","CO"];
+const LEVELS=["Any","Intern","Entry","Mid","Senior","Staff+","Manager","Director+"];
+const S={role:"software",where:"any",metric:"open",sort:"o",dir:-1,size:"all",q:"",follow:new Set()};
+try{const v=JSON.parse(localStorage.getItem("tlda-mock")||"{}");if(v.role in RL)S.role=v.role;if(v.where in PL)S.where=v.where;(v.follow||[]).forEach(x=>S.follow.add(x))}catch(e){}
+const save=()=>{try{localStorage.setItem("tlda-mock",JSON.stringify({role:S.role,where:S.where,follow:[...S.follow]}))}catch(e){}};
+
+/* one slice: {open,op,cl,md,p25,p50,p75,n,pct} with nulls where not served */
+function slice(role,where){
+  if(where==="any"){const r=D.role[role];return {open:r[0],op:r[1],cl:r[2],md:r[3],p25:r[4],p50:r[5],p75:r[6],n:r[7],pct:r[8]}}
+  if(role==="all"){const r=D.st[where];return {open:r[0],op:r[1],cl:r[2],md:r[3],p25:r[4],p50:r[5],p75:r[6],n:r[7],pct:r[8]}}
+  if(where==="remote")return null;
+  const r=D.rs[role+"|"+where];return {open:r[0],op:null,cl:null,md:null,p25:r[4]>=5?r[1]:null,p50:r[4]>=5?r[2]:null,p75:r[4]>=5?r[3]:null,n:r[4],pct:r[5],part:true};
+}
+const scope=()=>`${NOUN[S.role].replace(/^./,c=>c.toUpperCase())}${S.where==="any"?"":S.where==="remote"?", remote":" in "+PL[S.where]}`;
+const inPlace=()=>S.where==="any"?"":S.where==="remote"?" that are remote":" in "+PL[S.where];
+const trust=n=>n>=100?["","Based on "+fmt(n)+" posted ranges"]:n>=20?["fair",fmt(n)+" posted ranges: a fair guide"]:n>=5?["thin","Only "+fmt(n)+" posted ranges: a rough guide"]:["thin","Fewer than 5 posted ranges"];
+
+/* filter bar */
+function chips(){
+  $("fRole").innerHTML='<span class="lab">Role</span>'+ROLES.map(([k,l])=>`<button class="chip" type="button" data-role="${k}" aria-pressed="${S.role===k}">${l}</button>`).join("");
+  $("fWhere").innerHTML='<span class="lab">Where</span>'+PLACES.map(([k,l])=>`<button class="chip" type="button" data-where="${k}" aria-pressed="${S.where===k}">${l}</button>`).join("")+`<button class="chip" type="button" disabled>All 51 states…</button>`;
+  $("fLevel").innerHTML='<span class="lab">Level</span>'+LEVELS.map((l,i)=>`<button class="chip" type="button" ${i?"disabled":'aria-pressed="true"'}>${l}</button>`).join("")+'<span class="need" style="flex:none">level from title</span>';
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-role],[data-where],[data-cell],[data-metric],[data-sort],[data-size],[data-follow]");if(!b)return;
+  const d=b.dataset;
+  if(d.role){S.role=d.role}
+  if(d.where){S.where=d.where}
+  if(d.cell){const [r,w]=d.cell.split("|");S.role=r;S.where=w}
+  if(d.metric){S.metric=d.metric}
+  if(d.sort){S.dir=S.sort===d.sort?-S.dir:-1;S.sort=d.sort}
+  if(d.size){S.size=d.size}
+  if(d.follow){S.follow.has(d.follow)?S.follow.delete(d.follow):S.follow.add(d.follow)}
+  save();render();
+});
+
+/* ── MARKET ── */
+function market(){
+  const s=slice(S.role,S.where), all=D.role.all;
+  $("m-kick").textContent=scope()+" · as of 17 Dec";
+  if(!s){
+    $("m-say").innerHTML=`Remote ${esc(NOUN[S.role])}: <span class="b">not split out yet.</span>`;
+    $("m-sub").innerHTML=`Remote is tracked for all jobs together (10,313 open). Remote by role needs one more rollup. <span class="need">remote + role</span>`;
+    $("m-pay").innerHTML="";$("m-cards").innerHTML="";
+  }else{
+    const net=s.op==null?null:s.op-s.cl;
+    $("m-say").innerHTML=`<span class="b">${fmt(s.open)}</span> open ${esc(NOUN[S.role])}${esc(inPlace())}${s.md!=null?`. Half have been up longer than <em>${s.md} days</em>.`:"."}`;
+    $("m-sub").textContent=(s.p50!=null?`Posted pay sits around ${m(s.p50)} a year; ${Math.round(s.pct)}% of these postings list a range. `:`Too few posted ranges to show pay. `)+(net!=null?`Since 15 Dec, ${fmt(s.op)} opened and ${fmt(s.cl)} closed.`:"");
+    $("m-pay").innerHTML=s.p50==null?"":`<div class="card"><div class="l" style="margin:0 0 6px">Posted pay, per year</div><div class="v num">${m(s.p25)} – ${m(s.p75)}</div><div class="d">Middle half of ${fmt(s.n)} posted ranges · <a href="#pay">Check an offer →</a></div></div>`;
+    const cmp=(a,b,lo,u="")=>a==null||b==null?"":a===b?"same as all jobs":`${a>b?(lo?"longer":"more"):(lo?"shorter":"less")} than all jobs (${b}${u})`;
+    $("m-cards").innerHTML=[
+      [fmt(s.open),"open postings",s.part?"":`of ${fmt(all[0])} tracked`],
+      [net==null?"—":(net>=0?"+":"−")+fmt(Math.abs(net)),"net new since 15 Dec",net==null?'<span class="need soft">in rollup, not served</span>':`${fmt(s.op)} opened · ${fmt(s.cl)} closed`,net==null?"":net>=0?"up":"down"],
+      [s.md==null?"—":s.md+" days","half are open longer than",s.md==null?'<span class="need soft">in rollup, not served</span>':cmp(s.md,all[3],true)],
+      [s.pct==null?"—":Math.round(s.pct)+"%","list a pay range",s.pct==null?"":cmp(Math.round(s.pct),Math.round(all[8]),false,"%")]
+    ].map(c=>`<div class="card"><div class="v num ${c[3]||""}">${c[0]}</div><div class="l">${c[1]}</div><div class="d">${c[2]}</div></div>`).join("");
+  }
+  // metric seg
+  $("m-metric").innerHTML=[["open","Open jobs"],["pay","Pay"],["pct","Lists pay"]].map(([k,l])=>`<button type="button" data-metric="${k}" aria-pressed="${S.metric===k}">${l}</button>`).join("");
+  // heat
+  const rows=ROLES.filter(r=>r[0]!=="all"&&r[0]!=="other");
+  const val=(r,st)=>{const x=D.rs[r+"|"+st];return S.metric==="open"?x[0]:S.metric==="pay"?(x[4]>=5?x[2]:null):(x[0]>=5?x[5]:null)};
+  let mx=0,mn=1e9;rows.forEach(([r])=>STATES.forEach(st=>{const v=val(r,st);if(v!=null){mx=Math.max(mx,v);mn=Math.min(mn,v)}}));
+  const sc=v=>v==null?0:S.metric==="open"?Math.log(v+1)/Math.log(mx+1):(v-mn)/(mx-mn||1);
+  const lbl=v=>v==null?"·":S.metric==="open"?fmt(v):S.metric==="pay"?"$"+v+"k":Math.round(v)+"%";
+  const base=S.metric==="open"?"var(--accent)":"var(--new)";
+  $("m-heat").innerHTML=`<caption class="small muted" style="caption-side:bottom;text-align:left;padding-top:8px">${S.metric==="open"?"Open postings":S.metric==="pay"?"Middle posted pay, per year":"Share of postings listing pay"} by role and state.</caption><thead><tr><th class="rl"></th>${STATES.map(st=>`<th>${st}</th>`).join("")}</tr></thead><tbody>${rows.map(([r,l])=>`<tr class="${S.role===r?"on":""}"><td class="rl">${l}</td>${STATES.map(st=>{const v=val(r,st),p=Math.round(12+sc(v)*76),on=S.role===r&&S.where===st,dim=(S.role!=="all"&&S.role!==r)&&(STATES.includes(S.where)&&S.where!==st);return `<td><button type="button" class="num ${on?"on":""}" data-cell="${r}|${st}" aria-label="${l} in ${PL[st]}: ${lbl(v)}" style="background:${v==null?"var(--paper2)":`color-mix(in oklch,${base} ${p}%,var(--card))`};color:${p>55?"var(--paper)":"var(--ink)"}">${lbl(v)}</button></td>`}).join("")}</tr>`).join("")}</tbody>`;
+  // teams
+  const T=rows.map(([r,l])=>{const x=D.role[r];return [r,l,x[1]-x[2],x[1],x[2]]}).sort((a,b)=>b[2]-a[2]);
+  const tm=Math.max(...T.map(t=>Math.abs(t[2])));
+  $("m-teams").innerHTML=T.map(t=>`<button type="button" class="br ${S.role===t[0]?"on":""}" data-role="${t[0]}" aria-label="${t[1]}: ${t[3]} opened, ${t[4]} closed"><span>${t[1]}</span><span class="t"><i class="${t[2]>=0?"g":"o"}" style="width:${Math.abs(t[2])/tm*100}%"></i></span><span class="v num ${t[2]>=0?"up":"down"}">${t[2]>=0?"+":"−"}${Math.abs(t[2])}</span></button>`).join("");
+  $("m-teams-note").innerHTML=S.where==="any"?"All places. Pick a state to see its teams.":`Showing all places. Teams in ${esc(PL[S.where])} <span class="need soft">in rollup, not served</span>`;
+  // feed
+  const now=Date.parse("2026-12-18T01:05:26Z");
+  $("m-feed").innerHTML=D.recent.slice(0,8).map(([t,c,at])=>`<div class="li"><span class="t">${esc(t)}</span><span class="small muted num">${Math.max(1,Math.round((now-Date.parse(at))/6e4))} min ago</span><span class="w">${esc(c)}</span></div>`).join("");
+  // remote
+  const re=D.st.remote;
+  $("m-remote").innerHTML=`<div class="bars"><div class="br" style="cursor:default"><span>Remote</span><span class="t"><i style="width:${re[0]/all[0]*100}%"></i></span><span class="v num">${Math.round(re[0]/all[0]*100)}%</span></div><div class="br" style="cursor:default"><span>Hybrid</span><span class="t"></span><span class="v"><span class="need">hybrid</span></span></div><div class="br" style="cursor:default"><span>On-site</span><span class="t"></span><span class="v"><span class="need">on-site</span></span></div></div><p class="note">${fmt(re[0])} remote postings, pay around ${m(re[5])}. Lever and Ashby label hybrid and on-site; we keep only remote today.</p>`;
+}
+
+/* ── PAY ── */
+function pay(){
+  const s=slice(S.role,S.where);
+  $("p-kick").textContent=scope()+" · posted pay, per year";
+  const ok=s&&s.p50!=null;
+  if(!s){$("p-say").innerHTML=`Remote pay by role <span class="b">isn't split out yet.</span>`;$("p-sub").innerHTML=`Remote jobs as a whole list around ${m(D.st.remote[5])}. <span class="need">remote + role</span>`}
+  else if(!ok){$("p-say").innerHTML=`Not enough posted pay for ${esc(NOUN[S.role])}${esc(inPlace())}.`;$("p-sub").textContent=`Only ${fmt(s.n)} postings list a range. Try a wider choice.`}
+  else{$("p-say").innerHTML=`${esc(NOUN[S.role].replace(/^./,c=>c.toUpperCase()))}${esc(inPlace())} pay about <em>${m(s.p50)}</em> a year.`;
+    $("p-sub").textContent=`Most posted ranges sit between ${m(s.p25)} and ${m(s.p75)}. ${Math.round(s.pct)}% of these ${fmt(s.open)} postings list pay.`}
+  $("p-big").style.display=ok?"":"none";
+  if(ok){
+    const [cls,txt]=trust(s.n);$("p-trust").innerHTML=`<span class="trust ${cls}"><i></i>${txt}</span>`;
+    const w=s.p75-s.p25,lo=Math.max(0,Math.floor((s.p25-w*1.3)/10)*10),hi=Math.ceil((s.p75+w*1.3)/10)*10;
+    const x=v=>Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100));
+    $("p-rng").innerHTML=`<div class="m" style="left:${x(s.p25)}%;width:${x(s.p75)-x(s.p25)}%"></div><div class="d" style="left:${x(s.p50)}%"></div><span class="lab num" style="left:${x(s.p25)}%">${m(s.p25)}</span><span class="lab num" style="left:${x(s.p50)}%;font-weight:600;color:var(--new)">${m(s.p50)}</span><span class="lab num" style="left:${x(s.p75)}%">${m(s.p75)}</span><div class="you" id="you"><span>You</span></div>`;
+    $("p-scale").innerHTML=[0,1,2,3].map(i=>`<span>$${Math.round(lo+(hi-lo)*i/3)}k</span>`).join("");
+    const upd=()=>{const v=(+$("offer").value.replace(/[^0-9]/g,""))/1000;const y=$("you");if(!v){y.style.display="none";$("p-verdict").textContent="";return}y.style.display="";y.style.left=x(v)+"%";
+      $("p-verdict").innerHTML=v<s.p25?`<b>${m(v)}</b> is below most posted ranges here.`:v>s.p75?`<b>${m(v)}</b> is above most posted ranges here.`:`<b>${m(v)}</b> is inside the middle half, ${Math.abs(v-s.p50)<s.p50*.03?"right at":v<s.p50?"under":"over"} the middle.`};
+    $("offer").oninput=upd;upd();
+  }
+  // roles in place
+  const roles=ROLES.filter(r=>r[0]!=="other"&&r[0]!=="all").map(([r,l])=>{const x=slice(r,S.where);return x&&x.p50!=null?[r,l,x.p25,x.p50,x.p75,x.n]:null}).filter(Boolean).sort((a,b)=>b[3]-a[3]);
+  $("p-roles-h").textContent=S.where==="any"?"Every role, anywhere":S.where==="remote"?"Every role, remote":"Every role in "+PL[S.where];
+  if(!roles.length){$("p-roles").innerHTML=`<p class="muted">Remote pay by role <span class="need">remote + role</span></p>`;$("p-axis").innerHTML=""}
+  else{const lo=Math.floor(Math.min(...roles.map(r=>r[2]))/20)*20,hi=Math.ceil(Math.max(...roles.map(r=>r[4]))/20)*20,x=v=>((v-lo)/(hi-lo)*100).toFixed(1)+"%";const all=slice("all",S.where);
+    $("p-roles").innerHTML=roles.map(r=>`<button type="button" class="rr ${S.role===r[0]?"on":""}" data-role="${r[0]}" ${r[5]<20?'style="opacity:.55"':""} aria-label="${r[1]}: ${m(r[2])} to ${m(r[4])}, middle ${m(r[3])}, ${r[5]} ranges"><span>${r[1]}${r[5]<20?"*":""}</span><span class="tr">${all&&all.p50?`<span class="mk" style="left:${x(all.p50)}"></span>`:""}<span class="m" style="left:${x(r[2])};width:calc(${x(r[4])} - ${x(r[2])})"></span><span class="d" style="left:${x(r[3])}"></span></span><span class="num r">${m(r[3])}</span></button>`).join("");
+    $("p-axis").innerHTML=`<span></span><div><span>$${lo}k</span><span>$${Math.round((lo+hi)/2)}k</span><span>$${hi}k</span></div><span></span>`;$("p-axis-n").textContent=(all&&all.p50?"Dashed line: all jobs here, "+m(all.p50)+". ":"")+(roles.some(r=>r[5]<20)?"* fewer than 20 posted ranges, shown faded.":"")}
+  // states for role
+  $("p-states-h").textContent=(S.role==="all"?"All roles":RL[S.role])+", other places";
+  const st=[["any","Anywhere"]].concat(STATES.map(k=>[k,PL[k]])).concat([["remote","Remote"]]).map(([k,l])=>{const x=slice(S.role,k);return [k,l,x&&x.p50!=null?x.p50:null,x?x.n:0]});
+  const smx=Math.max(...st.map(r=>r[2]||0));
+  $("p-states").innerHTML=st.map(r=>`<button type="button" class="br ${S.where===r[0]?"on":""}" data-where="${r[0]}"><span>${r[1]}</span><span class="t">${r[2]?`<i class="g" style="width:${r[2]/smx*100}%"></i>`:""}</span><span class="v num">${r[2]?m(r[2]):r[0]==="remote"?'<span class="need" title="remote + role">new</span>':"few"}</span></button>`).join("");
+  // level ghost
+  $("p-level").innerHTML=`<b>Entry · Mid · Senior · Staff+ · Manager</b>, each with its own range, from words already in titles (“Senior”, “Staff”, “Head of”). Lets “check an offer” compare against your level, not the whole market.`;
+  // companies table
+  const key=S.role==="all"?null:S.role;
+  const rows=D.co.filter(c=>key?c.t[key]:Object.keys(c.t).length).map(c=>{if(key)return [c.n,c.t[key][0],c.t[key][1],c.o];const tot=Object.values(c.t).reduce((a,v)=>a+v[0],0);const med=Object.values(c.t).reduce((a,v)=>a+v[0]*v[1],0)/tot;return [c.n,tot,Math.round(med),c.o]}).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  $("p-co-h").textContent=key?`What companies post for ${RL[key].toLowerCase()} roles`:"What companies post";
+  $("p-co-p").innerHTML=(key?"":"Pick a role to compare one team. ")+(S.where!=="any"?`Showing all places; by state <span class="need soft">company + state</span>`:"");
+  $("p-co").innerHTML=`<thead><tr><th>Company</th><th class="r">Middle posted pay</th><th class="r">Ranges</th><th class="r">Open roles</th></tr></thead><tbody>${rows.map(r=>`<tr><td><a href="#companies">${esc(r[0])}</a></td><td class="r num"><b>$${r[2]}k</b></td><td class="r num">${r[1]}</td><td class="r num">${fmt(r[3])}</td></tr>`).join("")||'<tr><td colspan="4" class="muted">No company has 3 or more posted ranges for this role yet.</td></tr>'}</tbody>`;
+}
+
+/* ── COMPANIES ── */
+const TC={software:"var(--new)",sales:"var(--accent)",ml_ai:"var(--repost)",infra:"var(--old)",product:"var(--mid)",other:"var(--line)"};
+const TL={software:"Software",sales:"Sales",ml_ai:"ML / AI",infra:"Infrastructure",product:"Product",other:"Everything else"};
+function mixOf(c){const t=c.t,tot=Object.values(t).reduce((a,v)=>a+v[0],0);if(!tot)return "";const seg={};for(const [r,v] of Object.entries(t)){const k=r in TC?r:"other";seg[k]=(seg[k]||0)+v[0]}
+  return `<div class="mix" role="img" aria-label="Roles listing pay by team: ${Object.entries(seg).map(([k,v])=>TL[k]+" "+v).join(", ")}">${Object.keys(TC).filter(k=>seg[k]).map(k=>`<i style="width:${seg[k]/tot*100}%;background:${TC[k]}"></i>`).join("")}</div>`}
+function companies(){
+  const key=S.role==="all"?null:S.role;
+  const C=D.co.map(c=>({...c,net:c.op-c.cl,tk:key&&c.t[key]?c.t[key][0]:0}));
+  const pool=key?C.filter(c=>c.tk):C;
+  $("c-say").innerHTML=key?`Who's hiring for <span class="b">${esc(RL[key].toLowerCase())}</span>`:"Who's hiring, and who's pulling back";
+  $("c-sub").innerHTML=key?`Ranked by ${esc(RL[key].toLowerCase())} postings that list pay, a stand-in until team counts land. <span class="need">opened and closed by team</span>`:`Net change since 15 Dec, the first full day of tracking. Lists become “last 30 days” on 14 Jan.`;
+  const L=key?[
+    {h:`Most ${RL[key].toLowerCase()} roles`,s:"Postings listing pay, this team",items:[...pool].sort((a,b)=>b.tk-a.tk).slice(0,5),v:c=>c.tk,w:c=>`${fmt(c.o)} open overall · ${c.net>=0?"+":"−"}${Math.abs(c.net)} net`,cl:""},
+    {h:"Growing overall",s:"Opened minus closed, all teams",items:[...pool].filter(c=>c.net>0).sort((a,b)=>b.net-a.net).slice(0,5),v:c=>"+"+c.net,w:c=>`${c.op} opened, ${c.cl} closed`,cl:"up"},
+    {h:"Closing more than opening",s:"Same window",items:[...pool].filter(c=>c.net<0).sort((a,b)=>a.net-b.net).slice(0,5),v:c=>"−"+Math.abs(c.net),w:c=>`${c.op} opened, ${c.cl} closed`,cl:"down"}
+  ]:[
+    {h:"Adding the most roles",s:"Opened minus closed",items:[...C].sort((a,b)=>b.net-a.net).slice(0,5),v:c=>"+"+c.net,w:c=>`${c.op} opened, ${c.cl} closed`,cl:"up"},
+    {h:"Closing more than opening",s:"Same window",items:[...C].filter(c=>c.net<0).sort((a,b)=>a.net-b.net).slice(0,5),v:c=>"−"+Math.abs(c.net),w:c=>`${c.op} opened, ${c.cl} closed`,cl:"down"},
+    {h:"Reposting the most",s:"Postings that repeat an earlier one",items:[...C].filter(c=>c.rp>0).sort((a,b)=>b.rp-a.rp).slice(0,5),v:c=>c.rp,w:c=>`of ${fmt(c.o)} open · ${c.op} opened, ${c.cl} closed`,cl:""}
+  ];
+  $("c-lists").innerHTML=L.map(l=>`<div class="lst"><h3>${l.h}</h3><p class="s">${l.s}</p>${l.items.map(c=>`<div class="li"><a href="#companies" class="n" style="font-weight:600">${esc(c.n)}</a><span class="num ${l.cl}" style="font-weight:600">${l.v(c)}</span><span class="w">${l.w(c)}</span>${mixOf(c)}</div>`).join("")||'<p class="muted small">None in this window.</p>'}</div>`).join("");
+  $("c-legend").innerHTML=Object.keys(TC).map(k=>`<span style="--c:${TC[k]}">${TL[k]}</span>`).join("")+'<span style="color:var(--ink3)">· bars: roles that list pay, by team</span><span class="need soft">true team mix: opened and closed by team</span>';
+  $("c-size").innerHTML=[["all","Any size"],["s","Under 100 open"],["m","100–400"],["l","400+"]].map(([k,l])=>`<button type="button" data-size="${k}" aria-pressed="${S.size===k}">${l}</button>`).join("");
+  const q=S.q.toLowerCase();
+  let T=pool.filter(c=>(!q||c.n.toLowerCase().includes(q))&&(S.size==="all"||(S.size==="s"?c.o<100:S.size==="m"?c.o>=100&&c.o<400:c.o>=400)));
+  const cols=[["n","Company"],...(key?[["tk",RL[key]+" w/ pay"]]:[]),["o","Open roles"],["net","Net since 15 Dec"],["rp","Reposts"],["md","Half open longer than"],["pp","Lists pay"],["mix","Team mix"],["f",""]];
+  const sk=cols.some(c=>c[0]===S.sort)?S.sort:"o";
+  T.sort((a,b)=>{const x=a[sk],y=b[sk];return (typeof x==="string"?x.localeCompare(y):(x??-1)-(y??-1))*S.dir*(sk==="n"?-1:1)});
+  const mo=Math.max(...T.map(c=>c.o),1);
+  $("c-table").innerHTML=`<thead><tr>${cols.map(([k,l])=>k==="mix"||k==="f"?`<th>${l}</th>`:`<th class="${k==="n"||k==="pp"?"":"r"}"><button type="button" data-sort="${k}" ${sk===k?`aria-sort="${S.dir<0?"descending":"ascending"}"`:""}>${l}${sk===k?(S.dir<0?" ↓":" ↑"):""}</button></th>`).join("")}</tr></thead><tbody>${T.map(c=>`<tr><td><a href="#companies">${esc(c.n)}</a></td>${key?`<td class="r num">${c.tk}</td>`:""}<td><span class="ib" style="justify-content:flex-end"><i style="width:${Math.round(c.o/mo*70)}px"></i><span class="num">${fmt(c.o)}</span></span></td><td class="r num ${c.net>0?"up":c.net<0?"down":""}">${c.net>0?"+":c.net<0?"−":""}${Math.abs(c.net)}</td><td class="r num">${c.rp||"—"}</td><td class="r num">${c.md==null?"—":c.o<20?`<span class="muted" title="Fewer than 20 open roles">${c.md} d*</span>`:c.md+" days"}</td><td><span class="ib"><i style="width:${Math.round((c.pp||0)*.5)}px;background:var(--new)"></i><span class="num">${c.pp==null?"—":c.pp+"%"}</span></span></td><td style="min-width:110px">${mixOf(c)||'<span class="small muted">no pay listed</span>'}</td><td><button type="button" class="fol" data-follow="${esc(c.s)}" aria-pressed="${S.follow.has(c.s)}" aria-label="Follow ${esc(c.n)}">${S.follow.has(c.s)?"Following":"Follow"}</button></td></tr>`).join("")}</tbody>`;
+  $("c-note").innerHTML=`${T.length} of the 41 companies loaded in this mockup (the site has 897). * fewer than 20 open roles, so “days open” is shown but not ranked.${S.where!=="any"?` Filtering companies by place <span class="need">company + state</span>`:""} Follow uses the per-company Atom feed that exists today.`;
+}
+$("c-q").addEventListener("input",e=>{S.q=e.target.value;companies()});
+
+/* ── PLAN table ── */
+const PLAN=[
+ ["Level from title","Titles we already store (rules, like role)","Filter and pay by Entry, Mid, Senior, Staff+, Manager","0 on new postings; one-time backfill of about 50k rows over 2 quiet days; about 130 rollup rows a day","y"],
+ ["Remote, hybrid or on-site","Lever and Ashby workplace field (already in the list we fetch); Greenhouse location text","Workplace filter that combines with role and state","0 extra (set when a posting is written); about 100 rollup rows a day for role + workplace and state + workplace","y"],
+ ["Team per company, opened and closed","Postings and events we store","“Who's hiring for my team”, true team mix bars","One nightly JSON row per role: 16 rows a day; about 50k rows read","y"],
+ ["Newest postings for a filter","Postings we store","“Just posted” for my role, place and level","16 JSON rows each hour: about 400 rows a day","y"],
+ ["Mentions visa sponsorship, clearance, years asked","Descriptions we already read for pay","Filters people ask for first; shown as “mentions”, never a promise","0 extra (same row write as the pay check); one new column","y"],
+ ["Greenhouse departments and offices","The detail call we already make for pay","Better team and place for 60% of boards","0 extra (same row write)","y"],
+ ["Days to close","Closed postings with a known start","“Half of closed roles were up for X days”, a fairer speed measure","0 extra rows (a column on existing rollup rows); useful from mid-January","y"],
+ ["Role × state map and pay by place, one call each","market_daily rows that exist today","The map on Market; the state bars on Pay","0 writes; about 800 rows read per cached day","y"],
+ ["Pay changes on a posting","Edit events we already record","“Range raised from $150k to $165k”","A few rows a day","l"],
+ ["City or metro","The city column we already fill","Pay and openings for Austin, Seattle and so on","About 300 rollup rows a day","l"],
+ ["Contract, intern, part-time","Lever and Ashby employment type (stored)","Hide internships and contracts in one tap","About 50 rollup rows a day","l"],
+ ["Industry, size, HQ","Hand tags in companies.json","Filter companies by industry","0 runtime; a few hours of tagging","l"],
+ ["Applicants, response times, layoffs, funding","Not in public board APIs","—","Not allowed: other sites or paid APIs","n"]
+];
+$("pl-table").innerHTML=`<thead><tr><th>Data</th><th>Where it comes from</th><th>What it unlocks</th><th>Cost against the free tier</th><th>Call</th></tr></thead><tbody>${PLAN.map(p=>`<tr><td>${p[0]}</td><td>${p[1]}</td><td>${p[2]}</td><td>${p[3]}</td><td><span class="st ${p[4]}">${p[4]==="y"?"Add now":p[4]==="l"?"Later":"Can't"}</span></td></tr>`).join("")}</tbody>`;
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document.body,{childList:true,subtree:true});
+
+/* routing */
+function view(){const v=(location.hash||"#market").slice(1);const ok=["market","pay","companies","plan"].includes(v)?v:"market";
+  document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!=="v-"+ok);
+  document.querySelectorAll(".tabs a").forEach(a=>a.dataset.v===ok?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+  $("fbar").hidden=ok==="plan"}
+function render(){chips();market();pay();companies()}
+addEventListener("hashchange",()=>{view();scrollTo(0,0)});
+$("marks").addEventListener("change",e=>document.body.classList.toggle("nomarks",!e.target.checked));
+render();view();
+}
+</script>
+</body>
+</html>

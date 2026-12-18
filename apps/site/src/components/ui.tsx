@@ -3,8 +3,72 @@ import type { ApiState, Failure } from "../api";
 import { ageBucket, ageDistribution, type AgeBucket } from "../age";
 import { fmtDays, fmtInt } from "../format";
 
-/** Container width and gutters shared by every page. */
-export const PAGE = "mx-auto max-w-page px-5 sm:px-7";
+/** Container width and gutters shared by every page (the `.w` class in styles.css). */
+export const PAGE = "w";
+
+/** Six tile colors, picked by a stable hash of the company slug. Written out so the class scan sees them. */
+const TILES = ["tile-1", "tile-2", "tile-3", "tile-4", "tile-5", "tile-6"] as const;
+
+/** The same company always gets the same tile color. */
+export function tileClass(key: string): string {
+  let h = 0;
+  for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return TILES[h % TILES.length]!;
+}
+
+/** First letter or digit of a name, upper case. */
+export function initial(name: string): string {
+  const m = /[\p{L}\p{N}]/u.exec(name);
+  return m ? m[0].toUpperCase() : "?";
+}
+
+/** A company's monogram tile. Decorative: the name is always printed beside it. */
+export function Monogram({
+  name,
+  slug,
+  size = "",
+}: {
+  name: string;
+  slug: string;
+  size?: "" | "sm" | "lg";
+}) {
+  return (
+    <span className={`tile ${size} ${tileClass(slug)}`.replace("  ", " ")} aria-hidden="true">
+      {initial(name)}
+    </span>
+  );
+}
+
+/** A row of pill buttons, one pressed. For filters; the group has a name for screen readers. */
+export function Chips<T extends string>({
+  label,
+  value,
+  onChange,
+  items,
+  wrap = false,
+}: {
+  label: string;
+  value: T;
+  onChange: (value: T) => void;
+  items: ReadonlyArray<{ value: T; label: ReactNode; count?: number }>;
+  wrap?: boolean;
+}) {
+  return (
+    <div className={wrap ? "chips wrap" : "chips"} role="group" aria-label={label}>
+      {items.map((i) => (
+        <button
+          key={i.value}
+          type="button"
+          aria-pressed={i.value === value}
+          onClick={() => onChange(i.value)}
+        >
+          {i.label}
+          {i.count !== undefined && <span className="c">{fmtInt(i.count)}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export function Skeleton({ className = "" }: { className?: string }) {
   return <div aria-hidden="true" className={`skeleton-box skeleton ${className}`} />;
@@ -30,7 +94,7 @@ export function Loading({
 
 export function ErrorState({ failure, retry }: { failure: Failure; retry: () => void }) {
   return (
-    <div role="alert" className="notice flex flex-col items-start gap-3">
+    <div role="alert" className="notice flex flex-col items-start gap-3 max-w-prose">
       <p className="font-medium">
         {failure.kind === "offline" ? "You are offline." : "Something went wrong."}
       </p>
@@ -76,50 +140,79 @@ export function Async<T>({
   return <>{loading ?? <Loading />}</>;
 }
 
-/** A page head: optional crumb, the one h1, and a plain sub line. */
+/**
+ * A page head: optional crumb, the one h1, and a plain sub line. `coral` is the brand field used by the
+ * data pages; the default is a plain head for detail pages.
+ */
 export function PageHead({
   crumb,
   title,
   sub,
   children,
+  coral = false,
 }: {
   crumb?: ReactNode;
   title: ReactNode;
   sub?: ReactNode;
   children?: ReactNode;
+  coral?: boolean;
 }) {
-  return (
-    <div className="head">
+  const body = (
+    <>
       {crumb && <p className="crumb">{crumb}</p>}
       <h1>{title}</h1>
-      {sub && <p className="sub">{sub}</p>}
+      {sub && (coral ? <p>{sub}</p> : <p className="sub">{sub}</p>)}
       {children}
+    </>
+  );
+  return coral ? (
+    <div className="hero-sm">
+      <div className="w">{body}</div>
+    </div>
+  ) : (
+    <div className="w">
+      <div className="head">{body}</div>
     </div>
   );
 }
 
 /**
- * A section in the label-column grid: a short label (and one quiet line) on the left, the content
- * on the right. It becomes one column on a phone. The heading names the region for screen readers.
+ * A page section with a display heading, an optional quiet line and an optional link on the right.
+ * The heading names the region for screen readers. `wrap={false}` skips the page container, for
+ * sections inside a column.
  */
 export function Section({
   id,
   title,
   note,
+  action,
   children,
+  wrap = true,
+  tight = false,
 }: {
   id: string;
   title: ReactNode;
   note?: ReactNode;
+  action?: ReactNode;
   children: ReactNode;
+  wrap?: boolean;
+  tight?: boolean;
 }) {
-  return (
-    <section aria-labelledby={id} className="sect">
-      <div>
-        <h2 id={id}>{title}</h2>
-        {note && <p>{note}</p>}
+  const inner = (
+    <>
+      <div className="sh">
+        <div>
+          <h2 id={id}>{title}</h2>
+          {note && <p>{note}</p>}
+        </div>
+        {action}
       </div>
-      <div>{children}</div>
+      {children}
+    </>
+  );
+  return (
+    <section aria-labelledby={id} className={wrap ? `sec ${tight ? "tight" : ""}`.trim() : "mt-8"}>
+      {wrap ? <div className="w">{inner}</div> : inner}
     </section>
   );
 }
@@ -150,7 +243,7 @@ export function Bar({
 }: {
   value: number;
   max: number;
-  /** An age bucket, "pay", "up", "down" or "acc" (blue). Plain ink-grey when absent. */
+  /** An age bucket, "pay", "up", "down" or "acc" (coral). Plain ink-grey when absent. */
   tone?: AgeBucket | "pay" | "up" | "down" | "acc";
 }) {
   const pct = max > 0 ? Math.max(2, Math.min(100, (value / max) * 100)) : 0;
@@ -161,10 +254,19 @@ export function Bar({
   );
 }
 
-/** The inline key-facts row: big mono number over a small label. */
-export function Facts({ label, children }: { label: string; children: ReactNode }) {
+/** Key facts as small tiles: a big mono number over a small label. */
+export function Facts({
+  label,
+  children,
+  narrow = false,
+}: {
+  label: string;
+  children: ReactNode;
+  /** Two columns, for the company side panel. */
+  narrow?: boolean;
+}) {
   return (
-    <dl aria-label={label} className="facts">
+    <dl aria-label={label} className={narrow ? "kvs" : "kvs wide"}>
       {children}
     </dl>
   );

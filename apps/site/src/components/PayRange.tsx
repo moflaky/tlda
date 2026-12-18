@@ -19,49 +19,19 @@ export function spanOn(low: number, median: number, high: number, min: number, m
   return { left: at(low), right: 100 - at(high), med: at(median) };
 }
 
-/** The green range bar: a span from low to high with a median marker. Decorative; wrap it with a label. */
-export function RangeBar({
-  left,
-  right,
-  med,
-  large = false,
-  label,
-}: {
-  left: number;
-  right: number;
-  med: number;
-  large?: boolean;
-  /** Read out by screen readers. Leave out when the figures are printed beside the bar. */
-  label?: string;
-}) {
-  return (
-    <div
-      className={`range ${large ? "lg" : ""}`}
-      {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
-    >
-      <div className="track" />
-      <div className="span" style={{ left: `${left}%`, right: `${right}%` }} />
-      <div className="med" style={{ left: `${med}%` }} />
-    </div>
-  );
-}
-
 /**
  * Listed pay as a range: the middle 50% (25th to 75th percentile) as a green bar with the median
- * marked. The three figures are printed under it, and the bar carries the same words as a label.
+ * marked. The figures are printed under it, and the bar carries the same words as a label.
  */
 export function PayRange({
   p25,
   p50,
   p75,
-  large = false,
   note,
 }: {
   p25: number;
   p50: number;
   p75: number;
-  /** The pay checker's big version: taller track, bigger figures. */
-  large?: boolean;
   /** One quiet line under the figures. */
   note?: string;
 }) {
@@ -69,35 +39,22 @@ export function PayRange({
   const label = `Middle 50 percent from ${fmtMoney(p25)} to ${fmtMoney(p75)}, median ${fmtMoney(p50)}`;
   return (
     <div>
-      <RangeBar
-        large={large}
-        left={pos.p25}
-        right={100 - pos.p75}
-        med={pos.p50}
-        label={large ? undefined : label}
-      />
-      {large ? (
-        <dl aria-label={label} className="big">
-          <div>
-            <dt>25th percentile</dt>
-            <dd>{fmtMoney(p25)}</dd>
-          </div>
-          <div>
-            <dt>Median</dt>
-            <dd>{fmtMoney(p50)}</dd>
-          </div>
-          <div>
-            <dt>75th percentile</dt>
-            <dd>{fmtMoney(p75)}</dd>
-          </div>
-        </dl>
-      ) : (
-        <p className="mono flex justify-between text-sm text-ink-2 mt-1">
-          <span>{fmtMoney(p25)}</span>
-          <span className="pay-text">{fmtMoney(p50)} median</span>
-          <span>{fmtMoney(p75)}</span>
-        </p>
-      )}
+      <div className="rangebar" role="img" aria-label={label}>
+        <div className="track" />
+        <div className="mid" style={{ left: `${pos.p25}%`, width: `${pos.p75 - pos.p25}%` }} />
+        <div className="med" style={{ left: `${pos.p50}%` }} />
+        <span className="lab" style={{ left: `${pos.p25}%` }}>
+          {fmtMoney(p25)}
+        </span>
+        <span className="lab" style={{ left: `${pos.p75}%` }}>
+          {fmtMoney(p75)}
+        </span>
+      </div>
+      <p className="mono flex justify-between text-sm text-ink-2 mt-1">
+        <span>{fmtMoney(p25)}</span>
+        <span className="pay-text">{fmtMoney(p50)} median</span>
+        <span>{fmtMoney(p75)}</span>
+      </p>
       {note && <p className="text-base text-ink-2 mt-3">{note}</p>}
     </div>
   );

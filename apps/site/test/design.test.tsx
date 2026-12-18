@@ -34,7 +34,9 @@ describe("combobox markup", () => {
     const compact = renderToStaticMarkup(<CompanySearch variant="compact" />);
     expect(compact).toContain('class="sr-only"');
     expect(compact).toContain('class="mini"');
-    expect(out).toContain('class="search"');
+    expect(compact).toContain("<kbd");
+    expect(out).toContain('class="sbox"');
+    expect(out).toContain("Look up</button>");
     expect(out).toContain('aria-keyshortcuts="/"');
   });
 });
