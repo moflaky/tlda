@@ -1,0 +1,55 @@
+# Stack-fit extraction accuracy (SF-06)
+
+Scored 2026-12-21 with `apps/api/scripts/fit-score.ts`. `SKILLS_VERSION` 1.
+Labels SHA-256 (frozen, verified by the script): `979267ff7a14b45e4d1a128bd6f6f5f86aba8effa3243e1a9b521d08f8fc1401`.
+100 held-out postings, 459 labelled skill-on-posting pairs. The rules were not changed to score them.
+
+**Checked against AI-labelled postings, not human-reviewed.**
+
+## Scores (unit: one skill on one posting)
+
+| Measure | Full classes | Mentions only (required + nice merged) |
+|---|---|---|
+| Precision | 92.5% (430 of 465 extracted) | 92.5% |
+| Recall | 93.7% (430 of 459 labelled) | 93.7% |
+| Class accuracy, over correct skills | **74.0%** (318 of 430) | 80.0% (344 of 430) |
+| Years accuracy, over 67 postings with years extracted | 89.6% (60 of 67) | 89.6% |
+
+A skill in any `one_of` group counts as one_of. In mentions-only mode one_of stays its own class.
+
+## Label agreement (from `sf-label-agreement.md`)
+
+Two Haiku labellers, a Sonnet adjudicator. Both labelled the skill on 91.7% of pairs; of those, 95.0%
+agree on class; years agree on 98.0% of postings; 39 postings needed adjudication.
+
+## Verdict: GO WITH "MENTIONS ONLY"
+
+Precision and recall clear 90%. Class accuracy (74.0%) is under 90%, and merging required and nice only
+lifts it to 80.0%, so the class split is not reliable. Show matched skills as "mentioned", not
+required or nice. Class accuracy stays below the bar even in mentions-only mode, because the main
+confusion is one_of against required (below). Years accuracy is 89.6%, just under 90%, so show years
+as "asked about N years" with care or leave it out until tuned. Per the ticket, SF-05 may take one more
+tuning round on the tune set only; that is a choice for the coordinator, not required for this gate.
+
+## Known misses (in my own words)
+
+1. **Alternatives read as hard requirements (71 of the 112 class errors).** Languages or tools the
+   labellers grouped as "any of these" are extracted as individually required.
+2. **Nice-to-haves read as required (22).** Items under a "preferred" or "familiarity" style cue, or
+   after a switch of section, are still filed as required.
+3. **Real one_of groups collapsed the other way (15).** Some alternatives came out as nice or as a
+   hard requirement of one member.
+4. **Large-language-model skill missed (6).** LLM work phrased in other words than the vocabulary
+   knows, mostly where it is required.
+5. **Mobile languages missed (about 4).** Swift and Objective-C skipped when the role is a mobile
+   platform role and the language is implied rather than named.
+6. **Data tooling missed (about 6).** Spark, Databricks, R and MATLAB named in lists the extractor
+   did not read as skill lists.
+7. **Web stack over-tagged as required (about 7).** React, JavaScript, TypeScript added as required
+   where the labellers saw them as an example or an alternative.
+8. **Cloud and delivery extras (about 6).** AWS, GCP, Git and CI/CD extracted where the labellers saw
+   only a passing mention or a company description.
+9. **Years drift (7 of 67).** Two postings got 15 years where the labellers saw none (likely a
+   company age or a different count); others took a lower or higher figure from a range or a second
+   mention.
+10. **Terraform, SQL and REST missed occasionally (about 4).** Named inside longer phrases.
