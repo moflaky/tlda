@@ -206,3 +206,14 @@ test("with storage blocked, nothing is marked and the page still works", async (
   await expect(page.locator(NEW_BADGE)).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test("the home page links to a prefilled stack search", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/");
+  await page.getByRole("link", { name: "Find postings for your stack" }).click();
+  await expect(page).toHaveURL(
+    `${ORIGIN}/fit?skills=typescript,react,nodejs,postgresql&min=3&remote=1&country=us`,
+  );
+  await expect(page.locator("h1")).toHaveText("Find postings for your stack");
+  await noSeriousAxe(page);
+});

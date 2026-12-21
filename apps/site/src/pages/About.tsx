@@ -150,6 +150,74 @@ export default function About() {
         </dl>
       </Section>
 
+      <Section id="fit-h" title="Stack fit" note="Find postings by the skills you have." tight>
+        <dl className="terms">
+          <div className="term">
+            <dt>How skills are found</dt>
+            <dd>
+              Fixed rules read the posting text. No AI is used in the product. The list has 108
+              skills. We read each description to find them, and we never store a description.
+            </dd>
+          </div>
+          <div className="term">
+            <dt>What results show</dt>
+            <dd>
+              <ul>
+                <li>"Also asks for": skills the posting requires that you did not pick.</li>
+                <li>"Nice to have": skills the posting lists as a plus.</li>
+                <li>
+                  "X or Y": two or more skills the posting lists as options. Any one of them may be
+                  enough.
+                </li>
+                <li>Years: how many years the posting asks for, where it says so.</li>
+              </ul>
+            </dd>
+          </div>
+          <div className="term wide">
+            <dt>How accurate it is</dt>
+            <dd>
+              We tested 100 new postings. The rules were tuned on a separate set. The 100 were not
+              used for tuning, and the scores were counted once.
+            </dd>
+            <dd>
+              <ul>
+                <li>Precision: 94.2% (409 of 434 skills found were in the labels).</li>
+                <li>Recall: 96.0% (409 of 426 labelled skills were found).</li>
+                <li>Asks for or nice to have: 91.2% put in the right group.</li>
+                <li>Years: 97.0% (65 of 67).</li>
+                <li>
+                  "X or Y" groups: 74.8% when required, one of several, and nice to have are all
+                  counted. This is the weak part. A skill in an "X or Y" group may be required. A
+                  skill shown as required may be one option of several. The reverse can also happen.
+                </li>
+              </ul>
+            </dd>
+            <dd>
+              <p>
+                Checked against AI-labelled postings (two labellers and an adjudicator), not
+                human-reviewed.
+              </p>
+            </dd>
+          </div>
+          <div className="term wide">
+            <dt>What is not covered</dt>
+            <dd>
+              <ul>
+                <li>Boards on other job systems. Only Greenhouse, Lever and Ashby are read.</li>
+                <li>
+                  The largest boards are tagged by a daily job run on a local machine, not by the
+                  crawler.
+                </li>
+                <li>
+                  An edit to a description alone is not tagged again until the next tagging run.
+                </li>
+                <li>The index is updated once a day.</li>
+              </ul>
+            </dd>
+          </div>
+        </dl>
+      </Section>
+
       <Section id="left-h" title="What is left out" tight>
         <div className="term prose">
           <ul>
