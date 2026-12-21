@@ -38,7 +38,7 @@ const NEGATIVE: Record<string, string[]> = {
 const AMBIGUOUS_SLUGS = SKILLS.filter((skill) => skill.context).map((skill) => skill.slug);
 
 describe("SKILLS_VERSION and vocabulary shape", () => {
-  it("is version 1", () => {
+  it("is version 2", () => {
     expect(SKILLS_VERSION).toBe(2);
   });
 
