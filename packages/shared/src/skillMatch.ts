@@ -14,7 +14,7 @@ function escapeRegExp(text: string): string {
 
 /** Whole-token alias match, per the rules in skills.ts. Global so every occurrence is found. */
 function aliasPattern(alias: string): RegExp {
-  return new RegExp(`(?<![\\w+#&.-])${escapeRegExp(alias)}(?![\\w+#&-])`, "gi");
+  return new RegExp(`(?<![\\w+#&.-])${escapeRegExp(alias)}(?![\\w+#&]|-(?!(?:powered|based|first|native|driven|enabled|compatible)\\b))`, "gi");
 }
 
 interface CompiledSkill {
@@ -32,7 +32,7 @@ const COMPILED: CompiledSkill[] = SKILLS.map((skill) => ({
 /** Sentences end at . ! ? ; or a newline. Abbreviations like "e.g." do not end one. */
 export function splitSentences(text: string): string[] {
   return text
-    .split(/(?<!\b[eE]\.g|\b[iI]\.e|\betc|\bvs)(?<=[.!?;])\s+|\n+/)
+    .split(/(?<!\b[eE]\.g\.|\b[iI]\.e\.)(?<!\b[eE]\.g|\b[iI]\.e|\betc|\bvs)(?<=[.!?;])\s+|\n+/)
     .map((s) => s.trim())
     .filter(Boolean);
 }

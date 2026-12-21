@@ -39,7 +39,7 @@ const AMBIGUOUS_SLUGS = SKILLS.filter((skill) => skill.context).map((skill) => s
 
 describe("SKILLS_VERSION and vocabulary shape", () => {
   it("is version 1", () => {
-    expect(SKILLS_VERSION).toBe(1);
+    expect(SKILLS_VERSION).toBe(2);
   });
 
   it("has about 100 skills", () => {
