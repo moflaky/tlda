@@ -318,3 +318,66 @@ are kept as HTML and converted only when a posting's pay is read (at most 3 sect
 
 Queue: at most about 1,000 pay messages (3,000 operations) on top of about 4,300: 7,300 of 10,000. Each Greenhouse
 round is 30 external subrequests of 50. Each round reads its company's open postings, so about 0.4 M rows a day at most.
+
+## Stack fit tagging (SF-01 spike, 2026-12-21)
+
+Question: does a tag round fit the 10 ms Worker CPU limit? Throwaway scripts: `apps/api/scripts/tagBench.ts`
+(CPU) and `apps/api/scripts/countryShare.ts` (country share). Fixtures only, no live fetches. Times are **Node
+on a Windows laptop, a proxy for Workers CPU**, warm JIT, median of 15. A round = the whole board list
+fetched and parsed by the real `fetchBoardList` (what every Lever and Ashby round already pays) + tagging N
+descriptions with a stand-in tagger (lowercase, then 100 word-bounded regexes). Fixtures have 40 postings, so
+larger boards are the same postings cloned with new ids; the Ashby fixture has no descriptions, so Lever
+descriptions (mean 5.2 KB) were injected.
+
+| Board | List parse | Tag 10 | Tag 25 | Tag 50 | Round at 10 / 25 / 50 |
+|---|---|---|---|---|---|
+| Lever, 40 postings, 0.23 MB | 2.3 ms | 4.0 | 9.0 | 21.3 | 6.3 / 11.3 / 23.6 |
+| Lever, 200 postings, 1.14 MB | 12.1 | 3.9 | 8.9 | 19.5 | 16.1 / 21.0 / 31.7 |
+| Lever, 500 postings, 2.85 MB | 25.1 | 3.9 | 8.6 | 17.7 | 29.0 / 33.7 / 42.9 |
+| Ashby, 40 postings, 0.29 MB | 2.8 | 4.0 | 8.8 | 18.2 | 6.8 / 11.6 / 21.0 |
+| Ashby, 200 postings, 1.47 MB | 12.8 | 3.8 | 8.6 | 17.4 | 16.7 / 21.4 / 30.3 |
+| Ashby, 500 postings, 3.66 MB | 33.5 | 4.1 | 8.9 | 18.3 | 37.5 / 42.3 / 51.8 |
+| Greenhouse (airbnb list 32 KB + detail calls) | 0.3 | 9.6 | 24.1 | 48.1 | 9.9 / 24.4 / 48.5 |
+
+- Tagging costs about **0.4 ms per posting** on Lever and Ashby text (5 KB of text, 100 regexes), about
+  **0.96 ms per posting** on Greenhouse (JSON.parse of the detail response + the pay parse + HTML to text +
+  tagging; the pay parse is already paid when the round is also a pay round).
+- Lever and Ashby list parse measured about 8-9 ms per MB here, higher than the 2-3 ms per MB measured in I1,
+  because these lists carry full descriptions and the bodies are cloned. Treat it as a pessimistic figure.
+- **Largest postings per round under 8 ms on the biggest board:** none. On the biggest admitted board (500
+  postings, 2.9-3.7 MB) the list parse alone is 25-34 ms, so even a round of zero postings is over. A round of
+  10 fits only when the list parses in about 4 ms or less, which is a Lever or Ashby list of up to about
+  0.4-0.5 MB (about 80 postings with descriptions). Greenhouse fits about 6 postings (0.3 + 6 x 0.96 = 6 ms).
+- Cold-start JIT on Workers is slower than this warm Node loop; real CPU will be at least this.
+
+**Call: change-plan.** Tagging in the Worker is feasible only for small boards.
+
+1. Batch size: **10 postings per Lever or Ashby round, 6 per Greenhouse round** (tagging only), and only on
+   boards whose list is at most about 0.4 MB. Compute the budget per board: `N = floor((8 - parseMs) / 0.4)`,
+   using the `parseMs` that `fetchBoardList` already returns, and 0 if that is under 1.
+2. Boards above that size are **not tagged in the Worker**. They are left to the local backfill (SF-10B),
+   re-run for them when they change, and the report counts them as "pending (large board)". This is the
+   "skip named boards" option, chosen by measured size, not by name.
+3. Cap the text per posting at 8,000 characters before the regexes (cost is linear in length, so the bound
+   is about 0.6 ms); the vocabulary is allowed to grow only while 100 regexes stay near 0.4 ms. Re-measure
+   with the real SF-02 vocabulary and the real tagger before SF-10 sets the final constants.
+4. Re-check on a deployed Worker with `wrangler tail` CPU time after SF-10 ships; all numbers above are a
+   Node proxy.
+
+### Remote country not stated (read-only remote query, 2026-12-21)
+
+Open postings marked remote in remote D1: 11,109 of 52,314 open, 1,882 distinct location strings, read with
+one `GROUP BY location_raw` query (no writes). Classified with a **stand-in rule, not the real `remoteCountry`
+(SF-07)**, so the shares are an **estimate**:
+
+| Result | Postings | Share |
+|---|---|---|
+| us | 6,476 | 58.3% |
+| other | 2,975 | 26.8% |
+| **unstated** | **1,658** | **14.9%** |
+
+Most of the unstated share is the bare text "Remote" (1,298 postings, 11.7% of all remote). Next are
+"Remote, Global" (43), "Remote, AMER" (16), and a long tail. So with "United States" selected, about 15% of
+remote postings would show as "country not stated" rather than be hidden; hiding them would lose about one in
+seven. The real SF-07 function should reproduce this share within a few points; check it against these
+numbers.
