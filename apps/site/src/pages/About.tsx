@@ -183,12 +183,15 @@ export default function About() {
               <ul>
                 <li>Precision: 94.2% (409 of 434 skills found were in the labels).</li>
                 <li>Recall: 96.0% (409 of 426 labelled skills were found).</li>
-                <li>Asks for or nice to have: 91.2% put in the right group.</li>
+                <li>
+                  Asks for or nice to have: 91.2% put in the right group. We chose this split after
+                  seeing the scores on these same postings, so it may be a little high.
+                </li>
                 <li>Years: 97.0% (65 of 67).</li>
                 <li>
-                  "X or Y" groups: 74.8% when required, one of several, and nice to have are all
-                  counted. This is the weak part. A skill in an "X or Y" group may be required. A
-                  skill shown as required may be one option of several. The reverse can also happen.
+                  All three groups (must have, any one of several, nice to have): 74.8%. Most errors
+                  mix up "must have" and "any one of several". So a skill in an "X or Y" group may
+                  be a must-have, and a skill listed alone may be one option of several.
                 </li>
               </ul>
             </dd>
