@@ -3,6 +3,7 @@ import { CRAWL, type AtsProvider, type CompanyCrawlStatus, type CrawlMessage } f
 import { fetchBoardList, fetchGreenhouseDetail } from "./ats";
 import { diffBoard, payUnread, pendingDetailCandidates, type DetailOutcome } from "./diff";
 import { queuePayRound } from "./pay";
+import { afterCrawlTag } from "./tag";
 import type { Fetcher } from "./types";
 import { loadExisting, loadOldClosed, loadSwapped, postingStatements, runBatch } from "./writer";
 
@@ -40,6 +41,8 @@ export interface CrawlDeps {
   detailConcurrency?: number | undefined;
   /** Description characters read for pay per run (tests); defaults to CRAWL.payTextChars. */
   textChars?: number | undefined;
+  /** Postings per tag round (tests); defaults to the sizing in CRAWL (tag*). */
+  tagBatch?: number | undefined;
 }
 
 export interface CrawlStats {
@@ -347,6 +350,8 @@ export async function crawlCompany(
     if (payLeft > 0 && !backedOff) {
       await queuePayRound(deps, { companyId: company.id, runId }, 1, payLeft);
     }
+    // Skills of new and changed postings: its own rounds, after pay, never inside the crawl's CPU budget.
+    await afterCrawlTag(deps, company, runId, list.bytes);
     return result;
   } catch {
     // D1 or an unexpected bug: treat as a retryable failure; never throw out of a queue consumer.

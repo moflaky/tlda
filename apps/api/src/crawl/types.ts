@@ -62,6 +62,11 @@ export interface FetchedJob {
    * done only when the posting's pay is actually read (`payText`), never on every crawl.
    */
   salaryHtml?: string[];
+  /**
+   * The posting's description text for tagging (Lever: description, every list section, closing text; Ashby:
+   * `descriptionPlain`), built on call and never stored. Absent on Greenhouse lists (the detail call has it).
+   */
+  tagText?: () => string;
 }
 
 export type ListResult =

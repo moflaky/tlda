@@ -87,6 +87,33 @@ function leverLists(lists: unknown): string[] {
   return out;
 }
 
+/**
+ * Lever's description for tagging: the plain description, then every list section ("Requirements" heading and its
+ * bullets, converted from HTML) and the closing text. Built only when a tag round asks, and it stops at `cap`.
+ */
+function leverTagText(j: Obj, cap: number): string {
+  const parts: string[] = [];
+  let n = 0;
+  const add = (t: string | null) => {
+    if (t && n < cap) {
+      parts.push(t);
+      n += t.length + 1;
+    }
+  };
+  add(str(j.descriptionPlain));
+  if (Array.isArray(j.lists)) {
+    for (const l of j.lists.slice(0, 30)) {
+      if (!isObj(l)) continue;
+      const body = str(l.content);
+      const heading = str(l.text);
+      const text = body ? htmlToText(body.slice(0, LIST_CHARS)) : "";
+      if (text) add(heading ? `${heading}:\n${text}` : text);
+    }
+  }
+  add(str(j.additionalPlain));
+  return parts.join("\n");
+}
+
 function parseLever(body: unknown, board: Board): FetchedJob[] | null {
   if (!Array.isArray(body)) return null;
   const out: FetchedJob[] = [];
@@ -116,6 +143,7 @@ function parseLever(body: unknown, board: Board): FetchedJob[] | null {
       remoteHint: j.workplaceType === "remote" ? true : null,
       salary: structured,
       salaryText: text || null,
+      tagText: () => leverTagText(j, CRAWL.tagTextChars),
       ...(structured ? {} : { salaryHtml: leverLists(j.lists) }),
     });
   }
@@ -143,6 +171,7 @@ function parseAshby(body: unknown, board: Board): FetchedJob[] | null {
       salary: structured,
       // Many boards leave the pay field empty and write the range in the description.
       salaryText: structured ? null : str(j.descriptionPlain),
+      tagText: () => str(j.descriptionPlain) ?? "",
     });
   }
   return out;
@@ -278,6 +307,30 @@ export async function fetchGreenhouseDetail(
     if (structured) return { status: "ok", salary: structured };
     const content = typeof body.content === "string" ? body.content : "";
     return { status: "ok", salary: content ? textPay(htmlToText(content)) : NO_SALARY };
+  } catch {
+    return { status: "error", retryable: true };
+  }
+}
+
+export type ContentResult =
+  { status: "ok"; html: string } | { status: "gone" } | { status: "error"; retryable: boolean };
+
+/** Greenhouse single-job fetch for tagging: the description HTML, read in memory and never stored. */
+export async function fetchGreenhouseContent(
+  token: string,
+  jobId: string,
+  ctx: FetchCtx,
+): Promise<ContentResult> {
+  try {
+    const init: RequestInit = { headers };
+    const signal = ctx.signal?.();
+    if (signal) init.signal = signal;
+    const res = await ctx.fetch(detailEndpoint(token, jobId, ctx.baseUrl), init);
+    if (res.status === 404) return { status: "gone" };
+    if (!res.ok) return { status: "error", retryable: retryable(res.status) };
+    const body: unknown = await res.json();
+    if (!isObj(body)) return { status: "error", retryable: false };
+    return { status: "ok", html: typeof body.content === "string" ? body.content : "" };
   } catch {
     return { status: "error", retryable: true };
   }
