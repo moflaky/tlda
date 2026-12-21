@@ -32,6 +32,15 @@ export interface FitResult {
 /** `classes` keeps required, one-of and nice-to-have apart. `mentions` merges required and nice. */
 export type FitMode = "classes" | "mentions";
 
+/**
+ * The mode the nightly index build writes into the manifest. "mentions" because the accuracy check passed only
+ * mentions-only; flip to "classes" when a retune passes the class-level check.
+ */
+export const FIT_INDEX_MODE: FitMode = "mentions";
+
+/** The largest one index part may be, in bytes (D1 allows 2 MB a row). */
+export const FIT_PART_MAX_BYTES = 1_500_000;
+
 /** `any` keeps every posting. `us` keeps United States and "country not stated" postings. */
 export type FitCountryFilter = "any" | "us";
 

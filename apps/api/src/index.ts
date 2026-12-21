@@ -5,7 +5,7 @@ import { nowIso } from "./lib/clock";
 import { applyDevClock } from "./lib/devClock";
 import { handleCrawlBatch, runDispatchCron } from "./crawl";
 import { runDaily } from "./cron";
-import { registerReadRoutes, type ReadDeps } from "./read";
+import { registerFitRoutes, registerReadRoutes, type ReadDeps } from "./read";
 import { registerSharePreview } from "./share";
 
 export function createApp(deps: ReadDeps = {}) {
@@ -19,6 +19,7 @@ export function createApp(deps: ReadDeps = {}) {
   app.get("/v1/health", (c) => c.json({ ok: true, time: nowIso() }));
 
   registerReadRoutes(app, deps);
+  registerFitRoutes(app, deps);
   registerSharePreview(app, deps);
 
   app.notFound((c) => apiError(c, "not_found", "Not found", 404));

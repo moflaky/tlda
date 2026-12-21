@@ -15,6 +15,8 @@ describe("0003_index + 0004_rollups", () => {
       "companies",
       "company_daily",
       "crawl_runs",
+      "fit_country",
+      "fit_index_parts",
       "market_daily",
       "meta",
       "posting_events",
