@@ -91,7 +91,7 @@ function leverLists(lists: unknown): string[] {
  * Lever's description for tagging: the plain description, then every list section ("Requirements" heading and its
  * bullets, converted from HTML) and the closing text. Built only when a tag round asks, and it stops at `cap`.
  */
-function leverTagText(j: Obj, cap: number): string {
+export function leverTagText(j: Obj, cap: number): string {
   const parts: string[] = [];
   let n = 0;
   const add = (t: string | null) => {
@@ -112,6 +112,16 @@ function leverTagText(j: Obj, cap: number): string {
   }
   add(str(j.additionalPlain));
   return parts.join("\n");
+}
+
+/** Greenhouse's description for tagging: the (entity-escaped) HTML `content`, as text. The Worker and the local backfill both use this. */
+export function greenhouseTagText(html: string): string {
+  return htmlToText(html.slice(0, 60_000));
+}
+
+/** Ashby's description for tagging: the plain-text description. */
+export function ashbyTagText(j: Obj): string {
+  return str(j.descriptionPlain) ?? "";
 }
 
 function parseLever(body: unknown, board: Board): FetchedJob[] | null {
@@ -171,7 +181,7 @@ function parseAshby(body: unknown, board: Board): FetchedJob[] | null {
       salary: structured,
       // Many boards leave the pay field empty and write the range in the description.
       salaryText: structured ? null : str(j.descriptionPlain),
-      tagText: () => str(j.descriptionPlain) ?? "",
+      tagText: () => ashbyTagText(j),
     });
   }
   return out;

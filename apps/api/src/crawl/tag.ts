@@ -23,13 +23,12 @@ import {
   type CrawlMessage,
   type FitSkills,
 } from "@tlda/shared";
-import { fetchBoardList, fetchGreenhouseContent } from "./ats";
-import { htmlToText } from "./compensation";
+import { fetchBoardList, fetchGreenhouseContent, greenhouseTagText } from "./ats";
 import { pool, type CompanyRow, type CrawlDeps } from "./crawl";
 
 const TAGGED = ROLE_FAMILIES.filter((r) => isTaggedRole(r));
 /** `role IN ('software', ...)`: built from the shared role list, so the SQL never drifts from `isTaggedRole`. */
-const ROLE_SQL = `role IN (${TAGGED.map((r) => `'${r}'`).join(", ")})`;
+export const ROLE_SQL = `role IN (${TAGGED.map((r) => `'${r}'`).join(", ")})`;
 
 /** The tag budget row, `meta.tag_budget`. */
 export interface TagBudget {
@@ -234,7 +233,7 @@ export async function runTagRound(
           results.push({
             id: row.id,
             was: row.change_hash,
-            skills: skillsJson(htmlToText(r.html.slice(0, 60_000)), row.title),
+            skills: skillsJson(greenhouseTagText(r.html), row.title),
           });
         } else if (r.status === "error") {
           out.failed++;
