@@ -30,9 +30,6 @@ const TILE_ROLES: RoleFamily[] = [
   "marketing",
 ];
 
-/** The stack fit example: four skills, remote, US, at least 3 in common. */
-const FIT_EXAMPLE = "/fit?skills=typescript,react,nodejs,postgresql&min=3&remote=1&country=us";
-
 const QUICK = [
   { href: "/pay?role=software", label: "Software pay" },
   { href: "/explore?remote=true", label: "Remote jobs" },
@@ -68,17 +65,6 @@ export function Home() {
               )}
             </p>
             <CompanySearch variant="hero" />
-            <div className="fit-entry">
-              <p>
-                Pick the skills you have. See open postings that ask for them, and what else they
-                ask for.
-              </p>
-              <ul className="quick" aria-label="Stack fit">
-                <li>
-                  <a href={FIT_EXAMPLE}>Find postings for your stack</a>
-                </li>
-              </ul>
-            </div>
             <ul className="quick" aria-label="Quick links">
               {QUICK.map((q) => (
                 <li key={q.href}>
@@ -86,6 +72,17 @@ export function Home() {
                 </li>
               ))}
             </ul>
+            <a href="/fit" className="fit-cta">
+              <span>
+                <strong>Find jobs for your stack</strong>
+                <small>
+                  Pick your skills. See who is asking for them, and what else they want.
+                </small>
+              </span>
+              <span className="go" aria-hidden="true">
+                →
+              </span>
+            </a>
           </div>
           <Receipt state={pulse.status} pulse={p} />
         </div>

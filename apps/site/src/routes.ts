@@ -42,7 +42,7 @@ export const TITLES: Record<Route, string> = {
   explore: "Market · tl;da",
   leaderboards: "Companies · tl;da",
   pay: "Pay check · tl;da",
-  fit: "Find postings for your stack · tl;da",
+  fit: "Find jobs for your stack · tl;da",
   about: "Method · tl;da",
   privacy: "Privacy policy · tl;da",
   terms: "Terms of use · tl;da",

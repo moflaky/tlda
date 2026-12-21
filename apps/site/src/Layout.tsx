@@ -4,6 +4,7 @@ import { GITHUB_REPO } from "./links";
 
 /** Main navigation, in header order. */
 export const NAV = [
+  { href: "/fit", label: "Find jobs" },
   { href: "/pay", label: "Pay check" },
   { href: "/explore", label: "Market" },
   { href: "/leaderboards", label: "Companies" },

@@ -22,6 +22,9 @@ export const SORTS: ReadonlyArray<{ value: FitSort; label: string }> = [
   { value: "years", label: "Fewest years asked" },
 ];
 
+/** The example search the empty page offers: four skills, remote, US, at least 3 in common. */
+export const FIT_EXAMPLE = "/fit?skills=typescript,react,nodejs,postgresql&remote=1&country=us";
+
 export const DEFAULT_MIN = 3;
 export const MAX_MIN = 10;
 export const MAX_SKILLS = 30;

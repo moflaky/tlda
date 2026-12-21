@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Layout } from "../src/Layout";
-import { parseFitSearch } from "../src/fit";
+import { FIT_EXAMPLE, parseFitSearch } from "../src/fit";
 import About from "../src/pages/About";
 import { Home } from "../src/pages/Home";
 import NotFound from "../src/pages/NotFound";
@@ -142,11 +142,11 @@ describe("about", () => {
 });
 
 describe("home", () => {
-  it("offers the stack fit entry with a prefilled example that parses to known skills", () => {
+  it("links to the stack fit page, whose example search parses to known skills", () => {
     const out = html(<Home />);
-    const href = "/fit?skills=typescript,react,nodejs,postgresql&min=3&remote=1&country=us";
-    expect(out).toContain(`href="${href.replace(/&/g, "&amp;")}"`);
-    expect(text(<Home />)).toMatch(/Find postings for your stack/);
+    const href = FIT_EXAMPLE;
+    expect(out).toContain('href="/fit"');
+    expect(text(<Home />)).toMatch(/Find jobs for your stack/);
     const parsed = parseFitSearch(href.slice(href.indexOf("?")));
     expect(parsed.unknown).toEqual([]);
     expect(parsed.skills).toEqual(["typescript", "react", "nodejs", "postgresql"]);

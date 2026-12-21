@@ -5,6 +5,7 @@ import { FitResultCard } from "../components/fit/FitResultCard";
 import { SkillPicker } from "../components/fit/SkillPicker";
 import { Chips, Empty, ErrorState, Loading, PageHead, SelectField } from "../components/ui";
 import {
+  FIT_EXAMPLE,
   fitQuery,
   loosenHints,
   MAX_MIN,
@@ -21,7 +22,7 @@ import { countNew, isNew, keyValue, startVisit } from "../newSince";
 export default function Fit() {
   const { search } = useLocation();
   const s = parseFitSearch(search);
-  useTitle("Find postings for your stack · tl;da");
+  useTitle("Find jobs for your stack · tl;da");
   const hasSkills = s.skills.length > 0;
   // Read once per mount, on load (spec R9). Nothing is sent to the server.
   const [since] = useState(() =>
@@ -39,7 +40,7 @@ export default function Fit() {
     <>
       <PageHead
         coral
-        title="Find postings for your stack"
+        title="Find jobs for your stack"
         sub="Pick the skills you have. We list open postings that ask for them, and what else they ask for."
       />
       <div className="w pt-6">
@@ -93,7 +94,14 @@ export default function Fit() {
       <div className="sec tight">
         <div className="w pt-8">
           {!hasSkills ? (
-            <Empty title="No skills yet">
+            <Empty
+              title="No skills yet"
+              action={
+                <a href={FIT_EXAMPLE} className="btn outline mt-4">
+                  Try an example search
+                </a>
+              }
+            >
               Search for a skill above and add it. Postings that ask for it will show here.
             </Empty>
           ) : index.status === "loading" ? (

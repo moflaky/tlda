@@ -82,12 +82,9 @@ export function FitResultCard({
       <p className="fit-foot">
         {company?.lc ? `Last checked ${fmtDate(company.lc)}. ` : ""}
         {company && (
-          <>
-            <a className="fit-co" href={`/company/${company.slug}`}>
-              {company.name} on tl;da
-            </a>
-            {" · "}
-          </>
+          <a className="fit-co" href={`/company/${company.slug}`}>
+            {company.name} on tl;da
+          </a>
         )}
         <a className="fit-co" href={e.u} rel="noopener noreferrer" target="_blank">
           Company board<span className="sr-only"> (opens the job board)</span>

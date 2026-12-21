@@ -32,7 +32,7 @@ export default function Leaderboards() {
             : "Ranked five ways. Updated daily."
         }
       />
-      <div className="w pt-6">
+      <div className="w pt-6 pb-8">
         <Chips
           label="Choose a list"
           wrap

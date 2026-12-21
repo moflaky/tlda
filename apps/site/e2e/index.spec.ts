@@ -123,14 +123,14 @@ test.describe("leaderboards page", () => {
     await expect(page.getByText(/The first daily summary has not run/)).toBeVisible();
   });
 
-  test("nav has Pay check, Market, Companies and Method in the header; the footer links the rest", async ({
+  test("nav has Find jobs, Pay check, Market, Companies and Method in the header; the footer links the rest", async ({
     page,
   }) => {
     await mockApi(page);
     await page.goto("/");
     const main = page.getByRole("navigation", { name: "Main" });
     const footer = page.getByRole("navigation", { name: "Footer" });
-    for (const name of ["Pay check", "Market", "Companies", "Method"]) {
+    for (const name of ["Find jobs", "Pay check", "Market", "Companies", "Method"]) {
       await expect(main.getByRole("link", { name })).toBeVisible();
     }
     for (const name of ["Method", "Privacy", "Terms", "GitHub"]) {

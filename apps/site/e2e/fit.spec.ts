@@ -24,7 +24,7 @@ test.beforeEach(async ({ page }) => {
 test("with no skills it says so and downloads no index", async ({ page }) => {
   const log = await mockApi(page);
   await page.goto("/fit");
-  await expect(page.locator("h1")).toHaveText("Find postings for your stack");
+  await expect(page.locator("h1")).toHaveText("Find jobs for your stack");
   await expect(page.getByText("No skills yet")).toBeVisible();
   expect(log.filter((l) => l.includes("/v1/fit"))).toEqual([]);
   await noSeriousAxe(page);
@@ -207,14 +207,16 @@ test("with storage blocked, nothing is marked and the page still works", async (
   expect(errors).toEqual([]);
 });
 
-test("the home page links to a prefilled stack search", async ({ page }) => {
+test("the home page links to stack fit, which offers an example search", async ({ page }) => {
   await mockApi(page);
   await page.goto("/");
-  await page.getByRole("link", { name: "Find postings for your stack" }).click();
+  await page.getByRole("link", { name: "Find jobs for your stack" }).click();
+  await expect(page).toHaveURL(`${ORIGIN}/fit`);
+  await page.getByRole("link", { name: "Try an example search" }).click();
   await expect(page).toHaveURL(
-    `${ORIGIN}/fit?skills=typescript,react,nodejs,postgresql&min=3&remote=1&country=us`,
+    `${ORIGIN}/fit?skills=typescript,react,nodejs,postgresql&remote=1&country=us`,
   );
-  await expect(page.locator("h1")).toHaveText("Find postings for your stack");
+  await expect(page.locator("h1")).toHaveText("Find jobs for your stack");
   await noSeriousAxe(page);
 });
 

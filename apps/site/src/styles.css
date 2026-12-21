@@ -188,7 +188,7 @@
     margin-left: auto;
     flex: 0 1 280px;
   }
-  @media (max-width: 760px) {
+  @media (max-width: 900px) {
     .top .w {
       flex-wrap: wrap;
       padding-block: 8px;
@@ -198,12 +198,26 @@
       order: 3;
       width: 100%;
       overflow-x: auto;
+      scrollbar-width: none;
     }
     .nav a {
       padding: 0 10px;
     }
     .top .search-slot {
       flex: 1;
+    }
+  }
+  /* Phones: four links fit on one row. Method stays in the footer. */
+  @media (max-width: 480px) {
+    .nav ul {
+      justify-content: space-between;
+    }
+    .nav a {
+      padding: 0 7px;
+      font-size: var(--tl-text-base);
+    }
+    .nav a[href="/about"] {
+      display: none;
     }
   }
 
@@ -360,6 +374,55 @@
   }
   .quick a:hover {
     background: color-mix(in oklab, var(--tl-on-coral) 12%, transparent);
+  }
+  /* the stack fit button: the one filled block in the hero besides the search */
+  .fit-cta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    max-width: 600px;
+    margin-top: 28px;
+    padding: 20px 20px 20px 24px;
+    border-radius: var(--tl-radius-card);
+    background: var(--tl-band);
+    color: var(--tl-slip);
+    text-decoration: none;
+  }
+  .fit-cta strong {
+    display: block;
+    font-size: clamp(20px, 2vw, 26px);
+    font-weight: var(--tl-display-weight);
+    font-stretch: var(--tl-display-stretch);
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  .fit-cta small {
+    display: block;
+    margin-top: 8px;
+    font-size: var(--tl-text-base);
+    line-height: 1.4;
+  }
+  .fit-cta .go {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: var(--tl-radius-chip);
+    background: var(--tl-coral);
+    color: var(--tl-on-coral);
+    font-size: 24px;
+    font-weight: 700;
+    transition: transform 160ms ease-out;
+  }
+  .fit-cta:hover .go {
+    transform: translateX(4px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fit-cta .go {
+      transition: none;
+    }
   }
   .hero-sm .w {
     padding-block: clamp(28px, 4vw, 52px) clamp(24px, 3vw, 40px);
@@ -1448,7 +1511,7 @@
   .field {
     display: inline-flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
     font-size: var(--tl-text-sm);
     color: var(--tl-ink-2);
   }
@@ -1859,12 +1922,21 @@
 @layer components {
   .fit-form {
     display: grid;
-    gap: 16px;
+    gap: 24px;
     max-width: 760px;
+  }
+  /* The chips sit level with the select, not with its label. */
+  .fit-form .filters .row {
+    align-items: flex-end;
+    gap: 12px 24px;
+  }
+  .fit-form .filters .row > .chips {
+    flex: 0 1 auto;
+    padding: 0;
   }
   .fit-picker {
     display: grid;
-    gap: 8px;
+    gap: 12px;
   }
   .fit-lab {
     font-weight: 700;
@@ -1930,7 +2002,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    column-gap: 8px;
+    column-gap: 16px;
     font-size: var(--tl-text-sm);
     color: var(--tl-ink-2);
   }
