@@ -297,3 +297,48 @@ describe("fitResults with no skills entered", () => {
     expect(out[0]?.match.misses).toEqual([{ kind: "required", skill: "react" }]);
   });
 });
+
+describe("fitResults sort option", () => {
+  const pay = (hi: number | null, cur = "USD", lo: number | null = 1): FitEntry["p"] => ({
+    lo,
+    hi,
+    cur,
+    per: "year",
+  });
+  const s: FitSkills = { r: ["react"], o: [], n: [], y: null };
+  const ids = (list: FitEntry[], sort: FitOptions["sort"]) =>
+    fitResults(list, mine("react"), { ...base, min: 1, sort }).map((r) => r.entry.i);
+
+  it("newest and oldest use the posted date, or first seen without one", () => {
+    const list = [
+      entry({ i: 1, s, pa: "2026-12-05T00:00:00.000Z" }),
+      entry({ i: 2, s, pa: null, fs: "2026-12-10T00:00:00.000Z" }),
+      entry({ i: 3, s: { ...s, r: ["react", "go"] }, pa: "2026-12-20T00:00:00.000Z" }),
+    ];
+    expect(ids(list, "newest")).toEqual([3, 2, 1]);
+    expect(ids(list, "oldest")).toEqual([1, 2, 3]);
+    expect(ids(list, undefined)).toEqual([2, 1, 3]);
+  });
+
+  it("pay: US dollars first, other currencies grouped, no pay last", () => {
+    const list = [
+      entry({ i: 1, s }),
+      entry({ i: 2, s, p: pay(500_000_000, "INR") }),
+      entry({ i: 3, s, p: pay(10_000_000) }),
+      entry({ i: 4, s, p: pay(9_000_000, "EUR") }),
+      entry({ i: 5, s, p: pay(null, "USD", 20_000_000) }),
+      entry({ i: 6, s, p: pay(600_000_000, "INR") }),
+      entry({ i: 7, s, p: pay(null, "USD", null) }),
+    ];
+    expect(ids(list, "pay")).toEqual([5, 3, 4, 6, 2, 1, 7]);
+  });
+
+  it("years: fewest first, unstated last", () => {
+    const list = [
+      entry({ i: 1, s }),
+      entry({ i: 2, s: { ...s, y: 5 } }),
+      entry({ i: 3, s: { ...s, y: 0 } }),
+    ];
+    expect(ids(list, "years")).toEqual([3, 2, 1]);
+  });
+});

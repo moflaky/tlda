@@ -1,7 +1,7 @@
-import type { FitCountryFilter, SkillSlug } from "@tlda/shared";
+import type { FitCountryFilter, FitSort, SkillSlug } from "@tlda/shared";
 import { SKILLS, skillBySlug } from "./sharedValues";
 
-/** The `/fit` search as it lives in the address: `?skills=csharp,azure&min=3&remote=1&country=us`. */
+/** The `/fit` search as it lives in the address: `?skills=csharp,azure&min=3&remote=1&country=us&sort=pay`. */
 export interface FitSearch {
   skills: SkillSlug[];
   /** Slugs in the address that are not in the vocabulary. Ignored, but named on the page. */
@@ -10,7 +10,17 @@ export interface FitSearch {
   remote: boolean;
   /** Only meaningful with `remote`; "any" otherwise. */
   country: FitCountryFilter;
+  sort: FitSort;
 }
+
+/** Sort choices in menu order. The first is the default and stays out of the address. */
+export const SORTS: ReadonlyArray<{ value: FitSort; label: string }> = [
+  { value: "misses", label: "Fewest missing skills" },
+  { value: "newest", label: "Newest" },
+  { value: "oldest", label: "Oldest" },
+  { value: "pay", label: "Highest pay" },
+  { value: "years", label: "Fewest years asked" },
+];
 
 export const DEFAULT_MIN = 3;
 export const MAX_MIN = 10;
@@ -36,11 +46,12 @@ export function parseFitSearch(search: string): FitSearch {
   const min = Number.isFinite(n) ? Math.min(MAX_MIN, Math.max(1, n)) : DEFAULT_MIN;
   const remote = q.get("remote") === "1";
   const country = remote && q.get("country") === "us" ? "us" : "any";
-  return { skills, unknown, min, remote, country };
+  const sort = SORTS.find((o) => o.value === q.get("sort"))?.value ?? "misses";
+  return { skills, unknown, min, remote, country, sort };
 }
 
 /** The query string for a search (with the leading `?`), or "" when nothing is set. */
-export function fitQuery(s: Pick<FitSearch, "skills" | "min" | "remote" | "country">): string {
+export function fitQuery(s: Omit<FitSearch, "unknown">): string {
   const q = new URLSearchParams();
   if (s.skills.length) q.set("skills", s.skills.join(","));
   if (s.min !== DEFAULT_MIN) q.set("min", String(s.min));
@@ -48,6 +59,7 @@ export function fitQuery(s: Pick<FitSearch, "skills" | "min" | "remote" | "count
     q.set("remote", "1");
     if (s.country === "us") q.set("country", "us");
   }
+  if (s.sort !== "misses") q.set("sort", s.sort);
   const text = q.toString().replace(/%2C/g, ",");
   return text ? `?${text}` : "";
 }

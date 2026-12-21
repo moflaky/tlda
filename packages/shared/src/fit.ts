@@ -48,6 +48,13 @@ export const FIT_PART_MAX_BYTES = 1_500_000;
 /** `any` keeps every posting. `us` keeps United States and "country not stated" postings. */
 export type FitCountryFilter = "any" | "us";
 
+/**
+ * Result order. `misses` (the default) is fewest misses, then newest. `newest` and `oldest` use the posted
+ * date, or first seen when there is none. `pay` is the top of the listed range. `years` is fewest years asked.
+ */
+export const FIT_SORTS = ["misses", "newest", "oldest", "pay", "years"] as const;
+export type FitSort = (typeof FIT_SORTS)[number];
+
 export interface FitOptions {
   /** Minimum counted matches. The effective minimum is `min(min, mine.size)`. */
   readonly min: number;
@@ -55,6 +62,8 @@ export interface FitOptions {
   readonly remote: boolean;
   readonly country: FitCountryFilter;
   readonly mode: FitMode;
+  /** Defaults to `misses`. */
+  readonly sort?: FitSort;
 }
 
 /** Scores one posting against the visitor's skills. */
@@ -107,10 +116,49 @@ function postedOrSeen(entry: FitEntry): number {
   return Date.parse(entry.pa ?? entry.fs);
 }
 
+type Compare = (a: FitResult, b: FitResult) => number;
+
+const byMisses: Compare = (a, b) => a.match.misses.length - b.match.misses.length;
+const byNewest: Compare = (a, b) => postedOrSeen(b.entry) - postedOrSeen(a.entry);
+
+function topPay(e: FitEntry): number | null {
+  return e.p ? (e.p.hi ?? e.p.lo) : null;
+}
+
+/**
+ * Amounts in different currencies cannot be compared without exchange rates, which we do not have. So US
+ * dollar pay comes first, then each other currency as its own group by code, then postings that list no pay.
+ */
+const byPay: Compare = (a, b) => {
+  const [x, y] = [topPay(a.entry), topPay(b.entry)];
+  if (x === null || y === null) return Number(x === null) - Number(y === null);
+  const [cx, cy] = [a.entry.p!.cur, b.entry.p!.cur];
+  if (cx !== cy) {
+    if (cx === "USD") return -1;
+    if (cy === "USD") return 1;
+    return cx < cy ? -1 : 1;
+  }
+  return y - x;
+};
+
+/** Postings that state no years come last. */
+const byYears: Compare = (a, b) => {
+  const [x, y] = [a.entry.s.y, b.entry.s.y];
+  if (x === null || y === null) return Number(x === null) - Number(y === null);
+  return x - y;
+};
+
+const COMPARE: Record<FitSort, Compare> = {
+  misses: (a, b) => byMisses(a, b) || byNewest(a, b),
+  newest: (a, b) => byNewest(a, b) || byMisses(a, b),
+  oldest: (a, b) => byNewest(b, a) || byMisses(a, b),
+  pay: (a, b) => byPay(a, b) || byMisses(a, b) || byNewest(a, b),
+  years: (a, b) => byYears(a, b) || byMisses(a, b) || byNewest(a, b),
+};
+
 /**
  * Filters and sorts the index for a visitor. Keeps postings whose counted matches reach
- * `min(opts.min, mine.size)`, then sorts by fewest misses, then newest posted date (first seen when
- * there is none). Ties keep their input order.
+ * `min(opts.min, mine.size)`, then sorts by `opts.sort`. Ties keep their input order.
  */
 export function fitResults(
   entries: readonly FitEntry[],
@@ -131,11 +179,7 @@ export function fitResults(
     results.push({ entry, match });
   }
 
-  results.sort(
-    (a, b) =>
-      a.match.misses.length - b.match.misses.length ||
-      postedOrSeen(b.entry) - postedOrSeen(a.entry),
-  );
+  results.sort(COMPARE[opts.sort ?? "misses"]);
 
   return results;
 }

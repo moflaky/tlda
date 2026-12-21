@@ -219,9 +219,26 @@ test("the home page links to a prefilled stack search", async ({ page }) => {
 });
 
 test("results line up with the search form", async ({ page }) => {
+  await mockApi(page);
   await page.goto("/fit?skills=typescript,react&min=1");
   const results = await page.getByRole("heading", { name: "Results" }).boundingBox();
   const form = await page.getByRole("form", { name: "Search", exact: true }).boundingBox();
   expect(results!.x).toBeCloseTo(form!.x, 0);
   expect(results!.y).toBeGreaterThan(form!.y + form!.height + 16);
+});
+
+test("sorting reorders the results and survives a reload", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/fit?skills=csharp,azure,sql&min=1&remote=1");
+  const first = page.getByRole("list", { name: "Matching postings" }).getByRole("listitem").first();
+  await page.getByLabel("Sort by").selectOption("newest");
+  await expect(first).toContainText("Backend Engineer");
+  await page.getByLabel("Sort by").selectOption("pay");
+  await expect(page).toHaveURL(`${ORIGIN}/fit?skills=csharp,azure,sql&min=1&remote=1&sort=pay`);
+  await expect(first).toContainText("Senior .NET Engineer");
+  await expect(page.getByText("US dollars come first")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Sort by")).toHaveValue("pay");
+  await expect(first).toContainText("Senior .NET Engineer");
+  await noSeriousAxe(page);
 });

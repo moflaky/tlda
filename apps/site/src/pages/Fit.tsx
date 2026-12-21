@@ -1,10 +1,18 @@
 import { useMemo, useState } from "react";
-import type { SkillSlug } from "@tlda/shared";
+import type { FitSort, SkillSlug } from "@tlda/shared";
 import { fitResults } from "../sharedValues";
 import { FitResultCard } from "../components/fit/FitResultCard";
 import { SkillPicker } from "../components/fit/SkillPicker";
 import { Chips, Empty, ErrorState, Loading, PageHead, SelectField } from "../components/ui";
-import { fitQuery, loosenHints, MAX_MIN, PAGE_SIZE, parseFitSearch, type FitSearch } from "../fit";
+import {
+  fitQuery,
+  loosenHints,
+  MAX_MIN,
+  PAGE_SIZE,
+  parseFitSearch,
+  SORTS,
+  type FitSearch,
+} from "../fit";
 import { useFitIndex } from "../fitIndex";
 import { fmtDate, fmtInt, plural } from "../format";
 import { navigate, useLocation, useTitle } from "../nav";
@@ -20,10 +28,8 @@ export default function Fit() {
     startVisit(keyValue("localStorage"), keyValue("sessionStorage"), Date.now()),
   );
   const index = useFitIndex(hasSkills, s.remote);
-  const go = (next: Pick<FitSearch, "skills" | "min" | "remote" | "country">) =>
-    navigate(`/fit${fitQuery(next)}`, true);
-  const set = (patch: Partial<Pick<FitSearch, "skills" | "min" | "remote" | "country">>) =>
-    go({ skills: s.skills, min: s.min, remote: s.remote, country: s.country, ...patch });
+  const go = (next: Omit<FitSearch, "unknown">) => navigate(`/fit${fitQuery(next)}`, true);
+  const set = (patch: Partial<Omit<FitSearch, "unknown">>) => go({ ...s, ...patch });
   const toggle = (slug: SkillSlug) =>
     set({
       skills: s.skills.includes(slug) ? s.skills.filter((k) => k !== slug) : [...s.skills, slug],
@@ -95,7 +101,12 @@ export default function Fit() {
           ) : index.status === "error" ? (
             <ErrorState failure={index.failure} retry={index.retry} />
           ) : (
-            <Results search={s} index={index.index} since={since} />
+            <Results
+              search={s}
+              index={index.index}
+              since={since}
+              onSort={(sort) => set({ sort })}
+            />
           )}
         </div>
       </div>
@@ -107,11 +118,13 @@ function Results({
   search: s,
   index,
   since,
+  onSort,
 }: {
   search: FitSearch;
   index: Extract<ReturnType<typeof useFitIndex>, { status: "ok" }>["index"];
   /** Previous visit in ms. Null on a first visit: nothing is marked new. */
   since: number | null;
+  onSort: (sort: FitSort) => void;
 }) {
   const [shown, setShown] = useState(PAGE_SIZE);
   const mine = useMemo(() => new Set<SkillSlug>(s.skills), [s.skills]);
@@ -123,8 +136,9 @@ function Results({
         // Country applies only with "remote only" on (spec R7).
         country: s.remote ? s.country : "any",
         mode: index.manifest.mode,
+        sort: s.sort,
       }),
-    [index, mine, s.min, s.remote, s.country],
+    [index, mine, s.min, s.remote, s.country, s.sort],
   );
   const now = useMemo(() => Date.now(), []);
   const threshold = Math.min(s.min, s.skills.length);
@@ -158,6 +172,26 @@ function Results({
         </Empty>
       ) : (
         <>
+          <div className="mt-4">
+            <SelectField
+              id="fit-sort"
+              label="Sort by"
+              value={s.sort}
+              onChange={(v) => onSort(v as FitSort)}
+            >
+              {SORTS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </SelectField>
+            {s.sort === "pay" && (
+              <p className="fit-help mt-2">
+                Sorted by the top of the listed range. US dollars come first, then other currencies,
+                then postings that list no pay.
+              </p>
+            )}
+          </div>
           <ul className="pgrid fit-list" aria-label="Matching postings">
             {results.slice(0, shown).map((r) => (
               <FitResultCard

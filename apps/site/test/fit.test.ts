@@ -30,8 +30,17 @@ describe("fit address", () => {
   it("builds the same query back, leaving defaults out", () => {
     const s = parseFitSearch("?skills=csharp,azure&min=2&remote=1&country=us");
     expect(fitQuery(s)).toBe("?skills=csharp,azure&min=2&remote=1&country=us");
-    expect(fitQuery({ skills: [], min: 3, remote: false, country: "any" })).toBe("");
-    expect(fitQuery({ skills: ["go"], min: 3, remote: false, country: "us" })).toBe("?skills=go");
+    expect(fitQuery({ skills: [], min: 3, remote: false, country: "any", sort: "misses" })).toBe(
+      "",
+    );
+    expect(fitQuery({ skills: ["go"], min: 3, remote: false, country: "us", sort: "misses" })).toBe(
+      "?skills=go",
+    );
+  });
+  it("keeps the sort, and falls back to the default for an unknown one", () => {
+    expect(fitQuery(parseFitSearch("?skills=go&sort=pay"))).toBe("?skills=go&sort=pay");
+    expect(parseFitSearch("?sort=nope").sort).toBe("misses");
+    expect(parseFitSearch("").sort).toBe("misses");
   });
 });
 
