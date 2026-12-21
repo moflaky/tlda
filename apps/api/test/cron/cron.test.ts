@@ -266,7 +266,7 @@ describe("daily cron", () => {
       batch: db.batch.bind(db),
     } as unknown as D1Database;
     const res = await runDaily(broken, { fetch: f as unknown as typeof fetch });
-    expect(res).toEqual({ rollup: false, purge: true, report: true });
+    expect(res).toEqual({ rollup: false, fit: true, purge: true, report: true });
     expect(f).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(err.mock.calls)).not.toContain("SECRET-TOKEN");
   });
