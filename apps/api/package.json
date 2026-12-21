@@ -19,7 +19,8 @@
     "crawl:dry": "tsx scripts/crawlDry.ts",
     "backfill:derived": "tsx scripts/backfillDerived.ts",
     "seed:synthetic": "tsx scripts/seedSynthetic.ts",
-    "fit:sample": "tsx scripts/fit-sample.ts"
+    "fit:sample": "tsx scripts/fit-sample.ts",
+    "fetch-proxy": "wrangler dev --remote --config scripts/fetch-proxy/wrangler.toml"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261205.1",

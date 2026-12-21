@@ -41,7 +41,11 @@ if (args.includes("--dry")) process.exit(0);
 
 for (const set of ["tune", "holdout"] as const) mkdirSync(`${out}/${set}`, { recursive: true });
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-const result = await runSample(plan, { fetch: (u, i) => fetch(u, i), sleep }, (set, file) =>
+// FIT_FETCH_PROXY routes requests through scripts/fetch-proxy (on Cloudflare) when this network refuses a host.
+const proxy = process.env.FIT_FETCH_PROXY;
+const viaProxy: typeof fetch = (u, i) =>
+  fetch(proxy ? `${proxy}/?url=${encodeURIComponent(String(u))}` : u, i);
+const result = await runSample(plan, { fetch: viaProxy, sleep }, (set, file) =>
   writeFileSync(
     `${out}/${set}/${file.provider}-${file.id}.json`,
     JSON.stringify(file) + "\n",
