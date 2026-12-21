@@ -140,6 +140,7 @@ describe("report", () => {
     "Crawl: 2 runs, 26 boards dispatched, 25 ok, 1 failed",
     "Postings: 22 opened, 5 closed (15 open across 3 companies)",
     "Board status: ok 2, too_large 1",
+    "Tagging: 0 tagged, 0 pending, 0 failed, 0 skipped_large",
   ].join("\n");
 
   it("collects counts for the day that just ended", async () => {
@@ -160,6 +161,7 @@ describe("report", () => {
         { status: "too_large", n: 1 },
       ],
       rollupSkipped: null,
+      tags: { tagged: 0, failed: 0, pending: 0, skippedLarge: 0 },
     });
     expect(formatReport(data)).toBe(EXPECTED);
   });

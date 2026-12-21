@@ -4,6 +4,7 @@ import type { Env } from "../env";
 import { now } from "../lib/clock";
 import { COMPANY_COLUMNS, crawlCompany, type CompanyRow, type CrawlDeps } from "./crawl";
 import { runPayRound } from "./pay";
+import { runTagRound } from "./tag";
 
 export type ConsumerDeps = Partial<Omit<CrawlDeps, "db">>;
 
@@ -39,10 +40,17 @@ export async function handleCrawlBatch(
         detailBudget: deps.detailBudget,
         detailConcurrency: deps.detailConcurrency,
         textChars: deps.textChars,
+        tagBatch: deps.tagBatch,
       };
       if (parsed.data.pay !== undefined) {
         // Never retried: what a round leaves unchecked is picked up after the board's next daily crawl.
         await runPayRound(crawl, company, parsed.data.runId, parsed.data.pay);
+        message.ack();
+        continue;
+      }
+      if (parsed.data.tag !== undefined) {
+        // Never retried either: pending postings are picked up after the board's next daily crawl.
+        await runTagRound(crawl, company, parsed.data.runId, parsed.data.tag);
         message.ack();
         continue;
       }

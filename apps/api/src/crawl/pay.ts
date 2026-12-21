@@ -183,7 +183,8 @@ export async function runPayRound(
     await db
       .prepare(
         `UPDATE postings SET salary_min = j.min, salary_max = j.max, salary_currency = j.currency,
-           salary_period = j.period, salary_source = j.source, detail_status = j.status, change_hash = j.hash
+           salary_period = j.period, salary_source = j.source, detail_status = j.status, change_hash = j.hash,
+           skills_version = CASE WHEN postings.change_hash IS NOT j.hash THEN 0 ELSE postings.skills_version END
          FROM (SELECT json_extract(value, '$.id') AS id, json_extract(value, '$.status') AS status,
                  json_extract(value, '$.hash') AS hash, json_extract(value, '$.s.min') AS min,
                  json_extract(value, '$.s.max') AS max, json_extract(value, '$.s.currency') AS currency,

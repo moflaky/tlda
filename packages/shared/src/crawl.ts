@@ -79,6 +79,26 @@ export const CRAWL = {
    * million characters (Node), so this is about 3-4 ms of the 10 ms of CPU; the list parse takes the rest.
    */
   payTextChars: 200_000,
+  /**
+   * Tag rounds (stack fit, SF-10): extra messages that read descriptions and store the skills a posting asks for.
+   * Their own daily budget, held at 0 while any board waits for its first crawl. 6,000 rows is one row per
+   * tagged posting plus two bookkeeping rows per message; 500 messages is 1,500 queue operations.
+   */
+  tagRowsPerDay: 6_000,
+  tagMessagesPerDay: 500,
+  /** CPU ms a tag round may spend (the Worker limit is 10) and what tagging one posting costs (LIMITS.md spike). */
+  tagCpuBudgetMs: 8,
+  tagMsPerPosting: 0.4,
+  /** Hard cap on postings per Lever / Ashby round, whatever the formula says. Also what a round reserves. */
+  tagPostingsPerRoundMax: 20,
+  /** Greenhouse: one detail call each, about 0.96 ms per posting. */
+  tagGreenhousePerRound: 6,
+  /** Lever / Ashby boards whose list is over this many characters are not tagged in the Worker (local backfill). */
+  tagMaxListBytes: 400_000,
+  /** Description characters read per posting. */
+  tagTextChars: 8_000,
+  /** Rounds in a row for one board; a chain that stops resumes after the board's next daily crawl. */
+  maxTagRounds: 200,
 } as const;
 
 /** One queue message = one board crawl, or one chunk of a big board's crawl (`after`). */
@@ -94,6 +114,8 @@ export const CrawlMessageSchema = z.object({
   chunk: z.number().int().min(0).optional(),
   /** A pay round (1 = the first): check pay only, change nothing else about the board or the run. */
   pay: z.number().int().min(1).optional(),
+  /** A tag round (1 = the first): read descriptions and store skills only, change nothing else. */
+  tag: z.number().int().min(1).optional(),
 });
 export type CrawlMessage = z.infer<typeof CrawlMessageSchema>;
 

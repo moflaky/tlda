@@ -381,3 +381,17 @@ Most of the unstated share is the bare text "Remote" (1,298 postings, 11.7% of a
 remote postings would show as "country not stated" rather than be hidden; hiding them would lose about one in
 seven. The real SF-07 function should reproduce this share within a few points; check it against these
 numbers.
+
+### Tag rounds as built (SF-10)
+
+- A tag round is a `{ companyId, runId, tag: n }` queue message, queued after a board's last crawl chunk when it has
+  pending postings, then chained (max 200 rounds). Constants are `CRAWL.tag*` in `@tlda/shared`.
+- Per round: Lever and Ashby `min(20, floor((8 - parseMs) / 0.4))` postings; Greenhouse 6 (one detail call each).
+  Lever and Ashby boards whose list is over 400,000 characters are skipped and counted as `skipped_large` (postings
+  pending on them); the local backfill (SF-10B) covers them. Description text is capped at 8,000 characters.
+- Own daily budget `meta.tag_budget`: 6,000 rows and 500 messages (1,500 queue operations). A message reserves
+  `min(left, batch) + 2` rows. The cap is 0 while any board waits for its first crawl. Counters live in
+  `meta.tag_stats:<day>` (one row a day).
+- Pending: role is tagged, posting open, and `skills_version` below `SKILLS_VERSION` (0 = title, location or pay
+  changed), or never tagged and first seen after `meta.tag_since` (set on the first dispatch after deploy).
+- The report's pending count scans open postings once a day (about 52,000 rows read).

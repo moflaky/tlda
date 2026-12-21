@@ -68,6 +68,8 @@ export const postings = sqliteTable(
     role: text("role"),
     city: text("city"),
     state: text("state"),
+    skills: text("skills"),
+    skillsVersion: integer("skills_version"),
   },
   (t) => [
     unique().on(t.companyId, t.atsJobId),

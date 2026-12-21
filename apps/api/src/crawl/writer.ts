@@ -117,8 +117,12 @@ const UPDATE_COLS = [
   "change_hash",
 ] as const;
 
-/** All edited / enriched rows in one statement (UPDATE ... FROM a JSON list), keyed by posting id. */
-const UPDATE_SQL = `UPDATE postings SET ${UPDATE_COLS.map((c) => `${c} = j.${c}`).join(", ")}
+/**
+ * All edited / enriched rows in one statement (UPDATE ... FROM a JSON list), keyed by posting id. A changed
+ * title, location or pay (the change hash) sets skills_version to 0: the posting is tagged again. No extra row.
+ */
+const UPDATE_SQL = `UPDATE postings SET ${UPDATE_COLS.map((c) => `${c} = j.${c}`).join(", ")},
+  skills_version = CASE WHEN postings.change_hash IS NOT j.change_hash THEN 0 ELSE postings.skills_version END
 FROM (SELECT json_extract(value, '$.id') AS id, ${UPDATE_COLS.map((c) => `json_extract(value, '$.${c}') AS ${c}`).join(", ")}
       FROM json_each(?)) AS j
 WHERE postings.id = j.id`;

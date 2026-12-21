@@ -1,6 +1,7 @@
 import type { Env } from "../env";
 import { now } from "../lib/clock";
 import { dayKey } from "../lib/time";
+import { tagReport } from "../crawl/tag";
 
 const DAY_MS = 86_400_000;
 
@@ -20,6 +21,8 @@ export interface ReportData {
   statuses: { status: string; n: number }[];
   /** Days the rollup could not catch up after an outage (`meta.rollup_skipped`), or null. */
   rollupSkipped: string | null;
+  /** Stack-fit tagging: postings tagged and failed that day, pending now, and skipped on boards too large for the Worker. */
+  tags: { tagged: number; failed: number; pending: number; skippedLarge: number };
 }
 
 export async function collectReport(env: Env, at: Date = now()): Promise<ReportData> {
@@ -35,7 +38,7 @@ export async function collectReport(env: Env, at: Date = now()): Promise<ReportD
        FROM crawl_runs WHERE started_at LIKE ?`,
     )
     .bind(like)
-    .first<Omit<ReportData, "day" | "companies" | "openPostings" | "statuses">>();
+    .first<Omit<ReportData, "day" | "companies" | "openPostings" | "statuses" | "tags">>();
   const totals = await db
     .prepare(
       "SELECT COUNT(*) AS companies, COALESCE(SUM(open_count), 0) AS openPostings FROM companies WHERE retired_at IS NULL",
@@ -59,6 +62,7 @@ export async function collectReport(env: Env, at: Date = now()): Promise<ReportD
     companies: totals?.companies ?? 0,
     openPostings: totals?.openPostings ?? 0,
     statuses: statuses.results,
+    tags: await tagReport(db, day),
     rollupSkipped:
       (
         await db
@@ -77,6 +81,7 @@ export function formatReport(r: ReportData): string {
     `Crawl: ${r.runs} runs, ${r.dispatched} boards dispatched, ${r.ok} ok, ${r.failed} failed`,
     `Postings: ${r.opened} opened, ${r.closed} closed (${r.openPostings} open across ${r.companies} companies)`,
     `Board status: ${statuses}`,
+    `Tagging: ${r.tags.tagged} tagged, ${r.tags.pending} pending, ${r.tags.failed} failed, ${r.tags.skippedLarge} skipped_large`,
     ...(r.rollupSkipped ? [`Rollup skipped days: ${r.rollupSkipped}`] : []),
   ].join("\n");
 }
