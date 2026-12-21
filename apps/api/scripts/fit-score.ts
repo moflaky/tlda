@@ -16,7 +16,11 @@ import {
   type Tagged,
 } from "./fit-score-core";
 
-export const FROZEN_SHA256 = "979267ff7a14b45e4d1a128bd6f6f5f86aba8effa3243e1a9b521d08f8fc1401";
+/** Frozen label sets. Round 1 is spent (used for tuning since SKILLS_VERSION 2); round 2 is the live test. */
+export const FROZEN_SHA256: Record<string, string> = {
+  round1: "979267ff7a14b45e4d1a128bd6f6f5f86aba8effa3243e1a9b521d08f8fc1401",
+  round2: "fd390b26e2a29ebc720cd13d34f271580537c52f72447d6b61bdf3dccee2f8dd",
+};
 const MAIN = "G:/Coding_Projects/tlda-repo/apps/api/scripts/.fit-labels";
 
 function arg(name: string, fallback: string): string {
@@ -29,10 +33,12 @@ const holdout = arg("--holdout", `${MAIN}/holdout`);
 
 const raw = readFileSync(labelsPath);
 const sha = createHash("sha256").update(raw).digest("hex");
-if (sha !== FROZEN_SHA256) {
-  console.error(`labels SHA-256 ${sha} does not match the frozen ${FROZEN_SHA256}. Aborting.`);
+const round = Object.keys(FROZEN_SHA256).find((k) => FROZEN_SHA256[k] === sha);
+if (!round) {
+  console.error(`labels SHA-256 ${sha} matches no frozen label set. Aborting.`);
   process.exit(1);
 }
+console.log(`frozen label set: ${round}`);
 const labels = JSON.parse(raw.toString("utf8")) as (Tagged & { file: string })[];
 
 const pct = (n: number | null) => (n === null ? "n/a" : `${(n * 100).toFixed(1)}%`);

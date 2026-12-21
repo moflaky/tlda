@@ -53,3 +53,23 @@ tuning round on the tune set only; that is a choice for the coordinator, not req
    company age or a different count); others took a lower or higher figure from a range or a second
    mention.
 10. **Terraform, SQL and REST missed occasionally (about 4).** Named inside longer phrases.
+
+## Round 2 (SKILLS_VERSION 2, scored 2026-12-21)
+
+The round-1 set above was spent on tuning (classes 74.0% → 92.9%, years 89.6% → 96.9% on it). Version 2
+was then scored once on a fresh set: 100 new held-out postings, labels frozen at SHA-256
+`fd390b26e2a29ebc720cd13d34f271580537c52f72447d6b61bdf3dccee2f8dd` (see `sf-label-agreement-round2.md`).
+**Checked against AI-labelled postings, not human-reviewed.**
+
+| Measure | Round 2 |
+|---|---|
+| Precision | 94.2% (409 of 434) |
+| Recall | 96.0% (409 of 426) |
+| Class, three-way (required, one-of, nice) | **74.8%** |
+| Class, "asks for" (required or one-of) vs nice | **91.2%** |
+| Years | 97.0% (65 of 67) |
+
+Confusion on correct skills: required→one-of 51, nice→required 17, one-of→required 16, one-of→nice 9,
+required→nice 6, nice→one-of 4. The tuning gain on round 1 did not carry over: the split between
+"required" and "any of these" is where the rules and the labellers disagree. "Asks for" vs "nice to have"
+and years both clear 90%.
