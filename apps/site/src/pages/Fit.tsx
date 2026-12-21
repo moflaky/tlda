@@ -8,12 +8,17 @@ import { fitQuery, loosenHints, MAX_MIN, PAGE_SIZE, parseFitSearch, type FitSear
 import { useFitIndex } from "../fitIndex";
 import { fmtDate, fmtInt, plural } from "../format";
 import { navigate, useLocation, useTitle } from "../nav";
+import { countNew, isNew, keyValue, startVisit } from "../newSince";
 
 export default function Fit() {
   const { search } = useLocation();
   const s = parseFitSearch(search);
   useTitle("Find postings for your stack · tl;da");
   const hasSkills = s.skills.length > 0;
+  // Read once per mount, on load (spec R9). Nothing is sent to the server.
+  const [since] = useState(() =>
+    startVisit(keyValue("localStorage"), keyValue("sessionStorage"), Date.now()),
+  );
   const index = useFitIndex(hasSkills, s.remote);
   const go = (next: Pick<FitSearch, "skills" | "min" | "remote" | "country">) =>
     navigate(`/fit${fitQuery(next)}`, true);
@@ -88,7 +93,7 @@ export default function Fit() {
         ) : index.status === "error" ? (
           <ErrorState failure={index.failure} retry={index.retry} />
         ) : (
-          <Results search={s} index={index.index} />
+          <Results search={s} index={index.index} since={since} />
         )}
       </div>
     </>
@@ -98,9 +103,12 @@ export default function Fit() {
 function Results({
   search: s,
   index,
+  since,
 }: {
   search: FitSearch;
   index: Extract<ReturnType<typeof useFitIndex>, { status: "ok" }>["index"];
+  /** Previous visit in ms. Null on a first visit: nothing is marked new. */
+  since: number | null;
 }) {
   const [shown, setShown] = useState(PAGE_SIZE);
   const mine = useMemo(() => new Set<SkillSlug>(s.skills), [s.skills]);
@@ -118,6 +126,7 @@ function Results({
   const now = useMemo(() => Date.now(), []);
   const threshold = Math.min(s.min, s.skills.length);
   const mentions = index.manifest.mode === "mentions";
+  const fresh = useMemo(() => countNew(results, since), [results, since]);
   const count = `${fmtInt(results.length)} open ${results.length === 1 ? "posting" : "postings"} with at least ${fmtInt(threshold)} of your ${threshold === 1 ? "skill" : "skills"}`;
 
   return (
@@ -128,6 +137,13 @@ function Results({
       <p role="status" className="fit-count">
         {results.length === 0 ? "No open postings match." : `${count}.`}
       </p>
+      {since !== null && (
+        <p className="fit-help">
+          {fresh === 0
+            ? "Nothing new since your last visit."
+            : `${fmtInt(fresh)} new ${fresh === 1 ? "posting" : "postings"} since your last visit.`}
+        </p>
+      )}
       <p className="fit-help">
         Index built {fmtDate(index.manifest.builtAt)}.
         {mentions &&
@@ -146,6 +162,7 @@ function Results({
                 result={r}
                 company={index.companyOf.get(r.entry)}
                 now={now}
+                isNew={isNew(r.entry, since)}
                 showCountryNote={s.remote && s.country === "us"}
               />
             ))}

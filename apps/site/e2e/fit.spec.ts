@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { mockApi } from "./mock";
+import { FIT_PARTS, mockApi } from "./mock";
 
 const ORIGIN = "http://localhost:4173";
 
@@ -121,4 +121,86 @@ test("a failed index shows the error with a retry", async ({ page }) => {
   fail = false;
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(count(page)).toBeVisible();
+});
+
+const LAST_VISIT_KEY = "tlda.fit.lastVisit";
+const NEW_BADGE = ".tag.new";
+
+/** Sets a return visit: the browser last visited on `iso`. Clears this tab's memory of an earlier load. */
+async function returnVisitOn(page: Page, iso: string) {
+  await page.goto("/fit");
+  const ms = String(Date.parse(iso));
+  await page.evaluate(
+    ({ key, value }) => {
+      sessionStorage.clear();
+      localStorage.setItem(key, value);
+    },
+    { key: LAST_VISIT_KEY, value: ms },
+  );
+}
+
+test("a first visit marks nothing new", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/fit?skills=csharp,azure&min=2");
+  await expect(count(page)).toHaveText("2 open postings with at least 2 of your skills.");
+  await expect(page.locator(NEW_BADGE)).toHaveCount(0);
+  await expect(page.getByText(/since your last visit/)).toHaveCount(0);
+});
+
+test("a return visit marks the postings first seen after it as new", async ({ page }) => {
+  await mockApi(page);
+  await returnVisitOn(page, "2026-11-25T00:00:00.000Z");
+  await page.goto("/fit?skills=csharp,azure&min=2");
+  await expect(page.getByText("2 new postings since your last visit.")).toBeVisible();
+  const items = page.getByRole("list", { name: "Matching postings" }).getByRole("listitem");
+  await expect(items.filter({ hasText: "Senior .NET Engineer" }).locator(NEW_BADGE)).toHaveCount(1);
+  await expect(items.filter({ hasText: "Platform Engineer" }).locator(NEW_BADGE)).toHaveCount(1);
+  await noSeriousAxe(page);
+});
+
+test("nothing is new when the last visit is after every first-seen time", async ({ page }) => {
+  await mockApi(page);
+  await returnVisitOn(page, "2026-12-15T00:00:00.000Z");
+  await page.goto("/fit?skills=csharp,azure&min=2");
+  await expect(page.getByText("Nothing new since your last visit.")).toBeVisible();
+  await expect(page.locator(NEW_BADGE)).toHaveCount(0);
+});
+
+test("a posting from a board's first crawl is never marked new", async ({ page }) => {
+  await mockApi(page);
+  const base = FIT_PARTS["remote-1"];
+  if (!base) throw new Error("fixture part missing");
+  const part = {
+    ...base,
+    entries: base.entries.map((e) => (e.i === 5003 ? { ...e, fc: true } : e)),
+  };
+  // Registered after mockApi, so this answer wins for this one part.
+  await page.route("**/v1/fit/index/remote-1", (r) =>
+    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(part) }),
+  );
+  await returnVisitOn(page, "2026-11-25T00:00:00.000Z");
+  await page.goto("/fit?skills=csharp,azure&min=2");
+  await expect(page.getByText("1 new posting since your last visit.")).toBeVisible();
+  const items = page.getByRole("list", { name: "Matching postings" }).getByRole("listitem");
+  await expect(items.filter({ hasText: "Platform Engineer" }).locator(NEW_BADGE)).toHaveCount(0);
+  await expect(items.filter({ hasText: "Senior .NET Engineer" }).locator(NEW_BADGE)).toHaveCount(1);
+});
+
+test("with storage blocked, nothing is marked and the page still works", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await mockApi(page);
+  await page.addInitScript(() => {
+    for (const name of ["localStorage", "sessionStorage"]) {
+      Object.defineProperty(window, name, {
+        get() {
+          throw new DOMException("Blocked", "SecurityError");
+        },
+      });
+    }
+  });
+  await page.goto("/fit?skills=csharp,azure&min=2");
+  await expect(count(page)).toHaveText("2 open postings with at least 2 of your skills.");
+  await expect(page.locator(NEW_BADGE)).toHaveCount(0);
+  expect(errors).toEqual([]);
 });
