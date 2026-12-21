@@ -572,7 +572,7 @@ test.describe("static pages and chrome", () => {
     ).toBeVisible();
     await page.goto("/terms");
     await expect(page.getByText("State of New York")).toBeVisible();
-    await expect(page.getByText("Last updated 2026-12-21")).toBeVisible();
+    await expect(page.getByText("Last updated 2026-12-15")).toBeVisible();
     await expect(page.getByText(/Draft|\[date/)).toHaveCount(0);
   });
 
