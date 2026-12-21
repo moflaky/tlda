@@ -64,8 +64,18 @@ console.log(
 );
 
 const proxy = process.env.FIT_FETCH_PROXY;
-const viaProxy = (u: string, i?: RequestInit) =>
-  fetch(proxy ? `${proxy}/?url=${encodeURIComponent(u)}` : u, i);
+const LEVER_GAP_MS = 1000;
+let leverNext = 0;
+/** api.lever.co/robots.txt asks for `Crawl-delay: 1`, so Lever requests start at least a second apart. */
+async function leverTurn(): Promise<void> {
+  const at = Math.max(Date.now(), leverNext);
+  leverNext = at + LEVER_GAP_MS;
+  await new Promise<void>((r) => setTimeout(r, at - Date.now()));
+}
+const viaProxy = async (u: string, i?: RequestInit) => {
+  if (/^api\.(eu\.)?lever\.co$/.test(new URL(u).hostname)) await leverTurn();
+  return fetch(proxy ? `${proxy}/?url=${encodeURIComponent(u)}` : u, i);
+};
 const result = await runBackfill(groups, maxRows, {
   fetch: viaProxy,
   sleep: (ms) => new Promise<void>((r) => setTimeout(r, ms)),
