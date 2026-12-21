@@ -1,33 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SKILLS, SKILLS_VERSION, SKILL_GROUPS, SkillSlug, skillBySlug, type Skill } from "../src";
-
-/** Escape a literal alias for use inside a RegExp. */
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
-}
-
-/** Whole-token alias match, per the rules in src/skills.ts. */
-function aliasPattern(alias: string): RegExp {
-  return new RegExp(`(?<![\\w+#&.-])${escapeRegExp(alias)}(?![\\w+#&-])`, "i");
-}
-
-/** Slugs whose alias matches the text, applying each skill's sentence-level context rule. */
-function skillsIn(text: string): Set<string> {
-  const found = new Set<string>();
-  const sentences = text.split(/(?<=[.!?;])\s+|\n+/);
-  for (const skill of SKILLS) {
-    for (const alias of skill.aliases) {
-      const pattern = aliasPattern(alias);
-      for (const sentence of sentences) {
-        if (!pattern.test(sentence)) continue;
-        if (!skill.context || skill.context.require.some((re) => re.test(sentence))) {
-          found.add(skill.slug);
-        }
-      }
-    }
-  }
-  return found;
-}
+import { skillsIn } from "../src/skillMatch";
 
 /** Positive sample for every alias of a non-ambiguous skill. */
 function sampleFor(alias: string): string {
