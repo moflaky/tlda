@@ -16,11 +16,14 @@ export function FitResultCard({
   result,
   company,
   now,
+  isNew,
   showCountryNote,
 }: {
   result: FitResult;
   company: FitCompany | undefined;
   now: number;
+  /** First seen after the last visit (spec R9). */
+  isNew: boolean;
   /** True when the country filter is on and this posting does not say where it is. */
   showCountryNote: boolean;
 }) {
@@ -40,6 +43,11 @@ export function FitResultCard({
         {e.l ?? "Location not listed"}
       </span>
       <div className="tags">
+        {isNew && (
+          <span className="tag new">
+            New<span className="sr-only"> since your last visit</span>
+          </span>
+        )}
         <AgePill days={days} prefix={e.pa ? "Posted " : "First seen "} />
         {pay && <span className="tag pay">{pay}</span>}
         {e.s.y !== null && <span className="tag">years asked: {e.s.y}+</span>}

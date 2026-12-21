@@ -830,6 +830,10 @@
     color: var(--tl-pay);
     background: var(--tl-pay-bg);
   }
+  .tag.new {
+    color: var(--tl-accent);
+    background: var(--tl-accent-soft);
+  }
   .tag.nopay {
     color: var(--tl-ink-3);
     background: var(--tl-paper-2);
