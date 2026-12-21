@@ -83,18 +83,21 @@ export default function Fit() {
           </div>
         </form>
       </div>
-      <div className="w sec tight">
-        {!hasSkills ? (
-          <Empty title="No skills yet">
-            Search for a skill above and add it. Postings that ask for it will show here.
-          </Empty>
-        ) : index.status === "loading" ? (
-          <Loading className="h-[calc(var(--tl-space-8)*8)]" label="Loading postings" />
-        ) : index.status === "error" ? (
-          <ErrorState failure={index.failure} retry={index.retry} />
-        ) : (
-          <Results search={s} index={index.index} since={since} />
-        )}
+      {/* .sec and .w both set padding, so they cannot share an element. */}
+      <div className="sec tight">
+        <div className="w pt-8">
+          {!hasSkills ? (
+            <Empty title="No skills yet">
+              Search for a skill above and add it. Postings that ask for it will show here.
+            </Empty>
+          ) : index.status === "loading" ? (
+            <Loading className="h-[calc(var(--tl-space-8)*8)]" label="Loading postings" />
+          ) : index.status === "error" ? (
+            <ErrorState failure={index.failure} retry={index.retry} />
+          ) : (
+            <Results search={s} index={index.index} since={since} />
+          )}
+        </div>
       </div>
     </>
   );

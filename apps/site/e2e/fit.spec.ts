@@ -217,3 +217,11 @@ test("the home page links to a prefilled stack search", async ({ page }) => {
   await expect(page.locator("h1")).toHaveText("Find postings for your stack");
   await noSeriousAxe(page);
 });
+
+test("results line up with the search form", async ({ page }) => {
+  await page.goto("/fit?skills=typescript,react&min=1");
+  const results = await page.getByRole("heading", { name: "Results" }).boundingBox();
+  const form = await page.getByRole("form", { name: "Search", exact: true }).boundingBox();
+  expect(results!.x).toBeCloseTo(form!.x, 0);
+  expect(results!.y).toBeGreaterThan(form!.y + form!.height + 16);
+});
