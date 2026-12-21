@@ -9,6 +9,7 @@ const Posting = lazy(() => import("./pages/Posting"));
 const Explore = lazy(() => import("./pages/Explore"));
 const Leaderboards = lazy(() => import("./pages/Leaderboards"));
 const Pay = lazy(() => import("./pages/Pay"));
+const Fit = lazy(() => import("./pages/Fit"));
 const About = lazy(() => import("./pages/About"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Terms = lazy(() => import("./pages/Terms"));
@@ -32,6 +33,7 @@ export function App({ pathname }: { pathname: string }) {
         {route === "explore" && <Explore />}
         {route === "leaderboards" && <Leaderboards />}
         {route === "pay" && <Pay />}
+        {route === "fit" && <Fit />}
         {route === "about" && <About />}
         {route === "privacy" && <Privacy />}
         {route === "terms" && <Terms />}

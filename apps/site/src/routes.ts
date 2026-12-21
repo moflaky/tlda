@@ -5,6 +5,7 @@ export type Route =
   | "explore"
   | "leaderboards"
   | "pay"
+  | "fit"
   | "about"
   | "privacy"
   | "terms"
@@ -23,6 +24,7 @@ export function routeFor(pathname: string): Match {
   if (path === "/explore") return { route: "explore" };
   if (path === "/leaderboards") return { route: "leaderboards" };
   if (path === "/pay") return { route: "pay" };
+  if (path === "/fit") return { route: "fit" };
   if (path === "/about") return { route: "about" };
   if (path === "/privacy") return { route: "privacy" };
   if (path === "/terms") return { route: "terms" };
@@ -40,6 +42,7 @@ export const TITLES: Record<Route, string> = {
   explore: "Market · tl;da",
   leaderboards: "Companies · tl;da",
   pay: "Pay check · tl;da",
+  fit: "Find postings for your stack · tl;da",
   about: "Method · tl;da",
   privacy: "Privacy policy · tl;da",
   terms: "Terms of use · tl;da",

@@ -1,0 +1,81 @@
+import type { FitCompany, FitResult } from "@tlda/shared";
+import { fmtDate, fmtMoney } from "../../format";
+import { daysSince, orLabel, skillLabel } from "../../fit";
+import { AgePill } from "../ui";
+
+function payText(p: NonNullable<FitResult["entry"]["p"]>): string | null {
+  if (p.lo === null && p.hi === null) return null;
+  const lo = p.lo === null ? null : fmtMoney(p.lo, p.cur);
+  const hi = p.hi === null ? null : fmtMoney(p.hi, p.cur);
+  const range = lo && hi ? (lo === hi ? lo : `${lo}–${hi}`) : (lo ?? hi);
+  return `${range} a year`;
+}
+
+/** One matching posting: what it asks for, split into what you have, what else it asks and extras. */
+export function FitResultCard({
+  result,
+  company,
+  now,
+  showCountryNote,
+}: {
+  result: FitResult;
+  company: FitCompany | undefined;
+  now: number;
+  /** True when the country filter is on and this posting does not say where it is. */
+  showCountryNote: boolean;
+}) {
+  const { entry: e, match } = result;
+  const pay = e.p ? payText(e.p) : null;
+  const days = daysSince(e.pa ?? e.fs, now);
+  const requires = match.misses.map((m) =>
+    m.kind === "required" ? skillLabel(m.skill) : orLabel(m.options),
+  );
+  return (
+    <li className="pc rel fit-card">
+      <a className="t stretch" href={`/posting/${e.i}`}>
+        {e.t}
+      </a>
+      <span className="m">
+        {company ? `${company.name} · ` : ""}
+        {e.l ?? "Location not listed"}
+      </span>
+      <div className="tags">
+        <AgePill days={days} prefix={e.pa ? "Posted " : "First seen "} />
+        {pay && <span className="tag pay">{pay}</span>}
+        {e.s.y !== null && <span className="tag">years asked: {e.s.y}+</span>}
+        {e.rp > 0 && <span className="tag re">reposted {e.rp}×</span>}
+        {showCountryNote && e.k === "unstated" && <span className="tag">country not stated</span>}
+      </div>
+      <dl className="fit-facts">
+        <div>
+          <dt>Yours</dt>
+          <dd>{match.yours.length ? match.yours.map(skillLabel).join(", ") : "None"}</dd>
+        </div>
+        <div>
+          <dt>Also requires</dt>
+          <dd>{requires.length ? requires.join(", ") : "None of the skills we recognise"}</dd>
+        </div>
+        {match.nice.length > 0 && (
+          <div>
+            <dt>Nice to have</dt>
+            <dd>{match.nice.map(skillLabel).join(", ")}</dd>
+          </div>
+        )}
+      </dl>
+      <p className="fit-foot">
+        {company?.lc ? `Last checked ${fmtDate(company.lc)}. ` : ""}
+        {company && (
+          <>
+            <a className="fit-co" href={`/company/${company.slug}`}>
+              {company.name} on tl;da
+            </a>
+            {" · "}
+          </>
+        )}
+        <a className="fit-co" href={e.u} rel="noopener noreferrer" target="_blank">
+          Company board<span className="sr-only"> (opens the job board)</span>
+        </a>
+      </p>
+    </li>
+  );
+}
