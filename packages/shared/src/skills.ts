@@ -11,7 +11,7 @@ import { z } from "zod";
  *   same sentence as the alias. Sentences end at `.`, `!`, `?`, `;` or a newline followed by space.
  */
 
-export const SKILLS_VERSION = 1;
+export const SKILLS_VERSION = 2;
 
 export const SKILL_GROUPS = [
   "languages",
@@ -66,7 +66,7 @@ const DEFINITIONS = [
         /\bgoroutines?\b/i,
         /\bgo\s+(?:developers?|engineers?|programmers?|services?|backend|microservices?|modules?|codebase|code|language|toolchain|applications?|apps?|stack|tooling|skills?|experience|expertise)\b/i,
         /\b(?:in|with|using)\s+go(?![\w-])/i,
-        /\b(?:python|java|rust|typescript|kotlin|scala|ruby|c\+\+|c#|c)\s*(?:\/|,|or|and)\s*go(?![\w-])/i,
+        /\b(?:python|java|rust|typescript|kotlin|scala|ruby|c\+\+|c#|c)\s*(?:\/|,|or|and\/or|and)\s*go(?![\w-])/i,
       ],
     },
   },
@@ -84,7 +84,7 @@ const DEFINITIONS = [
       require: [
         /\btidyverse\b|\bggplot2?\b|\bcran\b|\brstudio\b|\bshiny\b|\bdplyr\b|\brstats\b|\bstatistic\w*/i,
         /\bin r(?![\w&-])|\bwith r(?![\w&-])|\br\s+(?:programming|language|scripts?|packages?|code|markdown)\b/i,
-        /\b(?:python|sql|sas|stata|julia|matlab)\s*(?:\/|,|or|and)\s*r(?![\w&-])/i,
+        /\b(?:python|sql|sas|stata|julia|matlab)\s*(?:\/|,|or|and)\s*r(?![\w&-])|\b(?:python|sql|sas|stata|julia|matlab)\s*\(\s*(?:or|and|\/)\s*r\s*\)/i,
       ],
     },
   },
@@ -112,7 +112,7 @@ const DEFINITIONS = [
     aliases: ["Swift"],
     context: {
       require: [
-        /\bswiftui\b|\bxcode\b|\bobjective-c\b/i,
+        /\bswiftui\b|\bxcode\b|\bobjective-c\b|\bios\b|\bandroid\b|\buikit\b/i,
         /\bswift\s+(?:developers?|engineers?|code|language|programming|apps?|packages?)\b/i,
         /\b(?:in|with|using)\s+swift(?![\w-])/i,
       ],
@@ -217,7 +217,7 @@ const DEFINITIONS = [
     aliases: ["Spark", "Apache Spark", "PySpark"],
     context: {
       require: [
-        /\bpyspark\b|\bdatabricks\b|\bhadoop\b|\bscala\b|\bdataframes?\b|\brdds?\b|\betl\b|\bclusters?\b|\bspark sql\b/i,
+        /\bpyspark\b|\bdatabricks\b|\bhadoop\b|\bscala\b|\bdataframes?\b|\brdds?\b|\betl\b|\bclusters?\b|\bspark sql\b|\bairflow\b|\bkafka\b|\bdbt\b|\bbigquery\b|\bsnowflake\b|\bdata (?:processing|pipelines?|engineering)\b|\bbig data\b/i,
       ],
     },
   },
@@ -292,7 +292,7 @@ const DEFINITIONS = [
     slug: "llm",
     label: "LLM",
     group: "ml-ai",
-    aliases: ["LLM", "LLMs", "Large Language Model"],
+    aliases: ["LLM", "LLMs", "Large Language Model", "Large Language Models", "language models"],
   },
   {
     slug: "rag",

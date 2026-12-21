@@ -222,3 +222,179 @@ describe("isTaggedRole", () => {
     expect(isTaggedRole("constructor")).toBe(false);
   });
 });
+
+/* ───────────── SKILLS_VERSION 2 rules (all text invented) ───────────── */
+
+describe("any-of alternatives (v2)", () => {
+  it("reads 'A, B or similar' as a group", () => {
+    const r = extractSkills("Strong skills in Python, Go, Java, or a comparable language.", "");
+    expect(r.one_of).toEqual([["python", "go", "java"]]);
+    expect(r.required).toEqual([]);
+  });
+
+  it("reads a lone skill before 'or similar' in a list as a one-of group", () => {
+    const r = extractSkills(
+      "Experience with orchestration tools (Dagster, Airflow, Luigi, or similar).",
+      "",
+    );
+    expect(r.one_of).toEqual([["airflow"]]);
+  });
+
+  it("reads a slash pair as alternatives", () => {
+    const r = extractSkills("Scripting in Python/Bash for automation.", "");
+    expect(r.one_of).toEqual([["python", "bash"]]);
+  });
+
+  it("reads a parenthesised peer list after a category word as a group", () => {
+    const r = extractSkills("Experience with relational databases (MySQL, PostgreSQL).", "");
+    expect(r.one_of).toEqual([["mysql", "postgresql"]]);
+  });
+
+  it("does not group mixed tools in a parenthesis", () => {
+    const r = extractSkills("Manage the platform as code (Terraform, Kubernetes, Docker).", "");
+    expect(r.required).toEqual(["terraform", "kubernetes", "docker"]);
+  });
+
+  it("reads a list of cloud providers as alternatives even with 'and'", () => {
+    const r = extractSkills("You have worked across AWS, Azure, and GCP environments.", "");
+    expect(r.one_of).toEqual([["aws", "azure", "gcp"]]);
+  });
+
+  it("finds an e.g. list led by a non-skill word", () => {
+    const r = extractSkills("Use frameworks (e.g., OpenAI API, LangChain, or similar).", "");
+    expect(r.one_of).toEqual([["langchain"]]);
+  });
+
+  it("does not split a sentence after 'e.g.' without a comma", () => {
+    const r = extractSkills("Orchestration (e.g. Airflow, Dagster) experience.", "");
+    expect(r.one_of).toEqual([["airflow"]]);
+    expect(r.required).toEqual([]);
+  });
+
+  it("lets a one-of group in the requirements beat a mention in the duties", () => {
+    const text = [
+      "Responsibilities:",
+      "Ship features on iOS and Android.",
+      "Requirements:",
+      "Deep expertise in at least one of iOS or Android.",
+    ].join("\n");
+    const r = extractSkills(text, "");
+    expect(r.one_of).toEqual([["ios", "android"]]);
+    expect(r.required).toEqual([]);
+  });
+
+  it("keeps a duty-only skill required", () => {
+    const r = extractSkills("Responsibilities:\nBuild services in Rust.", "");
+    expect(r.required).toEqual(["rust"]);
+  });
+
+  it("ignores credentials named in certification lines", () => {
+    const r = extractSkills("Certifications: AWS Certified Solutions Architect or equivalent.", "");
+    expect(r.required).toEqual([]);
+    expect(r.one_of).toEqual([]);
+  });
+});
+
+describe("nice-to-have cues (v2)", () => {
+  it("treats 'Valued but not required' as a nice heading", () => {
+    const r = extractSkills("Valued but Not Required\nExperience with Kafka.", "");
+    expect(r.nice).toEqual(["kafka"]);
+  });
+
+  it("treats a parenthesised preferred heading as nice", () => {
+    const r = extractSkills(
+      "What Will Give You an Edge (Preferred Qualifications)\nExperience with Spark and Databricks.",
+      "",
+    );
+    expect(r.nice).toEqual(["spark", "databricks"]);
+  });
+
+  it("keeps an inline label with a long name from switching the section", () => {
+    const text = [
+      "Preferred:",
+      "Experience with Kafka.",
+      "Strong analysis skills: Python, SQL.",
+      "Experience with Redis.",
+    ].join("\n");
+    const r = extractSkills(text, "");
+    expect(r.required).toEqual([]);
+    expect(r.nice).toEqual(["kafka", "python", "sql", "redis"]);
+  });
+
+  it("limits a trailing 'ideally' to what follows it", () => {
+    const r = extractSkills("Hands-on work with Python - ideally Kafka.", "");
+    expect(r.required).toEqual(["python"]);
+    expect(r.nice).toEqual(["kafka"]);
+  });
+
+  it("limits 'beneficial' to its own clause", () => {
+    const r = extractSkills("Cloud expertise (AWS required, Azure beneficial).", "");
+    expect(r.required).toEqual(["aws"]);
+    expect(r.nice).toEqual(["azure"]);
+  });
+
+  it("keeps 'a plus but not required' as nice rather than negated", () => {
+    const r = extractSkills("Knowledge of Objective-C is a plus but not required.", "");
+    expect(r.nice).toEqual(["objc"]);
+  });
+
+  it("drops a technology-stack section whose name is possessive", () => {
+    const r = extractSkills("Acme's Technology Stack:\nPython, Kafka\nRequirements:\nSQL", "");
+    expect(r.required).toEqual(["sql"]);
+  });
+});
+
+describe("years (v2)", () => {
+  it("accepts a spelled figure with digits in brackets", () => {
+    expect(extractSkills("Five (5) years of Python experience.", "").years).toBe(5);
+  });
+
+  it("ignores a substitute figure given in lieu of a degree", () => {
+    const r = extractSkills(
+      "A degree and 5 years of experience, or 9 years experience in lieu of a degree.",
+      "",
+    );
+    expect(r.years).toBe(5);
+  });
+
+  it("ignores company claims and retention periods", () => {
+    expect(
+      extractSkills("We combine 15 years of data expertise with new tools.", "").years,
+    ).toBeNull();
+    expect(extractSkills("Your data is kept for up to 2 years in our pool.", "").years).toBeNull();
+  });
+
+  it("takes the smallest of several asks", () => {
+    expect(
+      extractSkills("6+ years of engineering experience, including 2+ years of hands-on work.", "")
+        .years,
+    ).toBe(2);
+  });
+
+  it("ignores years inside a nice clause of the same sentence", () => {
+    expect(
+      extractSkills("3+ years of experience - ideally 8 years of Spark experience.", "").years,
+    ).toBe(3);
+  });
+});
+
+describe("vocabulary matching (v2)", () => {
+  it("finds LLM before a hyphenated suffix", () => {
+    expect(extractSkills("Build LLM-powered tools.", "").required).toEqual(["llm"]);
+  });
+
+  it("finds Swift with an iOS clue and Spark with an Airflow clue", () => {
+    expect(extractSkills("Strong Swift and a grasp of the iOS SDK.", "").required).toEqual([
+      "swift",
+      "ios",
+    ]);
+    expect(extractSkills("Pipelines on Spark and Airflow.", "").required).toEqual([
+      "spark",
+      "airflow",
+    ]);
+  });
+
+  it("finds R beside Python in brackets", () => {
+    expect(extractSkills("Proficiency with Python (or R).", "").one_of).toEqual([["python", "r"]]);
+  });
+});

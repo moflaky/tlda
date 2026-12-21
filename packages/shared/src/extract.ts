@@ -1,5 +1,6 @@
 import type { RoleFamily } from "./role";
 import type { SkillSlug } from "./skills";
+import { skillBySlug } from "./skills";
 import { findSkillMentions, splitSentences, type SkillMention } from "./skillMatch";
 
 /**
@@ -38,14 +39,18 @@ export function isTaggedRole(role: RoleFamily | string): boolean {
 
 type Mode = "req" | "nice" | "skip";
 
+/** Headings that describe the work, not the ask. A skill only named there is a weaker requirement. */
+const DUTY_LABEL =
+  /\b(?:responsibilit\w*|what you(?:'ll| will)? (?:do|work on)|day[- ]to[- ]day|duties|in this role|key responsibilities|you(?:'ll| will) (?:do|work on))\b/;
+
 /* ───────────── headings ───────────── */
 
 const NICE_LABEL =
-  /\b(?:nice[- ]to[- ]haves?|bonus(?:es)?|preferred|pluses|plus|extra credit|desirable|good to have|great to have|would be great|ideal(?:ly)?|bonus points)\b/;
+  /\b(?:nice[- ]to[- ]haves?|bonus(?:es)?|preferred|pluses|plus|extra credit|desirable|good to have|great to have|would be great|ideal(?:ly)?|bonus points|not required|valued|optional|competitive edge|beneficial|good to know|differentiators?|additional)\b/;
 const SKIP_LABEL =
   /^(?:about (?!you\b|the role\b|this role\b|the job\b|the position\b|your\b)|who we are\b|our (?:story|mission|values|culture|team|stack|tech|technology|company|customers|products?)\b|(?:our |the )?tech(?:nology|nologies)? stack\b|(?:technologies|tools|languages|technology) (?:we|that we) (?:use|work with)\b|what we use\b|benefits\b|perks\b|compensation\b|salary\b|pay\b|why (?:join|work|you)|what we offer\b|equal opportunity\b|how we work\b|life at\b|company overview\b|the company\b|location\b|our commitment\b|privacy\b)/;
 const REQ_LABEL =
-  /\b(?:requirements?|qualifications?|what you(?: will|'ll)? (?:bring|need|have|do|work on)|you(?: will|'ll)? (?:have|bring|need|do)|must[- ]haves?|minimum|basic|required|who you are|about you|about the role|about this role|what we(?: are|'re) looking for|looking for|skills?|experience|your background|ideal candidate|we expect|responsibilities|the role|your role|in this role|day[- ]to[- ]day|duties|the job|role overview|key responsibilities)\b/;
+  /\b(?:requirements?|qualifications?|what you(?: will|'ll)? (?:bring|need|have|do|work on)|you(?: will|'ll)? (?:have|bring|need|do)|must[- ]haves?|minimum|basic|required|who you are|about you|about the role|about this role|what we(?: are|'re) looking for|looking for|essential|skills?|experience|your background|ideal candidate|we expect|responsibilities|the role|your role|in this role|day[- ]to[- ]day|duties|the job|role overview|key responsibilities)\b/;
 
 function classifyLabel(label: string): Mode | null {
   const lower = label
@@ -54,9 +59,9 @@ function classifyLabel(label: string): Mode | null {
     .replace(/[^a-z' -]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  if (!lower || lower.split(" ").length > 8) return null;
+  if (!lower || lower.split(" ").length > 10) return null;
   if (NICE_LABEL.test(lower)) return "nice";
-  if (SKIP_LABEL.test(lower)) return "skip";
+  if (SKIP_LABEL.test(lower) || /\btech(?:nology)? stack\b/.test(lower)) return "skip";
   if (REQ_LABEL.test(lower)) return "req";
   return null;
 }
@@ -64,10 +69,10 @@ function classifyLabel(label: string): Mode | null {
 /* ───────────── sentence cues ───────────── */
 
 const NICE_CUE =
-  /\b(?:nice[- ]to[- ]have|a plus|are a plus|a bonus|is a bonus|bonus points?|preferred|ideally|a nice[- ]to|would be (?:great|nice|helpful|an advantage)|an advantage|an asset|big plus|extra credit|desirable)\b|(?<!strong |deep |solid |good |extensive |working |proven )\b(?:familiarity with|familiar with|exposure to)\b|\(plus\)|\(bonus\)/i;
+  /\b(?:nice[- ]to[- ]have|a plus|are a plus|a bonus|is a bonus|bonus points?|preferred|ideally|a nice[- ]to|would be (?:great|nice|helpful|an advantage)|an advantage|an asset|big plus|extra credit|desirable|beneficial|helpful|is welcome|are welcome|welcome|valued|a differentiator|competitive edge|nice to know|(?:significant|strong|real) plus)\b|(?<!strong |deep |solid |good |extensive |working |proven )\b(?:familiarity with|familiar with|exposure to)\b|\(plus\)|\(bonus\)/i;
 
 const BLURB_CUE =
-  /\bour (?:\w+ ){0,2}(?:stack|codebase|infrastructure)\b|\bour (?:\w+ ){0,2}(?:platform|product|systems?|services?|backend|frontend)\s+(?:is|are|runs?|was|were)\b|\b(?:we|our (?:team|engineers?|teams))\s+(?:currently )?(?:use|uses|run|runs|are built|is built|built|build|work with|works with|leverage|leverages|rely on|are using|are written)\b|\b(?:we|company|platform) (?:is|are) (?:built|written|running|powered)\b/i;
+  /\b(?:primarily|mostly|mainly|largely) (?:written|built|developed) (?:in|with|on)\b|\bwritten (?:primarily |mostly )?in\b|\bour (?:\w+ ){0,2}(?:stack|codebase|infrastructure)\b|\bour (?:\w+ ){0,2}(?:platform|product|systems?|services?|backend|frontend)\s+(?:is|are|runs?|was|were)\b|\b(?:we|our (?:team|engineers?|teams))\s+(?:currently )?(?:use|uses|run|runs|are built|is built|built|build|work with|works with|leverage|leverages|rely on|are using|are written)\b|\b(?:we|company|platform) (?:is|are) (?:built|written|running|powered)\b/i;
 
 /** A sentence that speaks to the candidate overrides a blurb cue. */
 const CANDIDATE_CUE =
@@ -80,9 +85,39 @@ const NEGATION_SUFFIX =
 
 /* ───────────── one-of grouping ───────────── */
 
-const CONNECTOR = /^(?:[\s,/|&]|\bor\b|\band\b|\band\/or\b)*$/i;
+const CONNECTOR = /^(?:[\s,/|&(]|\bor\b|\band\b|\band\/or\b)*$/i;
 const LIST_LEAD =
-  /(?:such as|e\.?g\.?|for example|one of|any of|either|at least one(?: of)?|like)[\s:,(]*$/i;
+  /(?:such as|e\.?g\.?|for example|for instance|one of|any of|either|at least one(?: of)?|like|ideally|i\.e\.)[\s:,(]*$/i;
+/** "Java, Python or similar": an open-ended list means any of the named ones. */
+const OPEN_TAIL =
+  /^[\s,)]*(?:(?:or|and\/or|and|\/)\s+)?(?:similar|equivalent|comparable|other|another|related|etc\b|any\b|the like|a comparable|an equivalent)/i;
+
+/** Interchangeable tool families inside the cloud-ops group; other groups use their own group. */
+const OPS_FAMILIES: readonly (readonly string[])[] = [
+  ["aws", "azure", "gcp"],
+  ["prometheus", "grafana"],
+  ["jenkins", "githubactions", "cicd"],
+  ["terraform", "pulumi", "ansible", "cloudformation"],
+];
+const CLOUDS = new Set(["aws", "azure", "gcp"]);
+
+/** True when every slug is a peer of the others, so a list of them reads as alternatives. */
+function sameFamily(slugs: SkillSlug[]): boolean {
+  if (slugs.length < 2) return false;
+  const groups = new Set(slugs.map((s) => skillBySlug(s)?.group));
+  if (groups.size !== 1) return false;
+  if ([...groups][0] !== "cloud-ops") return true;
+  return OPS_FAMILIES.some((fam) => slugs.every((s) => fam.includes(s)));
+}
+
+/** A list-introducing word ("such as", "e.g.", "tools like") earlier in the same clause. */
+const LEAD_ANY =
+  /\b(?:such as|e\.?g\.?|for example|for instance|i\.e\.|(?:tools|technologies|frameworks|languages|platforms|libraries|databases|services|systems|stacks?) like)\b/i;
+function hasLead(sentence: string, index: number): boolean {
+  const clause = sentence.slice(Math.max(0, index - 90), index);
+  const cut = Math.max(clause.lastIndexOf(")"), clause.lastIndexOf(";"));
+  return LEAD_ANY.test(clause.slice(cut + 1));
+}
 
 interface Piece {
   slugs: SkillSlug[];
@@ -112,8 +147,30 @@ function pieces(sentence: string, mentions: SkillMention[]): Piece[] {
     const last = run[run.length - 1]!;
     const between = sentence.slice(first.end, last.index);
     const hasOr = /\bor\b|\band\/or\b/i.test(between);
-    const lead = LIST_LEAD.test(sentence.slice(Math.max(0, first.index - 30), first.index));
-    out.push({ slugs, oneOf: slugs.length >= 2 && (hasOr || lead) });
+    // A list of bare alternatives written with slashes: "Python/Bash", "MySQL/Postgres".
+    const slash = /\//.test(between) && !/[,&]|\band\b/i.test(between);
+    const before = sentence.slice(Math.max(0, first.index - 40), first.index);
+    const lead = LIST_LEAD.test(before) || hasLead(sentence, first.index);
+    const rest = sentence.slice(last.end, last.end + 60).split(/[.;)]/)[0]!;
+    const open = OPEN_TAIL.test(rest) || /,\s*(?:\w+ ?){1,3},\s*(?:or|and\/or)\s+(?:similar|equivalent|comparable|other|another)\b/i.test(rest);
+    // A parenthesised list after a category word: "cloud (AWS, Azure, GCP)", "RDS (MySQL/Postgres)".
+    const open0 = sentence.lastIndexOf("(", first.index);
+    const inParen =
+      open0 > sentence.lastIndexOf(")", first.index) && /[,/]/.test(sentence.slice(open0, sentence.indexOf(")", open0) + 1 || undefined));
+    const paren =
+      slugs.length >= 2
+        ? /[\w)]\s*\($/.test(sentence.slice(0, first.index)) &&
+          /^[^()]*\)/.test(sentence.slice(last.end)) &&
+          sameFamily(slugs)
+        : inParen && CLOUDS.has(slugs[0]!);
+    // A bare list of tools after an "(e.g." style lead without brackets is covered by `lead`.
+    out.push({
+      slugs,
+      oneOf:
+        slugs.length >= 2
+          ? hasOr || lead || open || slash || paren || (slugs.length >= 2 && slugs.every((x) => CLOUDS.has(x)))
+          : lead || paren || (open && /,/.test(sentence.slice(Math.max(0, first.index - 25), last.end + 25))),
+    });
     i = j;
   }
   return out;
@@ -137,14 +194,17 @@ const WORD_NUMBERS: Record<string, number> = {
 };
 const NUM = `\\d{1,2}|${Object.keys(WORD_NUMBERS).join("|")}`;
 const YEARS_RE = new RegExp(
-  `\\b(${NUM})\\s*\\+?\\s*(?:(?:-|–|—|to|t0)\\s*(?:${NUM})\\s*\\+?\\s*)?(?:years?|yrs?)\\b`,
+  `\\b(${NUM})\\s*(?:\\(\\d{1,2}\\)\\s*)?\\+?\\s*(?:(?:-|–|—|to|t0)\\s*(?:${NUM})\\s*\\+?\\s*)?(?:years?|yrs?)\\b`,
   "gi",
 );
 const COMPANY_HISTORY =
-  /\bfounded\b|\bestablished\b|\bsince (?:19|20)\d\d\b|\bfor (?:over|more than|nearly|almost) \d+ years\b|\bin business\b|\byears ago\b|\byears? (?:of|in) (?:history|growth|innovation|operation)\b|\byear[- ]over[- ]year\b|\bover the (?:past|last|next) \d+ years\b|\bmore than \d+ years\b|\bfor \d+ years\b/i;
+  /\bfounded\b|\bestablished\b|\bsince (?:19|20)\d\d\b|\bfor (?:over|more than|nearly|almost) \d+ years\b|\bin business\b|\byears ago\b|\byears? (?:of|in) (?:history|growth|innovation|operation)\b|\byear[- ]over[- ]year\b|\bover the (?:past|last|next) \d+ years\b|\bmore than \d+ years\b|\bfor \d+ years\b|\b(?:in|within) the (?:past|last|next) \w+ years\b|\b(?:combin\w*|we(?:'ve| have)|our|we're|we are)\b[^.]{0,50}\d+\+? years\b|\b(?:retain|retention|retained|kept|stored|deleted)\b|\bcandidate pool\b|\bper years?\b|\bpolygraph\b/i;
+function yearsIn(sentenceIn: string): number[] {
+  if (COMPANY_HISTORY.test(sentenceIn)) return [];
+  // Drop "or nine years in lieu of a degree": a substitute figure, not the ask.
+  const sentence = sentenceIn.replace(/\bor\s+(?:\w+\s+\(\d+\)|\w+)\s+years?[^.]*?\bin lieu\b[^.]*/i, "");
 
-function yearsIn(sentence: string): number[] {
-  if (COMPANY_HISTORY.test(sentence)) return [];
+  YEARS_RE.lastIndex = 0;
   const found: number[] = [];
   for (const m of sentence.matchAll(YEARS_RE)) {
     const raw = m[1]!.toLowerCase();
@@ -156,55 +216,57 @@ function yearsIn(sentence: string): number[] {
 
 /* ───────────── main ───────────── */
 
+const CERT = /\bcertifi(?:ed|cations?|cates?)\b/i;
+const REQ_WORD = /\b(?:required|must|essential|mandatory|needed)\b/i;
+
+function labelText(label: string): string {
+  return label
+    .toLowerCase()
+    .replace(/[’]/g, "'")
+    .replace(/[^a-z' -]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export function extractSkills(text: string, title: string): ExtractedSkills {
   const order: SkillSlug[] = [];
   const groups: SkillSlug[][] = [];
   const requiredSet = new Set<SkillSlug>();
+  /** Required only by lines about the work ("responsibilities"); a one-of group elsewhere wins. */
+  const dutySet = new Set<SkillSlug>();
   const niceSet = new Set<SkillSlug>();
   const years: number[] = [];
 
   const note = (slug: SkillSlug) => {
     if (!order.includes(slug)) order.push(slug);
   };
-  const addSkill = (slug: SkillSlug, nice: boolean) => {
+  const addSkill = (slug: SkillSlug, nice: boolean, duty = false) => {
     note(slug);
-    (nice ? niceSet : requiredSet).add(slug);
+    if (nice) niceSet.add(slug);
+    else if (duty) dutySet.add(slug);
+    else requiredSet.add(slug);
   };
 
   // Title: required, no negation.
   for (const mention of findSkillMentions(title)) addSkill(mention.slug, false);
 
   let mode: Mode = "req";
-  const handle = (sentenceIn: string) => {
-    let sentence = sentenceIn;
-    // Inline label such as "Preferred: Spark" or "Requirements: 3+ years".
-    const colon = sentence.indexOf(":");
-    if (colon > 0 && colon <= 60) {
-      const label = classifyLabel(sentence.slice(0, colon));
-      if (label) {
-        sentence = sentence.slice(colon + 1).trim();
-        if (!sentence) {
-          mode = label;
-          return;
-        }
-        // A blurb label with text after it covers this sentence only; other labels set the section.
-        if (label === "skip") return;
-        mode = label;
-      }
-    }
-    if (mode === "skip") return;
-    if (BLURB_CUE.test(sentence) && !CANDIDATE_CUE.test(sentence)) return;
+  let duty = false;
+  const setMode = (label: Mode, raw: string) => {
+    mode = label;
+    duty = label === "req" && DUTY_LABEL.test(labelText(raw));
+  };
 
-    const nice = mode === "nice" || NICE_CUE.test(sentence);
-    if (!nice) years.push(...yearsIn(sentence));
-
+  /** Skills in one clause (a sentence, or part of one) filed under the given class. */
+  const place = (sentence: string, nice: boolean) => {
+    const niceCueHere = NICE_CUE.test(sentence);
     let kept = findSkillMentions(sentence);
     if (!kept.length) return;
 
     // Negation drops the skills it governs.
     const prefix = NEGATION_PREFIX.exec(sentence);
     if (prefix) kept = kept.filter((m) => m.index < prefix.index);
-    const suffix = NEGATION_SUFFIX.exec(sentence);
+    const suffix = niceCueHere ? null : NEGATION_SUFFIX.exec(sentence);
     if (suffix) kept = kept.filter((m) => m.index > suffix.index);
 
     for (const piece of pieces(sentence, kept)) {
@@ -212,22 +274,86 @@ export function extractSkills(text: string, title: string): ExtractedSkills {
         for (const slug of piece.slugs) note(slug);
         groups.push(piece.slugs);
       } else {
-        for (const slug of piece.slugs) addSkill(slug, nice);
+        for (const slug of piece.slugs) addSkill(slug, nice, duty);
       }
     }
   };
 
+  const handle = (sentenceIn: string) => {
+    const saved = { mode, duty };
+    let sentenceOnly = false;
+    try {
+      handleInner(sentenceIn, (flag) => {
+        sentenceOnly = flag;
+      });
+    } finally {
+      if (sentenceOnly) {
+        mode = saved.mode;
+        duty = saved.duty;
+      }
+    }
+  };
+
+  const handleInner = (sentenceIn: string, markOnly: (flag: boolean) => void) => {
+    let sentence = sentenceIn;
+    // Inline label such as "Preferred: Spark" or "Requirements: 3+ years".
+    const colon = sentence.indexOf(":");
+    if (colon > 0 && colon <= 60) {
+      const head = sentence.slice(0, colon);
+      const label = classifyLabel(head);
+      if (label) {
+        sentence = sentence.slice(colon + 1).trim();
+        if (!sentence) {
+          setMode(label, head);
+          return;
+        }
+        // A blurb label with text after it covers this sentence only. So does a long or loose label
+        // ("Offensive security skills: ...", "Preferred certifications in any of: ..."); only a
+        // short section word ("Requirements:", "Preferred:") changes the section.
+        if (label === "skip") return;
+        const words = head.trim().split(/\s+/).length;
+        const sectionWord = words <= 3 && (label !== "req" || mode !== "nice" || /requirement|qualification|responsib|must|required/i.test(head));
+        if (!sectionWord) markOnly(true);
+        if (sectionWord || !(label === "req" && mode === "nice")) setMode(label, head);
+      }
+    }
+    if (mode === "skip") return;
+    if (BLURB_CUE.test(sentence) && !CANDIDATE_CUE.test(sentence)) return;
+    // Certification names ("AWS Certified ...") are credentials, not stack asks.
+    if (CERT.test(sentence)) {
+      if (mode !== "nice" && !NICE_CUE.test(sentence)) years.push(...yearsIn(sentence));
+      return;
+    }
+
+    // A cue only reaches its own clause: "X - ideally Y", "AWS required, Azure beneficial".
+    let clauses = sentence.split(/\s[-–—]\s|,?\s+(?=(?:ideally|preferably)\b)/i);
+    if (clauses.length === 1 && NICE_CUE.test(sentence) && REQ_WORD.test(sentence) && sentence.includes(",")) {
+      clauses = sentence.split(
+        /,\s+(?=[^,]*\b(?:beneficial|preferred|a plus|helpful|welcome|bonus)\b)|,\s+(?=\S+ (?:is |are )?(?:required|must)\b)/i,
+      );
+    }
+    const flags = clauses.map((clause) => mode === "nice" || NICE_CUE.test(clause));
+    if (!flags.some(Boolean)) years.push(...yearsIn(sentence));
+    else if (!flags.every(Boolean)) {
+      clauses.forEach((clause, i) => {
+        if (!flags[i]) years.push(...yearsIn(clause));
+      });
+    }
+    clauses.forEach((clause, i) => place(clause, flags[i]!));
+  };
+
   for (const rawLine of text.split(/\r?\n/)) {
-    const line = rawLine.replace(/^[\s•·*\u2022-]+/, "").trim();
+    const line = rawLine.replace(/^[\s•·*\u2022●-]+/, "").trim();
     if (!line) continue;
     // A whole line that is just a heading changes the mode and carries no skills.
     const bare = line.replace(/:\s*$/, "");
     const words = bare.split(" ").length;
-    const headingShaped = !/\d|[.!?]$/.test(bare) && (line.endsWith(":") ? words <= 8 : words <= 5);
+    const headingShaped =
+      !/\d|[.!?]$/.test(bare) && (line.endsWith(":") ? words <= 8 : words <= 5 || (words <= 10 && /\(/.test(bare)));
     if (headingShaped) {
       const label = classifyLabel(bare);
       if (label && findSkillMentions(bare).length === 0) {
-        mode = label;
+        setMode(label, bare);
         continue;
       }
     }
@@ -240,7 +366,7 @@ export function extractSkills(text: string, title: string): ExtractedSkills {
   const seen = new Set<string>();
   for (const group of groups) {
     const members = [...new Set(group)].filter((s) => !requiredSet.has(s));
-    if (members.length < 2) continue;
+    if (members.length < 1 || (group.length >= 2 && members.length < 2)) continue;
     const key = [...members].sort().join(",");
     if (seen.has(key)) continue;
     seen.add(key);
@@ -248,10 +374,11 @@ export function extractSkills(text: string, title: string): ExtractedSkills {
     for (const s of members) inGroup.add(s);
   }
 
+  const isRequired = (s: SkillSlug) => requiredSet.has(s) || (dutySet.has(s) && !inGroup.has(s));
   return {
-    required: order.filter((s) => requiredSet.has(s)),
+    required: order.filter(isRequired),
     one_of,
-    nice: order.filter((s) => niceSet.has(s) && !requiredSet.has(s) && !inGroup.has(s)),
+    nice: order.filter((s) => niceSet.has(s) && !isRequired(s) && !inGroup.has(s)),
     years: years.length ? Math.min(...years) : null,
   };
 }
