@@ -107,6 +107,7 @@ describe("FitIndexManifestSchema", () => {
   it("parses a manifest in each mode", () => {
     expect(FitIndexManifestSchema.parse(manifest)).toEqual(manifest);
     expect(FitIndexManifestSchema.parse({ ...manifest, mode: "mentions" }).mode).toBe("mentions");
+    expect(FitIndexManifestSchema.parse({ ...manifest, mode: "asks" }).mode).toBe("asks");
   });
   it("rejects an unknown mode and a non-positive version", () => {
     expect(FitIndexManifestSchema.safeParse({ ...manifest, mode: "both" }).success).toBe(false);

@@ -29,8 +29,12 @@ export interface FitResult {
   readonly match: FitMatch;
 }
 
-/** `classes` keeps required, one-of and nice-to-have apart. `mentions` merges required and nice. */
-export type FitMode = "classes" | "mentions";
+/**
+ * `classes` keeps required, one-of and nice-to-have apart. `asks` scores the same way but the site
+ * words it as "asks for" and does not claim "required" (any-of grouping is the weak part).
+ * `mentions` merges required and nice.
+ */
+export type FitMode = "classes" | "asks" | "mentions";
 
 /** `any` keeps every posting. `us` keeps United States and "country not stated" postings. */
 export type FitCountryFilter = "any" | "us";

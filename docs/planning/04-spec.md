@@ -218,6 +218,12 @@ labels are made by AI, offline:
 - Posting text for the labelled sets stays local and ignored by git. A script prints the scores; only scores and known
   misses are committed.
 
+**Decision (2026-12-21).** Matthew chose the "asks" display mode. On fresh postings "asks for" (required
+or any-of) vs nice to have scored 91.2% and years 97.0%, but the three-way split scored 74.8%. The page
+words the lists "yours", "also asks for" and "nice to have", shows any-of groups as "Java or Python",
+and never says "required". The method page discloses that any-of grouping measured 74.8%. The index
+manifest `mode` is `"asks"` (`FIT_DISPLAY_MODE` in `packages/shared/src/fitMode.ts`).
+
 ### 5.2 Nice to have (P1)
 
 - Hide a posting or company (kept in the browser).

@@ -147,7 +147,7 @@ function Results({
       <p className="fit-help">
         Index built {fmtDate(index.manifest.builtAt)}.
         {mentions &&
-          " Skills are matched as mentions: we do not tell required from nice to have in this index."}
+          " Skills are matched as mentions: we do not tell what a posting asks for from nice to have in this index."}
       </p>
       {results.length === 0 ? (
         <Empty title="No open postings match">
@@ -164,6 +164,7 @@ function Results({
                 now={now}
                 isNew={isNew(r.entry, since)}
                 showCountryNote={s.remote && s.country === "us"}
+                mode={index.manifest.mode}
               />
             ))}
           </ul>

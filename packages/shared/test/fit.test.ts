@@ -255,6 +255,40 @@ describe("fitResults modes", () => {
   });
 });
 
+describe("fitResults asks mode", () => {
+  const e = entry({
+    i: 60,
+    s: { r: ["react"], o: [["java", "python"]], n: ["graphql"], y: 5 },
+  });
+  const asks = { ...base, min: 1, mode: "asks" as const };
+
+  it("counts matches and keeps nice-to-have separate", () => {
+    const [res] = fitResults([e], mine("react", "graphql"), asks);
+    expect(res?.match.countedMatches).toBe(1);
+    expect(res?.match.nice).toEqual(["graphql"]);
+    expect(res?.match.misses).toEqual([{ kind: "one_of", options: ["java", "python"] }]);
+  });
+
+  it("counts an any-of group as one miss", () => {
+    const [res] = fitResults([e], mine("react"), asks);
+    expect(res?.match.misses).toHaveLength(1);
+  });
+
+  it("a missing nice-to-have is not a miss, and the minimum ignores nice", () => {
+    expect(fitResults([e], mine("graphql"), asks)).toEqual([]);
+    const [res] = fitResults([e], mine("react"), asks);
+    expect(res?.match.misses.some((m) => m.kind === "required")).toBe(false);
+  });
+
+  it("matches classes mode scoring and keeps the entry", () => {
+    const a = fitResults([e], mine("react", "java"), asks);
+    const c = fitResults([e], mine("react", "java"), { ...asks, mode: "classes" });
+    expect(a[0]?.match).toEqual(c[0]?.match);
+    expect(a[0]?.entry).toBe(e);
+    expect(a[0]?.entry.s.y).toBe(5);
+  });
+});
+
 describe("fitResults with no skills entered", () => {
   it("returns every posting that passes the other filters, with no misses from an empty set", () => {
     const e = entry({ s: { r: ["react"], o: [], n: [], y: null } });
