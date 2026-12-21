@@ -222,7 +222,7 @@ labels are made by AI, offline:
 or any-of) vs nice to have scored 91.2% and years 97.0%, but the three-way split scored 74.8%. The page
 words the lists "yours", "also asks for" and "nice to have", shows any-of groups as "Java or Python",
 and never says "required". The method page discloses that any-of grouping measured 74.8%. The index
-manifest `mode` is `"asks"` (`FIT_DISPLAY_MODE` in `packages/shared/src/fitMode.ts`).
+manifest `mode` is `"asks"` (`FIT_INDEX_MODE` in `packages/shared/src/fit.ts`).
 
 ### 5.2 Nice to have (P1)
 
