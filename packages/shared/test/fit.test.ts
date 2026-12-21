@@ -1,0 +1,265 @@
+import { describe, expect, it } from "vitest";
+import { fitResults, matchPosting, type FitEntry, type FitOptions, type FitSkills } from "../src";
+import type { SkillSlug } from "../src";
+
+function entry(overrides: Partial<FitEntry> & { s?: Partial<FitSkills> } = {}): FitEntry {
+  const { s, ...rest } = overrides;
+  return {
+    i: 1,
+    t: "Engineer",
+    c: 0,
+    u: "https://boards.example.com/acme/jobs/1",
+    l: "Remote - US",
+    r: true,
+    k: "us",
+    p: null,
+    pa: "2026-12-01T00:00:00.000Z",
+    fs: "2026-12-02T00:00:00.000Z",
+    rp: 0,
+    fc: false,
+    ...rest,
+    s: { r: [], o: [], n: [], y: null, ...s },
+  };
+}
+
+function mine(...skills: SkillSlug[]): Set<SkillSlug> {
+  return new Set(skills);
+}
+
+const base: FitOptions = { min: 3, remote: false, country: "any", mode: "classes" };
+
+describe("matchPosting", () => {
+  it("counts required and one-of matches and lists every match in posting order", () => {
+    const e = entry({
+      s: { r: ["typescript", "react"], o: [["java", "python"]], n: ["graphql"], y: 3 },
+    });
+    const m = matchPosting(e, mine("react", "python", "graphql", "rust"));
+    expect(m.yours).toEqual(["react", "python", "graphql"]);
+    expect(m.countedMatches).toBe(2);
+    expect(m.nice).toEqual(["graphql"]);
+    expect(m.misses).toEqual([{ kind: "required", skill: "typescript" }]);
+  });
+
+  it("records a one-of group with none of yours as one miss shown as options", () => {
+    const e = entry({ s: { r: [], o: [["java", "python", "csharp"]], n: [], y: null } });
+    const m = matchPosting(e, mine("rust"));
+    expect(m.misses).toEqual([{ kind: "one_of", options: ["java", "python", "csharp"] }]);
+    expect(m.countedMatches).toBe(0);
+  });
+
+  it("counts one-of groups as covered when any one skill is yours, with no miss", () => {
+    const e = entry({ s: { r: [], o: [["java", "python"]], n: [], y: null } });
+    const m = matchPosting(e, mine("java"));
+    expect(m.misses).toEqual([]);
+    expect(m.countedMatches).toBe(1);
+  });
+
+  it("does not count nice-to-have matches toward countedMatches", () => {
+    const e = entry({ s: { r: [], o: [], n: ["graphql", "grpc"], y: null } });
+    const m = matchPosting(e, mine("graphql", "grpc"));
+    expect(m.countedMatches).toBe(0);
+    expect(m.nice).toEqual(["graphql", "grpc"]);
+    expect(m.misses).toEqual([]);
+  });
+
+  it("counts a distinct skill once even when it is repeated", () => {
+    const e = entry({ s: { r: ["react", "react"], o: [["react", "vue"]], n: [], y: null } });
+    const m = matchPosting(e, mine("react"));
+    expect(m.countedMatches).toBe(1);
+    expect(m.yours).toEqual(["react"]);
+  });
+
+  it("does not list a nice skill twice when the posting also requires it", () => {
+    const e = entry({ s: { r: ["react"], o: [], n: ["react"], y: null } });
+    const m = matchPosting(e, mine("react"));
+    expect(m.nice).toEqual([]);
+    expect(m.yours).toEqual(["react"]);
+  });
+
+  it("ignores empty one-of groups", () => {
+    const e = entry({ s: { r: [], o: [[]], n: [], y: null } });
+    expect(matchPosting(e, mine("java")).misses).toEqual([]);
+  });
+});
+
+describe("fitResults filtering", () => {
+  const strong = entry({
+    i: 1,
+    s: { r: ["typescript", "react", "graphql"], o: [], n: [], y: null },
+  });
+  const weak = entry({ i: 2, s: { r: ["typescript"], o: [], n: [], y: null } });
+
+  it("applies the default minimum of 3 when the visitor has enough skills", () => {
+    const out = fitResults([strong, weak], mine("typescript", "react", "graphql"), base);
+    expect(out.map((r) => r.entry.i)).toEqual([1]);
+  });
+
+  it("caps the minimum at the number of skills entered", () => {
+    // Visitor has 1 skill. min 3 becomes 1, so a posting with one match shows.
+    // `weak` has no misses and sorts first; `strong` has two required misses.
+    const out = fitResults([strong, weak], mine("typescript"), base);
+    expect(out.map((r) => r.entry.i)).toEqual([2, 1]);
+  });
+
+  it("does not let nice-to-have matches reach the minimum", () => {
+    const niceOnly = entry({
+      i: 3,
+      s: { r: [], o: [], n: ["typescript", "react", "graphql"], y: null },
+    });
+    const out = fitResults([niceOnly], mine("typescript", "react", "graphql"), {
+      ...base,
+      min: 1,
+    });
+    expect(out).toEqual([]);
+  });
+
+  it("counts one-of matches toward the minimum", () => {
+    const oneOf = entry({ i: 4, s: { r: [], o: [["java", "python"]], n: [], y: null } });
+    const out = fitResults([oneOf], mine("python", "rust"), { ...base, min: 1 });
+    expect(out.map((r) => r.entry.i)).toEqual([4]);
+  });
+
+  it("with remote on keeps only remote postings", () => {
+    const onsite = entry({ i: 5, r: false, s: { r: ["react"], o: [], n: [], y: null } });
+    const remote = entry({ i: 6, r: true, s: { r: ["react"], o: [], n: [], y: null } });
+    const out = fitResults([onsite, remote], mine("react"), { ...base, min: 1, remote: true });
+    expect(out.map((r) => r.entry.i)).toEqual([6]);
+  });
+
+  it("with country us drops other-country postings and keeps unstated ones", () => {
+    const us = entry({ i: 7, k: "us", s: { r: ["react"], o: [], n: [], y: null } });
+    const unstated = entry({ i: 8, k: "unstated", s: { r: ["react"], o: [], n: [], y: null } });
+    const other = entry({ i: 9, k: "other", s: { r: ["react"], o: [], n: [], y: null } });
+    const out = fitResults([us, unstated, other], mine("react"), {
+      ...base,
+      min: 1,
+      country: "us",
+    });
+    expect(out.map((r) => r.entry.i)).toEqual([7, 8]);
+  });
+
+  it("with country any keeps other-country postings", () => {
+    const other = entry({ i: 9, k: "other", s: { r: ["react"], o: [], n: [], y: null } });
+    const out = fitResults([other], mine("react"), { ...base, min: 1, country: "any" });
+    expect(out.map((r) => r.entry.i)).toEqual([9]);
+  });
+});
+
+describe("fitResults sorting", () => {
+  const needsJava = entry({
+    i: 10,
+    pa: "2026-11-01T00:00:00.000Z",
+    s: { r: ["react"], o: [["java", "python"]], n: [], y: null },
+  });
+  const clean = entry({
+    i: 11,
+    pa: "2026-10-01T00:00:00.000Z",
+    s: { r: ["react"], o: [], n: [], y: null },
+  });
+
+  it("puts fewer misses first, even when the posting is older", () => {
+    const out = fitResults([needsJava, clean], mine("react"), { ...base, min: 1 });
+    expect(out.map((r) => r.entry.i)).toEqual([11, 10]);
+  });
+
+  it("breaks ties by newest posted date", () => {
+    const older = entry({
+      i: 20,
+      pa: "2026-01-01T00:00:00.000Z",
+      s: { r: ["react"], o: [], n: [], y: null },
+    });
+    const newer = entry({
+      i: 21,
+      pa: "2026-06-01T00:00:00.000Z",
+      s: { r: ["react"], o: [], n: [], y: null },
+    });
+    const out = fitResults([older, newer], mine("react"), { ...base, min: 1 });
+    expect(out.map((r) => r.entry.i)).toEqual([21, 20]);
+  });
+
+  it("uses first seen when there is no posted date, against posted dates of other postings", () => {
+    const noDate = entry({
+      i: 30,
+      pa: null,
+      fs: "2026-09-01T00:00:00.000Z",
+      s: { r: ["react"], o: [], n: [], y: null },
+    });
+    const dated = entry({
+      i: 31,
+      pa: "2026-08-01T00:00:00.000Z",
+      s: { r: ["react"], o: [], n: [], y: null },
+    });
+    const out = fitResults([dated, noDate], mine("react"), { ...base, min: 1 });
+    expect(out.map((r) => r.entry.i)).toEqual([30, 31]);
+  });
+
+  it("keeps input order when misses and dates tie", () => {
+    const a = entry({
+      i: 40,
+      pa: "2026-05-01T00:00:00.000Z",
+      s: { r: ["react"], o: [], n: [], y: null },
+    });
+    const b = entry({
+      i: 41,
+      pa: "2026-05-01T00:00:00.000Z",
+      s: { r: ["react"], o: [], n: [], y: null },
+    });
+    expect(fitResults([a, b], mine("react"), { ...base, min: 1 }).map((r) => r.entry.i)).toEqual([
+      40, 41,
+    ]);
+    expect(fitResults([b, a], mine("react"), { ...base, min: 1 }).map((r) => r.entry.i)).toEqual([
+      41, 40,
+    ]);
+  });
+});
+
+describe("fitResults modes", () => {
+  const nice = entry({
+    i: 50,
+    pa: "2026-12-01T00:00:00.000Z",
+    s: { r: ["react"], o: [], n: ["graphql"], y: null },
+  });
+
+  it("classes mode: a missing nice-to-have is not a miss", () => {
+    const [res] = fitResults([nice], mine("react"), { ...base, min: 1, mode: "classes" });
+    expect(res?.match.misses).toEqual([]);
+    expect(res?.match.nice).toEqual([]);
+  });
+
+  it("mentions mode: required and nice merge, so a missing nice-to-have is a miss", () => {
+    const [res] = fitResults([nice], mine("react"), { ...base, min: 1, mode: "mentions" });
+    expect(res?.match.misses).toEqual([{ kind: "required", skill: "graphql" }]);
+    expect(res?.match.countedMatches).toBe(1);
+  });
+
+  it("mentions mode: a nice skill you have counts toward the minimum", () => {
+    const [res] = fitResults([nice], mine("react", "graphql"), {
+      ...base,
+      min: 2,
+      mode: "mentions",
+    });
+    expect(res?.match.countedMatches).toBe(2);
+    expect(res?.match.misses).toEqual([]);
+  });
+
+  it("mentions mode: one-of groups stay as one-of misses", () => {
+    const e = entry({ i: 51, s: { r: [], o: [["java", "python"]], n: ["graphql"], y: null } });
+    const [res] = fitResults([e], mine("graphql"), { ...base, min: 1, mode: "mentions" });
+    expect(res?.match.misses).toEqual([{ kind: "one_of", options: ["java", "python"] }]);
+  });
+
+  it("classes mode does not change the entry it returns", () => {
+    const [res] = fitResults([nice], mine("react"), { ...base, min: 1, mode: "mentions" });
+    expect(res?.entry).toBe(nice);
+    expect(nice.s.n).toEqual(["graphql"]);
+  });
+});
+
+describe("fitResults with no skills entered", () => {
+  it("returns every posting that passes the other filters, with no misses from an empty set", () => {
+    const e = entry({ s: { r: ["react"], o: [], n: [], y: null } });
+    const out = fitResults([e], mine(), base);
+    expect(out).toHaveLength(1);
+    expect(out[0]?.match.misses).toEqual([{ kind: "required", skill: "react" }]);
+  });
+});

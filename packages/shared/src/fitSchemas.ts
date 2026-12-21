@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SkillSlug } from "./skills";
 
 /**
  * Stack-fit search index (R5): the compact shapes the nightly build writes and the browser downloads.
@@ -7,8 +8,7 @@ import { z } from "zod";
  * Money is integer minor units per YEAR; `per` keeps the period the posting was written in.
  */
 
-// TODO(SF-02): SkillSlug. Replace with the SF-02 vocabulary slug schema once it is merged.
-const SkillSlugSchema = z.string();
+const SkillSlugSchema = SkillSlug;
 
 /**
  * `postings.skills` (compact JSON). Keys:
