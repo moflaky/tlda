@@ -40,7 +40,7 @@ const fitEntry = (
 export const FIT_MANIFEST: FitIndexManifest = {
   version: 1,
   builtAt: "2026-12-20T03:00:00.000Z",
-  mode: "classes",
+  mode: "asks",
   parts: [
     { name: "remote-1", remote: true, bytes: 2000, count: 3 },
     { name: "onsite-1", remote: false, bytes: 1000, count: 1 },

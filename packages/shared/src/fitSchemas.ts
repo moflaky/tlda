@@ -85,8 +85,8 @@ export type FitIndexPart = z.infer<typeof FitIndexPartSchema>;
 export const FitIndexManifestSchema = z.object({
   version: z.number().int().positive(),
   builtAt: z.iso.datetime(),
-  /** How skills were grouped: by class (required, one-of, nice) or as mentions only. */
-  mode: z.enum(["classes", "mentions"]),
+  /** How skills were grouped: by class (required, one-of, nice), "asks" (asks for vs nice to have, any-of groups kept) or as mentions only. */
+  mode: z.enum(["classes", "asks", "mentions"]),
   parts: z.array(
     z.object({
       name: z.string(),

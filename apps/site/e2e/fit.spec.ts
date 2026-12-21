@@ -59,6 +59,8 @@ test("a search keeps its state in the address, survives a reload and announces t
   await expect(first).toContainText("years asked: 5+");
   await expect(first).toContainText("C#, Azure");
   await expect(first).toContainText("SQL or PostgreSQL");
+  await expect(first).toContainText("Yours");
+  await expect(first).toContainText("Also asks for");
   await expect(first).toContainText("Last checked Dec 20, 2026");
   await expect(first.getByRole("link", { name: "Senior .NET Engineer" })).toHaveAttribute(
     "href",
@@ -68,7 +70,7 @@ test("a search keeps its state in the address, survives a reload and announces t
     "href",
     "/company/acme-robotics",
   );
-  await expect(page.getByText(/perfect match|\d%/i)).toHaveCount(0);
+  await expect(page.getByText(/perfect match|\d%|required/i)).toHaveCount(0);
   await noSeriousAxe(page);
 
   await page.reload();

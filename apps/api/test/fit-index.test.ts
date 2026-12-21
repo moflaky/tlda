@@ -207,7 +207,7 @@ describe("buildFitIndex", () => {
       .first<{ json: string }>();
     const manifest = FitIndexManifestSchema.parse(JSON.parse(mrow!.json));
     expect(manifest.mode).toBe(FIT_INDEX_MODE);
-    expect(manifest.mode).toBe("mentions");
+    expect(manifest.mode).toBe("asks");
     expect(manifest.builtAt).toBe(NOW);
     expect(manifest.parts).toEqual([
       { name: "remote-1", remote: true, bytes: res.parts[0]!.bytes, count: 2 },

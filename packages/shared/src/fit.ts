@@ -29,14 +29,18 @@ export interface FitResult {
   readonly match: FitMatch;
 }
 
-/** `classes` keeps required, one-of and nice-to-have apart. `mentions` merges required and nice. */
-export type FitMode = "classes" | "mentions";
+/**
+ * `classes` keeps required, one-of and nice-to-have apart. `asks` scores the same way but the site
+ * words it as "asks for" and does not claim "required" (any-of grouping is the weak part).
+ * `mentions` merges required and nice.
+ */
+export type FitMode = "classes" | "asks" | "mentions";
 
 /**
- * The mode the nightly index build writes into the manifest. "mentions" because the accuracy check passed only
- * mentions-only; flip to "classes" when a retune passes the class-level check.
+ * The mode the nightly index build writes into the manifest. "asks" (decision R11, 2026-12-21): asks for
+ * vs nice to have, any-of groups kept, never worded "required".
  */
-export const FIT_INDEX_MODE: FitMode = "mentions";
+export const FIT_INDEX_MODE: FitMode = "asks";
 
 /** The largest one index part may be, in bytes (D1 allows 2 MB a row). */
 export const FIT_PART_MAX_BYTES = 1_500_000;

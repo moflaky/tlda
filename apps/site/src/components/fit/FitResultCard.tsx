@@ -1,4 +1,4 @@
-import type { FitCompany, FitResult } from "@tlda/shared";
+import type { FitCompany, FitMode, FitResult } from "@tlda/shared";
 import { fmtDate, fmtMoney } from "../../format";
 import { daysSince, orLabel, skillLabel } from "../../fit";
 import { AgePill } from "../ui";
@@ -11,6 +11,12 @@ function payText(p: NonNullable<FitResult["entry"]["p"]>): string | null {
   return `${range} a year`;
 }
 
+const ALSO: Record<FitMode, string> = {
+  classes: "Also requires",
+  asks: "Also asks for",
+  mentions: "Also mentions",
+};
+
 /** One matching posting: what it asks for, split into what you have, what else it asks and extras. */
 export function FitResultCard({
   result,
@@ -18,6 +24,7 @@ export function FitResultCard({
   now,
   isNew,
   showCountryNote,
+  mode = "classes",
 }: {
   result: FitResult;
   company: FitCompany | undefined;
@@ -26,6 +33,8 @@ export function FitResultCard({
   isNew: boolean;
   /** True when the country filter is on and this posting does not say where it is. */
   showCountryNote: boolean;
+  /** How the index groups skills. "asks" words the lists without "required". */
+  mode?: FitMode;
 }) {
   const { entry: e, match } = result;
   const pay = e.p ? payText(e.p) : null;
@@ -60,7 +69,7 @@ export function FitResultCard({
           <dd>{match.yours.length ? match.yours.map(skillLabel).join(", ") : "None"}</dd>
         </div>
         <div>
-          <dt>Also requires</dt>
+          <dt>{ALSO[mode]}</dt>
           <dd>{requires.length ? requires.join(", ") : "None of the skills we recognise"}</dd>
         </div>
         {match.nice.length > 0 && (
