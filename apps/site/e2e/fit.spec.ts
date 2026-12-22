@@ -281,6 +281,29 @@ test("a picked skill leaves the matches, so it is on screen once", async ({ page
   await expect(page.getByText("You already picked every match.")).toBeVisible();
 });
 
+test("the filter box has no empty gap on a phone, with one skill or several", async ({ page }) => {
+  await mockApi(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [skills, cells] of [
+    ["csharp", 2],
+    ["csharp,azure", 3],
+  ] as const) {
+    await page.goto(`/fit?skills=${skills}`);
+    await expect(page.locator(".fcell")).toHaveCount(cells);
+    // Every row of cells reaches the right edge of the box.
+    const gaps = await page.locator(".fbar").evaluate((bar) => {
+      const right = bar.getBoundingClientRect().right;
+      const rows = new Map<number, number>();
+      for (const c of bar.querySelectorAll(".fcell")) {
+        const r = c.getBoundingClientRect();
+        rows.set(Math.round(r.top), Math.max(rows.get(Math.round(r.top)) ?? 0, r.right));
+      }
+      return [...rows.values()].map((x) => right - x);
+    });
+    for (const g of gaps) expect(g).toBeLessThan(4);
+  }
+});
+
 test("results line up with the search form", async ({ page }) => {
   await mockApi(page);
   await page.goto("/fit?skills=typescript,react&min=1");
