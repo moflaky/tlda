@@ -6,29 +6,29 @@ Queues pricing, changelog 2026-02-04 "Queues on Workers Free", 2026-02-11 "subre
 
 ## Limits that apply to us (Workers Free)
 
-| Resource | Free limit | Notes |
-|---|---|---|
-| Worker requests | 100,000 / day | Static asset requests are free and unlimited. |
-| CPU time | **10 ms per invocation** | Same for HTTP, Cron Triggers and queue consumers. Waiting on fetch/D1 does not count. Small occasional overruns are tolerated; consistent overruns are killed. |
-| Wall time | 15 min per cron invocation | Not the bottleneck. |
-| Subrequests | **50 external** + 1,000 to Cloudflare services (D1, Cache, Queues) per invocation | |
-| Open connections | 6 simultaneous per invocation | Bounded fetch concurrency ≤ 6. |
-| Memory | 128 MB per isolate | |
-| Cron Triggers | 5 per account | |
-| D1 rows read | 5,000,000 / day | Enforced since 2026-09-01: queries fail until 00:00 UTC. |
-| D1 rows written | **100,000 / day** | Each index touched by a write adds a row written. Enforced. |
-| D1 storage | 500 MB per database, 5 GB per account, 10 databases | |
-| D1 Time Travel | 7 days | Our only automatic backup on free. |
-| Queues | 10,000 operations / day, 24 h retention | ~3 ops per delivered message (write, read, delete); each retry +1 read. |
-| KV | 100,000 reads, 1,000 writes / day | Not used. |
-| Workers AI | Free daily allowance | Not used in v1 (spec §8). |
+| Resource         | Free limit                                                                        | Notes                                                                                                                                                          |
+| ---------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Worker requests  | 100,000 / day                                                                     | Static asset requests are free and unlimited.                                                                                                                  |
+| CPU time         | **10 ms per invocation**                                                          | Same for HTTP, Cron Triggers and queue consumers. Waiting on fetch/D1 does not count. Small occasional overruns are tolerated; consistent overruns are killed. |
+| Wall time        | 15 min per cron invocation                                                        | Not the bottleneck.                                                                                                                                            |
+| Subrequests      | **50 external** + 1,000 to Cloudflare services (D1, Cache, Queues) per invocation |                                                                                                                                                                |
+| Open connections | 6 simultaneous per invocation                                                     | Bounded fetch concurrency ≤ 6.                                                                                                                                 |
+| Memory           | 128 MB per isolate                                                                |                                                                                                                                                                |
+| Cron Triggers    | 5 per account                                                                     |                                                                                                                                                                |
+| D1 rows read     | 5,000,000 / day                                                                   | Enforced since 2026-09-01: queries fail until 00:00 UTC.                                                                                                       |
+| D1 rows written  | **100,000 / day**                                                                 | Each index touched by a write adds a row written. Enforced.                                                                                                    |
+| D1 storage       | 500 MB per database, 5 GB per account, 10 databases                               |                                                                                                                                                                |
+| D1 Time Travel   | 7 days                                                                            | Our only automatic backup on free.                                                                                                                             |
+| Queues           | 10,000 operations / day, 24 h retention                                           | ~3 ops per delivered message (write, read, delete); each retry +1 read.                                                                                        |
+| KV               | 100,000 reads, 1,000 writes / day                                                 | Not used.                                                                                                                                                      |
+| Workers AI       | Free daily allowance                                                              | Not used in v1 (spec §8).                                                                                                                                      |
 
 Local `wrangler dev` does not enforce CPU or subrequest limits: measure, don't trust local success.
 
 ## What this forces in the design
 
 1. **One board per invocation.** A single cron invocation cannot parse several job boards in 10 ms
-   CPU. The hourly cron only *dispatches*: it picks the stalest companies and sends one queue message
+   CPU. The hourly cron only _dispatches_: it picks the stalest companies and sends one queue message
    per company. A queue consumer (`max_batch_size = 1`) crawls one board per invocation, each with its
    own 10 ms CPU and 50 subrequests.
 2. **Fetch the lightest listing each ATS offers.** JSON parse cost scales with body size, and full
@@ -46,14 +46,14 @@ Local `wrangler dev` does not enforce CPU or subrequest limits: measure, don't t
 
 ## Budget at the I1 target (300 companies, one full pass per day)
 
-| Item | Estimate | Limit | Headroom |
-|---|---|---|---|
-| Queue ops | 300 msgs × 3 + retries ≈ 1,000 | 10,000 | ~10× (≈ 3,000 boards before this binds) |
-| Consumer invocations | 300 | 100,000 requests | large |
-| Crons used | dispatch (hourly), rollup (nightly), report + purge (daily) | 5 | 1–2 spare |
-| D1 rows written | Measured (I1 dry run): first crawl about 280 rows per board (3 per posting), unchanged re-crawl 2 per board. Bootstrap capped at 100 first crawls/day (about 30k rows; replaced by a row budget in I6, below); steady state about 600 rows/day from the 2-row floor plus changes, est. 5–15k with Greenhouse detail enrichment | 100,000 | ample once bootstrapped |
-| D1 rows read | each crawl reads its company's open postings (~150) ≈ 45k + rollups + API | 5,000,000 | large if every API query is indexed and cached |
-| D1 storage | ~1 KB/posting row without description; capped descriptions dropped 90 d after close | 500 MB | years at 300 boards |
+| Item                 | Estimate                                                                                                                                                                                                                                                                                                                       | Limit            | Headroom                                       |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------- | ---------------------------------------------- |
+| Queue ops            | 300 msgs × 3 + retries ≈ 1,000                                                                                                                                                                                                                                                                                                 | 10,000           | ~10× (≈ 3,000 boards before this binds)        |
+| Consumer invocations | 300                                                                                                                                                                                                                                                                                                                            | 100,000 requests | large                                          |
+| Crons used           | dispatch (hourly), rollup (nightly), report + purge (daily)                                                                                                                                                                                                                                                                    | 5                | 1–2 spare                                      |
+| D1 rows written      | Measured (I1 dry run): first crawl about 280 rows per board (3 per posting), unchanged re-crawl 2 per board. Bootstrap capped at 100 first crawls/day (about 30k rows; replaced by a row budget in I6, below); steady state about 600 rows/day from the 2-row floor plus changes, est. 5–15k with Greenhouse detail enrichment | 100,000          | ample once bootstrapped                        |
+| D1 rows read         | each crawl reads its company's open postings (~150) ≈ 45k + rollups + API                                                                                                                                                                                                                                                      | 5,000,000        | large if every API query is indexed and cached |
+| D1 storage           | ~1 KB/posting row without description; capped descriptions dropped 90 d after close                                                                                                                                                                                                                                            | 500 MB           | years at 300 boards                            |
 
 N (companies dispatched per hourly run) = ceil(active companies / 24). Final numbers from the I1 dry run
 go in the table below.
@@ -66,19 +66,19 @@ re-crawled from the saved bodies (no network) to measure the steady state. Times
 laptop, a proxy for Workers CPU, not the same thing**; they cover `JSON.parse` + normalizing + the diff, not
 fetch or D1 time. Re-check on a deployed Worker (`wrangler tail` CPU time) in I4.
 
-| Measure | Value |
-|---|---|
-| List body size, Greenhouse (n=9, sizes are characters, a fine proxy for bytes) | median 72 KB, p95 3.2 MB (spacex, 3,484 postings). Orchestrator's 188-board verification: median 40 KB, p95 507 KB, max 3.3 MB. |
-| List body size, Lever (n=4) | median 1.0 MB, max 1.4 MB. Verification (n=10): median 1.4 MB, p95 12 MB. |
-| List body size, Ashby with compensation (n=7) | median 0.76 MB, p95 15 MB (openai). Verification: median 406 KB, p95 3.4 MB. |
-| Parse + diff, steady state (unchanged board), median / p95 of boards under the cap | Greenhouse 1.2 / 8.5 ms (405 postings is the p95 board), Lever 2.8 / 3.4 ms, Ashby 0.9 / 2.4 ms |
-| Parse + diff, first crawl of a board (baseline), median / p95 of boards under the cap | Greenhouse 1.5 / 14.8 ms, Lever 7.5 / 12.4 ms, Ashby 1.5 / 5.0 ms. One-off per board; a few will overrun 10 ms once. |
-| Uncapped extremes (steady state) | spacex 57 ms, openai 93 ms, cohere (2.1 MB) 8 ms |
-| Cost model | JSON.parse about 2-3 ms per MB (Lever, Ashby), 10-12 ms per MB for Greenhouse lists (many small objects); diff about 7 us per posting steady, 25-30 us per new posting. |
-| D1 rows written, first crawl | median 212 / p95 1,217 per board (3 rows per posting: row + two indexes; baseline postings write no event). 17 boards: 4,768 rows. |
-| D1 rows written, unchanged re-crawl | 2 per board (company + run); Greenhouse boards add up to ~30 while details are still pending (one row per enriched posting). |
-| D1 rows written, full first pass over all 312 boards | **est. 80-90k** (about 280 per board x ~290 boards under the cap). Close to the 100k/day limit: see the follow-up below. |
-| Boards marked `too_large` | 3 of 20 in this sample (spacex, openai, cohere), 2 of them chosen on purpose. **Estimate for the 312: 25-35 (8-11%)**: Lever about 9 of 23, Ashby about 12 of 101, Greenhouse about 8 of 188. Not measured board by board (that needs a full 312-board pass). |
+| Measure                                                                               | Value                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| List body size, Greenhouse (n=9, sizes are characters, a fine proxy for bytes)        | median 72 KB, p95 3.2 MB (spacex, 3,484 postings). Orchestrator's 188-board verification: median 40 KB, p95 507 KB, max 3.3 MB.                                                                                                                               |
+| List body size, Lever (n=4)                                                           | median 1.0 MB, max 1.4 MB. Verification (n=10): median 1.4 MB, p95 12 MB.                                                                                                                                                                                     |
+| List body size, Ashby with compensation (n=7)                                         | median 0.76 MB, p95 15 MB (openai). Verification: median 406 KB, p95 3.4 MB.                                                                                                                                                                                  |
+| Parse + diff, steady state (unchanged board), median / p95 of boards under the cap    | Greenhouse 1.2 / 8.5 ms (405 postings is the p95 board), Lever 2.8 / 3.4 ms, Ashby 0.9 / 2.4 ms                                                                                                                                                               |
+| Parse + diff, first crawl of a board (baseline), median / p95 of boards under the cap | Greenhouse 1.5 / 14.8 ms, Lever 7.5 / 12.4 ms, Ashby 1.5 / 5.0 ms. One-off per board; a few will overrun 10 ms once.                                                                                                                                          |
+| Uncapped extremes (steady state)                                                      | spacex 57 ms, openai 93 ms, cohere (2.1 MB) 8 ms                                                                                                                                                                                                              |
+| Cost model                                                                            | JSON.parse about 2-3 ms per MB (Lever, Ashby), 10-12 ms per MB for Greenhouse lists (many small objects); diff about 7 us per posting steady, 25-30 us per new posting.                                                                                       |
+| D1 rows written, first crawl                                                          | median 212 / p95 1,217 per board (3 rows per posting: row + two indexes; baseline postings write no event). 17 boards: 4,768 rows.                                                                                                                            |
+| D1 rows written, unchanged re-crawl                                                   | 2 per board (company + run); Greenhouse boards add up to ~30 while details are still pending (one row per enriched posting).                                                                                                                                  |
+| D1 rows written, full first pass over all 312 boards                                  | **est. 80-90k** (about 280 per board x ~290 boards under the cap). Close to the 100k/day limit: see the follow-up below.                                                                                                                                      |
+| Boards marked `too_large`                                                             | 3 of 20 in this sample (spacex, openai, cohere), 2 of them chosen on purpose. **Estimate for the 312: 25-35 (8-11%)**: Lever about 9 of 23, Ashby about 12 of 101, Greenhouse about 8 of 188. Not measured board by board (that needs a full 312-board pass). |
 
 ### What was set from these numbers (I1)
 
@@ -108,16 +108,16 @@ first crawl (3 per posting), below the 280 estimated in I1.
 
 ### Sizes of the 12 (live public list endpoints, 2026-12-14, sizes in characters)
 
-| Board | ATS | Postings | Body | Before | Now |
-|---|---|---|---|---|---|
-| anthropic | Greenhouse | 717 | 503 KB | too_large (jobs > 500) | 3 chunks |
-| cloudflare | Greenhouse | 556 | 498 KB | too_large | 3 chunks |
-| databricks | Greenhouse | 791 | 664 KB | too_large | 4 chunks |
-| carvana | Greenhouse | 1,509 | 2.25 MB | too_large | **too_large** (over 1,200 postings and the 1.5 MB Greenhouse byte cap) |
-| alan, ashby, baseten, cerebras, cognition, cohere, doctolib | Ashby | 63-153 | 1.5-2.8 MB | too_large (> 1.5 MB) | one chunk, under the 3 MB cap |
-| crusoe | Ashby | 258 | 4.5 MB | too_large | **too_large** (over 3 MB) |
-| openai (not one of the 12) | Ashby | 903 | 15.6 MB | too_large | too_large |
-| spacex (not one of the 12) | Greenhouse | 3,484 | 3.2 MB | too_large | too_large |
+| Board                                                       | ATS        | Postings | Body       | Before                 | Now                                                                    |
+| ----------------------------------------------------------- | ---------- | -------- | ---------- | ---------------------- | ---------------------------------------------------------------------- |
+| anthropic                                                   | Greenhouse | 717      | 503 KB     | too_large (jobs > 500) | 3 chunks                                                               |
+| cloudflare                                                  | Greenhouse | 556      | 498 KB     | too_large              | 3 chunks                                                               |
+| databricks                                                  | Greenhouse | 791      | 664 KB     | too_large              | 4 chunks                                                               |
+| carvana                                                     | Greenhouse | 1,509    | 2.25 MB    | too_large              | **too_large** (over 1,200 postings and the 1.5 MB Greenhouse byte cap) |
+| alan, ashby, baseten, cerebras, cognition, cohere, doctolib | Ashby      | 63-153   | 1.5-2.8 MB | too_large (> 1.5 MB)   | one chunk, under the 3 MB cap                                          |
+| crusoe                                                      | Ashby      | 258      | 4.5 MB     | too_large              | **too_large** (over 3 MB)                                              |
+| openai (not one of the 12)                                  | Ashby      | 903      | 15.6 MB    | too_large              | too_large                                                              |
+| spacex (not one of the 12)                                  | Greenhouse | 3,484    | 3.2 MB     | too_large              | too_large                                                              |
 
 Ashby boards are few postings with long descriptions (about 18 KB each), so they are limited by bytes, not postings:
 chunking cannot help them, only a higher byte cap can. 10 of the 12 are crawled after this change; carvana and
@@ -158,13 +158,13 @@ admitted board); verify with `wrangler tail` after deploy and lower `maxBoardByt
 `maxFirstCrawlsPerDay` was 100. The budget is now rows written, because a first crawl of databricks writes about
 2,400 rows and a typical one 240.
 
-| Constant | Value | Arithmetic |
-|---|---|---|
+| Constant                    | Value  | Arithmetic                                                                                                                                                                                                                                                                                                                                                  |
+| --------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `firstCrawlRowBudgetPerDay` | 55,000 | 100,000 limit, minus about 12,000 Greenhouse pay enrichment of the boards crawled that day (about 60% Greenhouse x 80 postings x 230 boards, one row each as details arrive), minus about 14,000 steady state at 1,000 boards (2,000 company and run rows, the rest edits and closes), minus about 1,100 rollups and feeds: 82,000 worst case, 18% headroom |
-| `firstCrawlRowsEstimate` | 240 | measured mean of a first crawl |
-| `firstCrawlRowsPerPosting` | 3 | measured rows per posting; a finished first crawl is charged `open_count` x 3 + 2 (company and run rows) |
-| `maxFirstCrawlsPerDay` | 300 | hard cap on boards (55,000 / 240 = 229 typical) |
-| `maxFirstCrawlsPerRun` | 60 | spreads a day's budget over at least 4 hourly runs |
+| `firstCrawlRowsEstimate`    | 240    | measured mean of a first crawl                                                                                                                                                                                                                                                                                                                              |
+| `firstCrawlRowsPerPosting`  | 3      | measured rows per posting; a finished first crawl is charged `open_count` x 3 + 2 (company and run rows)                                                                                                                                                                                                                                                    |
+| `maxFirstCrawlsPerDay`      | 300    | hard cap on boards (55,000 / 240 = 229 typical)                                                                                                                                                                                                                                                                                                             |
+| `maxFirstCrawlsPerRun`      | 60     | spreads a day's budget over at least 4 hourly runs                                                                                                                                                                                                                                                                                                          |
 
 The hourly dispatch charges every first-crawled company of the UTC day (finished: its postings x 3 + 2; in flight or
 failed today: 240) against the budget and starts `min(60, (55,000 - charged) / 240, 300 - started)` more. They are
@@ -178,13 +178,13 @@ Local D1 in a separate state directory (`pnpm --filter api seed:synthetic -- --c
 used 150), 110,832 postings of which about 80,000 open, 30 rolled-up days. The local counter includes rows read back
 from materialized CTEs and sort buffers, so it is an upper bound.
 
-| Job | Rows read | Rows written | Notes |
-|---|---|---|---|
-| Nightly rollup, before this change | **3.60 M** | 1,150 | would cross the 3 M/day line |
-| After grouping the market rollup into cells first | 3.13 M | 1,150 | the five market dimensions expand from cells of (role, state, remote, days_open), not from every posting |
-| After rolling up `role_state` every other night | **2.77 M** one night, 3.13 M the next | 1,030 / 1,150 | statements on the role_state night: `company_daily` 1.06 M, `market_daily` 1.97 M, leaderboards 0.04 M, movers 0.06 M |
-| Hourly dispatch + recent feed (60 first crawls) | 5.4 k (130 k a day) | 62 | the active count and today's first-crawl charge scan the 1,000-row `companies` table |
-| Crawl consumers | about 0.2 M a day | see below | each crawl reads its company's open postings (about 80, 2 reads each) |
+| Job                                               | Rows read                             | Rows written  | Notes                                                                                                                 |
+| ------------------------------------------------- | ------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Nightly rollup, before this change                | **3.60 M**                            | 1,150         | would cross the 3 M/day line                                                                                          |
+| After grouping the market rollup into cells first | 3.13 M                                | 1,150         | the five market dimensions expand from cells of (role, state, remote, days_open), not from every posting              |
+| After rolling up `role_state` every other night   | **2.77 M** one night, 3.13 M the next | 1,030 / 1,150 | statements on the role_state night: `company_daily` 1.06 M, `market_daily` 1.97 M, leaderboards 0.04 M, movers 0.06 M |
+| Hourly dispatch + recent feed (60 first crawls)   | 5.4 k (130 k a day)                   | 62            | the active count and today's first-crawl charge scan the 1,000-row `companies` table                                  |
+| Crawl consumers                                   | about 0.2 M a day                     | see below     | each crawl reads its company's open postings (about 80, 2 reads each)                                                 |
 
 - Reads per day at 1,000 companies: rollup 2.77 M (3.13 M on the role_state night) + crawls 0.2 M + dispatch 0.13 M +
   cached API 0.05 M = **3.2 M on a normal day, 3.5 M on the role_state day: 70% of 5 M**. Over the 3 M act-at line only
@@ -206,17 +206,17 @@ Measured against local D1 (`pnpm --filter api db:reset && seed:load && seed:synt
 days. `rows_read` is what the local D1 reports in `meta.rows_read`; every response carries it as
 `x-d1-rows-read` on a cache miss. A cache hit reads nothing from D1. Re-measure on the deployed Worker in I4.
 
-| Endpoint (cold, cache miss) | Rows read | Notes |
-|---|---|---|
-| `GET /v1/pulse` | 50 | `meta` 2, week 7 + 1, pay-transparency 12 + 1, longest open 10 via `idx_postings_open_start` (+10 company lookups), movers come from one `meta` row. Budget was about 5k. |
-| `GET /v1/companies` (first page) | 51 | keyset on `idx_companies_name`. |
-| `GET /v1/companies?q=sta` | 312 | substring search cannot use an index; the table is tiny. Cached 10 min, rate limited. |
-| `GET /v1/companies/:slug` | 33 | company 1, `company_daily` series up to 90, latest pay-by-role cell 1. |
-| `GET /v1/companies/:slug/postings` (open, 50 per page) | 550 to 660 | all the company's open rows are read and sorted per page (about 2 per open posting, 330 open at the largest synthetic company); only one company, index-bound. |
-| `GET /v1/companies/:slug/postings?status=closed` | 204 | `idx_postings_company_closed` already ordered; 51 rows + repost chain lookups. |
-| `GET /v1/postings/:id` | 14 | posting, company, events, chain. |
-| `GET /v1/explore` (any one filter) | 31 | one contiguous `market_daily` range (primary key is `(dimension, key, day)`). |
-| `GET /v1/feeds/companies/:slug.atom` | 1,600 to 1,800 | all events of the company's postings, sorted, newest 50 kept. Cached 10 min; the heaviest read endpoint. |
+| Endpoint (cold, cache miss)                            | Rows read      | Notes                                                                                                                                                                     |
+| ------------------------------------------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/pulse`                                        | 50             | `meta` 2, week 7 + 1, pay-transparency 12 + 1, longest open 10 via `idx_postings_open_start` (+10 company lookups), movers come from one `meta` row. Budget was about 5k. |
+| `GET /v1/companies` (first page)                       | 51             | keyset on `idx_companies_name`.                                                                                                                                           |
+| `GET /v1/companies?q=sta`                              | 312            | substring search cannot use an index; the table is tiny. Cached 10 min, rate limited.                                                                                     |
+| `GET /v1/companies/:slug`                              | 33             | company 1, `company_daily` series up to 90, latest pay-by-role cell 1.                                                                                                    |
+| `GET /v1/companies/:slug/postings` (open, 50 per page) | 550 to 660     | all the company's open rows are read and sorted per page (about 2 per open posting, 330 open at the largest synthetic company); only one company, index-bound.            |
+| `GET /v1/companies/:slug/postings?status=closed`       | 204            | `idx_postings_company_closed` already ordered; 51 rows + repost chain lookups.                                                                                            |
+| `GET /v1/postings/:id`                                 | 14             | posting, company, events, chain.                                                                                                                                          |
+| `GET /v1/explore` (any one filter)                     | 31             | one contiguous `market_daily` range (primary key is `(dimension, key, day)`).                                                                                             |
+| `GET /v1/feeds/companies/:slug.atom`                   | 1,600 to 1,800 | all events of the company's postings, sorted, newest 50 kept. Cached 10 min; the heaviest read endpoint.                                                                  |
 
 Daily cron (`30 0 * * *`), one rollup day: **1.74 M rows read, 340 written** (company_daily 0.57 M, market_daily
 1.15 M, movers 0.02 M), about 35% of the 5 M/day read limit. The local counter includes rows the engine reads
@@ -251,20 +251,20 @@ Pay percentiles (rollup): p25 and p75 are nearest rank over range midpoints; the
 Same local D1 and synthetic market as I2 (312 companies, 65,213 postings, 30 rolled-up days), measured per
 statement with `meta.rows_read` / `rows_written` on the last rolled-up day.
 
-| Job | Rows read | Rows written | Notes |
-|---|---|---|---|
-| Nightly `market_daily` rollup, now with `role_state` | 1.457 M (was 1.15 M) | 146 (120 `role_state` rows, was about 28 total) | One more `UNION ALL` branch of `expand()` over the base and range sets. Keys exist only for postings with both a role and a state; real data will add a few hundred rows a day at most (16 roles x 51 states = 816 ceiling). |
-| Nightly `company_daily` rollup | 0.567 M | 312 | unchanged |
-| Nightly leaderboards (`meta.leaderboards`) | 13.9 k | 1 | Companies are walked and `company_daily` is probed by its (company_id, day) primary key (`CROSS JOIN` pins the order); only the day's rows and the 30-day window are read, not the history. About 3 KB JSON. |
-| Nightly pay options (`meta.pay_options`) | 0.7 k | 1 | role and state keys of the day. |
-| Nightly total, one day | about 2.06 M (was 1.74 M), 41% of the 5 M/day read limit | about 460 | Still under the act-at-3 M/day line in the I2 ceiling note; the extra 0.32 M is the role_state branch. If it matters: roll up `role_state` weekly, or only for roles and states with enough open postings. |
-| Hourly recent feed (`meta.recent_feed`) | 100 | 1 | Two index seeks with LIMIT 25 (`idx_postings_recent_opened`, `idx_postings_recent_closed`), the join to `companies` on those 50 rows. 2.4 k reads and 24 writes a day. |
+| Job                                                  | Rows read                                                | Rows written                                    | Notes                                                                                                                                                                                                                        |
+| ---------------------------------------------------- | -------------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nightly `market_daily` rollup, now with `role_state` | 1.457 M (was 1.15 M)                                     | 146 (120 `role_state` rows, was about 28 total) | One more `UNION ALL` branch of `expand()` over the base and range sets. Keys exist only for postings with both a role and a state; real data will add a few hundred rows a day at most (16 roles x 51 states = 816 ceiling). |
+| Nightly `company_daily` rollup                       | 0.567 M                                                  | 312                                             | unchanged                                                                                                                                                                                                                    |
+| Nightly leaderboards (`meta.leaderboards`)           | 13.9 k                                                   | 1                                               | Companies are walked and `company_daily` is probed by its (company_id, day) primary key (`CROSS JOIN` pins the order); only the day's rows and the 30-day window are read, not the history. About 3 KB JSON.                 |
+| Nightly pay options (`meta.pay_options`)             | 0.7 k                                                    | 1                                               | role and state keys of the day.                                                                                                                                                                                              |
+| Nightly total, one day                               | about 2.06 M (was 1.74 M), 41% of the 5 M/day read limit | about 460                                       | Still under the act-at-3 M/day line in the I2 ceiling note; the extra 0.32 M is the role_state branch. If it matters: roll up `role_state` weekly, or only for roles and states with enough open postings.                   |
+| Hourly recent feed (`meta.recent_feed`)              | 100                                                      | 1                                               | Two index seeks with LIMIT 25 (`idx_postings_recent_opened`, `idx_postings_recent_closed`), the join to `companies` on those 50 rows. 2.4 k reads and 24 writes a day.                                                       |
 
-| Endpoint (cold) | Rows read | Notes |
-|---|---|---|
-| `GET /v1/leaderboards` | 1 | one `meta` row. TTL_ROLLUP. |
-| `GET /v1/pay` | 2 | latest `market_daily` row by (dimension, key, day) primary key + `meta.pay_options`. TTL_ROLLUP. |
-| `GET /v1/recent` | 1 | one `meta` row, never `postings`. TTL_LIVE. |
+| Endpoint (cold)        | Rows read | Notes                                                                                            |
+| ---------------------- | --------- | ------------------------------------------------------------------------------------------------ |
+| `GET /v1/leaderboards` | 1         | one `meta` row. TTL_ROLLUP.                                                                      |
+| `GET /v1/pay`          | 2         | latest `market_daily` row by (dimension, key, day) primary key + `meta.pay_options`. TTL_ROLLUP. |
+| `GET /v1/recent`       | 1         | one `meta` row, never `postings`. TTL_LIVE.                                                      |
 
 ### New indexes and their write cost (migration 0005)
 
@@ -287,13 +287,13 @@ Retired companies are not filtered out of the recent feed (a filter would break 
 The bootstrap day of 2026-12-15 UTC came in at about the 100,000 rows-written limit. A first crawl writes **4 rows per
 posting** at most (the row and three indexes: company + ATS id, company + closed_at, open start), but the budget charged 3.
 
-| Constant | Was | Now | Why |
-|---|---|---|---|
-| `firstCrawlRowsPerPosting` | 3 | 4 | the row and 3 indexes (3 when the ATS gives no publish date). Production insert statements on 2026-12-16 wrote about 3.3 per posting, so 4 errs on the safe side. Local D1 does not report rows written. |
-| `firstCrawlRowsEstimate` | 240 | 322 | 80 postings x 4 + company and run rows |
-| `payRowsPerDay` | - | 30,000 | pay rounds, one row per posting checked |
-| `firstCrawlAndPayRowsPerDay` | - | 60,000 | both together; first crawls keep their full 55,000 while any company waits |
-| `payTextChars` | - | 200,000 | description characters read per invocation, about 3-4 ms (Node, 15-20 ms per million) |
+| Constant                     | Was | Now     | Why                                                                                                                                                                                                      |
+| ---------------------------- | --- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `firstCrawlRowsPerPosting`   | 3   | 4       | the row and 3 indexes (3 when the ATS gives no publish date). Production insert statements on 2026-12-16 wrote about 3.3 per posting, so 4 errs on the safe side. Local D1 does not report rows written. |
+| `firstCrawlRowsEstimate`     | 240 | 322     | 80 postings x 4 + company and run rows                                                                                                                                                                   |
+| `payRowsPerDay`              | -   | 30,000  | pay rounds, one row per posting checked                                                                                                                                                                  |
+| `firstCrawlAndPayRowsPerDay` | -   | 60,000  | both together; first crawls keep their full 55,000 while any company waits                                                                                                                               |
+| `payTextChars`               | -   | 200,000 | description characters read per invocation, about 3-4 ms (Node, 15-20 ms per million)                                                                                                                    |
 
 **Pay rounds.** A daily crawl checks pay on 30 Greenhouse postings, so a 741-posting board took about 25 days. A crawl
 that leaves pay unchecked now queues a message that only checks pay (30 more detail calls, or the next 200,000
@@ -302,15 +302,15 @@ until the next daily crawl. Rows are reserved from `meta.pay_budget` before a me
 sets the day's cap: 5,000 while a company waits for its first crawl, otherwise up to 30,000. Every message reserves a
 full round (31 rows) whatever it ends up checking, so the cap also bounds messages: at most about 970 a day.
 
-| Rows written, worst day | Bootstrap | After |
-|---|---|---|
-| First crawls | 55,000 | 0 |
-| Pay rounds | 5,000 | 30,000 |
-| Pay checked inside daily crawls | 12,000 | 12,000 |
-| Opens, edits, closes, company and run rows | 10,000 | 10,000 |
-| Rollups and feeds | 1,100 | 1,100 |
-| Older Ashby / Lever postings read once (deploy day only) | 8,000 | 0 |
-| **Total of 100,000** | **91,100** | **53,100** |
+| Rows written, worst day                                  | Bootstrap  | After      |
+| -------------------------------------------------------- | ---------- | ---------- |
+| First crawls                                             | 55,000     | 0          |
+| Pay rounds                                               | 5,000      | 30,000     |
+| Pay checked inside daily crawls                          | 12,000     | 12,000     |
+| Opens, edits, closes, company and run rows               | 10,000     | 10,000     |
+| Rollups and feeds                                        | 1,100      | 1,100      |
+| Older Ashby / Lever postings read once (deploy day only) | 8,000      | 0          |
+| **Total of 100,000**                                     | **91,100** | **53,100** |
 
 The older Ashby and Lever rows are those stored without pay before descriptions were read: one row each as they are
 marked `done`, an estimated 6,000 to 8,000 in all, spread over the first day after the deploy. Lever's bulleted sections
@@ -329,15 +329,15 @@ descriptions with a stand-in tagger (lowercase, then 100 word-bounded regexes). 
 larger boards are the same postings cloned with new ids; the Ashby fixture has no descriptions, so Lever
 descriptions (mean 5.2 KB) were injected.
 
-| Board | List parse | Tag 10 | Tag 25 | Tag 50 | Round at 10 / 25 / 50 |
-|---|---|---|---|---|---|
-| Lever, 40 postings, 0.23 MB | 2.3 ms | 4.0 | 9.0 | 21.3 | 6.3 / 11.3 / 23.6 |
-| Lever, 200 postings, 1.14 MB | 12.1 | 3.9 | 8.9 | 19.5 | 16.1 / 21.0 / 31.7 |
-| Lever, 500 postings, 2.85 MB | 25.1 | 3.9 | 8.6 | 17.7 | 29.0 / 33.7 / 42.9 |
-| Ashby, 40 postings, 0.29 MB | 2.8 | 4.0 | 8.8 | 18.2 | 6.8 / 11.6 / 21.0 |
-| Ashby, 200 postings, 1.47 MB | 12.8 | 3.8 | 8.6 | 17.4 | 16.7 / 21.4 / 30.3 |
-| Ashby, 500 postings, 3.66 MB | 33.5 | 4.1 | 8.9 | 18.3 | 37.5 / 42.3 / 51.8 |
-| Greenhouse (airbnb list 32 KB + detail calls) | 0.3 | 9.6 | 24.1 | 48.1 | 9.9 / 24.4 / 48.5 |
+| Board                                         | List parse | Tag 10 | Tag 25 | Tag 50 | Round at 10 / 25 / 50 |
+| --------------------------------------------- | ---------- | ------ | ------ | ------ | --------------------- |
+| Lever, 40 postings, 0.23 MB                   | 2.3 ms     | 4.0    | 9.0    | 21.3   | 6.3 / 11.3 / 23.6     |
+| Lever, 200 postings, 1.14 MB                  | 12.1       | 3.9    | 8.9    | 19.5   | 16.1 / 21.0 / 31.7    |
+| Lever, 500 postings, 2.85 MB                  | 25.1       | 3.9    | 8.6    | 17.7   | 29.0 / 33.7 / 42.9    |
+| Ashby, 40 postings, 0.29 MB                   | 2.8        | 4.0    | 8.8    | 18.2   | 6.8 / 11.6 / 21.0     |
+| Ashby, 200 postings, 1.47 MB                  | 12.8       | 3.8    | 8.6    | 17.4   | 16.7 / 21.4 / 30.3    |
+| Ashby, 500 postings, 3.66 MB                  | 33.5       | 4.1    | 8.9    | 18.3   | 37.5 / 42.3 / 51.8    |
+| Greenhouse (airbnb list 32 KB + detail calls) | 0.3        | 9.6    | 24.1   | 48.1   | 9.9 / 24.4 / 48.5     |
 
 - Tagging costs about **0.4 ms per posting** on Lever and Ashby text (5 KB of text, 100 regexes), about
   **0.96 ms per posting** on Greenhouse (JSON.parse of the detail response + the pay parse + HTML to text +
@@ -370,10 +370,10 @@ Open postings marked remote in remote D1: 11,109 of 52,314 open, 1,882 distinct 
 one `GROUP BY location_raw` query (no writes). Classified with a **stand-in rule, not the real `remoteCountry`
 (SF-07)**, so the shares are an **estimate**:
 
-| Result | Postings | Share |
-|---|---|---|
-| us | 6,476 | 58.3% |
-| other | 2,975 | 26.8% |
+| Result       | Postings  | Share     |
+| ------------ | --------- | --------- |
+| us           | 6,476     | 58.3%     |
+| other        | 2,975     | 26.8%     |
 | **unstated** | **1,658** | **14.9%** |
 
 Most of the unstated share is the bare text "Remote" (1,298 postings, 11.7% of all remote). Next are
@@ -402,10 +402,10 @@ On the release day of stack fit the account passed 5 M rows read, and every D1-b
 The nightly job alone was at the limit. Measured on a local copy of production (56,455 postings, 17,808 tagged,
 8 index parts), one night:
 
-| Step | Rows read before | After `AS MATERIALIZED` |
-|---|---|---|
-| Fit index build | 2.60 M | 1.02 M |
-| Whole nightly job | 4.92 M | about 3.1-3.3 M |
+| Step              | Rows read before | After `AS MATERIALIZED` |
+| ----------------- | ---------------- | ----------------------- |
+| Fit index build   | 2.60 M           | 1.02 M                  |
+| Whole nightly job | 4.92 M           | about 3.1-3.3 M         |
 
 - `s` in `cron/fit.ts` was inlined at each reference, so every part scanned `postings` several times.
 - The nightly job is still over the act-at-3 M/day line from I2. Next cuts: `market_daily` (1.5 M) and one scan of
@@ -415,4 +415,5 @@ The nightly job alone was at the limit. Measured on a local copy of production (
 - Manual work counts too: a `d1 export` reads every row, and a manual index build costs the same as the nightly one.
 - When D1 fails, `/v1` GETs fall back to answers saved in the deploy (`src/lib/snapshot.ts`, header `x-snapshot: 1`).
   To include them, run `pnpm --filter api snapshot` between the site build and the deploy, with a copy of production in
-  the local D1. A deploy without that step has no fallback. Posting pages and company search have none.
+  the local D1. A deploy without that step has no fallback. It covers every
+  page, company search and posting pages.

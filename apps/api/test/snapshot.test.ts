@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/index";
 import type { Env } from "../src/env";
-import { snapshotPath } from "../src/lib/snapshot";
+import { bundledPath, snapshotPath } from "../src/lib/snapshot";
 import { createTestDb, testEnv } from "./helpers/db";
 
 const at = (p: string) => snapshotPath(new URL(p, "https://tlda.app"));
@@ -39,6 +39,15 @@ describe("snapshotPath", () => {
   });
 });
 
+it("bundles postings by id, and company postings by query in any order", () => {
+  const b = (p: string) => bundledPath(new URL(p, "https://tlda.app"));
+  expect(b("/v1/postings/250")).toEqual({ file: "/snapshot/postings/2.json", key: "250" });
+  expect(b("/v1/companies/a/postings?age=over_year&status=open")).toEqual(
+    b("/v1/companies/a/postings?status=open&age=over_year"),
+  );
+  expect(b("/v1/companies/a")).toBeNull();
+});
+
 describe("when D1 fails", () => {
   it("serves the saved answer", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -48,6 +57,28 @@ describe("when D1 fails", () => {
     expect(res.headers.get("x-snapshot")).toBe("1");
     expect(res.headers.get("content-security-policy")).toBeTruthy();
     expect(await res.json()).toEqual({ parts: [] });
+  });
+  it("finds a posting, a page of a company's postings, and companies by name", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const co = (slug: string, name: string) => ({ slug, name });
+    const env = {
+      ...testEnv(brokenDb),
+      ASSETS: assets({
+        "/snapshot/postings/1.json": '{"107":{"posting":{"id":107}}}',
+        "/snapshot/company-postings/acme.json": '{"open|over_year|":{"items":[1]}}',
+        "/snapshot/all-companies.json": JSON.stringify([co("acme", "Acme"), co("bolt", "Bolt")]),
+      }),
+    };
+    expect(await (await get("/v1/postings/107", env)).json()).toEqual({ posting: { id: 107 } });
+    expect((await get("/v1/postings/108", env)).status).toBe(503);
+    const list = "/v1/companies/acme/postings?status=open&age=over_year";
+    expect(await (await get(list, env)).json()).toEqual({ items: [1] });
+    expect((await get(`${list}&cursor=abc`, env)).status).toBe(503);
+    expect(await (await get("/v1/companies?q=ACM", env)).json()).toEqual({
+      items: [co("acme", "Acme")],
+      next_cursor: null,
+    });
+    expect((await get("/v1/companies?q=acme&cursor=abc", env)).status).toBe(503);
   });
   it("is still a 503 without a saved answer, or for a search", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
