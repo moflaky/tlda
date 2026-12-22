@@ -405,9 +405,23 @@ describe("the company's own product", () => {
     expect(extractSkills(text, "Engineer", "datadog").required).toEqual(["go", "kafka"]);
     expect(extractSkills(text, "Engineer", "acme").required).toContain("datadog");
   });
+  it("copes with a company called Constructor", () => {
+    expect(extractSkills("You know Kafka.", "Engineer", "constructor").required).toEqual(["kafka"]);
+  });
   it("covers products with another name", () => {
     expect(
       extractSkills("Build Claude Code in TypeScript.", "Engineer", "anthropic").required,
     ).toEqual(["typescript"]);
+  });
+});
+
+describe("an ask written as a label", () => {
+  it("keeps the years and skills before the colon", () => {
+    const r = extractSkills(
+      "QUALIFICATIONS\n- 5+ Years of Go Experience: Built large systems on Kafka.",
+      "Engineer",
+    );
+    expect(r.years).toBe(5);
+    expect(r.required).toEqual(["go", "kafka"]);
   });
 });

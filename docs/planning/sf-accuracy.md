@@ -87,5 +87,14 @@ change was written from that posting, before looking at the label sets, then sco
 | Round 2 | 2 | 94.2% | 96.0% | 74.8% |
 | Round 2 | 3 | 94.3% | 97.2% | 75.6% |
 
-No new false matches on either set. The method page keeps the version 2 figures and says so, because round 2 is no
-longer unseen.
+The table above is the list fix alone. Before release, version 3 also grew to 367 skills (chosen by counting names in
+the lists of 17,782 real postings), left out a company's own product, and read years and skills written before a colon.
+Scored on the same 108 labelled skills, the final rules give:
+
+| Set | Precision | Recall | Three-way class | Years |
+|---|---|---|---|---|
+| Round 1 | 94.2% | 96.3% | 92.5% | 96.9% |
+| Round 2 | 94.1% | 97.4% | 76.4% | 97.0% |
+
+The 259 added skills and the job facts (clearance, US citizens or persons, sponsorship, on-call, degree) have no labels.
+They were only checked by reading samples of real matches. The method page keeps the version 2 figures and says so.

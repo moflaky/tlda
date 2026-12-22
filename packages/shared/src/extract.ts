@@ -236,12 +236,12 @@ function labelText(label: string): string {
 }
 
 /** Products that share no name with the company that makes them. */
-const MAKERS: Record<string, readonly SkillSlug[]> = {
-  anthropic: ["claude", "claudecode", "mcp"],
-  openai: ["codex"],
-  elastic: ["elasticsearch", "kibana", "elk"],
-  slack: ["salesforce"],
-};
+const MAKERS = new Map<string, readonly SkillSlug[]>([
+  ["anthropic", ["claude", "claudecode", "mcp"]],
+  ["openai", ["codex"]],
+  ["elastic", ["elasticsearch", "kibana", "elk"]],
+  ["slack", ["salesforce"]],
+]);
 const bare = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 const MAKER_OF = new Map<string, SkillSlug>(
   SKILLS.flatMap((s) => s.aliases.map((a) => [bare(a), s.slug as SkillSlug] as const)),
@@ -251,7 +251,7 @@ const MAKER_OF = new Map<string, SkillSlug>(
 function ownProducts(company: string): Set<SkillSlug> {
   const name = bare(company);
   const own = MAKER_OF.get(name);
-  return new Set([...(own ? [own] : []), ...(MAKERS[name] ?? [])]);
+  return new Set([...(own ? [own] : []), ...(MAKERS.get(name) ?? [])]);
 }
 
 /** `company` is the board token or name; when given, the company's own products are left out. */
@@ -340,6 +340,10 @@ export function extractSkills(text: string, title: string, company = ""): Extrac
         // ("Offensive security skills: ...", "Preferred certifications in any of: ..."); only a
         // short section word ("Requirements:", "Preferred:") changes the section.
         if (label === "skip") return;
+        // "5+ years of Go experience: you have built ...": the label itself is an ask.
+        const niceHead = label === "nice" || mode === "nice" || NICE_CUE.test(head);
+        if (!niceHead) years.push(...yearsIn(head));
+        place(head, niceHead);
         const words = head.trim().split(/\s+/).length;
         const sectionWord = words <= 3 && (label !== "req" || mode !== "nice" || /requirement|qualification|responsib|must|required/i.test(head));
         if (!sectionWord) markOnly(true);

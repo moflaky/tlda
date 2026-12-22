@@ -139,6 +139,8 @@ A shared pure function.
   shown as "Java or Python").
 - A posting shows when matches ≥ the minimum. **(proposed)** Only matches in `required` or `one_of`
   count toward it. The default is 3, or the number of skills entered if fewer.
+- **Job facts** (added 2026-12-21): `f` in the tag JSON lists other facts the posting states (`JOB_FACTS` in shared).
+  They show as tags on the card and do not affect matching or sorting.
 - **Also listed** (added 2026-12-21): when the visitor covers a `one_of` group, the options they lack are not
   misses, but the card lists them. Postings often name their whole stack as "e.g. Go, Node.js, Kafka".
   "Nice to have" lists the nice-to-have skills the visitor lacks.
