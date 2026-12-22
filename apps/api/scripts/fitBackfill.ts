@@ -10,7 +10,7 @@
  * Resumable: a re-run reads only what is still pending.
  */
 import { spawnSync } from "node:child_process";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chunk, groupByBoard, pendingSql, runBackfill, type PendingRow } from "./fitBackfill-core";
 
@@ -28,13 +28,16 @@ const PAGE = 2000;
 const CHUNK = 500;
 const apiDir = fileURLToPath(new URL("..", import.meta.url));
 const outDir = fileURLToPath(new URL("./.fit-backfill/", import.meta.url));
+const wrangler = fileURLToPath(
+  new URL("../node_modules/wrangler/bin/wrangler.js", import.meta.url),
+);
 const target = local ? "--local" : "--remote";
 
 function d1(extra: string[]): string {
-  const r = spawnSync("pnpm", ["exec", "wrangler", "d1", "execute", "tlda", target, ...extra], {
+  // Node runs wrangler directly: no shell, so SQL passed with --command needs no quoting on any platform.
+  const r = spawnSync(process.execPath, [wrangler, "d1", "execute", "tlda", target, ...extra], {
     cwd: apiDir,
     encoding: "utf8",
-    shell: process.platform === "win32",
     maxBuffer: 256 * 1024 * 1024,
   });
   if (r.status !== 0) throw new Error(`wrangler failed: ${(r.stderr || r.stdout).slice(0, 500)}`);
@@ -42,10 +45,9 @@ function d1(extra: string[]): string {
 }
 
 mkdirSync(outDir, { recursive: true });
-const queryFile = `${outDir}query.sql`;
+/** `--command`, not `--file`: against remote D1 a file returns only a summary, never rows. */
 function readPage(afterId: number): PendingRow[] {
-  writeFileSync(queryFile, pendingSql(afterId, PAGE), "utf8");
-  const parsed = JSON.parse(d1(["--json", "--file", queryFile])) as {
+  const parsed = JSON.parse(d1(["--json", "--command", pendingSql(afterId, PAGE)])) as {
     results?: PendingRow[];
   }[];
   return parsed[0]?.results ?? [];
@@ -82,7 +84,6 @@ const result = await runBackfill(groups, maxRows, {
 });
 
 const files = chunk(result.statements, CHUNK);
-for (const f of ["query.sql"]) rmSync(`${outDir}${f}`, { force: true });
 let written = 0;
 files.forEach((stmts, i) => {
   const file = `${outDir}fit-${String(i + 1).padStart(3, "0")}.sql`;
