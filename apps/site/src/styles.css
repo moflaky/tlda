@@ -2537,7 +2537,7 @@
     font-size: var(--tl-text-sm);
     color: var(--tl-ink-2);
   }
-  /* The one action in an opened row: a small copy of the home page button, tilt and arrow disc included. */
+  /* The one action in an opened row: the home page button's arrow disc, kept level. */
   .fit-open {
     gap: 14px;
     min-height: 54px;
@@ -2547,7 +2547,6 @@
     font-weight: 800;
     font-stretch: 110%;
     letter-spacing: -0.01em;
-    rotate: -1.2deg;
   }
   .fit-open .go {
     flex: none;
@@ -2569,7 +2568,6 @@
   }
   .fit-open:hover {
     filter: none;
-    rotate: 0deg;
   }
   .fit-open:hover .go {
     translate: 2px -2px;
@@ -2579,7 +2577,6 @@
     .fit-open,
     .fit-open .go {
       transition:
-        rotate 140ms ease-out,
         translate 140ms ease-out,
         scale 140ms ease-out,
         box-shadow 90ms ease-out;
