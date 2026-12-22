@@ -20,6 +20,13 @@ export interface FitMatch {
   readonly misses: readonly FitMiss[];
   /** The visitor's skills that appear only as nice-to-have. Not counted toward the minimum. */
   readonly nice: readonly SkillSlug[];
+  /**
+   * Skills the visitor lacks from one-of groups they already cover ("React or Vue" with only React gives
+   * Vue). Not misses, but shown, because a posting often names its whole stack this way.
+   */
+  readonly others: readonly SkillSlug[];
+  /** Nice-to-have skills the visitor lacks. Not misses. */
+  readonly niceMissing: readonly SkillSlug[];
   /** Distinct visitor skills found in `required` or `one_of`. These count toward the minimum. */
   readonly countedMatches: number;
 }
@@ -49,7 +56,7 @@ export const FIT_PART_MAX_BYTES = 1_500_000;
 export type FitCountryFilter = "any" | "us";
 
 /**
- * Result order. `misses` (the default) is fewest misses, then newest. `newest` and `oldest` use the posted
+ * Result order. `misses` (the default) is fewest misses, then fewest `others`, then newest. `newest` and `oldest` use the posted
  * date, or first seen when there is none. `pay` is the top of the listed range. `years` is fewest years asked.
  */
 export const FIT_SORTS = ["misses", "newest", "oldest", "pay", "years"] as const;
@@ -94,6 +101,12 @@ export function matchPosting(entry: FitEntry, mine: Set<SkillSlug>): FitMatch {
     (skill) => mine.has(skill) && !inPostingStrict.has(skill),
   );
 
+  const missed = new Set(misses.flatMap((m) => (m.kind === "required" ? [m.skill] : m.options)));
+  const others = [...new Set(o.flat())].filter((skill) => !mine.has(skill) && !missed.has(skill));
+  const niceMissing = [...new Set(n)].filter(
+    (skill) => !mine.has(skill) && !inPostingStrict.has(skill),
+  );
+
   const yours: SkillSlug[] = [];
   const seen = new Set<SkillSlug>();
   for (const skill of [...required, ...o.flat(), ...n]) {
@@ -103,7 +116,7 @@ export function matchPosting(entry: FitEntry, mine: Set<SkillSlug>): FitMatch {
     }
   }
 
-  return { yours, misses, nice, countedMatches: countedSet.size };
+  return { yours, misses, nice, others, niceMissing, countedMatches: countedSet.size };
 }
 
 /** Mentions mode: nice-to-have skills become required for scoring. One-of groups stay as they are. */
@@ -118,7 +131,9 @@ function postedOrSeen(entry: FitEntry): number {
 
 type Compare = (a: FitResult, b: FitResult) => number;
 
-const byMisses: Compare = (a, b) => a.match.misses.length - b.match.misses.length;
+/** Fewest misses; between equals, fewest other listed skills the visitor lacks. */
+const byMisses: Compare = (a, b) =>
+  a.match.misses.length - b.match.misses.length || a.match.others.length - b.match.others.length;
 const byNewest: Compare = (a, b) => postedOrSeen(b.entry) - postedOrSeen(a.entry);
 
 function topPay(e: FitEntry): number | null {

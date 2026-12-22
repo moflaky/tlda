@@ -109,17 +109,25 @@ export function FitResultCard({
             </dd>
           </div>
         )}
-        {match.nice.length > 0 && (
+        {match.others.length > 0 && (
+          <div>
+            <dt>Also listed</dt>
+            <dd>
+              <Skills label="Also listed" items={match.others.map(skillLabel)} />
+            </dd>
+          </div>
+        )}
+        {match.niceMissing.length > 0 && (
           <div>
             <dt>Nice to have</dt>
             <dd>
-              <Skills label="Nice to have" items={match.nice.map(skillLabel)} />
+              <Skills label="Nice to have" items={match.niceMissing.map(skillLabel)} />
             </dd>
           </div>
         )}
       </dl>
-      {/* "Cover", not "have": one skill from "React or Vue" is enough. "Spotted": our skill list is fixed. */}
-      {requires.length === 0 && match.countedMatches > 0 && (
+      {/* Only when nothing else is listed either. "Spotted": our skill list is fixed. */}
+      {requires.length === 0 && match.others.length === 0 && match.countedMatches > 0 && (
         <p className="fit-all">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M5 12.5l4.5 4.5L19 7.5" />

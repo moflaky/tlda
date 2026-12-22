@@ -8,10 +8,10 @@ import { z } from "zod";
  *   `&`, `-` or `.` on either side. So "go" does not match "go-to-market" or "R&D".
  * - Aliases are matched case-insensitively.
  * - A skill with `context` counts only when at least one of its `require` patterns matches in the
- *   same sentence as the alias. Sentences end at `.`, `!`, `?`, `;` or a newline followed by space.
+ *   same sentence as the alias, or when it has `inList` and sits beside another skill in a list. Sentences end at `.`, `!`, `?`, `;` or a newline followed by space.
  */
 
-export const SKILLS_VERSION = 2;
+export const SKILLS_VERSION = 3;
 
 export const SKILL_GROUPS = [
   "languages",
@@ -26,6 +26,11 @@ export type SkillGroup = (typeof SKILL_GROUPS)[number];
 
 export interface SkillContext {
   readonly require: readonly RegExp[];
+  /**
+   * Also counts when written as a name ("Go", not "go") right beside another known skill in a list:
+   * "Go, Node.js, TypeScript". See `findSkillMentions`.
+   */
+  readonly inList?: boolean;
 }
 
 export interface Skill {
@@ -61,6 +66,7 @@ const DEFINITIONS = [
     group: "languages",
     aliases: ["Go", "Golang"],
     context: {
+      inList: true,
       require: [
         /\bgolang\b/i,
         /\bgoroutines?\b/i,
@@ -95,6 +101,7 @@ const DEFINITIONS = [
     group: "languages",
     aliases: ["Rust"],
     context: {
+      inList: true,
       require: [
         /\brustlang\b|\bcargo\b|\btokio\b|\bcrates?\b|\bborrow checker\b/i,
         /\brust\s+(?:developers?|engineers?|programmers?|code|services?|crates?|language|toolchain|backend|applications?|apps?|stack|skills?)\b/i,
@@ -111,6 +118,7 @@ const DEFINITIONS = [
     group: "languages",
     aliases: ["Swift"],
     context: {
+      inList: true,
       require: [
         /\bswiftui\b|\bxcode\b|\bobjective-c\b|\bios\b|\bandroid\b|\buikit\b/i,
         /\bswift\s+(?:developers?|engineers?|code|language|programming|apps?|packages?)\b/i,
@@ -146,6 +154,7 @@ const DEFINITIONS = [
     group: "frameworks",
     aliases: ["Express", "Express.js"],
     context: {
+      inList: true,
       require: [
         /\bnode\.?js\b/i,
         /\b(?:typescript|javascript|middleware|apis?|backend)\b/i,
@@ -162,6 +171,7 @@ const DEFINITIONS = [
     group: "frameworks",
     aliases: ["Rails", "Ruby on Rails"],
     context: {
+      inList: true,
       require: [/\bruby\b|\bactiverecord\b|\brspec\b|\bgems?\b/i],
     },
   },
@@ -172,6 +182,7 @@ const DEFINITIONS = [
     group: "frameworks",
     aliases: ["Spring", "Spring Boot", "Spring Framework"],
     context: {
+      inList: true,
       require: [/\bjava\b|\bkotlin\b|\bjvm\b|\bmaven\b|\bgradle\b|\bmicroservices?\b/i],
     },
   },
@@ -216,6 +227,7 @@ const DEFINITIONS = [
     group: "data",
     aliases: ["Spark", "Apache Spark", "PySpark"],
     context: {
+      inList: true,
       require: [
         /\bpyspark\b|\bdatabricks\b|\bhadoop\b|\bscala\b|\bdataframes?\b|\brdds?\b|\betl\b|\bclusters?\b|\bspark sql\b|\bairflow\b|\bkafka\b|\bdbt\b|\bbigquery\b|\bsnowflake\b|\bdata (?:processing|pipelines?|engineering)\b|\bbig data\b/i,
       ],

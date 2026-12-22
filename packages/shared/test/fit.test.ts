@@ -342,3 +342,43 @@ describe("fitResults sort option", () => {
     expect(ids(list, "years")).toEqual([3, 2, 1]);
   });
 });
+
+describe("skills listed beyond the ones you cover", () => {
+  const phantom = entry({
+    s: { r: [], o: [["go", "nodejs", "kafka"]], n: ["docker", "nodejs"], y: null },
+  });
+
+  it("names the other options of a covered group and the missing nice-to-haves, without counting them", () => {
+    const m = matchPosting(phantom, mine("nodejs"));
+    expect(m.misses).toEqual([]);
+    expect(m.others).toEqual(["go", "kafka"]);
+    expect(m.niceMissing).toEqual(["docker"]);
+  });
+
+  it("does not repeat a skill that is already a miss", () => {
+    const e = entry({
+      s: {
+        r: ["kafka"],
+        o: [
+          ["go", "kafka"],
+          ["java", "go"],
+        ],
+        n: [],
+        y: null,
+      },
+    });
+    const m = matchPosting(e, mine("go"));
+    expect(m.misses).toEqual([{ kind: "required", skill: "kafka" }]);
+    expect(m.others).toEqual(["java"]);
+  });
+
+  it("ranks a full match above a newer posting that lists more", () => {
+    const full = entry({
+      i: 2,
+      s: { r: ["nodejs"], o: [], n: [], y: null },
+      pa: "2026-11-01T00:00:00.000Z",
+    });
+    const out = fitResults([{ ...phantom, i: 1 }, full], mine("nodejs"), { ...base, min: 1 });
+    expect(out.map((r) => r.entry.i)).toEqual([2, 1]);
+  });
+});

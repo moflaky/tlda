@@ -139,7 +139,10 @@ A shared pure function.
   shown as "Java or Python").
 - A posting shows when matches ≥ the minimum. **(proposed)** Only matches in `required` or `one_of`
   count toward it. The default is 3, or the number of skills entered if fewer.
-- Sort: fewest misses, then newest by posted date (first seen when there is none). This is the default.
+- **Also listed** (added 2026-12-21): when the visitor covers a `one_of` group, the options they lack are not
+  misses, but the card lists them. Postings often name their whole stack as "e.g. Go, Node.js, Kafka".
+  "Nice to have" lists the nice-to-have skills the visitor lacks.
+- Sort: fewest misses, then fewest "also listed" skills, then newest by posted date (first seen when there is none). This is the default.
 - The visitor can also sort by newest, oldest, highest pay or fewest years asked (added 2026-12-21, `sort=` in
   the address). Pay uses the top of the listed range: US dollars first, then each other currency as its own
   group, then postings with no pay, because we have no exchange rates. Postings that state no years come last.

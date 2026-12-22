@@ -38,8 +38,8 @@ const NEGATIVE: Record<string, string[]> = {
 const AMBIGUOUS_SLUGS = SKILLS.filter((skill) => skill.context).map((skill) => skill.slug);
 
 describe("SKILLS_VERSION and vocabulary shape", () => {
-  it("is version 2", () => {
-    expect(SKILLS_VERSION).toBe(2);
+  it("is version 3", () => {
+    expect(SKILLS_VERSION).toBe(3);
   });
 
   it("has about 100 skills", () => {
@@ -128,6 +128,27 @@ describe("positive alias tests", () => {
 
   it("matches Go with a programming context in another sentence's style", () => {
     expect(skillsIn("Python and Go services run on AWS.")).toContain("go");
+  });
+
+  it.each([
+    ["Languages in our stack (e.g. Go, Node.js, TypeScript, Kafka)", ["go"]],
+    ["Go, Rust, Kafka", ["go", "rust"]],
+    ["Kafka, Redis and Go", ["go"]],
+    ["React, Swift", ["swift"]],
+    ["NestJS/Express", ["express"]],
+    ["Django, Rails, Laravel", ["rails"]],
+  ])("counts an ambiguous name beside a known skill in a list: %s", (text, slugs) => {
+    for (const slug of slugs) expect(skillsIn(text)).toContain(slug);
+  });
+
+  it.each([
+    ["Know Kafka, go above and beyond", "go"],
+    ["Know Kafka, Go above and beyond", "go"],
+    ["Clients include Visa, American Express, and Stripe", "express"],
+    ["Learn Python this Spring", "spring"],
+    ["A swift, Python-first team", "swift"],
+  ])("still ignores the everyday word: %s", (text, slug) => {
+    expect(skillsIn(text)).not.toContain(slug);
   });
 
   it("matches R in a list with other statistics languages", () => {

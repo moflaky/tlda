@@ -73,3 +73,19 @@ Confusion on correct skills: required→one-of 51, nice→required 17, one-of→
 required→nice 6, nice→one-of 4. The tuning gain on round 1 did not carry over: the split between
 "required" and "any of these" is where the rules and the labellers disagree. "Asks for" vs "nice to have"
 and years both clear 90%.
+
+## SKILLS_VERSION 3 (2026-12-21)
+
+Prompted by a real posting whose "(e.g. Go, Node.js, TypeScript, ...)" list lost Go. Seven ambiguous names (Go, Rust,
+Swift, Spring, Express, Rails, Spark) now also count when written as a name beside another known skill in a list. The
+change was written from that posting, before looking at the label sets, then scored once on each:
+
+| Set | Version | Precision | Recall | Three-way class |
+|---|---|---|---|---|
+| Round 1 | 2 | 94.2% | 95.6% | 92.9% |
+| Round 1 | 3 | 94.2% | 96.3% | 93.0% |
+| Round 2 | 2 | 94.2% | 96.0% | 74.8% |
+| Round 2 | 3 | 94.3% | 97.2% | 75.6% |
+
+No new false matches on either set. The method page keeps the version 2 figures and says so, because round 2 is no
+longer unseen.

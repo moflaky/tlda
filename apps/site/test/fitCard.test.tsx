@@ -47,9 +47,19 @@ describe("fit card, what else a posting asks for", () => {
     expect(out.indexOf(GOOD_NEWS)).toBeGreaterThan(out.indexOf("</dl>"));
   });
 
-  it("counts one skill from an either-or group as covered, without claiming the others", () => {
-    const out = card({ o: [["react", "vue"]] }, ["react"]);
+  it("lists the rest of a group you cover, and does not claim you cover everything", () => {
+    const out = card({ o: [["go", "nodejs", "kafka"]] }, ["nodejs"]);
+    expect(out).not.toContain("Also asks for");
+    expect(out).toContain("<dt>Also listed</dt>");
+    expect(out).toContain('<li class="skill">Go</li>');
+    expect(out).toContain('<li class="skill">Kafka</li>');
+    expect(out).not.toContain(GOOD_NEWS);
+  });
+
+  it("lists the nice-to-haves you lack, and keeps the ones you have under Yours", () => {
+    const out = card({ r: ["react"], n: ["docker", "graphql"] }, ["react", "graphql"]);
+    expect(out).toMatch(/<dt>Nice to have<\/dt>.*Docker/);
+    expect(out.match(/GraphQL/g)).toHaveLength(1);
     expect(out).toContain(GOOD_NEWS);
-    expect(out).not.toMatch(/you have every/i);
   });
 });

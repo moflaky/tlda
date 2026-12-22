@@ -176,7 +176,8 @@ export default function About() {
             <dt>How accurate it is</dt>
             <dd>
               We tested 100 new postings. The rules were tuned on a separate set. The 100 were not
-              used for tuning, and the scores were counted once.
+              used for tuning, and the scores were counted once. We have since improved how we spot
+              Go, Rust and a few other names in lists, so these scores are from before that change.
             </dd>
             <dd>
               <ul>
