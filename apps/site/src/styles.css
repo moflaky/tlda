@@ -2537,11 +2537,53 @@
     font-size: var(--tl-text-sm);
     color: var(--tl-ink-2);
   }
-  .fit-foot .btn {
-    min-height: var(--tl-touch);
-    padding: 5px 18px;
-    margin-bottom: 5px;
-    font-size: 15px;
+  /* The one action in an opened row: a small copy of the home page button, tilt and arrow disc included. */
+  .fit-open {
+    gap: 14px;
+    min-height: 54px;
+    padding: 6px 7px 6px 22px;
+    margin: 4px 6px 8px 0;
+    font-size: 17px;
+    font-weight: 800;
+    font-stretch: 110%;
+    letter-spacing: -0.01em;
+    rotate: -1.2deg;
+  }
+  .fit-open .go {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--tl-band);
+    color: var(--tl-coral);
+  }
+  .fit-open .go svg {
+    width: 58%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .fit-open:hover {
+    filter: none;
+    rotate: 0deg;
+  }
+  .fit-open:hover .go {
+    translate: 2px -2px;
+    scale: 1.08;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .fit-open,
+    .fit-open .go {
+      transition:
+        rotate 140ms ease-out,
+        translate 140ms ease-out,
+        scale 140ms ease-out,
+        box-shadow 90ms ease-out;
+    }
   }
   .fit-co {
     display: inline-flex;

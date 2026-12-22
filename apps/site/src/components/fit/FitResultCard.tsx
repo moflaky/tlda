@@ -184,9 +184,14 @@ export function FitResultCard({
               )}
             </dl>
             <p className="fit-foot">
-              <a className="btn" href={e.u} rel="noopener noreferrer" target="_blank">
+              <a className="btn fit-open" href={e.u} rel="noopener noreferrer" target="_blank">
                 Open on company board
                 <span className="sr-only"> (opens the job board)</span>
+                <span className="go" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M6 18L18 6M8 6h10v10" />
+                  </svg>
+                </span>
               </a>
               <a className="fit-co" href={`/posting/${e.i}`}>
                 Posting history
