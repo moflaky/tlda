@@ -97,7 +97,7 @@ export default function Fit() {
             <Empty
               title="No skills yet"
               action={
-                <a href={FIT_EXAMPLE} className="btn ghost mt-4">
+                <a href={FIT_EXAMPLE} className="btn hollow mt-4">
                   Try an example search
                 </a>
               }
@@ -217,7 +217,7 @@ function Results({
             <div className="mt-6">
               <button
                 type="button"
-                className="btn ghost"
+                className="btn hollow"
                 onClick={() => setShown(shown + PAGE_SIZE)}
               >
                 Show more ({fmtInt(results.length - shown)} left)

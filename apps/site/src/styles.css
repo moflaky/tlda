@@ -623,12 +623,12 @@
     opacity: 0.55;
     cursor: default;
   }
-  .btn.ghost {
+  .btn.hollow {
     background: none;
     border-color: var(--tl-ink);
     color: var(--tl-ink);
   }
-  .btn.ghost:hover {
+  .btn.hollow:hover {
     background: var(--tl-paper-2);
     filter: none;
   }

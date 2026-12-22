@@ -135,7 +135,7 @@ function CompanyView({ d }: { d: CompanyDetail }) {
             </a>
             {company.domain && (
               <a
-                className="btn ghost"
+                className="btn hollow"
                 href={`https://${company.domain}`}
                 rel="noopener noreferrer"
                 target="_blank"
