@@ -2508,21 +2508,25 @@
     flex-wrap: wrap;
     gap: 7px 5px;
   }
+  /* Labels, not controls: flat and square-cornered, so only the button looks like one. */
   .skill {
-    padding: 3px 10px;
-    border: 1.5px solid var(--tl-line);
-    border-radius: var(--tl-radius-chip);
+    padding: 3px 9px;
+    border: 1px solid var(--tl-line);
+    border-radius: var(--tl-radius-tag);
     font-size: 13px;
     font-weight: 600;
     line-height: 1.35;
     overflow-wrap: anywhere;
   }
+  /* Same coral as the meter, with a tick so color is not the only sign. */
   .skill.mine {
-    border-color: var(--tl-coral);
-    background: var(--tl-coral);
-    color: var(--tl-on-coral);
-    font-weight: 750;
-    box-shadow: 0 var(--tl-drop-sm) 0 var(--tl-edge-coral);
+    border-color: transparent;
+    background: color-mix(in oklab, var(--tl-coral) 20%, transparent);
+  }
+  .skill.mine::before {
+    content: "✓" / "";
+    margin-right: 5px;
+    font-weight: 800;
   }
   .fit-foot {
     display: flex;

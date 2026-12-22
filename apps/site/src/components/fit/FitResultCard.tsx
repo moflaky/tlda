@@ -27,7 +27,7 @@ const ALSO: Record<FitMode, string> = {
   mentions: "Also mentions",
 };
 
-/** A list of skills: the visitor's own as coral stickers, the rest as quiet outlined tags. */
+/** A list of skills: the visitor's own tinted with a tick, the rest outlined. Labels, never styled like buttons. */
 function Skills({
   label,
   items,
