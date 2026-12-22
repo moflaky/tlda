@@ -151,12 +151,15 @@ export function PageHead({
   sub,
   children,
   coral = false,
+  burst = false,
 }: {
   crumb?: ReactNode;
   title: ReactNode;
   sub?: ReactNode;
   children?: ReactNode;
   coral?: boolean;
+  /** Draw the sunburst behind a coral head. */
+  burst?: boolean;
 }) {
   const body = (
     <>
@@ -167,7 +170,7 @@ export function PageHead({
     </>
   );
   return coral ? (
-    <div className="hero-sm">
+    <div className={burst ? "hero-sm burst" : "hero-sm"}>
       <div className="w">{body}</div>
     </div>
   ) : (
@@ -349,6 +352,48 @@ export function Fold({ label, children }: { label: string; children: ReactNode }
         </svg>
       </button>
       {open && <div id={id}>{children}</div>}
+    </div>
+  );
+}
+
+/**
+ * One bar for every filter and sort on a page: a few labelled dropdowns joined into a single block.
+ * Each cell is a native select, so a phone opens its own picker and nothing needs a sheet.
+ */
+export function FilterBar({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <form onSubmit={(e) => e.preventDefault()} aria-label={label} className="fbar">
+      {children}
+    </form>
+  );
+}
+
+/** One cell of the filter bar: a small label over the current choice. The whole cell is the control. */
+export function FilterSelect<T extends string>({
+  label,
+  value,
+  onChange,
+  items,
+  wide = false,
+}: {
+  label: string;
+  value: T;
+  onChange: (value: T) => void;
+  items: ReadonlyArray<{ value: T; label: string }>;
+  /** Takes a row of its own on a phone, for long choices. */
+  wide?: boolean;
+}) {
+  const id = useId();
+  return (
+    <div className={wide ? "fcell wide" : "fcell"}>
+      <label htmlFor={id}>{label}</label>
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value as T)}>
+        {items.map((i) => (
+          <option key={i.value} value={i.value}>
+            {i.label}
+          </option>
+        ))}
+      </select>
     </div>
   );
 }

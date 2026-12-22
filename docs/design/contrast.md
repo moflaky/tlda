@@ -46,6 +46,9 @@ text need 3:1. `a/b` means a composited over b.
 | `accent` on `paper-2` | links on a quiet chip or a hovered row | 4.5:1 | 5.79 | 7.66 |
 | `accent` on `accent-soft` | links in the active suggestion | 4.5:1 | 5.56 | 6.65 |
 | `on-coral` on `coral` | hero headline and text, logo, buttons, price tag | 4.5:1 | 6.62 | 5.48 |
+| `on-coral` on `ray/coral` | hero headline and text where a sunburst ray passes under it | 4.5:1 | 7.48 | 6.17 |
+| `edge` on `paper` | UI: border and solid edge of the filter bar and job cards | 3:1 | 13.30 | 3.34 |
+| `edge` on `card` | UI: border of the filter bar and job cards, seen from inside | 3:1 | 13.85 | 3.04 |
 | `on-coral` on `tile-1` | company monogram, tile 1 | 4.5:1 | 8.73 | 8.73 |
 | `on-coral` on `tile-2` | company monogram, tile 2 | 4.5:1 | 9.57 | 9.57 |
 | `on-coral` on `tile-3` | company monogram, tile 3 | 4.5:1 | 9.25 | 9.25 |

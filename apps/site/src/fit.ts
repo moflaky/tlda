@@ -102,8 +102,8 @@ export function daysSince(iso: string, now: number): number {
 export function loosenHints(s: Pick<FitSearch, "skills" | "min" | "remote" | "country">): string[] {
   const hints: string[] = [];
   if (Math.min(s.min, s.skills.length) > 1) hints.push("Lower the minimum.");
-  if (s.remote && s.country === "us") hints.push("Set the country to Any.");
-  if (s.remote) hints.push("Turn off remote only.");
+  if (s.remote && s.country === "us") hints.push("Look for remote jobs in any country.");
+  if (s.remote) hints.push("Look anywhere, not only remote.");
   if (s.skills.length < 3) hints.push("Add more skills.");
   return hints;
 }

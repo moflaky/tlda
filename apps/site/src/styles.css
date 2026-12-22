@@ -84,7 +84,12 @@
     outline: none;
     box-shadow: var(--tl-focus);
   }
-  :is(.hero, .hero-sm) :focus-visible {
+  /* Two rules, not one list: Tailwind reads "!hero" in a component as a class and copies any rule naming
+     .hero with !important, which would then cover .hero-sm too. */
+  .hero :focus-visible {
+    box-shadow: var(--tl-focus-coral);
+  }
+  .hero-sm :focus-visible {
     box-shadow: var(--tl-focus-coral);
   }
   :is(.band, .foot) :focus-visible {
@@ -205,6 +210,7 @@
     }
     .top .search-slot {
       flex: 1;
+      min-width: 0;
     }
   }
   /* Phones: four links fit on one row. Method stays in the footer. */
@@ -357,72 +363,179 @@
   .quick {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 16px;
+    gap: 0 24px;
+    margin-top: 12px;
   }
-  .quick a,
-  .quick span {
+  .quick a {
     min-height: var(--tl-touch);
     display: inline-flex;
     align-items: center;
-    padding: 0 16px;
-    border-radius: var(--tl-radius-chip);
-    border: 1.5px solid var(--tl-on-coral);
-    text-decoration: none;
-    font-weight: 600;
-    font-size: 14px;
+    font-weight: 700;
+    font-size: var(--tl-text-base);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+  }
+  @media (max-width: 480px) {
+    .quick {
+      display: grid;
+      grid-template-columns: repeat(2, auto);
+      justify-content: start;
+    }
   }
   .quick a:hover {
-    background: color-mix(in oklab, var(--tl-on-coral) 12%, transparent);
+    text-decoration-thickness: 3px;
   }
-  /* the stack fit button: the one filled block in the hero besides the search */
+  /* The sunburst behind a coral head. The rays meet at --burst-at. */
+  .burst {
+    background-image: repeating-conic-gradient(
+      from 3deg at var(--burst-at, 50% 100%),
+      var(--tl-ray) 0 7.5deg,
+      transparent 7.5deg 15deg
+    );
+  }
+  .hero.burst {
+    --burst-at: 28% 62%;
+  }
+  @media (max-width: 900px) {
+    .hero.burst {
+      --burst-at: 50% 42%;
+    }
+  }
+  /* the stack fit button, with stickers and a drawn arrow leading into it */
+  .fit-lead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    max-width: 600px;
+    margin-top: 20px;
+  }
+  .scribble {
+    flex: none;
+    width: 48px;
+    height: 60px;
+    margin: 0 clamp(0px, 3vw, 28px) -14px 0;
+    fill: none;
+    stroke: var(--tl-on-coral);
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
   .fit-cta {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 20px;
     max-width: 600px;
-    margin-top: 28px;
-    padding: 20px 20px 20px 24px;
-    border-radius: var(--tl-radius-card);
+    margin: 20px 0 42px;
+    padding: 24px 24px 24px 28px;
+    border-radius: var(--tl-radius-band);
     background: var(--tl-band);
     color: var(--tl-slip);
     text-decoration: none;
+    rotate: -1.2deg;
+    box-shadow: 0 var(--tl-drop-lg) 0 var(--tl-edge-coral);
   }
   .fit-cta strong {
     display: block;
-    font-size: clamp(20px, 2vw, 26px);
+    font-size: clamp(26px, 3.4vw, 42px);
     font-weight: var(--tl-display-weight);
     font-stretch: var(--tl-display-stretch);
-    letter-spacing: -0.02em;
-    line-height: 1.1;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    text-wrap: balance;
   }
   .fit-cta small {
     display: block;
-    margin-top: 8px;
+    margin-top: 12px;
     font-size: var(--tl-text-base);
     line-height: 1.4;
+    text-wrap: balance;
   }
   .fit-cta .go {
     flex: none;
     display: grid;
     place-items: center;
-    width: 48px;
-    height: 48px;
-    border-radius: var(--tl-radius-chip);
+    width: clamp(60px, 7vw, 88px);
+    aspect-ratio: 1;
+    border-radius: 50%;
     background: var(--tl-coral);
     color: var(--tl-on-coral);
-    font-size: 24px;
-    font-weight: 700;
-    transition: transform 160ms ease-out;
+  }
+  .fit-cta .go svg {
+    width: 56%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
   .fit-cta:hover .go {
-    transform: translateX(4px);
+    translate: 4px 0;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .fit-cta .go {
-      transition: none;
+  .fit-cta:active {
+    translate: 0 var(--tl-drop-lg);
+    box-shadow: none;
+  }
+  @media (max-width: 380px) {
+    .fit-cta {
+      gap: 12px;
+      padding: 20px;
     }
+    .fit-cta strong {
+      font-size: 24px;
+    }
+    .fit-lead .sticker {
+      padding: 0 14px;
+    }
+  }
+
+  /* Skill stickers: white on the coral, a solid edge underneath, and they press down when tapped. */
+  .stickers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 10px;
+  }
+  .sticker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--tl-touch);
+    padding: 0 18px;
+    border: 0;
+    border-radius: var(--tl-radius-chip);
+    background: var(--tl-slip);
+    color: var(--tl-slip-ink);
+    font: 750 17px/1.15 var(--tl-font-sans);
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 0 var(--tl-drop) 0 var(--tl-edge-coral);
+  }
+  .sticker:hover {
+    translate: 0 -1px;
+    box-shadow: 0 calc(var(--tl-drop) + 1px) 0 var(--tl-edge-coral);
+  }
+  .sticker:active,
+  .sticker[aria-pressed="true"] {
+    translate: 0 var(--tl-drop);
+    box-shadow: none;
+  }
+  .sticker:focus-visible {
+    box-shadow: var(--tl-focus-coral);
+  }
+  /* A skill still to pick is dark; once picked it is pressed in and white, like the chosen ones. */
+  .sticker.pick[aria-pressed="false"] {
+    background: var(--tl-band);
+    color: var(--tl-slip);
+  }
+  .tilted > :nth-child(3n + 1) {
+    rotate: -3deg;
+  }
+  .tilted > :nth-child(3n + 2) {
+    rotate: 2deg;
+  }
+  .tilted > :nth-child(3n) {
+    rotate: -1deg;
   }
   .hero-sm .w {
     padding-block: clamp(28px, 4vw, 52px) clamp(24px, 3vw, 40px);
@@ -508,7 +621,12 @@
       min-height: 384px;
     }
     .hero-p {
-      min-height: 6.3em;
+      min-height: 4.5em;
+    }
+  }
+  @media (max-width: 380px) {
+    .hero-p {
+      min-height: 6em;
     }
   }
 
@@ -1918,65 +2036,277 @@
   }
 }
 
+/* filter bar: every filter and sort on a page, as labelled dropdowns joined into one block */
+@layer components {
+  .fbar {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    max-width: 760px;
+    border: 2px solid var(--tl-edge);
+    border-radius: var(--tl-radius-card);
+    background: var(--tl-edge);
+    gap: 2px;
+    box-shadow: 0 var(--tl-drop) 0 var(--tl-edge);
+    overflow: hidden;
+  }
+  /* The bar sits across the bottom of the coral head. */
+  .hero-sm + .w > .fbar {
+    margin-top: -32px;
+  }
+  .fcell {
+    position: relative;
+    min-width: 0;
+    background: var(--tl-card);
+  }
+  .fcell.wide {
+    grid-column: 1 / -1;
+  }
+  @media (min-width: 640px) {
+    .fbar {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+    }
+    .fcell.wide {
+      grid-column: auto;
+    }
+  }
+  .fcell label {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    top: 9px;
+    font-size: var(--tl-text-sm);
+    line-height: 1.3;
+    color: var(--tl-ink-2);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .fcell select {
+    appearance: none;
+    display: block;
+    width: 100%;
+    min-height: 60px;
+    padding: 24px 40px 6px 16px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--tl-ink);
+    font: 700 16px/1.3 var(--tl-font-sans);
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+  .fcell option {
+    background: var(--tl-card);
+    color: var(--tl-ink);
+  }
+  @media (max-width: 380px) {
+    .fcell label {
+      left: 12px;
+      right: 8px;
+    }
+    .fcell select {
+      padding: 24px 32px 6px 12px;
+    }
+  }
+  .fcell:hover {
+    background: var(--tl-paper-2);
+  }
+  .fcell select:focus-visible {
+    box-shadow: inset 0 0 0 3px var(--tl-ink);
+    border-radius: calc(var(--tl-radius-card) - 2px);
+  }
+  .fcell::after {
+    content: "";
+    position: absolute;
+    right: clamp(14px, 4.6vw, 18px);
+    top: 32px;
+    width: 9px;
+    height: 9px;
+    border-right: 2.5px solid var(--tl-ink);
+    border-bottom: 2.5px solid var(--tl-ink);
+    transform: rotate(45deg);
+    pointer-events: none;
+  }
+}
+
+/* Poster look for buttons and cards. A page opts in with .poster on its root. */
+@layer components {
+  .poster .btn {
+    box-shadow: 0 var(--tl-drop) 0 var(--tl-edge-coral);
+  }
+  .poster .btn.hollow {
+    background: var(--tl-card);
+    border-color: var(--tl-edge);
+    box-shadow: 0 var(--tl-drop) 0 var(--tl-edge);
+  }
+  .poster .btn:focus-visible {
+    box-shadow: var(--tl-focus);
+  }
+  .poster .band .btn:focus-visible {
+    box-shadow: var(--tl-focus-band);
+  }
+  .poster .btn:active {
+    translate: 0 var(--tl-drop);
+    box-shadow: none;
+  }
+  .poster .hero-sm .w {
+    padding-bottom: 64px;
+  }
+  .poster :is(.cat, .cc, .pc, .claim) {
+    border: 2px solid var(--tl-edge);
+    box-shadow: 0 var(--tl-drop) 0 var(--tl-edge);
+  }
+  .poster .shelf {
+    padding-bottom: 20px;
+  }
+  .poster .cats {
+    gap: 16px 12px;
+  }
+  .poster .lift:active {
+    transform: translateY(var(--tl-drop));
+    box-shadow: none;
+  }
+  @media (hover: hover) {
+    .poster .lift:hover:not(:active) {
+      transform: translateY(-2px);
+      box-shadow: 0 calc(var(--tl-drop) + 2px) 0 var(--tl-edge);
+    }
+  }
+  .poster :is(.cat, .cc, .pc):focus-visible,
+  .poster .pc:focus-within {
+    box-shadow: var(--tl-focus);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sticker,
+  .fit-cta,
+  .fit-cta .go,
+  .poster .btn {
+    transition:
+      translate 90ms ease-out,
+      box-shadow 90ms ease-out;
+  }
+}
+
 /* stack fit (/fit) */
 @layer components {
   .fit-form {
-    display: grid;
-    gap: 24px;
-    max-width: 760px;
-  }
-  /* The chips sit level with the select, not with its label. */
-  .fit-form .filters .row {
-    align-items: flex-end;
-    gap: 12px 24px;
-  }
-  .fit-form .filters .row > .chips {
-    flex: 0 1 auto;
-    padding: 0;
+    margin-top: 16px;
   }
   .fit-picker {
     display: grid;
-    gap: 12px;
+    gap: 16px;
   }
   .fit-lab {
-    font-weight: 700;
+    font-weight: 750;
+    margin-bottom: -8px;
+  }
+  .fit-picker .sbox {
+    padding-block: 4px;
   }
   .fit-help {
     font-size: var(--tl-text-sm);
     color: var(--tl-ink-2);
   }
-  .fit-chosen {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    list-style: none;
-    padding: 0;
-  }
-  .fit-x {
-    min-height: var(--tl-touch);
-    padding: 0 16px;
-    border-radius: var(--tl-radius-chip);
-    border: 1.5px solid var(--tl-ink);
-    background: var(--tl-ink);
-    color: var(--tl-paper);
-    font: 600 15px var(--tl-font-sans);
-    cursor: pointer;
-  }
-  .fit-x:hover {
-    filter: brightness(1.15);
-  }
   .fit-h {
-    font-size: var(--tl-text-lg);
-    font-weight: 700;
+    font-size: var(--tl-text-display-sm);
   }
   .fit-count {
     font-weight: 700;
-    margin-top: 4px;
+    margin: 8px 0 4px;
   }
   .fit-list {
-    margin-top: 16px;
-    padding: 0;
-    list-style: none;
+    margin-top: 20px;
+    gap: 20px 16px;
+  }
+  .poster .fit-card {
+    gap: 14px;
+    padding: 20px;
+    grid-template-rows: auto auto 1fr auto;
+    align-content: stretch;
+    contain-intrinsic-size: auto 330px;
+    box-shadow: 0 calc(var(--tl-drop) + 1px) 0 var(--tl-edge);
+  }
+  .poster .fit-card:focus-within {
+    box-shadow: var(--tl-focus);
+  }
+  .fit-top {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+  .fit-top > div {
+    min-width: 0;
+  }
+  .fit-card .t {
+    font-size: clamp(20px, 2vw, 24px);
+    font-weight: 800;
+    font-stretch: 110%;
+    letter-spacing: -0.02em;
+    line-height: 1.12;
+    text-wrap: balance;
+  }
+  .fit-card .m {
+    margin-top: 6px;
+    font-size: var(--tl-text-base);
+  }
+  .fit-card .m b {
+    color: var(--tl-ink);
+    font-weight: 700;
+  }
+  .fit-facts {
+    display: grid;
+    align-content: start;
+    gap: 14px;
+  }
+  .fit-facts dt {
+    margin-bottom: 8px;
+    font-size: var(--tl-text-sm);
+    font-weight: 650;
+    color: var(--tl-ink-2);
+  }
+  .fit-none {
+    font-size: var(--tl-text-base);
+  }
+  .skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 6px;
+  }
+  .skill {
+    padding: 4px 12px;
+    border: 1.5px solid var(--tl-line);
+    border-radius: var(--tl-radius-chip);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .skill.mine {
+    border-color: var(--tl-coral);
+    background: var(--tl-coral);
+    color: var(--tl-on-coral);
+    font-size: var(--tl-text-base);
+    font-weight: 750;
+    box-shadow: 0 var(--tl-drop-sm) 0 var(--tl-edge-coral);
+  }
+  .fit-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 20px;
+    align-self: end;
+    padding-top: 6px;
+    margin-bottom: -10px;
+    border-top: 1px solid var(--tl-rule);
+    font-size: var(--tl-text-sm);
+    color: var(--tl-ink-2);
+  }
+  .fit-checked {
+    flex: 1 0 100%;
+    padding-top: 6px;
   }
   .fit-card .fit-co {
     position: relative;
@@ -1984,26 +2314,7 @@
     display: inline-flex;
     align-items: center;
     min-height: var(--tl-touch);
-    text-decoration: underline;
-  }
-  .fit-facts {
-    display: grid;
-    gap: 4px;
-    font-size: var(--tl-text-sm);
-  }
-  .fit-facts dt {
-    color: var(--tl-ink-2);
     font-weight: 600;
-  }
-  .fit-facts dd {
-    overflow-wrap: anywhere;
-  }
-  .fit-foot {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: 16px;
-    font-size: var(--tl-text-sm);
-    color: var(--tl-ink-2);
+    text-decoration: underline;
   }
 }

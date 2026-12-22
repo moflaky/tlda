@@ -21,7 +21,7 @@ export function SkillPicker({
       <label htmlFor={`${id}-q`} className="fit-lab">
         Your skills
       </label>
-      <div className="mini">
+      <div className="sbox">
         <input
           id={`${id}-q`}
           type="search"
@@ -32,36 +32,41 @@ export function SkillPicker({
           aria-describedby={`${id}-help`}
         />
       </div>
-      <p id={`${id}-help`} className="fit-help">
+      <p id={`${id}-help`} className="sr-only">
         Type to search, then press a skill to add or remove it.
       </p>
       {text.trim() !== "" && (
-        <div className="chips wrap" role="group" aria-label="Matching skills">
-          {matches.length === 0 && <p className="fit-help">No skill matches that.</p>}
-          {matches.map((s) => (
-            <button
-              key={s.slug}
-              type="button"
-              aria-pressed={chosen.includes(s.slug as SkillSlug)}
-              onClick={() => onToggle(s.slug as SkillSlug)}
-            >
-              {s.label}
-            </button>
-          ))}
+        <div className="stickers" role="group" aria-label="Matching skills">
+          {matches.length === 0 && <p className="font-semibold">No skill matches that.</p>}
+          {matches.map((s) => {
+            const on = chosen.includes(s.slug as SkillSlug);
+            return (
+              <button
+                key={s.slug}
+                type="button"
+                className="sticker pick"
+                aria-pressed={on}
+                onClick={() => onToggle(s.slug as SkillSlug)}
+              >
+                {s.label}
+                <span aria-hidden="true">{on ? "✓" : "+"}</span>
+              </button>
+            );
+          })}
         </div>
       )}
       {chosen.length > 0 && (
-        <ul className="fit-chosen" aria-label="Chosen skills">
+        <ul className="stickers tilted" aria-label="Chosen skills">
           {chosen.map((slug) => (
             <li key={slug}>
               <button
                 type="button"
-                className="fit-x"
+                className="sticker"
                 aria-label={`Remove ${skillLabel(slug)}`}
                 onClick={() => onToggle(slug)}
               >
                 {skillLabel(slug)}
-                <span aria-hidden="true"> ×</span>
+                <span aria-hidden="true">×</span>
               </button>
             </li>
           ))}

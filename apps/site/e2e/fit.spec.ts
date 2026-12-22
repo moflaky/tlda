@@ -42,7 +42,7 @@ test("a search keeps its state in the address, survives a reload and announces t
     .click();
   await page.getByLabel("Your skills").fill("azure");
   await page.getByRole("button", { name: "Azure", exact: true }).click();
-  await page.getByLabel("Minimum skills in common").selectOption("2");
+  await page.getByLabel("Skills in common").selectOption("2");
   await expect(page).toHaveURL(`${ORIGIN}/fit?skills=csharp,azure&min=2`);
   await expect(count(page)).toHaveText("2 open postings with at least 2 of your skills.");
   await expect(count(page)).toHaveAttribute("role", "status");
@@ -57,10 +57,11 @@ test("a search keeps its state in the address, survives a reload and announces t
   await expect(first).toContainText("Senior .NET Engineer");
   await expect(first).toContainText("Acme Robotics");
   await expect(first).toContainText("years asked: 5+");
-  await expect(first).toContainText("C#, Azure");
-  await expect(first).toContainText("SQL or PostgreSQL");
-  await expect(first).toContainText("Yours");
-  await expect(first).toContainText("Also asks for");
+  // Each list is headed by its name and holds exactly its own skills, one item each.
+  await expect(first.locator("dt")).toHaveText(["Yours", "Also asks for"]);
+  const skills = (name: string) => first.getByRole("list", { name }).getByRole("listitem");
+  await expect(skills("Yours")).toHaveText(["C#", "Azure"]);
+  await expect(skills("Also asks for")).toHaveText(["SQL or PostgreSQL"]);
   await expect(first).toContainText("Last checked Dec 20, 2026");
   await expect(first.getByRole("link", { name: "Senior .NET Engineer" })).toHaveAttribute(
     "href",
@@ -76,23 +77,29 @@ test("a search keeps its state in the address, survives a reload and announces t
   await page.reload();
   await expect(page).toHaveURL(`${ORIGIN}/fit?skills=csharp,azure&min=2`);
   await expect(page.getByRole("button", { name: "Remove C#" })).toBeVisible();
-  await expect(page.getByLabel("Minimum skills in common")).toHaveValue("2");
+  await expect(page.getByLabel("Skills in common")).toHaveValue("2");
   await expect(count(page)).toHaveText("2 open postings with at least 2 of your skills.");
 });
 
-test("remote only shows the country control and applies it; remote off ignores it", async ({
+test("the where filter covers remote and country, and reads both from the address", async ({
   page,
 }) => {
   await mockApi(page);
   await page.goto("/fit?skills=csharp,azure&min=2&remote=1");
-  await expect(page.getByRole("group", { name: "Country" })).toBeVisible();
+  const where = page.getByLabel("Where");
+  await expect(where).toHaveValue("remote");
   await expect(count(page)).toHaveText("2 open postings with at least 2 of your skills.");
-  await page.getByRole("button", { name: "United States" }).click();
+  await where.selectOption({ label: "Remote, US" });
   await expect(page).toHaveURL(`${ORIGIN}/fit?skills=csharp,azure&min=2&remote=1&country=us`);
   await expect(count(page)).toHaveText("1 open posting with at least 2 of your skills.");
-  await page.getByRole("button", { name: "Any location" }).click();
-  await expect(page.getByRole("group", { name: "Country" })).toHaveCount(0);
+  await page.reload();
+  await expect(where).toHaveValue("remote-us");
+  await where.selectOption({ label: "Anywhere" });
   await expect(page).toHaveURL(`${ORIGIN}/fit?skills=csharp,azure&min=2`);
+  await expect(count(page)).toHaveText("2 open postings with at least 2 of your skills.");
+  // A country without remote is not a search we run: it is ignored, as before.
+  await page.goto("/fit?skills=csharp,azure&min=2&country=us");
+  await expect(where).toHaveValue("any");
 });
 
 test("names unknown skills in the address and ignores them", async ({ page }) => {
@@ -107,8 +114,8 @@ test("an empty result says what to loosen", async ({ page }) => {
   await page.goto("/fit?skills=rust,haskell,elixir&remote=1&country=us");
   await expect(count(page)).toHaveText("No open postings match.");
   await expect(page.getByText(/Lower the minimum\./)).toBeVisible();
-  await expect(page.getByText(/Set the country to Any\./)).toBeVisible();
-  await expect(page.getByText(/Turn off remote only\./)).toBeVisible();
+  await expect(page.getByText(/Look for remote jobs in any country\./)).toBeVisible();
+  await expect(page.getByText(/Look anywhere, not only remote\./)).toBeVisible();
   await noSeriousAxe(page);
 });
 
@@ -220,6 +227,16 @@ test("the home page links to stack fit, which offers an example search", async (
   await noSeriousAxe(page);
 });
 
+test("the skill search shows one focus ring, drawn around the whole box", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/fit?skills=csharp");
+  const input = page.getByLabel("Your skills");
+  await input.focus();
+  await expect(input).toHaveCSS("box-shadow", "none");
+  await expect(page.locator(".sbox")).not.toHaveCSS("box-shadow", "none");
+  await expect(count(page)).toContainText("with at least 1 of your skills.");
+});
+
 test("results line up with the search form", async ({ page }) => {
   await mockApi(page);
   await page.goto("/fit?skills=typescript,react&min=1");
@@ -227,6 +244,10 @@ test("results line up with the search form", async ({ page }) => {
   const form = await page.getByRole("form", { name: "Search", exact: true }).boundingBox();
   expect(results!.x).toBeCloseTo(form!.x, 0);
   expect(results!.y).toBeGreaterThan(form!.y + form!.height + 16);
+  const filters = await page.getByRole("form", { name: "Filters" }).boundingBox();
+  expect(filters!.x).toBeCloseTo(form!.x, 0);
+  expect(filters!.y).toBeGreaterThan(form!.y + form!.height + 16);
+  expect(results!.y).toBeGreaterThan(filters!.y + filters!.height + 16);
 });
 
 test("sorting reorders the results and survives a reload", async ({ page }) => {

@@ -602,7 +602,13 @@ test.describe("static pages and chrome", () => {
 
   test("controls are at least 44px", async ({ page }) => {
     await mockApi(page);
-    for (const path of ["/company/acme-robotics", "/explore", "/leaderboards", "/"]) {
+    for (const path of [
+      "/company/acme-robotics",
+      "/explore",
+      "/leaderboards",
+      "/",
+      "/fit?skills=csharp",
+    ]) {
       await page.goto(path);
       await page.waitForLoadState("networkidle");
       const small = await page

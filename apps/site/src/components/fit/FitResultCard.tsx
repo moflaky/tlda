@@ -1,7 +1,7 @@
 import type { FitCompany, FitMode, FitResult } from "@tlda/shared";
 import { fmtDate, fmtMoney } from "../../format";
 import { daysSince, orLabel, skillLabel } from "../../fit";
-import { AgePill } from "../ui";
+import { AgePill, Monogram } from "../ui";
 
 function payText(p: NonNullable<FitResult["entry"]["p"]>): string | null {
   if (p.lo === null && p.hi === null) return null;
@@ -16,6 +16,31 @@ const ALSO: Record<FitMode, string> = {
   asks: "Also asks for",
   mentions: "Also mentions",
 };
+
+/** A list of skills: the visitor's own as coral stickers, the rest as quiet outlined tags. */
+function Skills({
+  label,
+  items,
+  none,
+  yours = false,
+}: {
+  label: string;
+  items: readonly string[];
+  /** Said when the list is empty. */
+  none: string;
+  yours?: boolean;
+}) {
+  if (items.length === 0) return <span className="fit-none">{none}</span>;
+  return (
+    <ul className="skills" aria-label={label}>
+      {items.map((s) => (
+        <li key={s} className={yours ? "skill mine" : "skill"}>
+          {s}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /** One matching posting: what it asks for, split into what you have, what else it asks and extras. */
 export function FitResultCard({
@@ -44,13 +69,22 @@ export function FitResultCard({
   );
   return (
     <li className="pc rel fit-card">
-      <a className="t stretch" href={`/posting/${e.i}`}>
-        {e.t}
-      </a>
-      <span className="m">
-        {company ? `${company.name} · ` : ""}
-        {e.l ?? "Location not listed"}
-      </span>
+      <div className="fit-top">
+        {company && <Monogram name={company.name} slug={company.slug} />}
+        <div>
+          <a className="t stretch" href={`/posting/${e.i}`}>
+            {e.t}
+          </a>
+          <p className="m">
+            {company && (
+              <>
+                <b>{company.name}</b> ·{" "}
+              </>
+            )}
+            {e.l ?? "Location not listed"}
+          </p>
+        </div>
+      </div>
       <div className="tags">
         {isNew && (
           <span className="tag new">
@@ -66,21 +100,27 @@ export function FitResultCard({
       <dl className="fit-facts">
         <div>
           <dt>Yours</dt>
-          <dd>{match.yours.length ? match.yours.map(skillLabel).join(", ") : "None"}</dd>
+          <dd>
+            <Skills label="Yours" items={match.yours.map(skillLabel)} none="None" yours />
+          </dd>
         </div>
         <div>
           <dt>{ALSO[mode]}</dt>
-          <dd>{requires.length ? requires.join(", ") : "None of the skills we recognise"}</dd>
+          <dd>
+            <Skills label={ALSO[mode]} items={requires} none="None of the skills we recognise" />
+          </dd>
         </div>
         {match.nice.length > 0 && (
           <div>
             <dt>Nice to have</dt>
-            <dd>{match.nice.map(skillLabel).join(", ")}</dd>
+            <dd>
+              <Skills label="Nice to have" items={match.nice.map(skillLabel)} none="None" />
+            </dd>
           </div>
         )}
       </dl>
       <p className="fit-foot">
-        {company?.lc ? `Last checked ${fmtDate(company.lc)}. ` : ""}
+        {company?.lc && <span className="fit-checked">Last checked {fmtDate(company.lc)}.</span>}
         {company && (
           <a className="fit-co" href={`/company/${company.slug}`}>
             {company.name} on tl;da

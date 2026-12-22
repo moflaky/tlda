@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
-import type { FitSort, SkillSlug } from "@tlda/shared";
+import type { SkillSlug } from "@tlda/shared";
 import { fitResults } from "../sharedValues";
 import { FitResultCard } from "../components/fit/FitResultCard";
 import { SkillPicker } from "../components/fit/SkillPicker";
-import { Chips, Empty, ErrorState, Loading, PageHead, SelectField } from "../components/ui";
+import { Empty, ErrorState, FilterBar, FilterSelect, Loading, PageHead } from "../components/ui";
 import {
   FIT_EXAMPLE,
   fitQuery,
@@ -18,6 +18,18 @@ import { useFitIndex } from "../fitIndex";
 import { fmtDate, fmtInt, plural } from "../format";
 import { navigate, useLocation, useTitle } from "../nav";
 import { countNew, isNew, keyValue, startVisit } from "../newSince";
+
+/** Remote and country as the one choice they make: country only counts with remote on (spec R7). */
+const WHERE = [
+  { value: "any", label: "Anywhere" },
+  { value: "remote", label: "Remote" },
+  { value: "remote-us", label: "Remote, US" },
+] as const;
+
+const MINS = Array.from({ length: MAX_MIN }, (_, i) => ({
+  value: String(i + 1),
+  label: `At least ${i + 1}`,
+}));
 
 export default function Fit() {
   const { search } = useLocation();
@@ -37,67 +49,56 @@ export default function Fit() {
     });
 
   return (
-    <>
+    <div className="poster">
       <PageHead
         coral
+        burst
         title="Find jobs for your stack"
-        sub="Pick the skills you have. We list open postings that ask for them, and what else they ask for."
-      />
-      <div className="w pt-6">
+        sub="Pick your skills. See which open postings ask for them, and what else they ask for."
+      >
         <form onSubmit={(e) => e.preventDefault()} aria-label="Search" className="fit-form">
           <SkillPicker chosen={s.skills} onToggle={toggle} />
-          {s.unknown.length > 0 && (
-            <p className="notice" role="status">
-              We ignored {plural(s.unknown.length, "skill")} we do not recognise:{" "}
-              {s.unknown.join(", ")}.
-            </p>
-          )}
-          <div className="filters">
-            <div className="row">
-              <SelectField
-                id="fit-min"
-                label="Minimum skills in common"
-                value={String(s.min)}
-                onChange={(v) => set({ min: Number(v) })}
-              >
-                {Array.from({ length: MAX_MIN }, (_, i) => i + 1).map((n) => (
-                  <option key={n} value={n}>
-                    At least {n}
-                  </option>
-                ))}
-              </SelectField>
-              <Chips
-                label="Remote"
-                value={s.remote ? "on" : "off"}
-                onChange={(v) => set({ remote: v === "on" })}
-                items={[
-                  { value: "off", label: "Any location" },
-                  { value: "on", label: "Remote only" },
-                ]}
-              />
-              {s.remote && (
-                <Chips
-                  label="Country"
-                  value={s.country}
-                  onChange={(country) => set({ country })}
-                  items={[
-                    { value: "any", label: "Any country" },
-                    { value: "us", label: "United States" },
-                  ]}
-                />
-              )}
-            </div>
-          </div>
         </form>
+      </PageHead>
+      <div className="w">
+        <FilterBar label="Filters">
+          <FilterSelect
+            label="Skills in common"
+            value={String(s.min)}
+            onChange={(v) => set({ min: Number(v) })}
+            items={MINS}
+          />
+          <FilterSelect
+            label="Where"
+            value={!s.remote ? "any" : s.country === "us" ? "remote-us" : "remote"}
+            onChange={(v) =>
+              set({ remote: v !== "any", country: v === "remote-us" ? "us" : "any" })
+            }
+            items={WHERE}
+          />
+          <FilterSelect
+            label="Sort by"
+            wide
+            value={s.sort}
+            onChange={(sort) => set({ sort })}
+            items={SORTS}
+          />
+        </FilterBar>
+        {s.unknown.length > 0 && (
+          <p className="notice mt-6" role="status">
+            We ignored {plural(s.unknown.length, "skill")} we do not recognise:{" "}
+            {s.unknown.join(", ")}.
+          </p>
+        )}
       </div>
       {/* .sec and .w both set padding, so they cannot share an element. */}
       <div className="sec tight">
-        <div className="w pt-8">
+        <div className="w pt-6">
           {!hasSkills ? (
             <Empty
               title="No skills yet"
               action={
-                <a href={FIT_EXAMPLE} className="btn hollow mt-4">
+                <a href={FIT_EXAMPLE} className="btn mt-4">
                   Try an example search
                 </a>
               }
@@ -109,16 +110,11 @@ export default function Fit() {
           ) : index.status === "error" ? (
             <ErrorState failure={index.failure} retry={index.retry} />
           ) : (
-            <Results
-              search={s}
-              index={index.index}
-              since={since}
-              onSort={(sort) => set({ sort })}
-            />
+            <Results search={s} index={index.index} since={since} />
           )}
         </div>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -126,13 +122,11 @@ function Results({
   search: s,
   index,
   since,
-  onSort,
 }: {
   search: FitSearch;
   index: Extract<ReturnType<typeof useFitIndex>, { status: "ok" }>["index"];
   /** Previous visit in ms. Null on a first visit: nothing is marked new. */
   since: number | null;
-  onSort: (sort: FitSort) => void;
 }) {
   const [shown, setShown] = useState(PAGE_SIZE);
   const mine = useMemo(() => new Set<SkillSlug>(s.skills), [s.skills]);
@@ -152,7 +146,7 @@ function Results({
   const threshold = Math.min(s.min, s.skills.length);
   const mentions = index.manifest.mode === "mentions";
   const fresh = useMemo(() => countNew(results, since), [results, since]);
-  const count = `${fmtInt(results.length)} open ${results.length === 1 ? "posting" : "postings"} with at least ${fmtInt(threshold)} of your ${threshold === 1 ? "skill" : "skills"}`;
+  const count = `${fmtInt(results.length)} open ${results.length === 1 ? "posting" : "postings"} with at least ${fmtInt(threshold)} of your skills`;
 
   return (
     <section aria-labelledby="fit-results-h">
@@ -169,37 +163,26 @@ function Results({
             : `${fmtInt(fresh)} new ${fresh === 1 ? "posting" : "postings"} since your last visit.`}
         </p>
       )}
-      <p className="fit-help">
-        Index built {fmtDate(index.manifest.builtAt)}.
-        {mentions &&
-          " Skills are matched as mentions: we do not tell what a posting asks for from nice to have in this index."}
-      </p>
+      {mentions && (
+        <p className="fit-help">
+          Skills are matched as mentions: we do not tell what a posting asks for from nice to have
+          in this index.
+        </p>
+      )}
       {results.length === 0 ? (
-        <Empty title="No open postings match">
-          {loosenHints(s).join(" ") || "Try other skills."}
-        </Empty>
+        <div className="mt-4">
+          <Empty title="No open postings match">
+            {loosenHints(s).join(" ") || "Try other skills."}
+          </Empty>
+        </div>
       ) : (
         <>
-          <div className="mt-4">
-            <SelectField
-              id="fit-sort"
-              label="Sort by"
-              value={s.sort}
-              onChange={(v) => onSort(v as FitSort)}
-            >
-              {SORTS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </SelectField>
-            {s.sort === "pay" && (
-              <p className="fit-help mt-2">
-                Sorted by the top of the listed range. US dollars come first, then other currencies,
-                then postings that list no pay.
-              </p>
-            )}
-          </div>
+          {s.sort === "pay" && (
+            <p className="fit-help">
+              Sorted by the top of the listed range. US dollars come first, then other currencies,
+              then postings that list no pay.
+            </p>
+          )}
           <ul className="pgrid fit-list" aria-label="Matching postings">
             {results.slice(0, shown).map((r) => (
               <FitResultCard
@@ -226,6 +209,7 @@ function Results({
           )}
         </>
       )}
+      <p className="fit-help mt-6">Index built {fmtDate(index.manifest.builtAt)}.</p>
     </section>
   );
 }

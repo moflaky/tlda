@@ -37,6 +37,13 @@ const QUICK = [
   { href: "/leaderboards?list=most_reposted", label: "Most reposted" },
 ];
 
+/** Skills a visitor can start from, one tap from the hero. */
+const START = [
+  { slug: "react", label: "React" },
+  { slug: "python", label: "Python" },
+  { slug: "sql", label: "SQL" },
+];
+
 /** Median pay as a figure for a headline: to the nearest $1,000. */
 const roundK = (minor: number) => Math.round(minor / 100_000) * 100_000;
 
@@ -45,8 +52,8 @@ export function Home() {
   const pulse = useApi<Pulse>("/v1/pulse");
   const p = pulse.status === "ok" ? pulse.data : null;
   return (
-    <>
-      <div className="hero">
+    <div className="poster">
+      <div className="hero burst">
         <div className="w">
           <div>
             <h1>Know the job before you apply.</h1>
@@ -64,14 +71,20 @@ export function Home() {
                 </>
               )}
             </p>
-            <CompanySearch variant="hero" />
-            <ul className="quick" aria-label="Quick links">
-              {QUICK.map((q) => (
-                <li key={q.href}>
-                  <a href={q.href}>{q.label}</a>
-                </li>
-              ))}
-            </ul>
+            <div className="fit-lead">
+              <ul className="stickers tilted" aria-label="Start with a skill">
+                {START.map((s) => (
+                  <li key={s.slug}>
+                    <a href={`/fit?skills=${s.slug}`} className="sticker">
+                      {s.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <svg className="scribble" viewBox="860 160 54 68" aria-hidden="true">
+                <path d="M898 166C914 200 880 210 870 192C864 174 892 170 890 220M872 204L890 222L906 201" />
+              </svg>
+            </div>
             <a href="/fit" className="fit-cta">
               <span>
                 <strong>Find jobs for your stack</strong>
@@ -80,9 +93,19 @@ export function Home() {
                 </small>
               </span>
               <span className="go" aria-hidden="true">
-                →
+                <svg viewBox="0 0 24 24">
+                  <path d="M3 12h17M13 5l7 7-7 7" />
+                </svg>
               </span>
             </a>
+            <CompanySearch variant="hero" />
+            <ul className="quick" aria-label="Quick links">
+              {QUICK.map((q) => (
+                <li key={q.href}>
+                  <a href={q.href}>{q.label}</a>
+                </li>
+              ))}
+            </ul>
           </div>
           <Receipt state={pulse.status} pulse={p} />
         </div>
@@ -111,7 +134,7 @@ export function Home() {
       >
         {(d) => <PulseSections pulse={d} />}
       </Async>
-    </>
+    </div>
   );
 }
 

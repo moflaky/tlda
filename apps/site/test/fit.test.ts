@@ -60,7 +60,11 @@ describe("hints and dates", () => {
     ]);
     expect(
       loosenHints({ skills: ["go", "rust", "c"], min: 3, remote: true, country: "us" }),
-    ).toEqual(["Lower the minimum.", "Set the country to Any.", "Turn off remote only."]);
+    ).toEqual([
+      "Lower the minimum.",
+      "Look for remote jobs in any country.",
+      "Look anywhere, not only remote.",
+    ]);
   });
   it("counts whole days", () => {
     expect(daysSince("2026-12-01T00:00:00Z", Date.parse("2026-12-11T12:00:00Z"))).toBe(10);
