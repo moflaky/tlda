@@ -50,6 +50,22 @@ function previousId(detail: unknown): number | null {
   return typeof v === "number" ? v : null;
 }
 
+/** Ashby writes "FullTime" and "PartTime"; other boards already use words. */
+export function jobType(raw: string): string {
+  return /^(full|part)[\s-]?time$/i.test(raw)
+    ? `${raw.slice(0, 4)[0]!.toUpperCase()}${raw.slice(1, 4).toLowerCase()}-time`
+    : raw;
+}
+
+/** Said only when it adds something: pay we converted to a year, or pay read from the description. */
+export function payFootnote(period?: string | null, source?: string | null): string | null {
+  const parts = [
+    ...(period && period !== "year" ? [`listed per ${period}`] : []),
+    ...(source === "parsed" ? ["read from the posting text"] : []),
+  ];
+  return parts.length ? `Pay ${parts.join(", ")}.` : null;
+}
+
 export interface Step {
   key: string;
   at: string;
@@ -166,13 +182,11 @@ function PostingView({ d }: { d: PostingDetail }) {
     marketMedian,
   );
   const compareMax = Math.max(1, ...compare.map((c) => c.days));
-  const payNote = pay
-    ? `Per year${p.salary?.period && p.salary.period !== "year" ? `, listed per ${p.salary.period}` : ""}${p.salary?.source === "parsed" ? ", read from the text" : ""}`
-    : null;
+  const payNote = pay ? payFootnote(p.salary?.period, p.salary?.source) : null;
   const sub = [
     p.location,
     p.remote === true ? "Remote" : null,
-    p.employment_type,
+    p.employment_type ? jobType(p.employment_type) : null,
     p.role ? roleLabel(p.role) : null,
   ].filter(Boolean);
   return (
@@ -197,7 +211,7 @@ function PostingView({ d }: { d: PostingDetail }) {
           {p.closed_at && <span className="tag nopay">closed {fmtDate(p.closed_at)}</span>}
           {p.repost_count > 0 && <span className="tag re">reposted {p.repost_count}×</span>}
           {pay ? (
-            <span className="tag pay">{pay} / yr</span>
+            <span className="tag pay">{pay} a year</span>
           ) : (
             <span className="tag nopay">
               {p.pay_checked !== false

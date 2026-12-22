@@ -497,7 +497,7 @@ test.describe("posting", () => {
     await chain.getByRole("link", { name: "Posting 900" }).click();
     await expect(page).toHaveURL(`${ORIGIN}/posting/900`);
     await expect(page.getByText("No longer on the board.")).toBeVisible();
-    await expect(page.getByText("Per year, listed per hour, read from the text")).toBeVisible();
+    await expect(page.getByText("Pay listed per hour, read from the posting text.")).toBeVisible();
   });
 
   test("a baseline posting does not claim a first-seen date", async ({ page }) => {
