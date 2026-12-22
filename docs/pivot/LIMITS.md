@@ -413,3 +413,6 @@ The nightly job alone was at the limit. Measured on a local copy of production (
 - `wrangler d1 insights` leaves out the longest statements (the rollups and the index build). Use
   `rows_read_24h` from `wrangler d1 info` for the total.
 - Manual work counts too: a `d1 export` reads every row, and a manual index build costs the same as the nightly one.
+- When D1 fails, `/v1` GETs fall back to answers saved in the deploy (`src/lib/snapshot.ts`, header `x-snapshot: 1`).
+  To include them, run `pnpm --filter api snapshot` between the site build and the deploy, with a copy of production in
+  the local D1. A deploy without that step has no fallback. Posting pages and company search have none.

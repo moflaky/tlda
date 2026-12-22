@@ -12,6 +12,7 @@
     "db:migrate": "wrangler d1 migrations apply tlda --local",
     "db:reset": "node scripts/db-reset.mjs",
     "db:seed": "wrangler d1 execute tlda --local --file scripts/seed.sql",
+    "snapshot": "tsx scripts/snapshot.ts",
     "deploy:check": "tsx scripts/deployCheck.ts",
     "fixtures:record": "tsx scripts/recordFixtures.ts",
     "seed:load": "tsx scripts/seedLoad.ts",

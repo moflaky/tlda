@@ -3,6 +3,7 @@ import type { Env } from "./env";
 import { apiError, HttpError } from "./lib/errors";
 import { nowIso } from "./lib/clock";
 import { applyDevClock } from "./lib/devClock";
+import { snapshotFor } from "./lib/snapshot";
 import { withSecurityHeaders } from "./lib/securityHeaders";
 import { handleCrawlBatch, runDispatchCron } from "./crawl";
 import { runDaily } from "./cron";
@@ -25,10 +26,12 @@ export function createApp(deps: ReadDeps = {}) {
   registerSharePreview(app, deps);
 
   app.notFound((c) => apiError(c, "not_found", "Not found", 404));
-  app.onError((err, c) => {
+  app.onError(async (err, c) => {
     if (err instanceof HttpError)
       return apiError(c, err.code, err.message, err.status, err.resetsAt);
     console.error("unhandled", err.name); // never log request bodies
+    const saved = await snapshotFor(c.req.raw, c.env);
+    if (saved) return saved;
     return apiError(c, "service_paused", "Something went wrong", 503);
   });
   return app;
