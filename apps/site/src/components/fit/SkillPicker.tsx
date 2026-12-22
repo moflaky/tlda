@@ -1,10 +1,10 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { SkillSlug } from "@tlda/shared";
 import { findSkills, skillLabel } from "../../fit";
 
 /**
- * Search the vocabulary, then toggle skills with real buttons. Chosen skills are listed below as
- * buttons that remove them. Plain tab order, no custom key handling to get wrong.
+ * Search the vocabulary, then add skills with real buttons. A picked skill leaves the matches and joins the
+ * chosen list below, whose buttons remove it, so each skill is on screen once. Plain tab order, no custom key handling to get wrong.
  */
 export function SkillPicker({
   chosen,
@@ -15,7 +15,17 @@ export function SkillPicker({
 }) {
   const id = useId();
   const [text, setText] = useState("");
-  const matches = findSkills(text);
+  const input = useRef<HTMLInputElement>(null);
+  const matches = findSkills(text, chosen);
+
+  function pick(slug: SkillSlug, byKeyboard: boolean) {
+    onToggle(slug);
+    // That was the last match: the search has done its job.
+    if (matches.length === 1) setText("");
+    // The pressed button goes away. Give a keyboard its place back; a tap must not open the phone keyboard.
+    if (byKeyboard) input.current?.focus();
+  }
+
   return (
     <div className="fit-picker">
       <label htmlFor={`${id}-q`} className="fit-lab">
@@ -23,6 +33,7 @@ export function SkillPicker({
       </label>
       <div className="sbox">
         <input
+          ref={input}
           id={`${id}-q`}
           type="search"
           autoComplete="off"
@@ -31,28 +42,43 @@ export function SkillPicker({
           onChange={(e) => setText(e.target.value)}
           aria-describedby={`${id}-help`}
         />
+        {text !== "" && (
+          <button
+            type="button"
+            onClick={() => {
+              setText("");
+              input.current?.focus();
+            }}
+          >
+            Clear
+          </button>
+        )}
       </div>
       <p id={`${id}-help`} className="sr-only">
-        Type to search, then press a skill to add or remove it.
+        Type to search, then press a skill to add it. Picked skills are listed below, where pressing
+        one removes it.
       </p>
       {text.trim() !== "" && (
         <div className="stickers" role="group" aria-label="Matching skills">
-          {matches.length === 0 && <p className="font-semibold">No skill matches that.</p>}
-          {matches.map((s) => {
-            const on = chosen.includes(s.slug as SkillSlug);
-            return (
-              <button
-                key={s.slug}
-                type="button"
-                className="sticker pick"
-                aria-pressed={on}
-                onClick={() => onToggle(s.slug as SkillSlug)}
-              >
-                {s.label}
-                <span aria-hidden="true">{on ? "✓" : "+"}</span>
-              </button>
-            );
-          })}
+          {matches.length === 0 && (
+            <p className="font-semibold">
+              {findSkills(text).length > 0
+                ? "You already picked every match."
+                : "No skill matches that."}
+            </p>
+          )}
+          {matches.map((s) => (
+            <button
+              key={s.slug}
+              type="button"
+              className="sticker pick"
+              aria-label={`Add ${s.label}`}
+              onClick={(e) => pick(s.slug as SkillSlug, e.detail === 0)}
+            >
+              {s.label}
+              <span aria-hidden="true">+</span>
+            </button>
+          ))}
         </div>
       )}
       {chosen.length > 0 && (

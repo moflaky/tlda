@@ -65,6 +65,11 @@ describe("skill search", () => {
     expect(findSkills("azu").map((s) => s.slug)).toContain("azure");
     expect(findSkills("  ")).toEqual([]);
     expect(findSkills("zzzzzz")).toEqual([]);
+    // Picked skills are left out and the next matches take their place.
+    const all = findSkills("a").map((s) => s.slug);
+    const rest = findSkills("a", all.slice(0, 2)).map((s) => s.slug);
+    expect(rest).toHaveLength(12);
+    expect(rest.slice(0, 10)).toEqual(all.slice(2));
   });
 });
 

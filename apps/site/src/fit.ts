@@ -76,12 +76,20 @@ export function fitQuery(s: Omit<FitSearch, "unknown">): string {
   return text ? `?${text}` : "";
 }
 
-/** Skills whose label, slug or alias contains the text. Starts-with matches come first. */
-export function findSkills(text: string, limit = 12): (typeof SKILLS)[number][] {
+/**
+ * Skills whose label, slug or alias contains the text. Starts-with matches come first. Skills in `skip` (the ones
+ * already picked) are left out before the limit, so more matches move up as the visitor picks.
+ */
+export function findSkills(
+  text: string,
+  skip: readonly string[] = [],
+  limit = 12,
+): (typeof SKILLS)[number][] {
   const t = text.trim().toLowerCase();
   if (!t) return [];
   const scored: { skill: (typeof SKILLS)[number]; rank: number }[] = [];
   for (const skill of SKILLS) {
+    if (skip.includes(skill.slug)) continue;
     const names = [skill.label, skill.slug, ...skill.aliases].map((n) => n.toLowerCase());
     if (names.some((n) => n.startsWith(t))) scored.push({ skill, rank: 0 });
     else if (names.some((n) => n.includes(t))) scored.push({ skill, rank: 1 });

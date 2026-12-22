@@ -609,16 +609,15 @@
     translate: 0 -1px;
     box-shadow: 0 calc(var(--tl-drop) + 1px) 0 var(--tl-edge-coral);
   }
-  .sticker:active,
-  .sticker[aria-pressed="true"] {
+  .sticker:active {
     translate: 0 var(--tl-drop);
     box-shadow: none;
   }
   .sticker:focus-visible {
     box-shadow: var(--tl-focus-coral);
   }
-  /* A skill still to pick is dark; once picked it is pressed in and white, like the chosen ones. */
-  .sticker.pick[aria-pressed="false"] {
+  /* A skill still to pick is dark; the chosen ones are white. */
+  .sticker.pick {
     background: var(--tl-band);
     color: var(--tl-slip);
   }
@@ -2317,6 +2316,12 @@
   }
   .fit-picker .sbox {
     padding-block: 4px;
+  }
+  .fit-picker .sbox input::-webkit-search-cancel-button {
+    display: none;
+  }
+  .fit-picker .sbox button {
+    min-height: var(--tl-touch);
   }
   .fit-help {
     font-size: var(--tl-text-sm);

@@ -38,12 +38,12 @@ test("a search keeps its state in the address, survives a reload and announces t
   await page.getByLabel("Your skills").fill("c#");
   await page
     .getByRole("group", { name: "Matching skills" })
-    .getByRole("button", { name: "C#", exact: true })
+    .getByRole("button", { name: "Add C#", exact: true })
     .click();
   await page.getByLabel("Your skills").fill("azure");
   // One skill leaves nothing to choose; two offer one or both.
   await expect(page.getByLabel("Skills in common")).toHaveCount(0);
-  await page.getByRole("button", { name: "Azure", exact: true }).click();
+  await page.getByRole("button", { name: "Add Azure", exact: true }).click();
   await expect(page.getByLabel("Skills in common").locator("option")).toHaveText([
     "At least 1",
     "All 2",
@@ -251,6 +251,34 @@ test("the skill search shows one focus ring, drawn around the whole box", async 
   await expect(input).toHaveCSS("box-shadow", "none");
   await expect(page.locator(".sbox")).not.toHaveCSS("box-shadow", "none");
   await expect(count(page)).toContainText("with at least 1 of your skills.");
+});
+
+test("a picked skill leaves the matches, so it is on screen once", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/fit");
+  const input = page.getByLabel("Your skills");
+  const matches = page.getByRole("group", { name: "Matching skills" }).getByRole("button");
+  await input.fill("a");
+  await expect(matches).toHaveCount(12);
+  await page.getByRole("button", { name: "Add Angular", exact: true }).click();
+  await expect(page.getByRole("button", { name: /Angular/ })).toHaveText(["Angular×"]);
+  // The search stays, and the next match moves up.
+  await expect(input).toHaveValue("a");
+  await expect(matches).toHaveCount(12);
+  // By keyboard, focus returns to the search instead of getting lost.
+  await matches.first().press("Enter");
+  await expect(input).toBeFocused();
+  await noSeriousAxe(page);
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  await expect(input).toHaveValue("");
+  await expect(input).toBeFocused();
+  await expect(matches).toHaveCount(0);
+  // Picking the only match clears the search too.
+  await input.fill("postgresql");
+  await page.getByRole("button", { name: "Add PostgreSQL", exact: true }).click();
+  await expect(input).toHaveValue("");
+  await input.fill("postgresql");
+  await expect(page.getByText("You already picked every match.")).toBeVisible();
 });
 
 test("results line up with the search form", async ({ page }) => {
