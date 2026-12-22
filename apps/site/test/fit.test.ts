@@ -1,8 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { FitIndexManifestSchema, FitIndexPartSchema } from "@tlda/shared";
 import { FIT_MANIFEST, FIT_PARTS } from "../e2e/mock";
-import { daysSince, findSkills, fitQuery, loosenHints, parseFitSearch } from "../src/fit";
+import {
+  daysSince,
+  findSkills,
+  fitQuery,
+  loosenHints,
+  minChoices,
+  parseFitSearch,
+} from "../src/fit";
 import { flattenParts, partsToFetch } from "../src/fitIndex";
+
+describe("skills in common", () => {
+  it("never offers more than the visitor picked, and ten at most", () => {
+    expect(minChoices(2).map((m) => m.label)).toEqual(["At least 1", "All 2"]);
+    expect(minChoices(4).map((m) => m.value)).toEqual(["1", "2", "3", "4"]);
+    expect(minChoices(14).at(-1)).toEqual({ value: "10", label: "At least 10" });
+  });
+});
 
 describe("fit address", () => {
   it("reads skills, min, remote and country", () => {

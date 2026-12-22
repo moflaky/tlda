@@ -41,7 +41,14 @@ test("a search keeps its state in the address, survives a reload and announces t
     .getByRole("button", { name: "C#", exact: true })
     .click();
   await page.getByLabel("Your skills").fill("azure");
+  // One skill leaves nothing to choose; two offer one or both.
+  await expect(page.getByLabel("Skills in common")).toHaveCount(0);
   await page.getByRole("button", { name: "Azure", exact: true }).click();
+  await expect(page.getByLabel("Skills in common").locator("option")).toHaveText([
+    "At least 1",
+    "All 2",
+  ]);
+  await page.getByLabel("Skills in common").selectOption("1");
   await page.getByLabel("Skills in common").selectOption("2");
   await expect(page).toHaveURL(`${ORIGIN}/fit?skills=csharp,azure&min=2`);
   await expect(count(page)).toHaveText("2 open postings with at least 2 of your skills.");
@@ -62,7 +69,12 @@ test("a search keeps its state in the address, survives a reload and announces t
   await expect(first.getByRole("button")).toHaveAttribute("aria-expanded", "true");
   await expect(first).toContainText("5+ years asked");
   // Each list is headed by its name and holds exactly its own skills, one item each.
-  await expect(first.locator("dt")).toHaveText(["Yours", "Also asks for", "Good to know"]);
+  await expect(first.locator("dt")).toHaveText([
+    "Yours",
+    "Also asks for",
+    "Nice to have",
+    "Good to know",
+  ]);
   const skills = (name: string) => first.getByRole("list", { name }).getByRole("listitem");
   await expect(skills("Yours")).toHaveText(["C#", "Azure"]);
   await expect(skills("Also asks for")).toHaveText(["SQL or PostgreSQL"]);

@@ -27,6 +27,15 @@ export const FIT_EXAMPLE = "/fit?skills=typescript,react,nodejs,postgresql&remot
 
 export const DEFAULT_MIN = 3;
 export const MAX_MIN = 10;
+
+/** "Skills in common" choices: never more than the visitor picked, since a job cannot match more than that. */
+export function minChoices(picked: number): { value: string; label: string }[] {
+  const top = Math.min(picked, MAX_MIN);
+  return Array.from({ length: top }, (_, i) => ({
+    value: String(i + 1),
+    label: i + 1 === picked ? `All ${picked}` : `At least ${i + 1}`,
+  }));
+}
 export const MAX_SKILLS = 30;
 export const PAGE_SIZE = 50;
 

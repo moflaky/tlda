@@ -8,7 +8,7 @@ import {
   FIT_EXAMPLE,
   fitQuery,
   loosenHints,
-  MAX_MIN,
+  minChoices,
   PAGE_SIZE,
   parseFitSearch,
   SORTS,
@@ -25,11 +25,6 @@ const WHERE = [
   { value: "remote", label: "Remote" },
   { value: "remote-us", label: "Remote, US" },
 ] as const;
-
-const MINS = Array.from({ length: MAX_MIN }, (_, i) => ({
-  value: String(i + 1),
-  label: `At least ${i + 1}`,
-}));
 
 export default function Fit() {
   const { search } = useLocation();
@@ -60,12 +55,15 @@ export default function Fit() {
       </PageHead>
       <div className="w">
         <FilterBar label="Filters">
-          <FilterSelect
-            label="Skills in common"
-            value={String(s.min)}
-            onChange={(v) => set({ min: Number(v) })}
-            items={MINS}
-          />
+          {/* With one skill picked there is nothing to choose: every result has it. */}
+          {s.skills.length > 1 && (
+            <FilterSelect
+              label="Skills in common"
+              value={String(Math.min(s.min, s.skills.length))}
+              onChange={(v) => set({ min: Number(v) })}
+              items={minChoices(s.skills.length)}
+            />
+          )}
           <FilterSelect
             label="Where"
             value={!s.remote ? "any" : s.country === "us" ? "remote-us" : "remote"}
