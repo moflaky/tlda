@@ -2338,13 +2338,17 @@
     box-shadow: 0 var(--tl-drop) 0 var(--tl-edge);
     overflow: hidden;
   }
+  /* The opened detail uses the row's own columns, so both line up. */
+  .fit-row {
+    --fit-cols: minmax(0, 1.5fr) minmax(0, 1.2fr) 172px 22px;
+  }
   .fit-row + .fit-row {
     border-top: 1px solid var(--tl-rule);
   }
   .fit-sum {
     display: grid;
-    grid-template-columns: auto minmax(0, 1.5fr) minmax(0, 1.2fr) auto 22px;
-    gap: 4px 20px;
+    grid-template-columns: 36px var(--fit-cols);
+    gap: 4px 24px;
     align-items: center;
     width: 100%;
     padding: 14px 18px;
@@ -2435,7 +2439,7 @@
     rotate: 180deg;
   }
   .fit-more {
-    padding: 6px 18px 18px 74px;
+    padding: 6px 18px 18px 78px;
     background: var(--tl-paper-2);
   }
   @media (max-width: 760px) {
@@ -2475,8 +2479,22 @@
   }
   @media (min-width: 761px) {
     .fit-facts {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px 32px;
+      position: relative;
+      grid-template-columns: var(--fit-cols);
+      gap: 16px 24px;
+    }
+    .fit-facts > :nth-child(odd) {
+      grid-column: 1;
+    }
+    .fit-facts > :nth-child(even) {
+      grid-column: 2 / -1;
+    }
+    .fit-facts:has(> :nth-child(2))::before {
+      content: "";
+      position: absolute;
+      grid-column: 2;
+      inset: 0 auto 0 -13px;
+      border-left: 1px solid var(--tl-line);
     }
   }
   .fit-facts dt {
