@@ -6,8 +6,8 @@ export default function Privacy() {
   useTitle("Privacy policy · tl;da");
   return (
     <>
-      <PageHead title="Privacy policy" sub="Last updated 2026-12-15" />
-      <div className="w pb-8">
+      <PageHead title="Privacy policy" sub="Last updated 2026-12-21" />
+      <div className="w pt-8 pb-8">
         <div className="legal">
           <section>
             <div className="prose">
@@ -41,7 +41,23 @@ export default function Privacy() {
                   To limit abuse, a request counter is keyed by a salted hash of your IP address.
                   The address itself is never stored.
                 </li>
-                <li>Your searches and filters stay in your browser and the page address.</li>
+                <li>
+                  Your browser keeps the time of your last visit in localStorage. The Stack fit page
+                  uses it to mark postings that are new since then. The time never leaves your
+                  browser.
+                </li>
+                <li>
+                  The visit before that is kept in sessionStorage, for the tab only. A reload in the
+                  same tab marks the same postings. Closing the tab clears it.
+                </li>
+                <li>
+                  Your skills are never sent to tl;da's API. They stay in the page and in the page
+                  address.
+                </li>
+                <li>
+                  A bookmarked /fit?skills=… link still reaches Cloudflare like any page address.
+                  The skills in the address go with that request.
+                </li>
               </ul>
             </div>
           </section>

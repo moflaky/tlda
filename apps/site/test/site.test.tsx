@@ -1,7 +1,9 @@
+import { SKILLS } from "@tlda/shared";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Layout } from "../src/Layout";
+import { FIT_EXAMPLE, parseFitSearch } from "../src/fit";
 import About from "../src/pages/About";
 import { Home } from "../src/pages/Home";
 import NotFound from "../src/pages/NotFound";
@@ -9,9 +11,13 @@ import Privacy from "../src/pages/Privacy";
 import Terms from "../src/pages/Terms";
 import { routeFor } from "../src/routes";
 
+// React escapes quotes, apostrophes and ampersands in markup. Decode them so the copy reads as typed.
 const text = (el: ReactElement) =>
   renderToStaticMarkup(el)
     .replace(/<[^>]+>/g, " ")
+    .replace(/&quot;/g, '"')
+    .replace(/&#x27;/g, "'")
+    .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ");
 const html = (el: ReactElement) => renderToStaticMarkup(el);
 
@@ -83,7 +89,15 @@ describe("legal text", () => {
     expect(t).toMatch(/no accounts, no payments, no cookies, no tracking and no ads/);
     expect(t).toMatch(/salted hash of your IP address/);
     expect(t).toMatch(/public job-board APIs/);
-    expect(t).toContain("Last updated 2026-12-15");
+    expect(t).toContain("Last updated 2026-12-21");
+  });
+
+  it("privacy: names the browser storage keys and the /fit address rule", () => {
+    const t = text(<Privacy />);
+    expect(t).toMatch(/last visit in localStorage/);
+    expect(t).toMatch(/kept in sessionStorage, for the tab only/);
+    expect(t).toMatch(/Your skills are never sent to tl;da's API/);
+    expect(t).toMatch(/bookmarked \/fit\?skills=… link still reaches Cloudflare/);
   });
 
   it("terms: no warranty and New York law", () => {
@@ -104,5 +118,42 @@ describe("about", () => {
     expect(t).toMatch(/US-format amounts/);
     expect(t).toMatch(/does not judge whether a job is genuine/);
     expect(html(<About />)).toContain("data/companies.json");
+  });
+
+  it("stack fit: states the method, the measured figures and the AI-labelled line", () => {
+    const t = text(<About />);
+    expect(t).toMatch(/Stack fit/);
+    expect(t).toMatch(/No AI is used in the product/);
+    expect(t).toContain(`The list has ${SKILLS.length} skills`);
+    expect(t).toMatch(/They cover the 108 skills the list had then/);
+    expect(t).toMatch(/never store a description/);
+    expect(t).toMatch(/"Also asks for"/);
+    expect(t).toMatch(/"Nice to have"/);
+    expect(t).toMatch(/"X or Y"/);
+    expect(t).toMatch(/Precision: 94\.2%/);
+    expect(t).toMatch(/Recall: 96\.0%/);
+    expect(t).toMatch(/91\.2%/);
+    expect(t).toMatch(/Years: 97\.0%/);
+    expect(t).toMatch(/74\.8%/);
+    expect(t).toContain(
+      "Checked against AI-labelled postings (two labellers and an adjudicator), not human-reviewed.",
+    );
+    expect(t).toMatch(/Boards on other job systems/);
+    expect(t).toMatch(/updated once a day/);
+  });
+});
+
+describe("home", () => {
+  it("links to the stack fit page, whose example search parses to known skills", () => {
+    const out = html(<Home />);
+    const href = FIT_EXAMPLE;
+    expect(out).toContain('href="/fit"');
+    expect(text(<Home />)).toMatch(/Find jobs for your stack/);
+    const parsed = parseFitSearch(href.slice(href.indexOf("?")));
+    expect(parsed.unknown).toEqual([]);
+    expect(parsed.skills).toEqual(["typescript", "react", "nodejs", "postgresql"]);
+    expect(parsed.min).toBe(3);
+    expect(parsed.remote).toBe(true);
+    expect(parsed.country).toBe("us");
   });
 });

@@ -10,16 +10,16 @@ import { PostingCards } from "../components/PostingsTable";
 import {
   AgeStack,
   Async,
-  Chips,
   Deferred,
   Empty,
   ErrorState,
   Fact,
   Facts,
+  FilterBar,
+  FilterSelect,
   Fold,
   Loading,
   Monogram,
-  PageHead,
   Section,
 } from "../components/ui";
 import { ATS_NAMES, fmtDate, fmtDays, fmtInt, fmtMoney, fmtNet, plural } from "../format";
@@ -45,12 +45,12 @@ export default function Company({ slug }: { slug: string }) {
     <Async
       state={detail}
       loading={
-        <>
-          <PageHead title="Company" />
-          <div className="w">
+        <div className="w">
+          <h1 className="sr-only">Company</h1>
+          <div className="sec">
             <Loading className="h-[calc(var(--tl-space-8)*20)]" label="Loading company" />
           </div>
-        </>
+        </div>
       }
     >
       {(d) => <CompanyView d={d} />}
@@ -101,13 +101,15 @@ function CompanyView({ d }: { d: CompanyDetail }) {
     <div className="w">
       <div className="sec cwrap">
         <aside className="panel" aria-label={`About ${company.name}`}>
-          <Monogram name={company.name} slug={company.slug} size="lg" />
-          <div>
-            <h1>{company.name}</h1>
-            <p className="meta">
-              Board on {ats} · Tracked since {fmtDate(company.tracked_since)}
-              {company.last_ok_at && <> · Last checked {fmtDate(company.last_ok_at)}</>}
-            </p>
+          <div className="panel-top burst">
+            <Monogram name={company.name} size="lg" />
+            <div>
+              <h1>{company.name}</h1>
+              <p className="meta">
+                Board on {ats} · Tracked since {fmtDate(company.tracked_since)}
+                {company.last_ok_at && <> · Last checked {fmtDate(company.last_ok_at)}</>}
+              </p>
+            </div>
           </div>
           <Facts label={`${company.name} numbers`} narrow>
             <Fact label="open postings" value={pending ? "—" : fmtInt(company.open_count)} />
@@ -135,7 +137,7 @@ function CompanyView({ d }: { d: CompanyDetail }) {
             </a>
             {company.domain && (
               <a
-                className="btn outline"
+                className="btn hollow"
                 href={`https://${company.domain}`}
                 rel="noopener noreferrer"
                 target="_blank"
@@ -240,9 +242,9 @@ function Roles({
           : "Oldest first. Filter by team, or open the closed list."
       }
     >
-      <div className="grid gap-1">
-        <Chips
-          label="Which postings"
+      <FilterBar label="Filter the roles">
+        <FilterSelect
+          label="Postings"
           value={showClosed ? "closed" : "open"}
           onChange={(v) => {
             setShowClosed(v === "closed");
@@ -254,18 +256,18 @@ function Roles({
           ]}
         />
         {top.length > 1 && (
-          <Chips
+          <FilterSelect
             label="Team"
             value={active}
             onChange={setTeam}
             items={[
-              { value: "all", label: "All teams", count: list.items.length },
-              ...top.map(([r, n]) => ({ value: r, label: roleLabel(r), count: n })),
+              { value: "all", label: `All teams (${fmtInt(list.items.length)})` },
+              ...top.map(([r, n]) => ({ value: r, label: `${roleLabel(r)} (${fmtInt(n)})` })),
             ]}
           />
         )}
-      </div>
-      <div className="mt-3">
+      </FilterBar>
+      <div className="mt-6">
         <PostingList
           list={list}
           shown={shown}

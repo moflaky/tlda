@@ -18,8 +18,8 @@ export default function Posting({ id }: { id: string }) {
       state={detail}
       loading={
         <>
-          <PageHead title="Posting" />
-          <div className="w">
+          <PageHead detail title="Posting" />
+          <div className="w pt-8">
             <Loading className="h-[calc(var(--tl-space-8)*16)]" label="Loading posting" />
           </div>
         </>
@@ -48,6 +48,22 @@ function changedFields(detail: unknown): string[] {
 function previousId(detail: unknown): number | null {
   const v = (detail as { previous_id?: unknown } | null)?.previous_id;
   return typeof v === "number" ? v : null;
+}
+
+/** Ashby writes "FullTime" and "PartTime"; other boards already use words. */
+export function jobType(raw: string): string {
+  return /^(full|part)[\s-]?time$/i.test(raw)
+    ? `${raw.slice(0, 4)[0]!.toUpperCase()}${raw.slice(1, 4).toLowerCase()}-time`
+    : raw;
+}
+
+/** Said only when it adds something: pay we converted to a year, or pay read from the description. */
+export function payFootnote(period?: string | null, source?: string | null): string | null {
+  const parts = [
+    ...(period && period !== "year" ? [`listed per ${period}`] : []),
+    ...(source === "parsed" ? ["read from the posting text"] : []),
+  ];
+  return parts.length ? `Pay ${parts.join(", ")}.` : null;
 }
 
 export interface Step {
@@ -166,18 +182,17 @@ function PostingView({ d }: { d: PostingDetail }) {
     marketMedian,
   );
   const compareMax = Math.max(1, ...compare.map((c) => c.days));
-  const payNote = pay
-    ? `Per year${p.salary?.period && p.salary.period !== "year" ? `, listed per ${p.salary.period}` : ""}${p.salary?.source === "parsed" ? ", read from the text" : ""}`
-    : null;
+  const payNote = pay ? payFootnote(p.salary?.period, p.salary?.source) : null;
   const sub = [
     p.location,
     p.remote === true ? "Remote" : null,
-    p.employment_type,
+    p.employment_type ? jobType(p.employment_type) : null,
     p.role ? roleLabel(p.role) : null,
   ].filter(Boolean);
   return (
     <>
       <PageHead
+        detail
         crumb={
           <>
             <a href="/">Companies</a> / <a href={`/company/${p.company_slug}`}>{p.company_name}</a>
@@ -196,7 +211,7 @@ function PostingView({ d }: { d: PostingDetail }) {
           {p.closed_at && <span className="tag nopay">closed {fmtDate(p.closed_at)}</span>}
           {p.repost_count > 0 && <span className="tag re">reposted {p.repost_count}×</span>}
           {pay ? (
-            <span className="tag pay">{pay} / yr</span>
+            <span className="tag pay">{pay} a year</span>
           ) : (
             <span className="tag nopay">
               {p.pay_checked !== false
@@ -213,7 +228,7 @@ function PostingView({ d }: { d: PostingDetail }) {
             </a>
           )}
         </div>
-        {payNote && <p className="text-sm text-ink-2 mt-3">{payNote}</p>}
+        {payNote && <p className="fine">{payNote}</p>}
       </PageHead>
 
       <Section id="timeline-h" title="History" note="What we've seen on the board.">

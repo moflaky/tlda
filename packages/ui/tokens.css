@@ -1,6 +1,6 @@
 /* tl;da design tokens: "Storefront". Warm paper, dark ink, a coral brand field. Color on data appears
    only where it carries a fact:
-     age of a posting   new (<1 month) · mid (1-3 months) · old (3-12 months) · long (1 year+)
+     age of a posting   new (<1 month) Â· mid (1-3 months) Â· old (3-12 months) Â· long (1 year+)
      reposted           repost (violet)
      pay listed         pay (green)
      opened / closed    up (green) / down (rust)
@@ -26,6 +26,12 @@
   /* Brand: the coral field and what sits on it */
   --tl-coral: oklch(71% 0.17 38);         /* hero field, logo, buttons, price tag */
   --tl-on-coral: oklch(20% 0.03 35);      /* text on the coral */
+  --tl-ray: oklch(99% 0.004 80 / 0.13);   /* the sunburst drawn over the coral field */
+  /* Solid edges: the thick "side" under stickers, buttons and cards, drawn as a hard shadow with no blur */
+  --tl-edge: oklch(30% 0.045 38);         /* cards, the filter bar and outlined buttons on paper */
+  --tl-edge-coral: oklch(43% 0.09 36);    /* anything that sits on the coral, and coral buttons */
+  /* The see-through header. Dense enough that its links keep 4.5:1 over anything scrolling under it. */
+  --tl-glass: oklch(98.6% 0.005 60 / 0.66);
   /* Dark ink band: pay check call-out and the footer */
   --tl-band: oklch(21% 0.02 40);
   --tl-on-band: oklch(98.6% 0.005 60);
@@ -34,9 +40,6 @@
   --tl-slip: oklch(99% 0.004 80);
   --tl-slip-ink: oklch(22% 0.02 40);
   --tl-slip-2: oklch(45% 0.02 40);
-  /* Company monogram tiles. Dark text on all of them (--tl-on-coral). */
-  --tl-tile-1: oklch(78% 0.12 38);  --tl-tile-2: oklch(78% 0.12 160); --tl-tile-3: oklch(78% 0.12 240);
-  --tl-tile-4: oklch(78% 0.12 300); --tl-tile-5: oklch(78% 0.12 75);  --tl-tile-6: oklch(78% 0.12 20);
   /* Age of a posting */
   --tl-new: oklch(50% 0.11 160);   --tl-new-bg: oklch(95.5% 0.035 160);
   --tl-mid: oklch(50% 0.1 240);    --tl-mid-bg: oklch(95.5% 0.025 240);
@@ -79,6 +82,8 @@
   --tl-shadow-lift: 0 1px 0 oklch(0% 0 0 / 0.04), 0 14px 34px -18px oklch(35% 0.08 40 / 0.35);
   --tl-shadow-menu: 0 12px 28px -12px oklch(30% 0.06 40 / 0.35);
   --tl-shadow-receipt: 0 30px 60px -30px oklch(25% 0.1 35 / 0.6);
+  /* How far a solid edge drops. Pressing a control moves it down by the same amount. */
+  --tl-drop-sm: 3px; --tl-drop: 5px; --tl-drop-lg: 9px;
   /* Focus: a gap of paper, then an ink ring (3:1 on paper in both themes). On a dark band the colors swap. */
   --tl-focus: 0 0 0 3px var(--tl-paper), 0 0 0 5px var(--tl-ink);
   --tl-focus-coral: 0 0 0 4px var(--tl-on-coral);
@@ -105,14 +110,16 @@
   --tl-accent-soft: oklch(30% 0.06 38);
   --tl-coral: oklch(66% 0.16 38);
   --tl-on-coral: oklch(20% 0.03 35);
+  --tl-ray: oklch(99% 0.004 80 / 0.1);
+  --tl-glass: oklch(16.5% 0.012 40 / 0.66);
+  --tl-edge: oklch(52% 0.11 38);
+  --tl-edge-coral: oklch(38% 0.08 36);
   --tl-band: oklch(27% 0.02 40);
   --tl-on-band: oklch(96% 0.008 60);
   --tl-on-band-2: oklch(80% 0.012 60);
   --tl-slip: oklch(99% 0.004 80);
   --tl-slip-ink: oklch(22% 0.02 40);
   --tl-slip-2: oklch(45% 0.02 40);
-  --tl-tile-1: oklch(78% 0.12 38);  --tl-tile-2: oklch(78% 0.12 160); --tl-tile-3: oklch(78% 0.12 240);
-  --tl-tile-4: oklch(78% 0.12 300); --tl-tile-5: oklch(78% 0.12 75);  --tl-tile-6: oklch(78% 0.12 20);
   --tl-new: oklch(76% 0.13 160);   --tl-new-bg: oklch(28% 0.05 160);
   --tl-mid: oklch(76% 0.1 240);    --tl-mid-bg: oklch(28% 0.045 240);
   --tl-old: oklch(80% 0.12 80);    --tl-old-bg: oklch(29% 0.05 80);
@@ -140,14 +147,16 @@
     --tl-accent-soft: oklch(30% 0.06 38);
     --tl-coral: oklch(66% 0.16 38);
     --tl-on-coral: oklch(20% 0.03 35);
+    --tl-ray: oklch(99% 0.004 80 / 0.1);
+    --tl-glass: oklch(16.5% 0.012 40 / 0.66);
+    --tl-edge: oklch(52% 0.11 38);
+    --tl-edge-coral: oklch(38% 0.08 36);
     --tl-band: oklch(27% 0.02 40);
     --tl-on-band: oklch(96% 0.008 60);
     --tl-on-band-2: oklch(80% 0.012 60);
     --tl-slip: oklch(99% 0.004 80);
     --tl-slip-ink: oklch(22% 0.02 40);
     --tl-slip-2: oklch(45% 0.02 40);
-    --tl-tile-1: oklch(78% 0.12 38);  --tl-tile-2: oklch(78% 0.12 160); --tl-tile-3: oklch(78% 0.12 240);
-    --tl-tile-4: oklch(78% 0.12 300); --tl-tile-5: oklch(78% 0.12 75);  --tl-tile-6: oklch(78% 0.12 20);
     --tl-new: oklch(76% 0.13 160);   --tl-new-bg: oklch(28% 0.05 160);
     --tl-mid: oklch(76% 0.1 240);    --tl-mid-bg: oklch(28% 0.045 240);
     --tl-old: oklch(80% 0.12 80);    --tl-old-bg: oklch(29% 0.05 80);

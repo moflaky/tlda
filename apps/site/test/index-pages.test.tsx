@@ -158,9 +158,15 @@ describe("pay range positions", () => {
 });
 
 describe("navigation", () => {
-  it("lists Pay check, Market, Companies and Method, on the same addresses as before", () => {
-    expect(NAV.map((n) => n.label)).toEqual(["Pay check", "Market", "Companies", "Method"]);
-    expect(NAV.map((n) => n.href)).toEqual(["/pay", "/explore", "/leaderboards", "/about"]);
+  it("lists Find jobs, Pay check, Market, Companies and Method, on the same addresses as before", () => {
+    expect(NAV.map((n) => n.label)).toEqual([
+      "Find jobs",
+      "Pay check",
+      "Market",
+      "Companies",
+      "Method",
+    ]);
+    expect(NAV.map((n) => n.href)).toEqual(["/fit", "/pay", "/explore", "/leaderboards", "/about"]);
     for (const n of NAV) expect(routeFor(n.href).route).not.toBe("not-found");
   });
   it("routes and titles the new pages", () => {

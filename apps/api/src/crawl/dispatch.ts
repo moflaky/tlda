@@ -4,6 +4,7 @@ import type { Env } from "../env";
 import { now } from "../lib/clock";
 import { refreshRecentFeed } from "../read/recent";
 import { payRowCap, setPayBudget } from "./pay";
+import { setTagBudget, tagRowCap } from "./tag";
 
 export interface DispatchResult {
   runId: number | null;
@@ -75,6 +76,7 @@ async function dispatch(env: Env, at: Date): Promise<DispatchResult> {
       (today?.waiting ?? 0) > 0,
     ),
   );
+  await setTagBudget(env.DB, nowIso.slice(0, 10), tagRowCap((today?.waiting ?? 0) > 0), nowIso);
   const firstQuota = firstCrawlQuota(today?.done ?? 0, today?.postings ?? 0, today?.pending ?? 0);
   const order = "ORDER BY last_dispatched_at IS NOT NULL, last_dispatched_at, id LIMIT ?";
   const fresh = firstQuota

@@ -7,67 +7,28 @@ import { useInView } from "../useInView";
 /** Container width and gutters shared by every page (the `.w` class in styles.css). */
 export const PAGE = "w";
 
-/** Six tile colors, picked by a stable hash of the company slug. Written out so the class scan sees them. */
-const TILES = ["tile-1", "tile-2", "tile-3", "tile-4", "tile-5", "tile-6"] as const;
+/** Words that say nothing about which company it is. */
+const FILLER = new Set(["the", "and", "of", "inc", "llc", "ltd", "corp", "gmbh"]);
 
-/** The same company always gets the same tile color. */
-export function tileClass(key: string): string {
-  let h = 0;
-  for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return TILES[h % TILES.length]!;
-}
-
-/** First letter or digit of a name, upper case. */
-export function initial(name: string): string {
-  const m = /[\p{L}\p{N}]/u.exec(name);
-  return m ? m[0].toUpperCase() : "?";
-}
-
-/** A company's monogram tile. Decorative: the name is always printed beside it. */
-export function Monogram({
-  name,
-  slug,
-  size = "",
-}: {
-  name: string;
-  slug: string;
-  size?: "" | "sm" | "lg";
-}) {
+/** One letter for a one-word name, two for a longer one: "Pure Storage" is PS. */
+export function initials(name: string): string {
+  const words = name.match(/[\p{L}\p{N}][^\s/|()]*/gu) ?? [];
+  const main = words.filter((w) => !FILLER.has(w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "")));
+  const from = main.length > 0 ? main : words;
   return (
-    <span className={`tile ${size} ${tileClass(slug)}`.replace("  ", " ")} aria-hidden="true">
-      {initial(name)}
-    </span>
+    from
+      .slice(0, 2)
+      .map((w) => [...w][0]!.toUpperCase())
+      .join("") || "?"
   );
 }
 
-/** A row of pill buttons, one pressed. For filters; the group has a name for screen readers. */
-export function Chips<T extends string>({
-  label,
-  value,
-  onChange,
-  items,
-  wrap = false,
-}: {
-  label: string;
-  value: T;
-  onChange: (value: T) => void;
-  items: ReadonlyArray<{ value: T; label: ReactNode; count?: number }>;
-  wrap?: boolean;
-}) {
+/** A company's letter tile: a cream sticker. Decorative: the name is always printed beside it. */
+export function Monogram({ name, size }: { name: string; size?: "sm" | "lg" }) {
   return (
-    <div className={wrap ? "chips wrap" : "chips"} role="group" aria-label={label}>
-      {items.map((i) => (
-        <button
-          key={i.value}
-          type="button"
-          aria-pressed={i.value === value}
-          onClick={() => onChange(i.value)}
-        >
-          {i.label}
-          {i.count !== undefined && <span className="c">{fmtInt(i.count)}</span>}
-        </button>
-      ))}
-    </div>
+    <span className={size ? `tile ${size}` : "tile"} aria-hidden="true">
+      {initials(name)}
+    </span>
   );
 }
 
@@ -142,37 +103,30 @@ export function Async<T>({
 }
 
 /**
- * A page head: optional crumb, the one h1, and a plain sub line. `coral` is the brand field used by the
- * data pages; the default is a plain head for detail pages.
+ * A page head: the coral field with its sunburst, an optional crumb, the one h1, and a plain sub line.
+ * `detail` sets the title smaller, for titles a company wrote.
  */
 export function PageHead({
   crumb,
   title,
   sub,
   children,
-  coral = false,
+  detail = false,
 }: {
   crumb?: ReactNode;
   title: ReactNode;
   sub?: ReactNode;
   children?: ReactNode;
-  coral?: boolean;
+  detail?: boolean;
 }) {
-  const body = (
-    <>
-      {crumb && <p className="crumb">{crumb}</p>}
-      <h1>{title}</h1>
-      {sub && (coral ? <p>{sub}</p> : <p className="sub">{sub}</p>)}
-      {children}
-    </>
-  );
-  return coral ? (
-    <div className="hero-sm">
-      <div className="w">{body}</div>
-    </div>
-  ) : (
-    <div className="w">
-      <div className="head">{body}</div>
+  return (
+    <div className={detail ? "hero-sm detail" : "hero-sm"}>
+      <div className="w">
+        {crumb && <p className="crumb">{crumb}</p>}
+        <h1>{title}</h1>
+        {sub && <p>{sub}</p>}
+        {children}
+      </div>
     </div>
   );
 }
@@ -353,35 +307,44 @@ export function Fold({ label, children }: { label: string; children: ReactNode }
   );
 }
 
-/** A labelled native select in the `.select` look. */
-export function SelectField({
-  id,
+/**
+ * One bar for every filter and sort on a page: a few labelled dropdowns joined into a single block.
+ * Each cell is a native select, so a phone opens its own picker and nothing needs a sheet.
+ */
+export function FilterBar({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <form onSubmit={(e) => e.preventDefault()} aria-label={label} className="fbar">
+      {children}
+    </form>
+  );
+}
+
+/** One cell of the filter bar: a small label over the current choice. The whole cell is the control. */
+export function FilterSelect<T extends string>({
   label,
   value,
   onChange,
-  children,
-  minWidth,
-  bare = false,
+  items,
+  wide = false,
 }: {
-  id: string;
   label: string;
-  value: string;
-  onChange: (value: string) => void;
-  children: ReactNode;
-  minWidth?: string;
-  /** Keep the label for screen readers only, when the controls beside it already say it. */
-  bare?: boolean;
+  value: T;
+  onChange: (value: T) => void;
+  items: ReadonlyArray<{ value: T; label: string }>;
+  /** Takes a row of its own on a phone, for long choices. */
+  wide?: boolean;
 }) {
+  const id = useId();
   return (
-    <div className={bare ? "field bare" : "field"}>
-      <label htmlFor={id} className={bare ? "sr-only" : undefined}>
-        {label}
-      </label>
-      <span className="select" style={minWidth ? { minWidth } : undefined}>
-        <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
-          {children}
-        </select>
-      </span>
+    <div className={wide ? "fcell wide" : "fcell"}>
+      <label htmlFor={id}>{label}</label>
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value as T)}>
+        {items.map((i) => (
+          <option key={i.value} value={i.value}>
+            {i.label}
+          </option>
+        ))}
+      </select>
     </div>
   );
 }

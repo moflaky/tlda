@@ -18,7 +18,10 @@
     "seed:sql": "tsx scripts/seedLoad.ts --sql-only",
     "crawl:dry": "tsx scripts/crawlDry.ts",
     "backfill:derived": "tsx scripts/backfillDerived.ts",
-    "seed:synthetic": "tsx scripts/seedSynthetic.ts"
+    "seed:synthetic": "tsx scripts/seedSynthetic.ts",
+    "fit:sample": "tsx scripts/fit-sample.ts",
+    "backfill:fit": "tsx scripts/fitBackfill.ts",
+    "fetch-proxy": "wrangler dev --remote --config scripts/fetch-proxy/wrangler.toml"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261205.1",

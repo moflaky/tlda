@@ -6,6 +6,7 @@ export * from "./diff";
 export * from "./writer";
 export * from "./crawl";
 export * from "./pay";
+export * from "./tag";
 export * from "./dispatch";
 export * from "./consumer";
 export * from "./seed";

@@ -71,7 +71,7 @@ export function Ranked({
             )}
             <td>
               <div className="who">
-                <Monogram name={c.name} slug={c.slug} size="sm" />
+                <Monogram name={c.name} size="sm" />
                 <a href={`/company/${c.slug}`}>{c.name}</a>
               </div>
             </td>

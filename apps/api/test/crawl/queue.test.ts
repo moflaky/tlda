@@ -303,7 +303,7 @@ describe("queue consumer", () => {
     expect((await getCompany(db, "outreach"))!.last_status).toBeNull(); // no success claimed yet
     const m1 = msg(q.sent[0]);
     await go(m1);
-    expect(q.sent).toHaveLength(1); // 15 postings: chunk 1 is the last
+    expect(q.sent.filter((m) => m.tag === undefined)).toHaveLength(1); // 15 postings: chunk 1 is the last
     expect(m1.ack).toHaveBeenCalledTimes(1);
     expect(await getCompany(db, "outreach")).toMatchObject({ last_status: "ok" });
     expect(await all(db, "SELECT id FROM postings")).toHaveLength(base.length);

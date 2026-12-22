@@ -15,6 +15,8 @@ const PAGES: {
   { path: "/company/fresh-co", wait: "Not enough data yet" },
   { path: "/posting/1001", wait: "History" },
   { path: "/posting/1002", wait: "Already open when tracking began" },
+  { path: "/fit", wait: "No skills yet" },
+  { path: "/fit?skills=csharp,azure&min=2", wait: "2 open postings" },
   { path: "/explore", wait: "Median time open" },
   { path: "/explore?state=WY", wait: "Fewer than 5 postings with pay listed" },
   { path: "/leaderboards", wait: "Other lists" },
@@ -117,10 +119,47 @@ test.describe("home", () => {
     await page.goto("/");
     const tile = page.getByRole("link", { name: /Software engineering/ }).first();
     await tile.scrollIntoViewIfNeeded();
-    await expect(tile).toContainText("middle $160K");
+    await expect(tile.locator(".ptag")).toHaveText("$160K");
+    await expect(tile).toContainText("middle posted pay");
+    // The bar is not the only way to read the range.
+    await expect(tile.locator(".half")).toHaveText(/^Middle half \$\d+K–\$\d+K$/);
+    await expect(tile.locator(".jobs")).toHaveText(/^[\d,]+ open jobs$/);
+    await expect(tile).toContainText("Check pay");
     await expect(tile).toHaveAttribute("href", "/pay?role=software");
     expect(log).toContain("/v1/pay?role=software");
   });
+
+  for (const width of [390, 820, 1280])
+    test(`role tiles keep their size while loading, with no posted pay, and when the request fails, at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await mockApi(page);
+      let release = () => {};
+      const held = new Promise<void>((r) => (release = r));
+      await page.route("**/v1/pay?role=*", async (r) => {
+        await held;
+        if (r.request().url().includes("role=sales")) return r.fulfill({ status: 500, body: "{}" });
+        if (!r.request().url().includes("role=software")) return r.fallback();
+        const res = JSON.parse(fixtureText("pay-all")) as object;
+        return r.fulfill({
+          json: { ...res, salary_p25: null, salary_p50: null, salary_p75: null },
+        });
+      });
+      await page.goto("/");
+      const tile = (name: string) => page.locator(".cat", { hasText: name });
+      await tile("Software engineering").scrollIntoViewIfNeeded();
+      const height = async (n: string) => (await tile(n).boundingBox())!.height;
+      const names = ["Software engineering", "Sales", "Product"];
+      const before = await Promise.all(names.map(height));
+      release();
+      await expect(tile("Software engineering")).toContainText("Too few postings list pay");
+      await expect(tile("Software engineering").locator(".ptag, .span i")).toHaveCount(0);
+      await expect(tile("Sales")).toContainText("The numbers did not load");
+      await expect(tile("Product").locator(".ptag")).toBeVisible();
+      const after = await Promise.all(names.map(height));
+      after.forEach((h, k) => expect(h).toBeCloseTo(before[k]!, 0));
+    });
 
   test("opening a page moves focus to its content without drawing a ring around it", async ({
     page,
@@ -260,11 +299,12 @@ test.describe("company", () => {
     await expect(rows.filter({ hasText: "not checked yet" })).toHaveCount(1);
     await expect(page.getByText("Showing 50 postings.")).toBeVisible();
 
-    // Team chips filter the roles loaded so far.
-    const teams = page.getByRole("group", { name: "Team" });
-    await teams.getByRole("button", { name: /Design/ }).click();
+    // The team filter covers the roles loaded so far, and prints how many each team has.
+    const team = page.getByLabel("Team");
+    await expect(team.locator("option:checked")).toHaveText("All teams (50)");
+    await team.selectOption({ label: "Design (5)" });
     await expect(rows).toHaveCount(5);
-    await teams.getByRole("button", { name: /All teams/ }).click();
+    await team.selectOption("all");
     await expect(rows).toHaveCount(50);
 
     await page.getByRole("button", { name: "Show more" }).click();
@@ -295,11 +335,11 @@ test.describe("company", () => {
     await expect(rows).toHaveCount(62);
 
     // Show closed swaps the list.
-    await page.getByRole("button", { name: "Closed", exact: true }).click();
+    await page.getByLabel("Postings", { exact: true }).selectOption("closed");
     const closed = page.getByRole("list", { name: "Closed roles at Acme Robotics" });
     await expect(closed.getByRole("listitem")).toHaveCount(3);
     await expect(closed).toContainText("Dec 5, 2026");
-    await page.getByRole("button", { name: "Open", exact: true }).click();
+    await page.getByLabel("Postings", { exact: true }).selectOption("open");
     await expect(rows).toHaveCount(62);
 
     // Chart with table fallback.
@@ -457,7 +497,7 @@ test.describe("posting", () => {
     await chain.getByRole("link", { name: "Posting 900" }).click();
     await expect(page).toHaveURL(`${ORIGIN}/posting/900`);
     await expect(page.getByText("No longer on the board.")).toBeVisible();
-    await expect(page.getByText("Per year, listed per hour, read from the text")).toBeVisible();
+    await expect(page.getByText("Pay listed per hour, read from the posting text.")).toBeVisible();
   });
 
   test("a baseline posting does not claim a first-seen date", async ({ page }) => {
@@ -488,44 +528,37 @@ test.describe("explore", () => {
     ).toBeVisible();
     await expect(page.getByRole("figure")).toHaveCount(3);
 
-    await page
-      .getByRole("group", { name: "Role" })
-      .getByRole("button", { name: "Software engineering" })
-      .click();
+    const role = page.getByLabel("Role", { exact: true });
+    const where = page.getByLabel("Where", { exact: true });
+    await role.selectOption({ label: "Software engineering" });
     await expect(page).toHaveURL(`${ORIGIN}/explore?role=software`);
     await expect(page.getByRole("heading", { name: "Software engineering" })).toBeVisible();
     expect(log).toContain("/v1/explore?role=software");
 
     // One filter at a time: picking a state clears the role.
-    await page.getByLabel("State", { exact: true }).selectOption("WY");
+    await where.selectOption({ label: "Wyoming" });
     await expect(page).toHaveURL(`${ORIGIN}/explore?state=WY`);
+    await expect(role).toHaveValue("");
     await expect(page.getByRole("heading", { name: "Roles in Wyoming" })).toBeVisible();
     await expect(
       page.getByText("Fewer than 5 postings with pay listed, so no range is shown."),
     ).toBeVisible();
 
-    await page.getByRole("button", { name: "Remote" }).click();
+    await where.selectOption({ label: "Remote" });
     await expect(page).toHaveURL(`${ORIGIN}/explore?remote=true`);
     await expect(page.getByRole("heading", { name: "Remote roles" })).toBeVisible();
-    await page.getByRole("button", { name: "Anywhere" }).click();
+    await where.selectOption({ label: "Anywhere" });
     await expect(page).toHaveURL(`${ORIGIN}/explore`);
   });
 
   test("opens straight from a shared address and the back button works", async ({ page }) => {
     await mockApi(page);
     await page.goto("/explore?role=software");
-    await expect(
-      page
-        .getByRole("group", { name: "Role" })
-        .getByRole("button", { name: "Software engineering" }),
-    ).toHaveAttribute("aria-pressed", "true");
-    await page.getByLabel("State", { exact: true }).selectOption("WY");
+    await expect(page.getByLabel("Role", { exact: true })).toHaveValue("software");
+    await page.getByLabel("Where", { exact: true }).selectOption("WY");
+    await expect(page).toHaveURL(`${ORIGIN}/explore?state=WY`);
     await page.goBack();
-    await expect(
-      page
-        .getByRole("group", { name: "Role" })
-        .getByRole("button", { name: "Software engineering" }),
-    ).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByLabel("Role", { exact: true })).toHaveValue("software");
   });
 
   test("every chart has a data table", async ({ page }) => {
@@ -566,7 +599,7 @@ test.describe("static pages and chrome", () => {
 
   test("privacy and terms are final text", async ({ page }) => {
     await page.goto("/privacy");
-    await expect(page.getByText("Last updated 2026-12-15")).toBeVisible();
+    await expect(page.getByText("Last updated 2026-12-21")).toBeVisible();
     await expect(
       page.getByText("no accounts, no payments, no cookies, no tracking and no ads"),
     ).toBeVisible();
@@ -602,7 +635,15 @@ test.describe("static pages and chrome", () => {
 
   test("controls are at least 44px", async ({ page }) => {
     await mockApi(page);
-    for (const path of ["/company/acme-robotics", "/explore", "/leaderboards", "/"]) {
+    for (const path of [
+      "/company/acme-robotics",
+      "/explore",
+      "/leaderboards",
+      "/",
+      "/fit?skills=csharp",
+      "/pay",
+      "/nowhere",
+    ]) {
       await page.goto(path);
       await page.waitForLoadState("networkidle");
       const small = await page

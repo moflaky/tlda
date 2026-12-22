@@ -1,0 +1,8 @@
+# Dev-only: run with `wrangler dev --remote`. Never deploy this Worker.
+name = "tlda-dev-fetch-proxy"
+main = "index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+[dev]
+port = 8788

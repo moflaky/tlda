@@ -30,11 +30,23 @@ const TILE_ROLES: RoleFamily[] = [
   "marketing",
 ];
 
+/** The pay scale every role bar shares, fixed so bars never shift as later tiles load. */
+const SCALE = { lo: 5_000_000, hi: 30_000_000 };
+const onScale = (minor: number) =>
+  Math.min(100, Math.max(0, ((minor - SCALE.lo) / (SCALE.hi - SCALE.lo)) * 100));
+
 const QUICK = [
   { href: "/pay?role=software", label: "Software pay" },
   { href: "/explore?remote=true", label: "Remote jobs" },
   { href: "/leaderboards", label: "Longest open" },
   { href: "/leaderboards?list=most_reposted", label: "Most reposted" },
+];
+
+/** Skills a visitor can start from, one tap from the hero. */
+const START = [
+  { slug: "react", label: "React" },
+  { slug: "python", label: "Python" },
+  { slug: "sql", label: "SQL" },
 ];
 
 /** Median pay as a figure for a headline: to the nearest $1,000. */
@@ -46,7 +58,7 @@ export function Home() {
   const p = pulse.status === "ok" ? pulse.data : null;
   return (
     <>
-      <div className="hero">
+      <div className="hero burst">
         <div className="w">
           <div>
             <h1>Know the job before you apply.</h1>
@@ -64,6 +76,33 @@ export function Home() {
                 </>
               )}
             </p>
+            <div className="fit-lead">
+              <ul className="stickers tilted" aria-label="Start with a skill">
+                {START.map((s) => (
+                  <li key={s.slug}>
+                    <a href={`/fit?skills=${s.slug}`} className="sticker">
+                      {s.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <svg className="scribble" viewBox="860 160 54 68" aria-hidden="true">
+                <path d="M898 166C914 200 880 210 870 192C864 174 892 170 890 220M872 204L890 222L906 201" />
+              </svg>
+            </div>
+            <a href="/fit" className="fit-cta">
+              <span>
+                <strong>Find jobs for your stack</strong>
+                <small>
+                  Pick your skills. See who is asking for them, and what else they want.
+                </small>
+              </span>
+              <span className="go" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path d="M3 12h17M13 5l7 7-7 7" />
+                </svg>
+              </span>
+            </a>
             <CompanySearch variant="hero" />
             <ul className="quick" aria-label="Quick links">
               {QUICK.map((q) => (
@@ -80,7 +119,7 @@ export function Home() {
       <Section
         id="roles-h"
         title="Shop by role"
-        note="Open jobs and the middle posted pay for each."
+        note={`The tag is the middle posted pay per year. The bar is the middle half, on a ${fmtMoney(SCALE.lo)} to ${fmtMoney(SCALE.hi)} scale.`}
         action={<a href="/pay">All roles →</a>}
       >
         <div className="cats">
@@ -167,20 +206,54 @@ function Receipt({ state, pulse }: { state: string; pulse: Pulse | null }) {
   );
 }
 
-/** One role: how many jobs are open and the middle posted pay. Fetched when the tile nears the screen. */
+/**
+ * One role as a shop card: its pay on a price tag, the middle half of posted pay as a bar, and the
+ * open jobs. Fetched when the tile nears the screen; every line holds its height until then.
+ */
 function RoleTile({ role }: { role: RoleFamily }) {
   const ref = useRef<HTMLAnchorElement>(null);
   const seen = useInView(ref);
   const pay = useApi<Pay>(seen ? `/v1/pay?role=${role}` : null);
   const d = pay.status === "ok" ? pay.data : null;
+  const range =
+    d && d.salary_p25 !== null && d.salary_p75 !== null ? [d.salary_p25, d.salary_p75] : null;
   return (
     <a ref={ref} className="cat lift" href={`/pay?role=${role}`}>
       <b>{ROLE_LABELS[role]}</b>
-      <span className="n">{d ? fmtInt(d.open_count) : " "}</span>
-      <span className="p">
-        {d
-          ? `open${d.salary_p50 !== null ? ` · middle ${fmtMoney(roundK(d.salary_p50))}` : ""}`
-          : ""}
+      <span className="jobs">{d && plural(d.open_count, "open job")}</span>
+      <span className="price">
+        {d && d.salary_p50 !== null && (
+          <>
+            <span className="ptag">{fmtMoney(roundK(d.salary_p50))}</span>
+            <span className="cap">middle posted pay</span>
+          </>
+        )}
+        {d && d.salary_p50 === null && <span className="cap">Too few postings list pay</span>}
+        {pay.status === "error" && <span className="cap">The numbers did not load</span>}
+      </span>
+      <span className="span" aria-hidden="true">
+        {range && (
+          <i
+            style={{
+              left: `${onScale(range[0]!)}%`,
+              right: `${100 - onScale(range[1]!)}%`,
+            }}
+          />
+        )}
+      </span>
+      <span className="half">
+        {range && (
+          <>
+            <span className="k">Middle half </span>
+            {fmtMoney(roundK(range[0]!))}–{fmtMoney(roundK(range[1]!))}
+          </>
+        )}
+      </span>
+      <span className="see">
+        Check pay
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 12h17M13 5l7 7-7 7" />
+        </svg>
       </span>
     </a>
   );
@@ -237,7 +310,7 @@ function MoverCard({ m, sign }: { m: PulseMover; sign: "up" | "dn" }) {
   return (
     <a className="cc lift" href={`/company/${m.slug}`}>
       <div className="h">
-        <Monogram name={m.name} slug={m.slug} />
+        <Monogram name={m.name} />
         <div>
           <b>{m.name}</b>
           <span>last 30 days</span>

@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { PostingSummary } from "@tlda/shared";
 import { PostingCards } from "../src/components/PostingsTable";
-import { Chips, Monogram, initial, tileClass } from "../src/components/ui";
+import { FilterBar, FilterSelect, Monogram, initials } from "../src/components/ui";
 import { Layout } from "../src/Layout";
 
 const posting = (over: Partial<PostingSummary>): PostingSummary => ({
@@ -26,40 +26,51 @@ const posting = (over: Partial<PostingSummary>): PostingSummary => ({
 });
 
 describe("company monogram", () => {
-  it("takes the first letter or digit, upper case", () => {
-    expect(initial("toast")).toBe("T");
-    expect(initial("  1Password")).toBe("1");
-    expect(initial("Émile")).toBe("É");
-    expect(initial("---")).toBe("?");
+  it("takes one letter or digit from a one-word name, upper case", () => {
+    expect(initials("toast")).toBe("T");
+    expect(initials("  1Password")).toBe("1");
+    expect(initials("Émile")).toBe("É");
+    expect(initials("B-Stock")).toBe("B");
+    expect(initials("---")).toBe("?");
   });
-  it("gives the same company the same tile, always one of six", () => {
-    expect(tileClass("toast")).toBe(tileClass("toast"));
-    for (const k of ["a", "stripe", "acme-robotics", "x".repeat(50)])
-      expect(tileClass(k)).toMatch(/^tile-[1-6]$/);
+  it("takes two from a longer name and skips filler words", () => {
+    expect(initials("Pure Storage")).toBe("PS");
+    expect(initials("Cottingham & Butler")).toBe("CB");
+    expect(initials("The Trade Desk")).toBe("TD");
+    expect(initials("Bank of America")).toBe("BA");
+    expect(initials("Acme, Inc.")).toBe("A");
+    expect(initials("The And")).toBe("TA");
+  });
+  it("looks the same for every company, apart from the letters", () => {
+    const tile = (name: string) => renderToStaticMarkup(<Monogram name={name} size="sm" />);
+    expect(tile("Toast")).toBe(tile("Stripe").replace(">S<", ">T<"));
   });
   it("is hidden from screen readers", () => {
-    expect(renderToStaticMarkup(<Monogram name="Toast" slug="toast" />)).toContain(
-      'aria-hidden="true"',
-    );
+    expect(renderToStaticMarkup(<Monogram name="Toast" />)).toContain('aria-hidden="true"');
   });
 });
 
-describe("chips", () => {
-  it("marks exactly one button pressed and prints counts", () => {
+describe("filter bar", () => {
+  it("is a named form of labelled selects, with exactly one choice selected in each", () => {
     const out = renderToStaticMarkup(
-      <Chips
-        label="Team"
-        value="b"
-        onChange={() => {}}
-        items={[
-          { value: "a", label: "All" },
-          { value: "b", label: "Design", count: 1200 },
-        ]}
-      />,
+      <FilterBar label="Filters">
+        <FilterSelect
+          label="Team"
+          value="b"
+          onChange={() => {}}
+          items={[
+            { value: "a", label: "All" },
+            { value: "b", label: "Design (1,200)" },
+          ]}
+        />
+      </FilterBar>,
     );
-    expect(out).toContain('role="group" aria-label="Team"');
-    expect(out.match(/aria-pressed="true"/g)).toHaveLength(1);
-    expect(out).toContain("1,200");
+    expect(out).toContain('<form aria-label="Filters"');
+    const id = /<label for="([^"]+)">Team<\/label>/.exec(out)?.[1];
+    expect(id).toBeTruthy();
+    expect(out).toContain(`<select id="${id}"`);
+    expect(out.match(/selected=""/g)).toHaveLength(1);
+    expect(out).toMatch(/<option value="b" selected="">Design \(1,200\)<\/option>/);
   });
 });
 

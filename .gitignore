@@ -14,3 +14,7 @@ apps/api/scripts/.eval-spend.json
 apps/site/e2e/artifacts/
 docs/design/states/
 backups/
+
+# Labelled-posting text (SF-03): local only, never committed
+apps/api/scripts/.fit-labels/
+apps/api/scripts/.fit-backfill/

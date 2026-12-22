@@ -1,4 +1,4 @@
-Note (2026-12-17): this file describes the public site (`apps/site`), direction B "Storefront". The picked mockup is `docs/design/mockups/storefront/b.html` (home, a company page and the pay check, light and dark, desktop and phone); `combined-pages.html` supplied the shared role and place filter for Market, Pay and Companies. Screens 1–13 at the bottom describe the retired extension and are kept for history only.
+Note (2026-12-21): this file describes the public site (`apps/site`), direction B "Storefront", pushed towards the launch poster (`docs/images/linkedin-stack-fit.png`). The picked mockup is `docs/design/mockups/storefront/b.html` (home, a company page and the pay check, light and dark, desktop and phone); `combined-pages.html` supplied the shared role and place filter for Market, Pay and Companies. Screens 1–13 at the bottom describe the retired extension and are kept for history only.
 
 # tl;da — design spec
 
@@ -6,11 +6,12 @@ Tokens: `packages/ui/tokens.css` (light values on `:root`, dark values under `[d
 
 ## Principles
 
-1. **Shop for the facts.** The site reads like a storefront for the job market: big type, a coral field, tiles and cards you can tap, and prices (pay) shown as price tags. Behind it, every figure is a dated fact.
+1. **Shop for the facts.** The site reads like a storefront poster for the job market: big type, a coral sunburst, stickers and chunky buttons you want to press, and prices (pay) shown as price tags. Behind it, every figure is a dated fact.
 2. **Coral is the brand, color on data is a fact.** Coral (with dark `on-coral` ink) fills the hero, the logo, buttons and the price tag. Age, repost, pay and opened/closed colors carry facts and nothing else.
 3. **Facts, not verdicts.** Show dates and counts ("open 143 days", "reposted 4 times"). Never call a posting fake, real or ghost. Say "each board checked daily". A board "doesn't list pay" only when its postings were checked; otherwise it says "not checked yet" (`src/pay.ts`).
-4. **Company search is the main action.** A pill search in the coral hero, one tap away in the header on every other page, `/` focuses it.
-5. **Never color alone.** Every pill prints its number, every chart has a table, every bar has its value beside it.
+4. **Two ways in.** On the home page "Find jobs for your stack" comes first, with skill stickers and a drawn arrow leading into it, then company search. Company search is also in the header of every other page; `/` focuses it.
+5. **Loud frame, calm data.** Sunburst, stickers and solid edges belong to heads, buttons, filters and cards you can open. Charts, tables and prose keep hairline borders and no shadow.
+6. **Never color alone.** Every pill prints its number, every chart has a table, every bar has its value beside it.
 
 ## Tokens
 
@@ -20,16 +21,17 @@ Tokens: `packages/ui/tokens.css` (light values on `:root`, dark values under `[d
 | Text | `ink`, `ink-2` (secondary), `ink-3` (labels, axis text; 4.5:1 on paper) |
 | Lines | `rule` (hairlines, card borders; never carries information alone), `line` (input outlines, 3:1) |
 | Accent | `accent` (the coral dark enough for text: links, chart line), `accent-soft` (active row, chart fill) |
-| Brand field | `coral` (hero, logo, buttons, price tag), `on-coral` (text on coral, 4.5:1) |
+| Brand field | `coral` (hero, logo, buttons, price tag), `on-coral` (text on coral, 4.5:1), `ray` (the sunburst over coral) |
+| Solid edges | `edge` (border and hard shadow of cards, the filter bar and outlined buttons on paper; 3:1), `edge-coral` (under anything on the coral, and under coral buttons) |
+| Header | `glass` (see-through page color behind the header links; 4.5:1 for the links over anything that scrolls under) |
 | Dark ink band | `band`, `on-band`, `on-band-2` (the pay-check call-out, the footer; in dark mode a lifted panel) |
 | Slip | `slip`, `slip-ink`, `slip-2` (the home receipt and the hero search box; paper in both themes) |
-| Tiles | `tile-1` to `tile-6` (company monograms, dark `on-coral` letter; color from a hash of the slug) |
 | Age | `new` / `mid` / `old` / `long` with `-bg` washes |
 | Facts | `repost` (+ `-bg`), `pay` (+ `-bg`, `-line`; same green as `new`), `up` (opened, green), `down` (closed, rust) |
 | Type | `font-sans` Archivo variable (display: weight 850, width 118%, `--tl-display-*`; body: normal), `font-mono` Geist Mono (numbers, dates, table headings) |
 | Scale | `xs 12`, `sm 13`, `base 15`, `md 16` (body), `lg 18`, `xl 26`, `2xl 32`, `3xl 44`; fluid `display-sm` 26–38, `display-md` 30–48, `h1` 38–76, `hero` 44–104 |
 | Shape | radius `tag 7`, `control 12`, `tile 14`, `card 20`, `panel 24`, `band 28`, `chip 999`; 4px grid; `page` 1240px, `prose` 640px; `touch` 44px |
-| Elevation | `shadow-search` (hero box), `shadow-lift` (card hover), `shadow-menu`, `shadow-receipt` |
+| Elevation | hard edges with no blur: `drop-sm` 3px, `drop` 5px, `drop-lg` 9px. Soft: `shadow-search` (search boxes on coral), `shadow-menu`, `shadow-receipt` |
 | Focus | `focus` (3px paper gap, 5px ink ring; 3:1 on paper both themes), `focus-coral` (on-coral ring on the hero), `focus-band` (on bands and the footer) |
 
 Colors are `oklch()`. Fonts are self-hosted in `apps/site/src/fonts` (latin woff2, `font-display: swap`, no third-party origins): `archivo-latin-wdth.woff2` (one variable file, weight 400–900, width 100–125, subset to Latin, about 31 KB, preloaded) and Geist Mono 400/500 (about 10 KB each).
@@ -51,10 +53,11 @@ Same tokens, a second set of values, with the same meanings. `prefers-color-sche
 ## Layout
 
 - Page container `.w` (1240px), 16–32px fluid gutters.
-- Header: sticky, solid paper, hairline below. Coral pill logo, nav (Pay check, Market, Companies, Method; current page is an ink pill), compact search on the right (hidden on home, where the hero has it). On a phone the logo and search share a row and the nav scrolls on its own row.
-- Home: coral hero (display headline, sub, pill search with "Look up", quick chips) beside the printed receipt of market stats; then "Shop by role" tiles, "Adding roles" and "Slowing down" shelves, "Fresh today" shelf, "What the numbers say" cards and the dark band with the price tag.
-- Data pages (Market, Pay check, Companies, Method): a compact coral head with a display `h1`, then a shared filter bar (role chips, a place control), then sections with a display heading and one quiet line.
-- Company page: a sticky side panel (monogram, name, kv tiles, pay line, "Follow by feed", company site, freshness bar) beside the roles: team chips over posting cards, charts, then pay by team. One column on a phone, the panel first.
+- Header: one sticky row of glass (60px, 56px on a phone) that blurs the page behind it and fades out at its lower edge; solid paper when the visitor asks for less transparency. Coral heads run up underneath it (`--head-h`). Coral logo, nav (Find jobs, Pay check, Market, Companies, Method) and the compact search. The current page has a two-tone bar under it: coral over its darker edge. Up to 860px the search sits below the row and scrolls away.
+- Home: coral hero (display headline, sub, skill stickers and a drawn arrow into the "Find jobs for your stack" button, then company search and four plain links) beside the printed receipt; then "Shop by role" tiles, "Adding roles" and "Slowing down" shelves, "Fresh today", "What the numbers say" cards and the dark band with the price tag.
+- Every other page except the company page opens with a coral sunburst head (`PageHead`; `detail` for titles companies write). Where there are filters, the filter bar sits across its lower edge.
+- Find jobs (`/fit`): the skill search and the chosen skills are on the coral head, then the filter bar and one panel of job rows that open in place.
+- Company page: a sticky side panel with a coral top (monogram, name), kv tiles, pay line, "Follow by feed", company site and freshness bar, beside the roles: the filter bar over posting cards, charts, then pay by team. One column on a phone, the panel first.
 - Footer: dark band with the logo, one sentence and links (Method, Privacy, Terms, GitHub).
 
 ## Components (`apps/site/src/components`, `apps/site/src/charts`, classes in `src/styles.css`)
@@ -62,12 +65,16 @@ Same tokens, a second set of values, with the same meanings. `prefers-color-sche
 | Component | Spec |
 |---|---|
 | `CompanySearch` | ARIA 1.2 combobox with list popup. `hero` is the white pill box with a "Look up" button; `compact` is the 44px header pill with a `/` hint (`kbd`) and shortcut. Typeahead from `/v1/companies?q=`, 250ms debounce, up to 8 options; Down/Up wrap, Enter opens, Escape closes. Options at least 44px. |
-| `Monogram` / `.tile` | Rounded square with the company's first letter, six token colors picked by a hash of the slug. Decorative (`aria-hidden`); the name is always printed beside it. |
-| `Chips` | A named group of pill buttons with `aria-pressed` (filters, lists, Open/Closed). 44px. Scrolls sideways on a phone. |
-| `.card` / `.lift` | Rounded 20px card with a hairline border; interactive cards lift 3px on hover (transform only, fine pointers only). |
+| `Monogram` / `.tile` | The company's letter tile: a cream `slip` sticker with a solid edge, the same for every company and in both themes, at 36, 52 and 76px. One letter for a one-word name, two for a longer one ("Pure Storage" is PS). Decorative (`aria-hidden`); the name is always printed beside it. No logos: the boards do not give us any and a logo service would see our visitors. |
+| `FilterBar` / `FilterSelect` | The one filter pattern. A few labelled native selects joined into one block with a solid edge; each cell is a small label over the current choice, 60px tall, and the whole cell is the control. One row from 640px. On a phone short cells share a row and `wide` ones take their own. Sorting is a cell too. Two-way choices are options in the same bar, never pill rows. |
+| `.sticker` | A skill on the coral: white pill, 44px, solid edge, slightly tilted in a chosen list. Pressing moves it down by its own edge. In search matches a skill still to pick is dark with "+", a picked one white, pressed in, with a check. |
+| `.skill` | A skill on a job card: `mine` is a small coral sticker, the rest are outlined. Not a control. |
+| `.fit-cta`, `.scribble` | The home page button from the launch poster: tilted dark block, coral arrow disc, `drop-lg` edge, and the hand-drawn arrow above it. |
+| `FitResultCard` / `.fit-row` | One row per posting: monogram, title, company and place; a skill meter (solid = yours, outlined = missing) with the same in words; pay and age; chevron. The row is a button that opens in place to show "Yours", "Also asks for", "Also listed", "Nice to have", "Good to know" and the links. |
+| `.card` / `.lift` | `.card` holds charts, tables and lists: 20px radius, hairline, no shadow. Cards you can open (`.cat`, `.cc`, `.pc`), claims, steps and the company panel have a 2px border and a solid edge; `.lift` rises 2px on hover and presses down when tapped. |
 | `.pc` posting card | Title is the link (its `::after` covers the card), meta line, age pill, pay tag, repost tag. |
 | Receipt (`Home`) | Paper slip with mono rows, dashed rules, a torn bottom edge and a barcode. Prints in with a slide and fade; no animation under reduced motion. |
-| Role tile (`.cat`) | Role name, open jobs and middle pay, fetched from `/v1/pay?role=` when the tile nears the screen. |
+| Role tile (`.cat`) | Role name, open jobs, the middle posted pay on a price tag, a bar for the middle half of posted pay (one fixed scale, $50K to $300K, shared by every tile) with its range in text, and "Check pay" with an arrow. Fetched from `/v1/pay?role=` when the tile nears the screen; each line holds its height until then. Two columns on a phone, one under 350px. |
 | `AgePill` / `.age` | Mono pill, dot plus number, colored by bucket. |
 | `.tag` | Mono 12px chip: `re` (reposted), `pay`, `nopay`. |
 | `Bar` / `.bar` | 8px rounded track, fill tone by age bucket, `pay`, `up`, `down` or `acc`; `aria-hidden`, number beside it. |
@@ -77,17 +84,16 @@ Same tokens, a second set of values, with the same meanings. `prefers-color-sche
 | `PayRange` | The static range bar used on Market. |
 | `.hb` rows | Label, bar and value rows for pay by team and for pay by state. Bars are decorative; values are printed. |
 | `Facts` / `Fact` | Key facts as small tiles: a big mono number over a small label. |
-| `SelectField` | Labelled native `select` in a pill, 44px. |
-| `Section`, `PageHead` | Display-heading sections; the coral head for data pages and a plain head for detail pages. |
+| `Section`, `PageHead` | Display-heading sections; the coral sunburst head. |
 | Tables (`.tbl`) | Hairline rows, mono headings in `ink-3`, 44px rows. Ranked lists put a monogram beside each name. |
 | `LineChart` / `BarChart` | Coral-dark line with soft fill and a "now" label; opened/closed as paired green and rust bars with a legend that prints totals. Inside a card. |
 | `DataTable` | The table fallback for every chart and bar list, behind "Show data". |
 | `Empty`, `ErrorState`, `Loading` | Dashed panel with a title and one sentence; `role="alert"` panel with "Try again"; fixed-height placeholders with a pulse only when motion is allowed. |
-| `.btn` | Coral pill with `on-coral` text, 50px; `.outline` is an ink outline. |
+| `.btn` | Coral pill with `on-coral` text, 50px, solid edge, presses down; `.hollow` is outlined. On a coral head it is dark, and `.hollow` is white. |
 
 ## Motion
 
-Charts draw their line in 700ms, bars grow in 600ms, the receipt prints in over about a second, and cards lift on hover, only under `prefers-reduced-motion: no-preference` and only with transform and opacity. Nothing else moves.
+Charts draw their line in 700ms, bars grow in 600ms, the receipt prints in over about a second, cards lift on hover, and stickers and buttons press down in 90ms, only under `prefers-reduced-motion: no-preference`. Movement uses transform, translate and opacity, plus the solid edge shrinking as a control is pressed. Nothing else moves.
 
 ## Accessibility
 
