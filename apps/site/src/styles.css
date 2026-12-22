@@ -2333,7 +2333,7 @@
     margin-top: 20px;
     gap: 18px 14px;
   }
-  @media (min-width: 1080px) {
+  @media (min-width: 960px) {
     .fit-list {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
