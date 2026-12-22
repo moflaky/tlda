@@ -241,6 +241,30 @@ describe("buildFitIndex", () => {
     await t.dispose();
   });
 
+  // A repeated scan per part once used up the daily D1 row reads (LIMITS.md, "Rows-read outage").
+  it("scans postings at most once per statement", async () => {
+    const t = createTestDb();
+    await seed(t.db, FIXTURE);
+    const statements = new Set<string>();
+    const db = {
+      prepare: (sql: string) => {
+        statements.add(sql);
+        return t.db.prepare(sql);
+      },
+      batch: (l: D1PreparedStatement[]) => t.db.batch(l),
+    } as unknown as D1Database;
+    await buildFitIndex({ ...testEnv(t.db), DB: db });
+    let scanned = 0;
+    for (const sql of statements) {
+      const plan = await t.db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all<{ detail: string }>();
+      const scans = plan.results.filter((r) => /^(SCAN|SEARCH) p\b/.test(r.detail)).length;
+      expect(scans, sql.slice(0, 80)).toBeLessThanOrEqual(1);
+      scanned += scans;
+    }
+    expect(scanned).toBeGreaterThanOrEqual(4); // the plan format still matches the pattern
+    await t.dispose();
+  });
+
   it("removes parts that no longer exist", async () => {
     const t = createTestDb();
     await seed(t.db, FIXTURE);
