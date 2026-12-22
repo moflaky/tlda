@@ -18,8 +18,8 @@ export default function Posting({ id }: { id: string }) {
       state={detail}
       loading={
         <>
-          <PageHead title="Posting" />
-          <div className="w">
+          <PageHead detail title="Posting" />
+          <div className="w pt-8">
             <Loading className="h-[calc(var(--tl-space-8)*16)]" label="Loading posting" />
           </div>
         </>
@@ -178,6 +178,7 @@ function PostingView({ d }: { d: PostingDetail }) {
   return (
     <>
       <PageHead
+        detail
         crumb={
           <>
             <a href="/">Companies</a> / <a href={`/company/${p.company_slug}`}>{p.company_name}</a>
@@ -213,7 +214,7 @@ function PostingView({ d }: { d: PostingDetail }) {
             </a>
           )}
         </div>
-        {payNote && <p className="text-sm text-ink-2 mt-3">{payNote}</p>}
+        {payNote && <p className="fine">{payNote}</p>}
       </PageHead>
 
       <Section id="timeline-h" title="History" note="What we've seen on the board.">

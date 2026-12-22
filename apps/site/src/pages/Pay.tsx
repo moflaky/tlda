@@ -3,14 +3,14 @@ import type { Pay as PayData } from "@tlda/shared";
 import { useApi } from "../api";
 import {
   Async,
-  Chips,
   Empty,
   Fact,
   Facts,
+  FilterBar,
+  FilterSelect,
   Loading,
   PageHead,
   Section,
-  SelectField,
 } from "../components/ui";
 import { fmtDate, fmtInt, fmtMoney, fmtPct, plural } from "../format";
 import { navigate, useLocation, useTitle } from "../nav";
@@ -67,11 +67,10 @@ export default function Pay() {
   return (
     <>
       <PageHead
-        coral
         title="Pay check"
         sub="What open postings list for pay, per year, and where your offer lands. Only postings that list a range count."
       />
-      <div className="w pt-6">
+      <div className="w">
         <Pickers filter={filter} options={options.current} go={go} />
       </div>
       <div className="sec">
@@ -81,6 +80,13 @@ export default function Pay() {
               id="pay-result-h"
               wrap={false}
               title={payScope(filter)}
+              action={
+                (filter.role || filter.state) && (
+                  <a href="/pay">
+                    Clear<span className="sr-only"> the role and state</span>
+                  </a>
+                )
+              }
               note={
                 ok && hasRange
                   ? `From ${plural(ok.salary_n, "posted range")}.${ok.pct_with_salary === null ? "" : ` ${fmtPct(ok.pct_with_salary)} of postings checked list pay.`}`
@@ -111,54 +117,34 @@ function Pickers({
   options: PayData["options"] | null;
   go: (f: PayFilter) => void;
 }) {
-  const id = useId();
   // Only combinations the API has rows for; keep the current pick visible either way.
   const roles = new Set(options?.roles ?? []);
   if (filter.role) roles.add(filter.role);
   const states = new Set(options?.states ?? []);
   if (filter.state) states.add(filter.state);
   return (
-    <form onSubmit={(e) => e.preventDefault()} aria-label="Pay filters" className="filters">
-      <div className="row">
-        <span className="lab" aria-hidden="true">
-          Role
-        </span>
-        <Chips
-          label="Role"
-          wrap
-          value={filter.role}
-          onChange={(role) => go({ ...filter, role })}
-          items={[
-            { value: "", label: "All roles" },
-            ...[...roles].sort().map((r) => ({ value: r, label: roleLabel(r) })),
-          ]}
-        />
-      </div>
-      <div className="row">
-        <span className="lab" aria-hidden="true">
-          Where
-        </span>
-        <SelectField
-          id={`${id}-state`}
-          label="State"
-          value={filter.state}
-          bare
-          onChange={(state) => go({ ...filter, state })}
-        >
-          <option value="">All states</option>
-          {[...states].sort().map((s) => (
-            <option key={s} value={s}>
-              {US_STATES[s] ?? s}
-            </option>
-          ))}
-        </SelectField>
-        {(filter.role || filter.state) && (
-          <a className="more" href="/pay">
-            Clear
-          </a>
-        )}
-      </div>
-    </form>
+    <FilterBar label="Pay filters">
+      <FilterSelect
+        label="Role"
+        wide
+        value={filter.role}
+        onChange={(role) => go({ ...filter, role })}
+        items={[
+          { value: "", label: "All roles" },
+          ...[...roles].sort().map((r) => ({ value: r, label: roleLabel(r) })),
+        ]}
+      />
+      <FilterSelect
+        label="State"
+        wide
+        value={filter.state}
+        onChange={(state) => go({ ...filter, state })}
+        items={[
+          { value: "", label: "All states" },
+          ...[...states].sort().map((s) => ({ value: s, label: US_STATES[s] ?? s })),
+        ]}
+      />
+    </FilterBar>
   );
 }
 

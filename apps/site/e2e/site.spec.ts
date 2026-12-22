@@ -15,6 +15,8 @@ const PAGES: {
   { path: "/company/fresh-co", wait: "Not enough data yet" },
   { path: "/posting/1001", wait: "History" },
   { path: "/posting/1002", wait: "Already open when tracking began" },
+  { path: "/fit", wait: "No skills yet" },
+  { path: "/fit?skills=csharp,azure&min=2", wait: "2 open postings" },
   { path: "/explore", wait: "Median time open" },
   { path: "/explore?state=WY", wait: "Fewer than 5 postings with pay listed" },
   { path: "/leaderboards", wait: "Other lists" },
@@ -260,11 +262,12 @@ test.describe("company", () => {
     await expect(rows.filter({ hasText: "not checked yet" })).toHaveCount(1);
     await expect(page.getByText("Showing 50 postings.")).toBeVisible();
 
-    // Team chips filter the roles loaded so far.
-    const teams = page.getByRole("group", { name: "Team" });
-    await teams.getByRole("button", { name: /Design/ }).click();
+    // The team filter covers the roles loaded so far, and prints how many each team has.
+    const team = page.getByLabel("Team");
+    await expect(team.locator("option:checked")).toHaveText("All teams (50)");
+    await team.selectOption({ label: "Design (5)" });
     await expect(rows).toHaveCount(5);
-    await teams.getByRole("button", { name: /All teams/ }).click();
+    await team.selectOption("all");
     await expect(rows).toHaveCount(50);
 
     await page.getByRole("button", { name: "Show more" }).click();
@@ -295,11 +298,11 @@ test.describe("company", () => {
     await expect(rows).toHaveCount(62);
 
     // Show closed swaps the list.
-    await page.getByRole("button", { name: "Closed", exact: true }).click();
+    await page.getByLabel("Postings", { exact: true }).selectOption("closed");
     const closed = page.getByRole("list", { name: "Closed roles at Acme Robotics" });
     await expect(closed.getByRole("listitem")).toHaveCount(3);
     await expect(closed).toContainText("Dec 5, 2026");
-    await page.getByRole("button", { name: "Open", exact: true }).click();
+    await page.getByLabel("Postings", { exact: true }).selectOption("open");
     await expect(rows).toHaveCount(62);
 
     // Chart with table fallback.
@@ -488,44 +491,37 @@ test.describe("explore", () => {
     ).toBeVisible();
     await expect(page.getByRole("figure")).toHaveCount(3);
 
-    await page
-      .getByRole("group", { name: "Role" })
-      .getByRole("button", { name: "Software engineering" })
-      .click();
+    const role = page.getByLabel("Role", { exact: true });
+    const where = page.getByLabel("Where", { exact: true });
+    await role.selectOption({ label: "Software engineering" });
     await expect(page).toHaveURL(`${ORIGIN}/explore?role=software`);
     await expect(page.getByRole("heading", { name: "Software engineering" })).toBeVisible();
     expect(log).toContain("/v1/explore?role=software");
 
     // One filter at a time: picking a state clears the role.
-    await page.getByLabel("State", { exact: true }).selectOption("WY");
+    await where.selectOption({ label: "Wyoming" });
     await expect(page).toHaveURL(`${ORIGIN}/explore?state=WY`);
+    await expect(role).toHaveValue("");
     await expect(page.getByRole("heading", { name: "Roles in Wyoming" })).toBeVisible();
     await expect(
       page.getByText("Fewer than 5 postings with pay listed, so no range is shown."),
     ).toBeVisible();
 
-    await page.getByRole("button", { name: "Remote" }).click();
+    await where.selectOption({ label: "Remote" });
     await expect(page).toHaveURL(`${ORIGIN}/explore?remote=true`);
     await expect(page.getByRole("heading", { name: "Remote roles" })).toBeVisible();
-    await page.getByRole("button", { name: "Anywhere" }).click();
+    await where.selectOption({ label: "Anywhere" });
     await expect(page).toHaveURL(`${ORIGIN}/explore`);
   });
 
   test("opens straight from a shared address and the back button works", async ({ page }) => {
     await mockApi(page);
     await page.goto("/explore?role=software");
-    await expect(
-      page
-        .getByRole("group", { name: "Role" })
-        .getByRole("button", { name: "Software engineering" }),
-    ).toHaveAttribute("aria-pressed", "true");
-    await page.getByLabel("State", { exact: true }).selectOption("WY");
+    await expect(page.getByLabel("Role", { exact: true })).toHaveValue("software");
+    await page.getByLabel("Where", { exact: true }).selectOption("WY");
+    await expect(page).toHaveURL(`${ORIGIN}/explore?state=WY`);
     await page.goBack();
-    await expect(
-      page
-        .getByRole("group", { name: "Role" })
-        .getByRole("button", { name: "Software engineering" }),
-    ).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByLabel("Role", { exact: true })).toHaveValue("software");
   });
 
   test("every chart has a data table", async ({ page }) => {
@@ -608,6 +604,8 @@ test.describe("static pages and chrome", () => {
       "/leaderboards",
       "/",
       "/fit?skills=csharp",
+      "/pay",
+      "/nowhere",
     ]) {
       await page.goto(path);
       await page.waitForLoadState("networkidle");

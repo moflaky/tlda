@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { PostingSummary } from "@tlda/shared";
 import { PostingCards } from "../src/components/PostingsTable";
-import { Chips, Monogram, initial, tileClass } from "../src/components/ui";
+import { FilterBar, FilterSelect, Monogram, initial, tileClass } from "../src/components/ui";
 import { Layout } from "../src/Layout";
 
 const posting = (over: Partial<PostingSummary>): PostingSummary => ({
@@ -44,22 +44,27 @@ describe("company monogram", () => {
   });
 });
 
-describe("chips", () => {
-  it("marks exactly one button pressed and prints counts", () => {
+describe("filter bar", () => {
+  it("is a named form of labelled selects, with exactly one choice selected in each", () => {
     const out = renderToStaticMarkup(
-      <Chips
-        label="Team"
-        value="b"
-        onChange={() => {}}
-        items={[
-          { value: "a", label: "All" },
-          { value: "b", label: "Design", count: 1200 },
-        ]}
-      />,
+      <FilterBar label="Filters">
+        <FilterSelect
+          label="Team"
+          value="b"
+          onChange={() => {}}
+          items={[
+            { value: "a", label: "All" },
+            { value: "b", label: "Design (1,200)" },
+          ]}
+        />
+      </FilterBar>,
     );
-    expect(out).toContain('role="group" aria-label="Team"');
-    expect(out.match(/aria-pressed="true"/g)).toHaveLength(1);
-    expect(out).toContain("1,200");
+    expect(out).toContain('<form aria-label="Filters"');
+    const id = /<label for="([^"]+)">Team<\/label>/.exec(out)?.[1];
+    expect(id).toBeTruthy();
+    expect(out).toContain(`<select id="${id}"`);
+    expect(out.match(/selected=""/g)).toHaveLength(1);
+    expect(out).toMatch(/<option value="b" selected="">Design \(1,200\)<\/option>/);
   });
 });
 

@@ -7,7 +7,6 @@ export default function About() {
   return (
     <>
       <PageHead
-        coral
         title="How this works"
         sub="What we collect, how we count, and what the colors mean."
       />

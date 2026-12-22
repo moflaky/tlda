@@ -7,7 +7,7 @@ export default function Privacy() {
   return (
     <>
       <PageHead title="Privacy policy" sub="Last updated 2026-12-21" />
-      <div className="w pb-8">
+      <div className="w pt-8 pb-8">
         <div className="legal">
           <section>
             <div className="prose">

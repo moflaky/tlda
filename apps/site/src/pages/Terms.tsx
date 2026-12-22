@@ -7,7 +7,7 @@ export default function Terms() {
   return (
     <>
       <PageHead title="Terms of use" sub="Last updated 2026-12-15" />
-      <div className="w pb-8">
+      <div className="w pt-8 pb-8">
         <div className="legal">
           <section aria-labelledby="terms-service">
             <h2 id="terms-service">The service</h2>

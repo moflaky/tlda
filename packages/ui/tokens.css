@@ -30,6 +30,8 @@
   /* Solid edges: the thick "side" under stickers, buttons and cards, drawn as a hard shadow with no blur */
   --tl-edge: oklch(30% 0.045 38);         /* cards, the filter bar and outlined buttons on paper */
   --tl-edge-coral: oklch(43% 0.09 36);    /* anything that sits on the coral, and coral buttons */
+  /* The see-through header. Dense enough that its links keep 4.5:1 over anything scrolling under it. */
+  --tl-glass: oklch(98.6% 0.005 60 / 0.66);
   /* Dark ink band: pay check call-out and the footer */
   --tl-band: oklch(21% 0.02 40);
   --tl-on-band: oklch(98.6% 0.005 60);
@@ -112,6 +114,7 @@
   --tl-coral: oklch(66% 0.16 38);
   --tl-on-coral: oklch(20% 0.03 35);
   --tl-ray: oklch(99% 0.004 80 / 0.1);
+  --tl-glass: oklch(16.5% 0.012 40 / 0.66);
   --tl-edge: oklch(52% 0.11 38);
   --tl-edge-coral: oklch(38% 0.08 36);
   --tl-band: oklch(27% 0.02 40);
@@ -150,6 +153,7 @@
     --tl-coral: oklch(66% 0.16 38);
     --tl-on-coral: oklch(20% 0.03 35);
     --tl-ray: oklch(99% 0.004 80 / 0.1);
+    --tl-glass: oklch(16.5% 0.012 40 / 0.66);
     --tl-edge: oklch(52% 0.11 38);
     --tl-edge-coral: oklch(38% 0.08 36);
     --tl-band: oklch(27% 0.02 40);

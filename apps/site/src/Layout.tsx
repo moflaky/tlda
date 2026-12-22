@@ -27,20 +27,22 @@ export function Layout({ children, pathname = "/" }: { children: ReactNode; path
       </a>
       <header className="top">
         <div className="w">
-          <a href="/" className="logo" aria-label="tl;da home">
-            tl;da
-          </a>
-          <nav aria-label="Main" className="nav">
-            <ul>
-              {NAV.map((n) => (
-                <li key={n.href}>
-                  <a href={n.href} aria-current={pathname === n.href ? "page" : undefined}>
-                    {n.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          <div className="toprow">
+            <a href="/" className="logo" aria-label="tl;da home">
+              tl;da
+            </a>
+            <nav aria-label="Main" className="nav">
+              <ul>
+                {NAV.map((n) => (
+                  <li key={n.href}>
+                    <a href={n.href} aria-current={pathname === n.href ? "page" : undefined}>
+                      {n.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </div>
           {!home && (
             <div className="search-slot">
               <CompanySearch variant="compact" />

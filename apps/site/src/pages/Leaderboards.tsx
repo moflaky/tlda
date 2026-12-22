@@ -1,7 +1,15 @@
 import type { Leaderboards as LeaderboardsData, Pulse } from "@tlda/shared";
 import { useApi } from "../api";
 import { Ranked } from "../components/Ranked";
-import { Async, Chips, Empty, Loading, PageHead, Section } from "../components/ui";
+import {
+  Async,
+  Empty,
+  FilterBar,
+  FilterSelect,
+  Loading,
+  PageHead,
+  Section,
+} from "../components/ui";
 import { fmtDate, fmtDays } from "../format";
 import {
   LB_KEYS,
@@ -24,7 +32,6 @@ export default function Leaderboards() {
   return (
     <>
       <PageHead
-        coral
         title="Companies"
         sub={
           asOf
@@ -32,16 +39,18 @@ export default function Leaderboards() {
             : "Ranked five ways. Updated daily."
         }
       />
-      <div className="w pt-6 pb-8">
-        <Chips
-          label="Choose a list"
-          wrap
-          value={current}
-          onChange={(k) =>
-            navigate(k === LB_TAB_ORDER[0] ? "/leaderboards" : `/leaderboards?list=${k}`)
-          }
-          items={LB_TAB_ORDER.map((k) => ({ value: k, label: LB_TITLES[k] }))}
-        />
+      <div className="w pb-8">
+        <FilterBar label="Lists">
+          <FilterSelect
+            label="Choose a list"
+            wide
+            value={current}
+            onChange={(k) =>
+              navigate(k === LB_TAB_ORDER[0] ? "/leaderboards" : `/leaderboards?list=${k}`)
+            }
+            items={LB_TAB_ORDER.map((k) => ({ value: k, label: LB_TITLES[k] }))}
+          />
+        </FilterBar>
       </div>
       <Async
         state={data}

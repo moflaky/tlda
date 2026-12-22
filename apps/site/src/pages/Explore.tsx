@@ -1,4 +1,3 @@
-import { useId } from "react";
 import type { Explore as ExploreData } from "@tlda/shared";
 import { useApi, type ApiState } from "../api";
 import { BarChart } from "../charts/BarChart";
@@ -8,14 +7,14 @@ import { LineChart } from "../charts/LineChart";
 import { PayRange } from "../components/PayRange";
 import {
   Async,
-  Chips,
   Empty,
   Fact,
   Facts,
+  FilterBar,
+  FilterSelect,
   Loading,
   PageHead,
   Section,
-  SelectField,
 } from "../components/ui";
 import { fmtDate, fmtDays, fmtInt, fmtMoney, plural } from "../format";
 import { navigate, useLocation, useTitle } from "../nav";
@@ -63,11 +62,10 @@ export default function Explore() {
   return (
     <>
       <PageHead
-        coral
         title="Market"
         sub="All companies together. Pick one slice at a time: a role, a state, or remote."
       />
-      <div className="w pt-6">
+      <div className="w">
         <Filters filter={filter} go={go} />
       </div>
       <Section id="result-h" title={filterLabel(filter)} note={asOfNote(data)}>
@@ -94,57 +92,34 @@ const ROLE_ITEMS = [
   ...ROLE_KEYS.map((r) => ({ value: r as string, label: ROLE_LABELS[r] })),
 ];
 
+const WHERE_ITEMS = [
+  { value: "", label: "Anywhere" },
+  { value: "remote", label: "Remote" },
+  ...Object.entries(US_STATES).map(([value, label]) => ({ value, label })),
+];
+
 /**
  * One filter at a time, like the API: picking a role clears the state or remote choice, and the other
- * way round. The role chips and the where chips read from the address, so a shared link opens as sent.
+ * way round. Both dropdowns read from the address, so a shared link opens as sent.
  */
 function Filters({ filter, go }: { filter: Filter; go: (f: Filter) => void }) {
-  const id = useId();
-  const where = filter.remote ? "remote" : filter.state ? "state" : "any";
   return (
-    <form onSubmit={(e) => e.preventDefault()} className="filters" aria-label="Filters">
-      <div className="row">
-        <span className="lab" aria-hidden="true">
-          Role
-        </span>
-        <Chips
-          label="Role"
-          wrap
-          value={filter.role}
-          items={ROLE_ITEMS}
-          onChange={(role) => go({ role, state: "", remote: false })}
-        />
-      </div>
-      <div className="row">
-        <span className="lab" aria-hidden="true">
-          Where
-        </span>
-        <Chips
-          label="Where"
-          value={where}
-          items={[
-            { value: "any", label: "Anywhere" },
-            { value: "remote", label: "Remote" },
-          ]}
-          onChange={(w) => go({ role: "", state: "", remote: w === "remote" })}
-        />
-        <SelectField
-          id={`${id}-state`}
-          label="State"
-          value={filter.state}
-          minWidth="200px"
-          bare
-          onChange={(state) => go({ role: "", state, remote: false })}
-        >
-          <option value="">Choose a state</option>
-          {Object.entries(US_STATES).map(([code, name]) => (
-            <option key={code} value={code}>
-              {name}
-            </option>
-          ))}
-        </SelectField>
-      </div>
-    </form>
+    <FilterBar label="Filters">
+      <FilterSelect
+        label="Role"
+        wide
+        value={filter.role}
+        items={ROLE_ITEMS}
+        onChange={(role) => go({ role, state: "", remote: false })}
+      />
+      <FilterSelect
+        label="Where"
+        wide
+        value={filter.remote ? "remote" : filter.state}
+        items={WHERE_ITEMS}
+        onChange={(w) => go({ role: "", state: w === "remote" ? "" : w, remote: w === "remote" })}
+      />
+    </FilterBar>
   );
 }
 

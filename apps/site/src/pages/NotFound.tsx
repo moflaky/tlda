@@ -4,21 +4,21 @@ import { SUGGEST_COMPANY } from "../links";
 export function NotFoundView({ what = "page" }: { what?: string }) {
   useTitle("Not found · tl;da");
   return (
-    <div className="w">
-      <div className="max-w-[640px] pt-16 pb-28 max-md:pt-10 max-md:pb-20">
+    <div className="hero-sm">
+      <div className="w">
         <p className="disp big404" aria-hidden="true">
           404
         </p>
-        <h1 className="mt-4" style={{ fontSize: "var(--tl-text-display-md)" }}>
+        <h1 className="mt-6 max-w-[16ch]" style={{ fontSize: "var(--tl-text-display-md)" }}>
           {what === "company"
             ? "We don't track that company, or the link is wrong."
             : `We can't find that ${what}, or the link is wrong.`}
         </h1>
-        <p className="mt-3 text-ink-2">
+        <p>
           Try the search above. If it's a company on Greenhouse, Lever or Ashby, you can ask us to
           add it.
         </p>
-        <div className="mt-6 flex gap-3 flex-wrap">
+        <div className="mt-8 flex gap-3 flex-wrap">
           <a href="/" className="btn">
             Home
           </a>

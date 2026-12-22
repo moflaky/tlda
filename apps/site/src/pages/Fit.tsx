@@ -49,10 +49,8 @@ export default function Fit() {
     });
 
   return (
-    <div className="poster">
+    <>
       <PageHead
-        coral
-        burst
         title="Find jobs for your stack"
         sub="Pick your skills. See which open postings ask for them, and what else they ask for."
       >
@@ -114,7 +112,7 @@ export default function Fit() {
           )}
         </div>
       </div>
-    </div>
+    </>
   );
 }
 

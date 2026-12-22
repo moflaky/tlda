@@ -52,7 +52,7 @@ export function Home() {
   const pulse = useApi<Pulse>("/v1/pulse");
   const p = pulse.status === "ok" ? pulse.data : null;
   return (
-    <div className="poster">
+    <>
       <div className="hero burst">
         <div className="w">
           <div>
@@ -134,7 +134,7 @@ export function Home() {
       >
         {(d) => <PulseSections pulse={d} />}
       </Async>
-    </div>
+    </>
   );
 }
 

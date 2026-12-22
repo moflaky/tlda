@@ -40,37 +40,6 @@ export function Monogram({
   );
 }
 
-/** A row of pill buttons, one pressed. For filters; the group has a name for screen readers. */
-export function Chips<T extends string>({
-  label,
-  value,
-  onChange,
-  items,
-  wrap = false,
-}: {
-  label: string;
-  value: T;
-  onChange: (value: T) => void;
-  items: ReadonlyArray<{ value: T; label: ReactNode; count?: number }>;
-  wrap?: boolean;
-}) {
-  return (
-    <div className={wrap ? "chips wrap" : "chips"} role="group" aria-label={label}>
-      {items.map((i) => (
-        <button
-          key={i.value}
-          type="button"
-          aria-pressed={i.value === value}
-          onClick={() => onChange(i.value)}
-        >
-          {i.label}
-          {i.count !== undefined && <span className="c">{fmtInt(i.count)}</span>}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 export function Skeleton({ className = "" }: { className?: string }) {
   return <div aria-hidden="true" className={`skeleton-box skeleton ${className}`} />;
 }
@@ -142,40 +111,30 @@ export function Async<T>({
 }
 
 /**
- * A page head: optional crumb, the one h1, and a plain sub line. `coral` is the brand field used by the
- * data pages; the default is a plain head for detail pages.
+ * A page head: the coral field with its sunburst, an optional crumb, the one h1, and a plain sub line.
+ * `detail` sets the title smaller, for titles a company wrote.
  */
 export function PageHead({
   crumb,
   title,
   sub,
   children,
-  coral = false,
-  burst = false,
+  detail = false,
 }: {
   crumb?: ReactNode;
   title: ReactNode;
   sub?: ReactNode;
   children?: ReactNode;
-  coral?: boolean;
-  /** Draw the sunburst behind a coral head. */
-  burst?: boolean;
+  detail?: boolean;
 }) {
-  const body = (
-    <>
-      {crumb && <p className="crumb">{crumb}</p>}
-      <h1>{title}</h1>
-      {sub && (coral ? <p>{sub}</p> : <p className="sub">{sub}</p>)}
-      {children}
-    </>
-  );
-  return coral ? (
-    <div className={burst ? "hero-sm burst" : "hero-sm"}>
-      <div className="w">{body}</div>
-    </div>
-  ) : (
-    <div className="w">
-      <div className="head">{body}</div>
+  return (
+    <div className={detail ? "hero-sm detail" : "hero-sm"}>
+      <div className="w">
+        {crumb && <p className="crumb">{crumb}</p>}
+        <h1>{title}</h1>
+        {sub && <p>{sub}</p>}
+        {children}
+      </div>
     </div>
   );
 }
@@ -394,39 +353,6 @@ export function FilterSelect<T extends string>({
           </option>
         ))}
       </select>
-    </div>
-  );
-}
-
-/** A labelled native select in the `.select` look. */
-export function SelectField({
-  id,
-  label,
-  value,
-  onChange,
-  children,
-  minWidth,
-  bare = false,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  children: ReactNode;
-  minWidth?: string;
-  /** Keep the label for screen readers only, when the controls beside it already say it. */
-  bare?: boolean;
-}) {
-  return (
-    <div className={bare ? "field bare" : "field"}>
-      <label htmlFor={id} className={bare ? "sr-only" : undefined}>
-        {label}
-      </label>
-      <span className="select" style={minWidth ? { minWidth } : undefined}>
-        <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
-          {children}
-        </select>
-      </span>
     </div>
   );
 }

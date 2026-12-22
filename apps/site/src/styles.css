@@ -28,6 +28,7 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 76px;
   }
   @media (prefers-reduced-motion: reduce) {
     html {
@@ -137,19 +138,65 @@
     line-height: 0.98;
   }
 
-  /* header */
+  /* Header: one row of see-through glass that fades out at its lower edge. The coral heads run up
+     underneath it (--head-h), so it is tinted by the page even before anything scrolls. */
+  main {
+    --head-h: 60px;
+  }
+  .hero,
+  .hero-sm {
+    margin-top: calc(-1 * var(--head-h));
+    padding-top: var(--head-h);
+  }
   .top {
     position: sticky;
     top: 0;
     z-index: 20;
-    background: var(--tl-paper);
-    border-bottom: 1px solid var(--tl-rule);
   }
   .top .w {
     display: flex;
     align-items: center;
-    gap: 10px;
-    min-height: 66px;
+    gap: 16px;
+    height: 60px;
+  }
+  .top .toprow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  :is(.top, .toprow)::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 -12px;
+    background: var(--tl-glass);
+    -webkit-backdrop-filter: blur(16px) saturate(1.7);
+    backdrop-filter: blur(16px) saturate(1.7);
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 18px), transparent);
+    mask-image: linear-gradient(#000 calc(100% - 18px), transparent);
+    pointer-events: none;
+  }
+  /* Wide screens draw it on the whole header, phones on the row that sticks. */
+  @media (min-width: 861px) {
+    .top .toprow::before {
+      content: none;
+    }
+  }
+  @media (max-width: 860px) {
+    .top::before {
+      content: none;
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    :is(.top, .toprow)::before {
+      background: var(--tl-paper);
+    }
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :is(.top, .toprow)::before {
+      background: var(--tl-paper);
+    }
   }
   .logo {
     display: inline-flex;
@@ -173,57 +220,103 @@
     gap: 2px;
   }
   .nav a {
+    position: relative;
     display: inline-flex;
     align-items: center;
     min-height: var(--tl-touch);
-    padding: 0 14px;
-    border-radius: var(--tl-radius-chip);
+    --nav-pad: 12px;
+    padding: 0 var(--nav-pad);
+    border-radius: var(--tl-radius-control);
     text-decoration: none;
     font-weight: 600;
     white-space: nowrap;
   }
-  .nav a:hover {
-    background: var(--tl-paper-2);
+  /* The current page: a coral bar with its darker edge under the word. Hover shows a quiet one. */
+  .nav a:is(:hover, [aria-current])::after {
+    content: "";
+    position: absolute;
+    left: var(--nav-pad);
+    right: var(--nav-pad);
+    bottom: 4px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--tl-rule);
+  }
+  /* Inside, because the row scrolls sideways on a narrow phone and would cut an outer ring off. */
+  .nav a:focus-visible {
+    box-shadow: inset 0 0 0 3px var(--tl-ink);
   }
   .nav a[aria-current] {
-    background: var(--tl-ink);
-    color: var(--tl-paper);
+    font-weight: 750;
+  }
+  .nav a[aria-current]::after {
+    background: var(--tl-coral);
+    box-shadow: 0 var(--tl-drop-sm) 0 var(--tl-edge);
   }
   .top .search-slot {
     margin-left: auto;
     flex: 0 1 280px;
   }
-  @media (max-width: 900px) {
+  /* Phones: the logo and links are the sticky row; company search sits under it and scrolls away. */
+  @media (max-width: 860px) {
+    main {
+      --head-h: 56px;
+    }
+    .top:has(.search-slot) ~ main {
+      --head-h: 120px;
+    }
+    .top,
     .top .w {
-      flex-wrap: wrap;
-      padding-block: 8px;
-      min-height: 0;
+      display: contents;
+    }
+    .top .toprow {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      height: 56px;
+      padding: 0 16px;
     }
     .nav {
-      order: 3;
-      width: 100%;
+      flex: 1;
+      min-width: 0;
       overflow-x: auto;
       scrollbar-width: none;
     }
-    .nav a {
-      padding: 0 10px;
-    }
     .top .search-slot {
-      flex: 1;
-      min-width: 0;
+      position: relative;
+      z-index: 19;
+      /* Clear of the glass, whose fade ends 12px below the row. */
+      padding: 14px 16px 6px;
+    }
+    .top .logo {
+      margin-right: 0;
+      padding: 0 8px;
+      font-size: 17px;
+      /* A 44px target drawn 36px tall. */
+      border-block: 4px solid transparent;
+      border-radius: 16px;
+      background-clip: padding-box;
     }
   }
-  /* Phones: four links fit on one row. Method stays in the footer. */
   @media (max-width: 480px) {
     .nav ul {
       justify-content: space-between;
     }
     .nav a {
-      padding: 0 7px;
-      font-size: var(--tl-text-base);
+      --nav-pad: 4px;
+      font-size: 14px;
     }
     .nav a[href="/about"] {
       display: none;
+    }
+    .top .toprow {
+      gap: 6px;
+    }
+  }
+  @media (max-width: 380px) {
+    .nav a {
+      --nav-pad: 2px;
+      font-size: 13px;
     }
   }
 
@@ -386,7 +479,8 @@
     text-decoration-thickness: 3px;
   }
   /* The sunburst behind a coral head. The rays meet at --burst-at. */
-  .burst {
+  .burst,
+  .hero-sm {
     background-image: repeating-conic-gradient(
       from 3deg at var(--burst-at, 50% 100%),
       var(--tl-ray) 0 7.5deg,
@@ -552,6 +646,49 @@
   .hero-sm h1 {
     font-size: clamp(40px, 6vw, 80px);
   }
+  /* Detail pages: titles written by companies can be long. */
+  .hero-sm.detail h1 {
+    font-size: clamp(32px, 4.6vw, 60px);
+  }
+  .hero-sm .crumb {
+    margin: 0 0 10px;
+    font-size: var(--tl-text-base);
+    font-weight: 600;
+    color: inherit;
+  }
+  /* 44px targets that do not push the title down. */
+  .hero-sm .crumb a {
+    margin-block: -10px;
+    padding-block: 11px;
+  }
+  .hero-sm .crumb a:hover {
+    color: inherit;
+  }
+  .hero-sm .fine {
+    margin-top: 12px;
+    font-size: var(--tl-text-base);
+  }
+  .hero-sm .big404 {
+    margin: 0;
+    font-size: clamp(96px, 20vw, 220px);
+    font-weight: var(--tl-display-weight);
+  }
+  .hero-sm .btn {
+    text-decoration: none;
+  }
+  .hero-sm .btn:not(.hollow) {
+    background: var(--tl-band);
+    color: var(--tl-slip);
+  }
+  .hero-sm .btn.hollow {
+    background: var(--tl-slip);
+    border-color: transparent;
+    color: var(--tl-slip-ink);
+    box-shadow: 0 var(--tl-drop) 0 var(--tl-edge-coral);
+  }
+  .hero-sm .btn.hollow:active {
+    box-shadow: none;
+  }
 
   /* the printed receipt of market stats */
   .receipt {
@@ -703,13 +840,6 @@
     color: var(--tl-ink);
     text-decoration: underline;
   }
-  .head {
-    padding: clamp(28px, 4vw, 48px) 0 24px;
-  }
-  .head h1 {
-    margin-top: 6px;
-    font-size: clamp(34px, 5vw, 60px);
-  }
   .status {
     display: flex;
     gap: 10px;
@@ -725,13 +855,14 @@
     justify-content: center;
     gap: 8px;
     min-height: 50px;
-    padding: 0 22px;
+    padding: 6px 22px;
     border: 2px solid transparent;
     border-radius: var(--tl-radius-chip);
     background: var(--tl-coral);
     color: var(--tl-on-coral);
     text-decoration: none;
-    font: 750 16px var(--tl-font-sans);
+    font: 750 16px/1.2 var(--tl-font-sans);
+    text-align: center;
     cursor: pointer;
   }
   .btn:hover {
@@ -751,82 +882,20 @@
     filter: none;
   }
 
-  /* chips */
-  .chips {
-    display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    padding: 4px 2px;
-    scrollbar-width: none;
-  }
-  .chips.wrap {
-    flex-wrap: wrap;
-    overflow: visible;
-  }
-  @media (max-width: 640px) {
-    .chips.wrap {
-      flex-wrap: nowrap;
-      overflow-x: auto;
-    }
-  }
   .paygrid {
     display: grid;
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
     gap: clamp(24px, 4vw, 56px);
     align-items: start;
   }
+  .paygrid > section {
+    margin-top: 0;
+  }
   @media (max-width: 860px) {
     .paygrid {
       grid-template-columns: minmax(0, 1fr);
     }
   }
-  .chips button {
-    flex: none;
-    min-height: var(--tl-touch);
-    padding: 0 16px;
-    border-radius: var(--tl-radius-chip);
-    border: 1.5px solid var(--tl-rule);
-    background: var(--tl-card);
-    color: var(--tl-ink);
-    font: 600 15px var(--tl-font-sans);
-    cursor: pointer;
-  }
-  .chips button:hover {
-    background: var(--tl-paper-2);
-  }
-  .chips button[aria-pressed="true"] {
-    background: var(--tl-ink);
-    color: var(--tl-paper);
-    border-color: var(--tl-ink);
-  }
-  .chips button .c {
-    font: 12px var(--tl-font-mono);
-    margin-left: 6px;
-  }
-  .filters {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-  }
-  .filters .row {
-    min-width: 0;
-  }
-  .filters .row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 12px;
-  }
-  .filters .row > .chips {
-    flex: 1 1 280px;
-    min-width: 0;
-  }
-  .filters .lab {
-    font: 500 var(--tl-text-sm) var(--tl-font-mono);
-    color: var(--tl-ink-3);
-    width: 4.5em;
-  }
-
   /* cards, tiles, tags */
   .card {
     background: var(--tl-card);
@@ -1422,7 +1491,7 @@
   }
   .panel {
     position: sticky;
-    top: 86px;
+    top: 80px;
     background: var(--tl-card);
     border: 1px solid var(--tl-rule);
     border-radius: var(--tl-radius-panel);
@@ -1434,6 +1503,19 @@
     .panel {
       position: static;
     }
+  }
+  .panel-top {
+    display: grid;
+    gap: 16px;
+    margin: -22px -22px 0;
+    padding: 22px;
+    border-radius: calc(var(--tl-radius-panel) - 2px) calc(var(--tl-radius-panel) - 2px) 0 0;
+    background-color: var(--tl-coral);
+    color: var(--tl-on-coral);
+    border-bottom: 2px solid var(--tl-edge);
+  }
+  .panel .panel-top .meta {
+    color: inherit;
   }
   .panel h1 {
     font-size: clamp(36px, 4vw, 44px);
@@ -1460,7 +1542,7 @@
     gap: 8px;
   }
   .panel .actions .btn {
-    padding: 0 12px;
+    padding: 5px 12px;
     min-height: var(--tl-touch);
     font-size: 15px;
   }
@@ -1594,6 +1676,11 @@
     position: relative;
     min-width: 120px;
   }
+  @media (max-width: 380px) {
+    .bar {
+      min-width: 64px;
+    }
+  }
   .bar b {
     position: absolute;
     inset: 0 auto 0 0;
@@ -1625,44 +1712,7 @@
     background: var(--tl-up);
   }
 
-  /* selects and folds */
-  .field {
-    display: inline-flex;
-    flex-direction: column;
-    gap: 8px;
-    font-size: var(--tl-text-sm);
-    color: var(--tl-ink-2);
-  }
-  .select {
-    position: relative;
-    display: flex;
-    min-width: 220px;
-  }
-  .select select {
-    appearance: none;
-    width: 100%;
-    min-height: var(--tl-touch);
-    padding: 0 40px 0 18px;
-    border: 1.5px solid var(--tl-rule);
-    border-radius: var(--tl-radius-chip);
-    background: var(--tl-card);
-    color: var(--tl-ink);
-    font: 600 15px var(--tl-font-sans);
-    cursor: pointer;
-  }
-  .select::after {
-    content: "";
-    position: absolute;
-    right: 18px;
-    top: 50%;
-    width: 7px;
-    height: 7px;
-    margin-top: -6px;
-    border-right: 1.5px solid var(--tl-ink-3);
-    border-bottom: 1.5px solid var(--tl-ink-3);
-    transform: rotate(45deg);
-    pointer-events: none;
-  }
+  /* folds */
   button.more {
     background: none;
     border: 0;
@@ -1981,7 +2031,6 @@
   .big404 {
     font-size: clamp(96px, 20vw, 220px);
     line-height: 0.85;
-    color: var(--tl-accent);
   }
 }
 
@@ -2053,6 +2102,9 @@
   /* The bar sits across the bottom of the coral head. */
   .hero-sm + .w > .fbar {
     margin-top: -32px;
+  }
+  .fbar:has(> :only-child) {
+    max-width: 420px;
   }
   .fcell {
     position: relative;
@@ -2131,51 +2183,52 @@
   }
 }
 
-/* Poster look for buttons and cards. A page opts in with .poster on its root. */
+/* Solid edges on buttons and on the cards you can open. Charts, tables and prose keep a hairline. */
 @layer components {
-  .poster .btn {
+  .btn {
     box-shadow: 0 var(--tl-drop) 0 var(--tl-edge-coral);
   }
-  .poster .btn.hollow {
+  .btn.hollow {
     background: var(--tl-card);
     border-color: var(--tl-edge);
     box-shadow: 0 var(--tl-drop) 0 var(--tl-edge);
   }
-  .poster .btn:focus-visible {
+  .btn:focus-visible {
     box-shadow: var(--tl-focus);
   }
-  .poster .band .btn:focus-visible {
+  .band .btn:focus-visible {
     box-shadow: var(--tl-focus-band);
   }
-  .poster .btn:active {
+  .btn:active {
     translate: 0 var(--tl-drop);
     box-shadow: none;
   }
-  .poster .hero-sm .w {
+  /* Room for the filter bar that overlaps the head. */
+  .hero-sm:has(+ .w > .fbar) .w {
     padding-bottom: 64px;
   }
-  .poster :is(.cat, .cc, .pc, .claim) {
+  :is(.cat, .cc, .pc, .claim, .step, .panel) {
     border: 2px solid var(--tl-edge);
     box-shadow: 0 var(--tl-drop) 0 var(--tl-edge);
   }
-  .poster .shelf {
+  .shelf {
     padding-bottom: 20px;
   }
-  .poster .cats {
+  .cats {
     gap: 16px 12px;
   }
-  .poster .lift:active {
+  .lift:active {
     transform: translateY(var(--tl-drop));
     box-shadow: none;
   }
   @media (hover: hover) {
-    .poster .lift:hover:not(:active) {
+    .lift:hover:not(:active) {
       transform: translateY(-2px);
       box-shadow: 0 calc(var(--tl-drop) + 2px) 0 var(--tl-edge);
     }
   }
-  .poster :is(.cat, .cc, .pc):focus-visible,
-  .poster .pc:focus-within {
+  :is(.cat, .cc, .pc):focus-visible,
+  .pc:focus-within {
     box-shadow: var(--tl-focus);
   }
 }
@@ -2183,7 +2236,7 @@
   .sticker,
   .fit-cta,
   .fit-cta .go,
-  .poster .btn {
+  .btn {
     transition:
       translate 90ms ease-out,
       box-shadow 90ms ease-out;
@@ -2221,7 +2274,7 @@
     margin-top: 20px;
     gap: 20px 16px;
   }
-  .poster .fit-card {
+  .fit-card {
     gap: 14px;
     padding: 20px;
     grid-template-rows: auto auto 1fr auto;
@@ -2229,7 +2282,7 @@
     contain-intrinsic-size: auto 330px;
     box-shadow: 0 calc(var(--tl-drop) + 1px) 0 var(--tl-edge);
   }
-  .poster .fit-card:focus-within {
+  .fit-card:focus-within {
     box-shadow: var(--tl-focus);
   }
   .fit-top {

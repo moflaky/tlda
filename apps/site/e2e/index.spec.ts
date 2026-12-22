@@ -79,13 +79,12 @@ test.describe("leaderboards page", () => {
       "/company/globex",
     );
     await expect(longest).toContainText("Market median: 34 days.");
-    await expect(page.getByRole("button", { name: "Longest median time open" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    const pick = page.getByLabel("Choose a list");
+    await expect(pick).toHaveValue("longest_median");
+    await expect(pick.locator("option")).toHaveCount(5);
 
     const expectTab = async (name: string, text: string, list: string) => {
-      await page.getByRole("button", { name }).click();
+      await pick.selectOption({ label: name });
       await expect(page).toHaveURL(`${ORIGIN}/leaderboards?list=${list}`);
       await expect(page.getByRole("region", { name })).toContainText(text);
     };
@@ -103,6 +102,7 @@ test.describe("leaderboards page", () => {
     await mockApi(page);
     await page.goto("/leaderboards?list=most_open");
     await expect(page.getByRole("region", { name: "Most open postings" })).toBeVisible();
+    await expect(page.getByLabel("Choose a list")).toHaveValue("most_open");
   });
 
   test("every list can be empty", async ({ page }) => {
@@ -159,9 +159,9 @@ test.describe("pay page", () => {
     await expect(page.getByText("25th percentile").locator("xpath=..")).toContainText("$125K");
 
     // Pickers are built from the options the API sent.
-    const role = page.getByRole("group", { name: "Role" });
+    const role = page.getByLabel("Role", { exact: true });
     const state = page.getByLabel("State", { exact: true });
-    await expect(role.getByRole("button")).toHaveText([
+    await expect(role.locator("option")).toHaveText([
       "All roles",
       "Data",
       "Design",
@@ -174,7 +174,7 @@ test.describe("pay page", () => {
       "Wyoming",
     ]);
 
-    await role.getByRole("button", { name: "Software engineering" }).click();
+    await role.selectOption({ label: "Software engineering" });
     await expect(page).toHaveURL(`${ORIGIN}/pay?role=software`);
     await state.selectOption("TX");
     await expect(page).toHaveURL(`${ORIGIN}/pay?role=software&state=TX`);
@@ -187,14 +187,13 @@ test.describe("pay page", () => {
 
     // The address is the state: a reload keeps it, back goes to the earlier choice.
     await page.reload();
-    await expect(
-      page
-        .getByRole("group", { name: "Role" })
-        .getByRole("button", { name: "Software engineering" }),
-    ).toHaveAttribute("aria-pressed", "true");
+    await expect(role).toHaveValue("software");
     await expect(page.getByLabel("State", { exact: true })).toHaveValue("TX");
     await page.goBack();
     await expect(page).toHaveURL(`${ORIGIN}/pay?role=software`);
+    await page.getByRole("link", { name: "Clear the role and state" }).click();
+    await expect(page).toHaveURL(`${ORIGIN}/pay`);
+    await expect(role).toHaveValue("");
   });
 
   test("the offer check places an offer on the range and says nothing until it is set", async ({
