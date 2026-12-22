@@ -24,7 +24,7 @@ import { now } from "../lib/clock";
 const MANIFEST = "manifest";
 const MANIFEST_VERSION = 1;
 /** Bump when `remoteCountry` changes: the cached classifications are then rebuilt. */
-const COUNTRY_RULES = "1";
+const COUNTRY_RULES = "2";
 /** Entries are measured with a placeholder company position and repost count; keep this much room for the difference. */
 const SIZE_MARGIN = 0.97;
 /** SQLite binds at most this many values in one statement (D1 allows 100). */

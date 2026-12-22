@@ -158,7 +158,7 @@ A shared pure function.
 - Without "remote only", all locations show with their text.
 
 Done when: tests cover "Remote - US", "Remote (Canada)", "Remote", "Remote - TX", several locations
-with one in the US, and "Remote - Americas" (**proposed:** `unstated`).
+with one in the US, and "Remote - Americas" (`us`, changed 2026-12-21: a wide place that takes in the US counts as US).
 
 #### R8. The page, `/fit`
 

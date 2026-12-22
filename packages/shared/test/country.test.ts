@@ -9,7 +9,7 @@ describe("remoteCountry (R7)", () => {
       ["Remote", "unstated"],
       ["Remote - TX", "us"],
       ["Remote - NYC or London", "us"],
-      ["Remote - Americas", "unstated"],
+      ["Remote - Americas", "us"],
       ["Remote - Germany", "other"],
     ] as const)("%s -> %s", (location, expected) => {
       expect(remoteCountry(location)).toBe(expected);
@@ -24,11 +24,11 @@ describe("remoteCountry (R7)", () => {
 
     it("is other when no listed location is in the US and one is elsewhere", () => {
       expect(remoteCountry("Remote - Canada; Remote - Germany")).toBe("other");
-      expect(remoteCountry("Remote - Americas; Remote - Germany")).toBe("other");
+      expect(remoteCountry("Remote - Germany; Remote")).toBe("other");
     });
 
     it("is unstated when none of the locations places it", () => {
-      expect(remoteCountry("Remote - Americas; Remote")).toBe("unstated");
+      expect(remoteCountry("Remote; Remote Position")).toBe("unstated");
     });
   });
 
@@ -121,13 +121,36 @@ describe("remoteCountry (R7)", () => {
     });
   });
 
+  describe("wide places that take in the US", () => {
+    it.each([
+      ["North America", "us"],
+      ["Remote - Worldwide", "us"],
+      ["Remote, Global", "us"],
+      ["Remote-NAMER", "us"],
+      ["Remote-North & South America", "us"],
+      ["Remote (West Coast)", "us"],
+      ["Remote - Americas; Remote - Germany", "us"],
+      ["Canada, North America", "other"],
+      ["Global HQ, London", "other"],
+      ["South America", "other"],
+    ] as const)("%s -> %s", (location, expected) => {
+      expect(remoteCountry(location)).toBe(expected);
+    });
+  });
+
+  describe("countries found in real postings", () => {
+    it.each(["Türkiye, Remote", "Estonia - Remote", "MEX - Remote", "North Macedonia - Remote"])(
+      "%s -> other",
+      (location) => {
+        expect(remoteCountry(location)).toBe("other");
+      },
+    );
+  });
+
   describe("unstated", () => {
     it.each([
       ["", "unstated"],
       ["   ", "unstated"],
-      ["Remote - Worldwide", "unstated"],
-      ["Remote - North America", "unstated"],
-      ["Remote - Anywhere", "unstated"],
       ["Remote - Remote", "unstated"],
     ] as const)("%j -> %s", (location, expected) => {
       expect(remoteCountry(location)).toBe(expected);
