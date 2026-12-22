@@ -102,7 +102,7 @@ function CompanyView({ d }: { d: CompanyDetail }) {
       <div className="sec cwrap">
         <aside className="panel" aria-label={`About ${company.name}`}>
           <div className="panel-top burst">
-            <Monogram name={company.name} slug={company.slug} size="lg" />
+            <Monogram name={company.name} size="lg" />
             <div>
               <h1>{company.name}</h1>
               <p className="meta">

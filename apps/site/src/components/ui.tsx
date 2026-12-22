@@ -7,35 +7,27 @@ import { useInView } from "../useInView";
 /** Container width and gutters shared by every page (the `.w` class in styles.css). */
 export const PAGE = "w";
 
-/** Six tile colors, picked by a stable hash of the company slug. Written out so the class scan sees them. */
-const TILES = ["tile-1", "tile-2", "tile-3", "tile-4", "tile-5", "tile-6"] as const;
+/** Words that say nothing about which company it is. */
+const FILLER = new Set(["the", "and", "of", "inc", "llc", "ltd", "corp", "gmbh"]);
 
-/** The same company always gets the same tile color. */
-export function tileClass(key: string): string {
-  let h = 0;
-  for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return TILES[h % TILES.length]!;
-}
-
-/** First letter or digit of a name, upper case. */
-export function initial(name: string): string {
-  const m = /[\p{L}\p{N}]/u.exec(name);
-  return m ? m[0].toUpperCase() : "?";
-}
-
-/** A company's monogram tile. Decorative: the name is always printed beside it. */
-export function Monogram({
-  name,
-  slug,
-  size = "",
-}: {
-  name: string;
-  slug: string;
-  size?: "" | "sm" | "lg";
-}) {
+/** One letter for a one-word name, two for a longer one: "Pure Storage" is PS. */
+export function initials(name: string): string {
+  const words = name.match(/[\p{L}\p{N}][^\s/|()]*/gu) ?? [];
+  const main = words.filter((w) => !FILLER.has(w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "")));
+  const from = main.length > 0 ? main : words;
   return (
-    <span className={`tile ${size} ${tileClass(slug)}`.replace("  ", " ")} aria-hidden="true">
-      {initial(name)}
+    from
+      .slice(0, 2)
+      .map((w) => [...w][0]!.toUpperCase())
+      .join("") || "?"
+  );
+}
+
+/** A company's letter tile: a cream sticker. Decorative: the name is always printed beside it. */
+export function Monogram({ name, size }: { name: string; size?: "sm" | "lg" }) {
+  return (
+    <span className={size ? `tile ${size}` : "tile"} aria-hidden="true">
+      {initials(name)}
     </span>
   );
 }

@@ -914,91 +914,150 @@
       box-shadow: var(--tl-shadow-lift);
     }
   }
+  /* Company letter tile: a cream sticker in both themes. */
   .tile {
     flex: none;
     width: 52px;
     height: 52px;
+    border: 2px solid var(--tl-edge);
     border-radius: var(--tl-radius-tile);
+    box-shadow: 0 var(--tl-drop-sm) 0 var(--tl-edge);
     display: grid;
     place-items: center;
-    font-weight: 850;
-    font-size: 24px;
+    font-weight: var(--tl-display-weight);
+    font-size: 20px;
     line-height: 1;
     font-stretch: var(--tl-display-stretch);
-    color: var(--tl-on-coral);
+    letter-spacing: -0.03em;
+    background: var(--tl-slip);
+    color: var(--tl-slip-ink);
   }
   .tile.sm {
     width: 36px;
     height: 36px;
-    font-size: 17px;
+    font-size: 13px;
     border-radius: 11px;
   }
   .tile.lg {
     width: 76px;
     height: 76px;
-    font-size: 36px;
+    font-size: 31px;
     border-radius: 20px;
-  }
-  .tile-1 {
-    background: var(--tl-tile-1);
-  }
-  .tile-2 {
-    background: var(--tl-tile-2);
-  }
-  .tile-3 {
-    background: var(--tl-tile-3);
-  }
-  .tile-4 {
-    background: var(--tl-tile-4);
-  }
-  .tile-5 {
-    background: var(--tl-tile-5);
-  }
-  .tile-6 {
-    background: var(--tl-tile-6);
   }
   .cats {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 10px;
   }
-  @media (max-width: 1000px) {
-    .cats {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-  @media (max-width: 640px) {
+  @media (max-width: 760px) {
     .cats {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
+  @media (max-width: 349px) {
+    .cats {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
   .cat {
-    display: block;
+    display: flex;
+    flex-direction: column;
     text-decoration: none;
     background: var(--tl-card);
-    border: 1px solid var(--tl-rule);
     border-radius: var(--tl-radius-card);
-    padding: 16px;
-    min-height: 132px;
+    padding: 18px;
   }
   .cat b {
-    display: block;
     font-weight: 750;
     font-size: 17px;
     line-height: 1.2;
   }
-  .cat .n {
-    display: block;
-    font: 500 26px/1 var(--tl-font-mono);
-    margin-top: 22px;
-    min-height: 26px;
-  }
-  .cat .p {
-    display: block;
+  .cat :is(.jobs, .cap, .half) {
     font-size: 13px;
+    line-height: 18px;
+    min-height: 18px;
     color: var(--tl-ink-2);
-    margin-top: 4px;
-    min-height: 1.4em;
+  }
+  .cat .jobs {
+    margin: 4px 0 14px;
+  }
+  .cat .price {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 6px;
+    min-height: 74px;
+    /* Prices line up across a row, whether a role name takes one line or two. */
+    margin-top: auto;
+  }
+  .cat .ptag {
+    padding: 10px 16px 10px 36px;
+    font-size: 30px;
+    clip-path: polygon(16px 0, 100% 0, 100% 100%, 16px 100%, 0 50%);
+  }
+  .cat .ptag::before {
+    left: 19px;
+    width: 8px;
+    height: 8px;
+  }
+  .cat .span {
+    position: relative;
+    height: 10px;
+    margin: 14px 0 6px;
+    border-radius: var(--tl-radius-chip);
+    background: var(--tl-paper-2);
+  }
+  .cat .span i {
+    position: absolute;
+    inset-block: 0;
+    border-radius: var(--tl-radius-chip);
+    background: var(--tl-pay);
+  }
+  .cat .see {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--tl-rule);
+    font-weight: 750;
+    font-size: 15px;
+  }
+  .cat .see svg {
+    width: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  /* Narrow columns: a smaller tag, and the note above explains the bar. */
+  @media (min-width: 350px) and (max-width: 1000px) {
+    .cat {
+      padding: 14px 12px;
+    }
+    .cat b {
+      font-size: 16px;
+    }
+    .cat .price {
+      min-height: 68px;
+    }
+    .cat .ptag::before {
+      left: 16px;
+    }
+    .cat .ptag {
+      padding: 9px 11px 9px 28px;
+      font-size: 24px;
+      line-height: 26px;
+    }
+    .cat .half .k {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
   }
   .shelf {
     display: grid;
@@ -2344,6 +2403,27 @@
     font-size: var(--tl-text-base);
     font-weight: 750;
     box-shadow: 0 var(--tl-drop-sm) 0 var(--tl-edge-coral);
+  }
+  /* Nothing missing: the best kind of result, so it reads as good news, with a tick as well as a color. */
+  .fit-all {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: var(--tl-radius-control);
+    background: var(--tl-pay-bg);
+    color: var(--tl-pay);
+    font-weight: 750;
+    line-height: 1.35;
+  }
+  .fit-all svg {
+    flex: none;
+    width: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
   .fit-foot {
     display: flex;

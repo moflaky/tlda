@@ -40,9 +40,6 @@
   --tl-slip: oklch(99% 0.004 80);
   --tl-slip-ink: oklch(22% 0.02 40);
   --tl-slip-2: oklch(45% 0.02 40);
-  /* Company monogram tiles. Dark text on all of them (--tl-on-coral). */
-  --tl-tile-1: oklch(78% 0.12 38);  --tl-tile-2: oklch(78% 0.12 160); --tl-tile-3: oklch(78% 0.12 240);
-  --tl-tile-4: oklch(78% 0.12 300); --tl-tile-5: oklch(78% 0.12 75);  --tl-tile-6: oklch(78% 0.12 20);
   /* Age of a posting */
   --tl-new: oklch(50% 0.11 160);   --tl-new-bg: oklch(95.5% 0.035 160);
   --tl-mid: oklch(50% 0.1 240);    --tl-mid-bg: oklch(95.5% 0.025 240);
@@ -123,8 +120,6 @@
   --tl-slip: oklch(99% 0.004 80);
   --tl-slip-ink: oklch(22% 0.02 40);
   --tl-slip-2: oklch(45% 0.02 40);
-  --tl-tile-1: oklch(78% 0.12 38);  --tl-tile-2: oklch(78% 0.12 160); --tl-tile-3: oklch(78% 0.12 240);
-  --tl-tile-4: oklch(78% 0.12 300); --tl-tile-5: oklch(78% 0.12 75);  --tl-tile-6: oklch(78% 0.12 20);
   --tl-new: oklch(76% 0.13 160);   --tl-new-bg: oklch(28% 0.05 160);
   --tl-mid: oklch(76% 0.1 240);    --tl-mid-bg: oklch(28% 0.045 240);
   --tl-old: oklch(80% 0.12 80);    --tl-old-bg: oklch(29% 0.05 80);
@@ -162,8 +157,6 @@
     --tl-slip: oklch(99% 0.004 80);
     --tl-slip-ink: oklch(22% 0.02 40);
     --tl-slip-2: oklch(45% 0.02 40);
-    --tl-tile-1: oklch(78% 0.12 38);  --tl-tile-2: oklch(78% 0.12 160); --tl-tile-3: oklch(78% 0.12 240);
-    --tl-tile-4: oklch(78% 0.12 300); --tl-tile-5: oklch(78% 0.12 75);  --tl-tile-6: oklch(78% 0.12 20);
     --tl-new: oklch(76% 0.13 160);   --tl-new-bg: oklch(28% 0.05 160);
     --tl-mid: oklch(76% 0.1 240);    --tl-mid-bg: oklch(28% 0.045 240);
     --tl-old: oklch(80% 0.12 80);    --tl-old-bg: oklch(29% 0.05 80);

@@ -53,12 +53,7 @@ text need 3:1. `a/b` means a composited over b.
 | `ink` on `glass/ink` | header links over large text | 4.5:1 | 7.94 | 6.01 |
 | `edge` on `paper` | UI: border and solid edge of the filter bar and job cards | 3:1 | 13.30 | 3.34 |
 | `edge` on `card` | UI: border of the filter bar and job cards, seen from inside | 3:1 | 13.85 | 3.04 |
-| `on-coral` on `tile-1` | company monogram, tile 1 | 4.5:1 | 8.73 | 8.73 |
-| `on-coral` on `tile-2` | company monogram, tile 2 | 4.5:1 | 9.57 | 9.57 |
-| `on-coral` on `tile-3` | company monogram, tile 3 | 4.5:1 | 9.25 | 9.25 |
-| `on-coral` on `tile-4` | company monogram, tile 4 | 4.5:1 | 8.77 | 8.77 |
-| `on-coral` on `tile-5` | company monogram, tile 5 | 4.5:1 | 8.96 | 8.96 |
-| `on-coral` on `tile-6` | company monogram, tile 6 | 4.5:1 | 8.66 | 8.66 |
+| `slip-ink` on `slip` | company letter tile | 4.5:1 | 16.90 | 16.90 |
 | `on-coral` on `slip` | text in the hero search box | 4.5:1 | 17.70 | 17.70 |
 | `slip-2` on `slip` | placeholder in the hero search box, receipt small print | 4.5:1 | 7.29 | 7.29 |
 | `slip-ink` on `slip` | receipt text | 4.5:1 | 16.90 | 16.90 |

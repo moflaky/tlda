@@ -119,10 +119,47 @@ test.describe("home", () => {
     await page.goto("/");
     const tile = page.getByRole("link", { name: /Software engineering/ }).first();
     await tile.scrollIntoViewIfNeeded();
-    await expect(tile).toContainText("middle $160K");
+    await expect(tile.locator(".ptag")).toHaveText("$160K");
+    await expect(tile).toContainText("middle posted pay");
+    // The bar is not the only way to read the range.
+    await expect(tile.locator(".half")).toHaveText(/^Middle half \$\d+K–\$\d+K$/);
+    await expect(tile.locator(".jobs")).toHaveText(/^[\d,]+ open jobs$/);
+    await expect(tile).toContainText("Check pay");
     await expect(tile).toHaveAttribute("href", "/pay?role=software");
     expect(log).toContain("/v1/pay?role=software");
   });
+
+  for (const width of [390, 820, 1280])
+    test(`role tiles keep their size while loading, with no posted pay, and when the request fails, at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await mockApi(page);
+      let release = () => {};
+      const held = new Promise<void>((r) => (release = r));
+      await page.route("**/v1/pay?role=*", async (r) => {
+        await held;
+        if (r.request().url().includes("role=sales")) return r.fulfill({ status: 500, body: "{}" });
+        if (!r.request().url().includes("role=software")) return r.fallback();
+        const res = JSON.parse(fixtureText("pay-all")) as object;
+        return r.fulfill({
+          json: { ...res, salary_p25: null, salary_p50: null, salary_p75: null },
+        });
+      });
+      await page.goto("/");
+      const tile = (name: string) => page.locator(".cat", { hasText: name });
+      await tile("Software engineering").scrollIntoViewIfNeeded();
+      const height = async (n: string) => (await tile(n).boundingBox())!.height;
+      const names = ["Software engineering", "Sales", "Product"];
+      const before = await Promise.all(names.map(height));
+      release();
+      await expect(tile("Software engineering")).toContainText("Too few postings list pay");
+      await expect(tile("Software engineering").locator(".ptag, .span i")).toHaveCount(0);
+      await expect(tile("Sales")).toContainText("The numbers did not load");
+      await expect(tile("Product").locator(".ptag")).toBeVisible();
+      const after = await Promise.all(names.map(height));
+      after.forEach((h, k) => expect(h).toBeCloseTo(before[k]!, 0));
+    });
 
   test("opening a page moves focus to its content without drawing a ring around it", async ({
     page,

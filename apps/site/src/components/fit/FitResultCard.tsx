@@ -21,16 +21,13 @@ const ALSO: Record<FitMode, string> = {
 function Skills({
   label,
   items,
-  none,
   yours = false,
 }: {
   label: string;
   items: readonly string[];
-  /** Said when the list is empty. */
-  none: string;
   yours?: boolean;
 }) {
-  if (items.length === 0) return <span className="fit-none">{none}</span>;
+  if (items.length === 0) return <span className="fit-none">None</span>;
   return (
     <ul className="skills" aria-label={label}>
       {items.map((s) => (
@@ -70,7 +67,7 @@ export function FitResultCard({
   return (
     <li className="pc rel fit-card">
       <div className="fit-top">
-        {company && <Monogram name={company.name} slug={company.slug} />}
+        {company && <Monogram name={company.name} />}
         <div>
           <a className="t stretch" href={`/posting/${e.i}`}>
             {e.t}
@@ -101,24 +98,35 @@ export function FitResultCard({
         <div>
           <dt>Yours</dt>
           <dd>
-            <Skills label="Yours" items={match.yours.map(skillLabel)} none="None" yours />
+            <Skills label="Yours" items={match.yours.map(skillLabel)} yours />
           </dd>
         </div>
-        <div>
-          <dt>{ALSO[mode]}</dt>
-          <dd>
-            <Skills label={ALSO[mode]} items={requires} none="None of the skills we recognise" />
-          </dd>
-        </div>
+        {requires.length > 0 && (
+          <div>
+            <dt>{ALSO[mode]}</dt>
+            <dd>
+              <Skills label={ALSO[mode]} items={requires} />
+            </dd>
+          </div>
+        )}
         {match.nice.length > 0 && (
           <div>
             <dt>Nice to have</dt>
             <dd>
-              <Skills label="Nice to have" items={match.nice.map(skillLabel)} none="None" />
+              <Skills label="Nice to have" items={match.nice.map(skillLabel)} />
             </dd>
           </div>
         )}
       </dl>
+      {/* "Cover", not "have": one skill from "React or Vue" is enough. "Spotted": our skill list is fixed. */}
+      {requires.length === 0 && match.countedMatches > 0 && (
+        <p className="fit-all">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 12.5l4.5 4.5L19 7.5" />
+          </svg>
+          You cover every skill we spotted it asking for.
+        </p>
+      )}
       <p className="fit-foot">
         {company?.lc && <span className="fit-checked">Last checked {fmtDate(company.lc)}.</span>}
         {company && (

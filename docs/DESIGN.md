@@ -26,7 +26,6 @@ Tokens: `packages/ui/tokens.css` (light values on `:root`, dark values under `[d
 | Header | `glass` (see-through page color behind the header links; 4.5:1 for the links over anything that scrolls under) |
 | Dark ink band | `band`, `on-band`, `on-band-2` (the pay-check call-out, the footer; in dark mode a lifted panel) |
 | Slip | `slip`, `slip-ink`, `slip-2` (the home receipt and the hero search box; paper in both themes) |
-| Tiles | `tile-1` to `tile-6` (company monograms, dark `on-coral` letter; color from a hash of the slug) |
 | Age | `new` / `mid` / `old` / `long` with `-bg` washes |
 | Facts | `repost` (+ `-bg`), `pay` (+ `-bg`, `-line`; same green as `new`), `up` (opened, green), `down` (closed, rust) |
 | Type | `font-sans` Archivo variable (display: weight 850, width 118%, `--tl-display-*`; body: normal), `font-mono` Geist Mono (numbers, dates, table headings) |
@@ -66,16 +65,16 @@ Same tokens, a second set of values, with the same meanings. `prefers-color-sche
 | Component | Spec |
 |---|---|
 | `CompanySearch` | ARIA 1.2 combobox with list popup. `hero` is the white pill box with a "Look up" button; `compact` is the 44px header pill with a `/` hint (`kbd`) and shortcut. Typeahead from `/v1/companies?q=`, 250ms debounce, up to 8 options; Down/Up wrap, Enter opens, Escape closes. Options at least 44px. |
-| `Monogram` / `.tile` | Rounded square with the company's first letter, six token colors picked by a hash of the slug. Decorative (`aria-hidden`); the name is always printed beside it. |
+| `Monogram` / `.tile` | The company's letter tile: a cream `slip` sticker with a solid edge, the same for every company and in both themes, at 36, 52 and 76px. One letter for a one-word name, two for a longer one ("Pure Storage" is PS). Decorative (`aria-hidden`); the name is always printed beside it. No logos: the boards do not give us any and a logo service would see our visitors. |
 | `FilterBar` / `FilterSelect` | The one filter pattern. A few labelled native selects joined into one block with a solid edge; each cell is a small label over the current choice, 60px tall, and the whole cell is the control. One row from 640px. On a phone short cells share a row and `wide` ones take their own. Sorting is a cell too. Two-way choices are options in the same bar, never pill rows. |
 | `.sticker` | A skill on the coral: white pill, 44px, solid edge, slightly tilted in a chosen list. Pressing moves it down by its own edge. In search matches a skill still to pick is dark with "+", a picked one white, pressed in, with a check. |
 | `.skill` | A skill on a job card: `mine` is a small coral sticker, the rest are outlined. Not a control. |
 | `.fit-cta`, `.scribble` | The home page button from the launch poster: tilted dark block, coral arrow disc, `drop-lg` edge, and the hand-drawn arrow above it. |
-| `FitResultCard` / `.fit-card` | Monogram, display title, company and place, fact tags, then "Yours", "Also asks for" and "Nice to have" as lists of skills, with the links at the foot. |
+| `FitResultCard` / `.fit-card` | Monogram, display title, company and place, fact tags, then "Yours", "Also asks for" and "Nice to have" as lists of skills. When nothing is missing, "Also asks for" gives way to a green line with a tick: "You cover every skill we spotted it asking for.", with the links at the foot. |
 | `.card` / `.lift` | `.card` holds charts, tables and lists: 20px radius, hairline, no shadow. Cards you can open (`.cat`, `.cc`, `.pc`), claims, steps and the company panel have a 2px border and a solid edge; `.lift` rises 2px on hover and presses down when tapped. |
 | `.pc` posting card | Title is the link (its `::after` covers the card), meta line, age pill, pay tag, repost tag. |
 | Receipt (`Home`) | Paper slip with mono rows, dashed rules, a torn bottom edge and a barcode. Prints in with a slide and fade; no animation under reduced motion. |
-| Role tile (`.cat`) | Role name, open jobs and middle pay, fetched from `/v1/pay?role=` when the tile nears the screen. |
+| Role tile (`.cat`) | Role name, open jobs, the middle posted pay on a price tag, a bar for the middle half of posted pay (one fixed scale, $50K to $300K, shared by every tile) with its range in text, and "Check pay" with an arrow. Fetched from `/v1/pay?role=` when the tile nears the screen; each line holds its height until then. Two columns on a phone, one under 350px. |
 | `AgePill` / `.age` | Mono pill, dot plus number, colored by bucket. |
 | `.tag` | Mono 12px chip: `re` (reposted), `pay`, `nopay`. |
 | `Bar` / `.bar` | 8px rounded track, fill tone by age bucket, `pay`, `up`, `down` or `acc`; `aria-hidden`, number beside it. |
