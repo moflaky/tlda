@@ -2331,14 +2331,19 @@
   }
   .fit-list {
     margin-top: 20px;
-    gap: 20px 16px;
+    gap: 18px 14px;
+  }
+  @media (min-width: 1080px) {
+    .fit-list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
   }
   .fit-card {
-    gap: 14px;
-    padding: 20px;
+    gap: 11px;
+    padding: 16px;
     grid-template-rows: auto auto 1fr auto;
     align-content: stretch;
-    contain-intrinsic-size: auto 330px;
+    contain-intrinsic-size: auto 290px;
     box-shadow: 0 calc(var(--tl-drop) + 1px) 0 var(--tl-edge);
   }
   .fit-card:focus-within {
@@ -2346,14 +2351,14 @@
   }
   .fit-top {
     display: flex;
-    gap: 14px;
+    gap: 11px;
     align-items: flex-start;
   }
   .fit-top > div {
     min-width: 0;
   }
   .fit-card .t {
-    font-size: clamp(20px, 2vw, 24px);
+    font-size: 18px;
     font-weight: 800;
     font-stretch: 110%;
     letter-spacing: -0.02em;
@@ -2361,8 +2366,8 @@
     text-wrap: balance;
   }
   .fit-card .m {
-    margin-top: 6px;
-    font-size: var(--tl-text-base);
+    margin-top: 4px;
+    font-size: 14px;
   }
   .fit-card .m b {
     color: var(--tl-ink);
@@ -2371,10 +2376,10 @@
   .fit-facts {
     display: grid;
     align-content: start;
-    gap: 14px;
+    gap: 11px;
   }
   .fit-facts dt {
-    margin-bottom: 8px;
+    margin-bottom: 6px;
     font-size: var(--tl-text-sm);
     font-weight: 650;
     color: var(--tl-ink-2);
@@ -2385,13 +2390,13 @@
   .skills {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px 6px;
+    gap: 7px 5px;
   }
   .skill {
-    padding: 4px 12px;
+    padding: 3px 10px;
     border: 1.5px solid var(--tl-line);
     border-radius: var(--tl-radius-chip);
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
     line-height: 1.35;
     overflow-wrap: anywhere;
@@ -2400,7 +2405,6 @@
     border-color: var(--tl-coral);
     background: var(--tl-coral);
     color: var(--tl-on-coral);
-    font-size: var(--tl-text-base);
     font-weight: 750;
     box-shadow: 0 var(--tl-drop-sm) 0 var(--tl-edge-coral);
   }
@@ -2408,8 +2412,9 @@
   .fit-all {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 10px 14px;
+    gap: 8px;
+    padding: 8px 12px;
+    font-size: 14px;
     border-radius: var(--tl-radius-control);
     background: var(--tl-pay-bg);
     color: var(--tl-pay);
@@ -2418,7 +2423,7 @@
   }
   .fit-all svg {
     flex: none;
-    width: 22px;
+    width: 18px;
     fill: none;
     stroke: currentColor;
     stroke-width: 3.4;

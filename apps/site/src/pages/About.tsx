@@ -1,3 +1,4 @@
+import { SKILLS } from "../sharedValues";
 import { PageHead, Section } from "../components/ui";
 import { COMPANY_LIST, SUGGEST_COMPANY } from "../links";
 import { useTitle } from "../nav";
@@ -154,8 +155,9 @@ export default function About() {
           <div className="term">
             <dt>How skills are found</dt>
             <dd>
-              Fixed rules read the posting text. No AI is used in the product. The list has 108
-              skills. We read each description to find them, and we never store a description.
+              Fixed rules read the posting text. No AI is used in the product. The list has{" "}
+              {SKILLS.length} skills. We read each description to find them, and we never store a
+              description.
             </dd>
           </div>
           <div className="term">
@@ -168,7 +170,17 @@ export default function About() {
                   "X or Y": two or more skills the posting lists as options. Any one of them may be
                   enough.
                 </li>
+                <li>
+                  "Also listed": the other options in an "X or Y" list when you have at least one of
+                  them.
+                </li>
                 <li>Years: how many years the posting asks for, where it says so.</li>
+                <li>
+                  Other facts a posting states: security clearance, US citizens or US persons, visa
+                  sponsorship, on-call and a degree. These come from fixed rules too, and have not
+                  been scored. No tag means we did not spot one, not that there is none.
+                </li>
+                <li>A company's own product is not counted as a skill in its own postings.</li>
               </ul>
             </dd>
           </div>
@@ -176,8 +188,9 @@ export default function About() {
             <dt>How accurate it is</dt>
             <dd>
               We tested 100 new postings. The rules were tuned on a separate set. The 100 were not
-              used for tuning, and the scores were counted once. We have since improved how we spot
-              Go, Rust and a few other names in lists, so these scores are from before that change.
+              used for tuning, and the scores were counted once. They cover the 108 skills the list
+              had then. We have since grown the list and improved how we spot names in lists, and
+              the added skills have not been scored.
             </dd>
             <dd>
               <ul>

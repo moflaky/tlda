@@ -179,7 +179,7 @@ export async function runBackfill(
         const text = texts.get(row.ats_job_id);
         if (text === undefined) res.untagged++;
         else if (res.statements.length < maxRows) {
-          res.statements.push(updateStatement(row.id, skillsJson(text, row.title)));
+          res.statements.push(updateStatement(row.id, skillsJson(text, row.title, g.token)));
         }
       }
     }

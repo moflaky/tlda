@@ -1,4 +1,4 @@
-import type { FitCompany, FitMode, FitResult } from "@tlda/shared";
+import type { FitCompany, FitMode, FitResult, JobFact } from "@tlda/shared";
 import { fmtDate, fmtMoney } from "../../format";
 import { daysSince, orLabel, skillLabel } from "../../fit";
 import { AgePill, Monogram } from "../ui";
@@ -10,6 +10,15 @@ function payText(p: NonNullable<FitResult["entry"]["p"]>): string | null {
   const range = lo && hi ? (lo === hi ? lo : `${lo}–${hi}`) : (lo ?? hi);
   return `${range} a year`;
 }
+
+const FACT: Record<JobFact, string> = {
+  clearance: "security clearance",
+  uscitizen: "US citizens or US persons",
+  nosponsor: "no visa sponsorship",
+  sponsor: "sponsors visas",
+  oncall: "mentions on-call",
+  degree: "asks for a degree",
+};
 
 const ALSO: Record<FitMode, string> = {
   classes: "Also requires",
@@ -91,6 +100,11 @@ export function FitResultCard({
         <AgePill days={days} prefix={e.pa ? "Posted " : "First seen "} />
         {pay && <span className="tag pay">{pay}</span>}
         {e.s.y !== null && <span className="tag">years asked: {e.s.y}+</span>}
+        {e.s.f?.map((f) => (
+          <span key={f} className="tag">
+            {FACT[f]}
+          </span>
+        ))}
         {e.rp > 0 && <span className="tag re">reposted {e.rp}×</span>}
         {showCountryNote && e.k === "unstated" && <span className="tag">country not stated</span>}
       </div>

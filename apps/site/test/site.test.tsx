@@ -1,3 +1,4 @@
+import { SKILLS } from "@tlda/shared";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -123,7 +124,8 @@ describe("about", () => {
     const t = text(<About />);
     expect(t).toMatch(/Stack fit/);
     expect(t).toMatch(/No AI is used in the product/);
-    expect(t).toMatch(/108\s+skills/);
+    expect(t).toContain(`The list has ${SKILLS.length} skills`);
+    expect(t).toMatch(/They cover the 108 skills the list had then/);
     expect(t).toMatch(/never store a description/);
     expect(t).toMatch(/"Also asks for"/);
     expect(t).toMatch(/"Nice to have"/);

@@ -11,3 +11,4 @@ export * from "./fitSchemas";
 export * from "./country";
 export * from "./fit";
 export * from "./extract";
+export * from "./jobFacts";

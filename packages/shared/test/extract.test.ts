@@ -237,7 +237,7 @@ describe("any-of alternatives (v2)", () => {
       "Experience with orchestration tools (Dagster, Airflow, Luigi, or similar).",
       "",
     );
-    expect(r.one_of).toEqual([["airflow"]]);
+    expect(r.one_of).toEqual([["dagster", "airflow"]]);
   });
 
   it("reads a slash pair as alternatives", () => {
@@ -262,12 +262,12 @@ describe("any-of alternatives (v2)", () => {
 
   it("finds an e.g. list led by a non-skill word", () => {
     const r = extractSkills("Use frameworks (e.g., OpenAI API, LangChain, or similar).", "");
-    expect(r.one_of).toEqual([["langchain"]]);
+    expect(r.one_of).toEqual([["openai", "langchain"]]);
   });
 
   it("does not split a sentence after 'e.g.' without a comma", () => {
     const r = extractSkills("Orchestration (e.g. Airflow, Dagster) experience.", "");
-    expect(r.one_of).toEqual([["airflow"]]);
+    expect(r.one_of).toEqual([["airflow", "dagster"]]);
     expect(r.required).toEqual([]);
   });
 
@@ -396,5 +396,18 @@ describe("vocabulary matching (v2)", () => {
 
   it("finds R beside Python in brackets", () => {
     expect(extractSkills("Proficiency with Python (or R).", "").one_of).toEqual([["python", "r"]]);
+  });
+});
+
+describe("the company's own product", () => {
+  const text = "At Datadog, we value candor. You know Go services, Kafka and Datadog.";
+  it("is left out of that company's postings only", () => {
+    expect(extractSkills(text, "Engineer", "datadog").required).toEqual(["go", "kafka"]);
+    expect(extractSkills(text, "Engineer", "acme").required).toContain("datadog");
+  });
+  it("covers products with another name", () => {
+    expect(
+      extractSkills("Build Claude Code in TypeScript.", "Engineer", "anthropic").required,
+    ).toEqual(["typescript"]);
   });
 });

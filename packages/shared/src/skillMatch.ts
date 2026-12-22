@@ -17,19 +17,47 @@ function aliasPattern(alias: string): RegExp {
   return new RegExp(`(?<![\\w+#&.-])${escapeRegExp(alias)}(?![\\w+#&]|-(?!(?:powered|based|first|native|driven|enabled|compatible)\\b))`, "gi");
 }
 
-interface CompiledSkill {
+interface CompiledAlias {
   slug: SkillSlug;
-  patterns: RegExp[];
+  /** Position in SKILLS, so ties keep vocabulary order. */
+  order: number;
+  pattern: RegExp;
   require: readonly RegExp[] | undefined;
   inList: boolean;
 }
 
-const COMPILED: CompiledSkill[] = SKILLS.map((skill) => ({
-  slug: skill.slug as SkillSlug,
-  patterns: skill.aliases.map(aliasPattern),
-  require: skill.context?.require,
-  inList: skill.context?.inList ?? false,
-}));
+const WORD = /[a-z0-9]+/g;
+
+/**
+ * Aliases by their first run of letters and digits ("node" for "Node.js"). A sentence is split into the same
+ * runs, so only aliases whose first word is present are tested: the cost follows the text, not the vocabulary.
+ */
+const BY_WORD = new Map<string, CompiledAlias[]>();
+SKILLS.forEach((skill, order) => {
+  for (const alias of skill.aliases) {
+    const word = alias.toLowerCase().match(WORD)![0];
+    const entry: CompiledAlias = {
+      slug: skill.slug as SkillSlug,
+      order,
+      pattern: aliasPattern(alias),
+      require: skill.context?.require,
+      inList: skill.context?.inList ?? false,
+    };
+    const list = BY_WORD.get(word);
+    if (list) list.push(entry);
+    else BY_WORD.set(word, [entry]);
+  }
+});
+
+/** The aliases worth testing against a sentence, in vocabulary order. */
+function candidates(sentence: string): CompiledAlias[] {
+  const out: CompiledAlias[] = [];
+  for (const word of new Set(sentence.toLowerCase().match(WORD))) {
+    const list = BY_WORD.get(word);
+    if (list) out.push(...list);
+  }
+  return out.sort((a, b) => a.order - b.order);
+}
 
 /** Sentences end at . ! ? ; or a newline. Abbreviations like "e.g." do not end one. */
 export function splitSentences(text: string): string[] {
@@ -62,18 +90,11 @@ export function findSkillMentions(sentence: string): SkillMention[] {
   const out: SkillMention[] = [];
   /** Ambiguous names whose context rule failed: they may still count beside a known skill in a list. */
   let unsure: SkillMention[] = [];
-  for (const skill of COMPILED) {
-    const sure = !skill.require || skill.require.some((re) => re.test(sentence));
-    if (!sure && !skill.inList) continue;
-    for (const pattern of skill.patterns) {
-      pattern.lastIndex = 0;
-      for (const m of sentence.matchAll(pattern)) {
-        (sure ? out : unsure).push({
-          slug: skill.slug,
-          index: m.index,
-          end: m.index + m[0].length,
-        });
-      }
+  for (const alias of candidates(sentence)) {
+    const sure = !alias.require || alias.require.some((re) => re.test(sentence));
+    if (!sure && !alias.inList) continue;
+    for (const m of sentence.matchAll(alias.pattern)) {
+      (sure ? out : unsure).push({ slug: alias.slug, index: m.index, end: m.index + m[0].length });
     }
   }
   // Repeat, so "Go, Rust, Kafka" reaches Go through Rust.

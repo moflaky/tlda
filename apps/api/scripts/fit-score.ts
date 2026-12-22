@@ -39,6 +39,18 @@ if (!round) {
   process.exit(1);
 }
 console.log(`frozen label set: ${round}`);
+/** The labels cover the 108 skills of SKILLS_VERSION 2, so only those can be scored. Later ones are left out. */
+const labelled = new Set<string>(
+  JSON.parse(
+    readFileSync(new URL("./fit-labelled-skills.json", import.meta.url), "utf8"),
+  ) as string[],
+);
+const inScope = (t: Tagged): Tagged => ({
+  ...t,
+  required: t.required.filter((s) => labelled.has(s)),
+  one_of: t.one_of.map((g) => g.filter((s) => labelled.has(s))).filter((g) => g.length > 0),
+  nice: t.nice.filter((s) => labelled.has(s)),
+});
 const labels = JSON.parse(raw.toString("utf8")) as (Tagged & { file: string })[];
 
 const pct = (n: number | null) => (n === null ? "n/a" : `${(n * 100).toFixed(1)}%`);
@@ -49,7 +61,7 @@ for (const label of labels) {
     title: string;
     text: string;
   };
-  const got = extractSkills(p.text, p.title);
+  const got = inScope(extractSkills(p.text, p.title));
   scorePosting(label.file, label, got, "full", modes.full, misses);
   scorePosting(label.file, label, got, "mentions", modes.mentions);
 }

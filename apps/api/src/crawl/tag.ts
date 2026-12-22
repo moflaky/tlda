@@ -18,6 +18,7 @@ import {
   CRAWL,
   ROLE_FAMILIES,
   SKILLS_VERSION,
+  extractJobFacts,
   extractSkills,
   isTaggedRole,
   type CrawlMessage,
@@ -156,10 +157,18 @@ export async function countPending(db: D1Database, companyId: number): Promise<n
   return r?.n ?? 0;
 }
 
-/** The compact JSON stored in `postings.skills`: `FitSkills` from `@tlda/shared` (r, o, n, y). */
-export function skillsJson(text: string, title: string): string {
-  const x = extractSkills(text.slice(0, CRAWL.tagTextChars), title);
-  const out: FitSkills = { r: x.required, o: x.one_of, n: x.nice, y: x.years };
+/** The compact JSON stored in `postings.skills`: `FitSkills` from `@tlda/shared` (r, o, n, y, f). */
+export function skillsJson(text: string, title: string, company = ""): string {
+  const read = text.slice(0, CRAWL.tagTextChars);
+  const x = extractSkills(read, title, company);
+  const f = extractJobFacts(read);
+  const out: FitSkills = {
+    r: x.required,
+    o: x.one_of,
+    n: x.nice,
+    y: x.years,
+    ...(f.length ? { f } : {}),
+  };
   return JSON.stringify(out);
 }
 
@@ -233,7 +242,7 @@ export async function runTagRound(
           results.push({
             id: row.id,
             was: row.change_hash,
-            skills: skillsJson(greenhouseTagText(r.html), row.title),
+            skills: skillsJson(greenhouseTagText(r.html), row.title, company.board_token),
           });
         } else if (r.status === "error") {
           out.failed++;
@@ -266,7 +275,7 @@ export async function runTagRound(
         results.push({
           id: row.id,
           was: row.change_hash,
-          skills: skillsJson(job.tagText(), row.title),
+          skills: skillsJson(job.tagText(), row.title, company.board_token),
         });
       }
     }

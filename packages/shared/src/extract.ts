@@ -1,6 +1,6 @@
 import type { RoleFamily } from "./role";
 import type { SkillSlug } from "./skills";
-import { skillBySlug } from "./skills";
+import { SKILLS, skillBySlug } from "./skills";
 import { findSkillMentions, splitSentences, type SkillMention } from "./skillMatch";
 
 /**
@@ -97,8 +97,13 @@ const OPS_FAMILIES: readonly (readonly string[])[] = [
   ["aws", "azure", "gcp"],
   ["prometheus", "grafana"],
   ["jenkins", "githubactions", "cicd"],
-  ["terraform", "pulumi", "ansible", "cloudformation"],
+  ["terraform", "pulumi", "ansible", "cloudformation", "opentofu", "bicep", "cdk", "chef", "puppet"],
+  ["datadog", "newrelic", "splunk", "grafana", "prometheus", "opentelemetry", "elk", "sentry"],
+  ["jenkins", "githubactions", "gitlab", "circleci", "buildkite", "cicd", "argocd"],
+  ["github", "gitlab", "bitbucket"],
 ];
+/** Groups whose members add up rather than replace each other: "(SOC 2, HIPAA)", "(I2C, SPI)". */
+const ADDITIVE_GROUPS = new Set<string>(["security", "networking", "hardware"]);
 const CLOUDS = new Set(["aws", "azure", "gcp"]);
 
 /** True when every slug is a peer of the others, so a list of them reads as alternatives. */
@@ -106,7 +111,9 @@ function sameFamily(slugs: SkillSlug[]): boolean {
   if (slugs.length < 2) return false;
   const groups = new Set(slugs.map((s) => skillBySlug(s)?.group));
   if (groups.size !== 1) return false;
-  if ([...groups][0] !== "cloud-ops") return true;
+  const group = [...groups][0]!;
+  if (ADDITIVE_GROUPS.has(group)) return false;
+  if (group !== "cloud-ops") return true;
   return OPS_FAMILIES.some((fam) => slugs.every((s) => fam.includes(s)));
 }
 
@@ -228,7 +235,29 @@ function labelText(label: string): string {
     .trim();
 }
 
-export function extractSkills(text: string, title: string): ExtractedSkills {
+/** Products that share no name with the company that makes them. */
+const MAKERS: Record<string, readonly SkillSlug[]> = {
+  anthropic: ["claude", "claudecode", "mcp"],
+  openai: ["codex"],
+  elastic: ["elasticsearch", "kibana", "elk"],
+  slack: ["salesforce"],
+};
+const bare = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+const MAKER_OF = new Map<string, SkillSlug>(
+  SKILLS.flatMap((s) => s.aliases.map((a) => [bare(a), s.slug as SkillSlug] as const)),
+);
+
+/** Skills that are the company's own product. Its postings name them as "about us", not as something to know. */
+function ownProducts(company: string): Set<SkillSlug> {
+  const name = bare(company);
+  const own = MAKER_OF.get(name);
+  return new Set([...(own ? [own] : []), ...(MAKERS[name] ?? [])]);
+}
+
+/** `company` is the board token or name; when given, the company's own products are left out. */
+export function extractSkills(text: string, title: string, company = ""): ExtractedSkills {
+  const own = ownProducts(company);
+  const mentionsIn = (s: string) => findSkillMentions(s).filter((m) => !own.has(m.slug));
   const order: SkillSlug[] = [];
   const groups: SkillSlug[][] = [];
   const requiredSet = new Set<SkillSlug>();
@@ -248,7 +277,7 @@ export function extractSkills(text: string, title: string): ExtractedSkills {
   };
 
   // Title: required, no negation.
-  for (const mention of findSkillMentions(title)) addSkill(mention.slug, false);
+  for (const mention of mentionsIn(title)) addSkill(mention.slug, false);
 
   let mode: Mode = "req";
   let duty = false;
@@ -260,7 +289,7 @@ export function extractSkills(text: string, title: string): ExtractedSkills {
   /** Skills in one clause (a sentence, or part of one) filed under the given class. */
   const place = (sentence: string, nice: boolean) => {
     const niceCueHere = NICE_CUE.test(sentence);
-    let kept = findSkillMentions(sentence);
+    let kept = mentionsIn(sentence);
     if (!kept.length) return;
 
     // Negation drops the skills it governs.

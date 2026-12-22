@@ -19,6 +19,8 @@ const AMBIGUOUS_POSITIVE: Record<string, string> = {
   rest: "Design RESTful APIs for the mobile client.",
   rails: "Ruby on Rails services with ActiveRecord.",
   spark: "PySpark jobs on Databricks clusters.",
+  finetuning: "Experience fine-tuning models.",
+  emr: "Experience with AWS EMR.",
 };
 
 /** Sentences that use the word without meaning the skill. Each must yield no match. */
@@ -33,18 +35,25 @@ const NEGATIVE: Record<string, string[]> = {
   rest: ["Take a rest day after the sprint.", "The rest of the team joins Monday."],
   rails: ["Guard rails keep the model in check."],
   spark: ["Spark joy by tidying the office."],
+  nodejs: ["Each node keeps a copy of the data."],
+  d3: ["The office is on level D3."],
+  finetuning: ["Fine tuning the sales process."],
+  emr: ["Connect to the EMR used by clinics."],
 };
 
-const AMBIGUOUS_SLUGS = SKILLS.filter((skill) => skill.context).map((skill) => skill.slug);
+const AMBIGUOUS = SKILLS.filter((skill) => skill.context);
+/** An `inList` skill counts beside a known skill, and a lone everyday use of its first alias does not. */
+const listSample = (skill: Skill) => `Kafka, ${skill.aliases[0]}, PostgreSQL`;
+const everyday = (skill: Skill) => `Our customers know ${skill.aliases[0]!.split(" ").pop()} well.`;
 
 describe("SKILLS_VERSION and vocabulary shape", () => {
   it("is version 3", () => {
     expect(SKILLS_VERSION).toBe(3);
   });
 
-  it("has about 100 skills", () => {
-    expect(SKILLS.length).toBeGreaterThanOrEqual(95);
-    expect(SKILLS.length).toBeLessThanOrEqual(110);
+  it("has several hundred skills", () => {
+    expect(SKILLS.length).toBeGreaterThanOrEqual(300);
+    expect(SKILLS.length).toBeLessThanOrEqual(450);
   });
 
   it("gives every skill a lowercase ASCII slug, a label, a known group and at least one alias", () => {
@@ -93,14 +102,14 @@ describe("skillBySlug and SkillSlug", () => {
   });
 
   it("returns undefined for an unknown slug", () => {
-    expect(skillBySlug("cobol")).toBeUndefined();
+    expect(skillBySlug("nosuchskill")).toBeUndefined();
     expect(skillBySlug("constructor")).toBeUndefined();
   });
 
   it("accepts a known slug and rejects an unknown one in the Zod enum", () => {
     expect(SkillSlug.parse("csharp")).toBe("csharp");
     expect(SkillSlug.safeParse("c#").success).toBe(false);
-    expect(SkillSlug.safeParse("cobol").success).toBe(false);
+    expect(SkillSlug.safeParse("nosuchskill").success).toBe(false);
   });
 
   it("enum values match the SKILLS slugs exactly", () => {
@@ -118,11 +127,11 @@ describe("positive alias tests", () => {
     },
   );
 
-  it.each(AMBIGUOUS_SLUGS.map((slug) => [slug] as const))(
+  it.each(AMBIGUOUS.map((skill) => [skill.slug, skill] as const))(
     "%s matches its context sample",
-    (slug) => {
-      expect(AMBIGUOUS_POSITIVE[slug], `missing positive sample for ${slug}`).toBeDefined();
-      expect(skillsIn(AMBIGUOUS_POSITIVE[slug]!)).toContain(slug);
+    (slug, skill) => {
+      const text = AMBIGUOUS_POSITIVE[slug] ?? (skill.context?.inList ? listSample(skill) : "");
+      expect(skillsIn(text)).toContain(slug);
     },
   );
 
@@ -157,11 +166,12 @@ describe("positive alias tests", () => {
 });
 
 describe("ambiguous words need their context rule", () => {
-  it("has a negative sample for every skill with a context rule", () => {
-    for (const slug of AMBIGUOUS_SLUGS) {
-      expect(NEGATIVE[slug], `missing negative samples for ${slug}`).toBeDefined();
-    }
-  });
+  it.each(AMBIGUOUS.filter((s) => !NEGATIVE[s.slug]).map((s) => [s.slug, s] as const))(
+    "%s does not match on its own",
+    (slug, skill) => {
+      expect(skillsIn(everyday(skill))).not.toContain(slug);
+    },
+  );
 
   it.each(
     Object.entries(NEGATIVE).flatMap(([slug, sentences]) =>
@@ -169,6 +179,14 @@ describe("ambiguous words need their context rule", () => {
     ),
   )("%s does not match in %j", (slug, sentence) => {
     expect(skillsIn(sentence)).not.toContain(slug);
+  });
+});
+
+describe("cloud products", () => {
+  it("counts both the cloud and the product", () => {
+    expect(skillsIn("Experience with AWS Lambda and AWS EKS.")).toEqual(
+      new Set(["aws", "lambda", "eks"]),
+    );
   });
 });
 

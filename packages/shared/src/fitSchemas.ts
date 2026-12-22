@@ -1,3 +1,4 @@
+import { JOB_FACTS } from "./jobFacts";
 import { z } from "zod";
 import { SkillSlug } from "./skills";
 
@@ -22,6 +23,8 @@ export const FitSkillsSchema = z.object({
   o: z.array(z.array(SkillSlugSchema)),
   n: z.array(SkillSlugSchema),
   y: z.number().int().nonnegative().nullable(),
+  /** Other facts the posting states ("on-call", "no visa sponsorship"). Left out when there are none. */
+  f: z.array(z.enum(JOB_FACTS)).optional(),
 });
 export type FitSkills = z.infer<typeof FitSkillsSchema>;
 
