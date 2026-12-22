@@ -2539,20 +2539,19 @@
   }
   /* The one action in an opened row: the home page button's arrow disc, kept level. */
   .fit-open {
-    gap: 14px;
-    min-height: 54px;
-    padding: 6px 7px 6px 22px;
+    gap: 10px;
+    min-height: var(--tl-touch);
+    padding: 5px 6px 5px 17px;
     margin: 4px 6px 8px 0;
-    font-size: 17px;
+    font-size: 15px;
     font-weight: 800;
-    font-stretch: 110%;
     letter-spacing: -0.01em;
   }
   .fit-open .go {
     flex: none;
     display: grid;
     place-items: center;
-    width: 40px;
+    width: 30px;
     aspect-ratio: 1;
     border-radius: 50%;
     background: var(--tl-band);
