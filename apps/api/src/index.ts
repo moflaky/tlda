@@ -3,6 +3,7 @@ import type { Env } from "./env";
 import { apiError, HttpError } from "./lib/errors";
 import { nowIso } from "./lib/clock";
 import { applyDevClock } from "./lib/devClock";
+import { withSecurityHeaders } from "./lib/securityHeaders";
 import { handleCrawlBatch, runDispatchCron } from "./crawl";
 import { runDaily } from "./cron";
 import { registerFitRoutes, registerReadRoutes, type ReadDeps } from "./read";
@@ -14,6 +15,7 @@ export function createApp(deps: ReadDeps = {}) {
   app.use("*", async (c, next) => {
     applyDevClock(c.env);
     await next();
+    c.res = withSecurityHeaders(c.res);
   });
 
   app.get("/v1/health", (c) => c.json({ ok: true, time: nowIso() }));
