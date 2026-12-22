@@ -395,3 +395,21 @@ numbers.
 - Pending: role is tagged, posting open, and `skills_version` below `SKILLS_VERSION` (0 = title, location or pay
   changed), or never tagged and first seen after `meta.tag_since` (set on the first dispatch after deploy).
 - The report's pending count scans open postings once a day (about 52,000 rows read).
+
+## Rows-read outage (2026-12-22)
+
+On the release day of stack fit the account passed 5 M rows read, and every D1-backed page returned 503 until 00:00 UTC.
+The nightly job alone was at the limit. Measured on a local copy of production (56,455 postings, 17,808 tagged,
+8 index parts), one night:
+
+| Step | Rows read before | After `AS MATERIALIZED` |
+|---|---|---|
+| Fit index build | 2.60 M | 1.02 M |
+| Whole nightly job | 4.92 M | about 3.1-3.3 M |
+
+- `s` in `cron/fit.ts` was inlined at each reference, so every part scanned `postings` several times.
+- The nightly job is still over the act-at-3 M/day line from I2. Next cuts: `market_daily` (1.5 M) and one scan of
+  about 90 k rows per index part.
+- `wrangler d1 insights` leaves out the longest statements (the rollups and the index build). Use
+  `rows_read_24h` from `wrangler d1 info` for the total.
+- Manual work counts too: a `d1 export` reads every row, and a manual index build costs the same as the nightly one.

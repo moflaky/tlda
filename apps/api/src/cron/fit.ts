@@ -107,6 +107,10 @@ const entrySql = (idx: string, rp: string): string => `json_object(
   'pa', s.posted_at, 'fs', s.first_seen_at, 'rp', ${rp},
   'fc', json(CASE WHEN s.baseline = 1 THEN 'true' ELSE 'false' END))`;
 
+/**
+ * Always used as `WITH s AS MATERIALIZED (...)`. Without the keyword SQLite may inline `s` at every reference and scan
+ * all of `postings` each time: that made the nightly build read 2.6 M rows instead of 1.0 M (LIMITS.md).
+ */
 const SELECTED = `SELECT p.id, p.company_id, p.title, p.url, p.location_raw, p.remote, p.skills, p.role,
     p.salary_min, p.salary_max, p.salary_currency, p.salary_period, p.posted_at, p.first_seen_at, p.baseline,
     p.repost_of_id, coalesce(fc.country, 'unstated') AS country
@@ -114,13 +118,13 @@ const SELECTED = `SELECT p.id, p.company_id, p.title, p.url, p.location_raw, p.r
   WHERE ${ELIGIBLE}`;
 
 /** Sizes of every (remote, role) group, measured with the same entry expression the parts use. */
-const GROUPS_SQL = `WITH s AS (${SELECTED})
+const GROUPS_SQL = `WITH s AS MATERIALIZED (${SELECTED})
   SELECT coalesce(s.remote, 0) = 1 AS remote, s.role AS role, COUNT(*) AS count,
          SUM(length(CAST(${entrySql("0", "0")} AS BLOB)) + 1) AS bytes
   FROM s GROUP BY 1, 2`;
 
 /** Bytes of the company list a part could carry: every company that has an entry on that side. */
-const COMPANY_BYTES_SQL = `WITH s AS (${SELECTED})
+const COMPANY_BYTES_SQL = `WITH s AS MATERIALIZED (${SELECTED})
   SELECT remote, SUM(length(CAST(json_object('name', c.name, 'slug', c.slug, 'lc', c.last_ok_at) AS BLOB)) + 1) AS bytes
   FROM (SELECT DISTINCT company_id, coalesce(remote, 0) = 1 AS remote FROM s) x JOIN companies c ON c.id = x.company_id
   GROUP BY remote`;
@@ -130,7 +134,7 @@ const COMPANY_BYTES_SQL = `WITH s AS (${SELECTED})
  * `?2` the slices as JSON, `?3` the part name, `?4` the time. Companies are listed once, in id order; an entry's `c`
  * is its company's position in that list.
  */
-const PART_SQL = `WITH s AS (${SELECTED}
+const PART_SQL = `WITH s AS MATERIALIZED (${SELECTED}
     AND coalesce(p.remote, 0) = ?1
     AND EXISTS (SELECT 1 FROM json_each(?2) t
       WHERE json_extract(t.value, '$.role') = p.role AND p.id % json_extract(t.value, '$.k') = json_extract(t.value, '$.j'))),
