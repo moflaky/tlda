@@ -50,20 +50,24 @@ test("a search keeps its state in the address, survives a reload and announces t
   expect(log).toContain("/v1/fit/index/remote-1");
   expect(log).toContain("/v1/fit/index/onsite-1");
 
-  const items = page.getByRole("list", { name: "Matching postings" }).getByRole("listitem");
+  const items = page.getByRole("list", { name: "Matching postings" }).locator("> li");
   // Equal misses: the newer one comes first.
   await expect(items.first()).toContainText("Platform Engineer");
   const first = items.filter({ hasText: "Senior .NET Engineer" });
   await expect(first).toContainText("Senior .NET Engineer");
   await expect(first).toContainText("Acme Robotics");
-  await expect(first).toContainText("years asked: 5+");
+  // The row opens in place.
+  await expect(first.locator("dt")).toHaveCount(0);
+  await first.getByRole("button", { name: /Senior \.NET Engineer/ }).click();
+  await expect(first.getByRole("button")).toHaveAttribute("aria-expanded", "true");
+  await expect(first).toContainText("5+ years asked");
   // Each list is headed by its name and holds exactly its own skills, one item each.
-  await expect(first.locator("dt")).toHaveText(["Yours", "Also asks for"]);
+  await expect(first.locator("dt")).toHaveText(["Yours", "Also asks for", "Good to know"]);
   const skills = (name: string) => first.getByRole("list", { name }).getByRole("listitem");
   await expect(skills("Yours")).toHaveText(["C#", "Azure"]);
   await expect(skills("Also asks for")).toHaveText(["SQL or PostgreSQL"]);
   await expect(first).toContainText("Last checked Dec 20, 2026");
-  await expect(first.getByRole("link", { name: "Senior .NET Engineer" })).toHaveAttribute(
+  await expect(first.getByRole("link", { name: "Posting history" })).toHaveAttribute(
     "href",
     "/posting/5001",
   );
@@ -161,7 +165,7 @@ test("a return visit marks the postings first seen after it as new", async ({ pa
   await returnVisitOn(page, "2026-11-25T00:00:00.000Z");
   await page.goto("/fit?skills=csharp,azure&min=2");
   await expect(page.getByText("2 new postings since your last visit.")).toBeVisible();
-  const items = page.getByRole("list", { name: "Matching postings" }).getByRole("listitem");
+  const items = page.getByRole("list", { name: "Matching postings" }).locator("> li");
   await expect(items.filter({ hasText: "Senior .NET Engineer" }).locator(NEW_BADGE)).toHaveCount(1);
   await expect(items.filter({ hasText: "Platform Engineer" }).locator(NEW_BADGE)).toHaveCount(1);
   await noSeriousAxe(page);
@@ -190,7 +194,7 @@ test("a posting from a board's first crawl is never marked new", async ({ page }
   await returnVisitOn(page, "2026-11-25T00:00:00.000Z");
   await page.goto("/fit?skills=csharp,azure&min=2");
   await expect(page.getByText("1 new posting since your last visit.")).toBeVisible();
-  const items = page.getByRole("list", { name: "Matching postings" }).getByRole("listitem");
+  const items = page.getByRole("list", { name: "Matching postings" }).locator("> li");
   await expect(items.filter({ hasText: "Platform Engineer" }).locator(NEW_BADGE)).toHaveCount(0);
   await expect(items.filter({ hasText: "Senior .NET Engineer" }).locator(NEW_BADGE)).toHaveCount(1);
 });
@@ -253,7 +257,7 @@ test("results line up with the search form", async ({ page }) => {
 test("sorting reorders the results and survives a reload", async ({ page }) => {
   await mockApi(page);
   await page.goto("/fit?skills=csharp,azure,sql&min=1&remote=1");
-  const first = page.getByRole("list", { name: "Matching postings" }).getByRole("listitem").first();
+  const first = page.getByRole("list", { name: "Matching postings" }).locator("> li").first();
   await page.getByLabel("Sort by").selectOption("newest");
   await expect(first).toContainText("Backend Engineer");
   await page.getByLabel("Sort by").selectOption("pay");

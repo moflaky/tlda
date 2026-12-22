@@ -56,7 +56,7 @@ Same tokens, a second set of values, with the same meanings. `prefers-color-sche
 - Header: one sticky row of glass (60px, 56px on a phone) that blurs the page behind it and fades out at its lower edge; solid paper when the visitor asks for less transparency. Coral heads run up underneath it (`--head-h`). Coral logo, nav (Find jobs, Pay check, Market, Companies, Method) and the compact search. The current page has a two-tone bar under it: coral over its darker edge. Up to 860px the search sits below the row and scrolls away.
 - Home: coral hero (display headline, sub, skill stickers and a drawn arrow into the "Find jobs for your stack" button, then company search and four plain links) beside the printed receipt; then "Shop by role" tiles, "Adding roles" and "Slowing down" shelves, "Fresh today", "What the numbers say" cards and the dark band with the price tag.
 - Every other page except the company page opens with a coral sunburst head (`PageHead`; `detail` for titles companies write). Where there are filters, the filter bar sits across its lower edge.
-- Find jobs (`/fit`): the skill search and the chosen skills are on the coral head, then the filter bar and big job cards.
+- Find jobs (`/fit`): the skill search and the chosen skills are on the coral head, then the filter bar and one panel of job rows that open in place.
 - Company page: a sticky side panel with a coral top (monogram, name), kv tiles, pay line, "Follow by feed", company site and freshness bar, beside the roles: the filter bar over posting cards, charts, then pay by team. One column on a phone, the panel first.
 - Footer: dark band with the logo, one sentence and links (Method, Privacy, Terms, GitHub).
 
@@ -70,7 +70,7 @@ Same tokens, a second set of values, with the same meanings. `prefers-color-sche
 | `.sticker` | A skill on the coral: white pill, 44px, solid edge, slightly tilted in a chosen list. Pressing moves it down by its own edge. In search matches a skill still to pick is dark with "+", a picked one white, pressed in, with a check. |
 | `.skill` | A skill on a job card: `mine` is a small coral sticker, the rest are outlined. Not a control. |
 | `.fit-cta`, `.scribble` | The home page button from the launch poster: tilted dark block, coral arrow disc, `drop-lg` edge, and the hand-drawn arrow above it. |
-| `FitResultCard` / `.fit-card` | Monogram, display title, company and place, fact tags, then "Yours", "Also asks for" and "Nice to have" as lists of skills. When nothing is missing, "Also asks for" gives way to a green line with a tick: "You cover every skill we spotted it asking for.", with the links at the foot. |
+| `FitResultCard` / `.fit-row` | One row per posting: monogram, title, company and place; a skill meter (solid = yours, outlined = missing) with the same in words; pay and age; chevron. The row is a button that opens in place to show "Yours", "Also asks for", "Also listed", "Nice to have", "Good to know" and the links. |
 | `.card` / `.lift` | `.card` holds charts, tables and lists: 20px radius, hairline, no shadow. Cards you can open (`.cat`, `.cc`, `.pc`), claims, steps and the company panel have a 2px border and a solid edge; `.lift` rises 2px on hover and presses down when tapped. |
 | `.pc` posting card | Title is the link (its `::after` covers the card), meta line, age pill, pay tag, repost tag. |
 | Receipt (`Home`) | Paper slip with mono rows, dashed rules, a torn bottom edge and a barcode. Prints in with a slide and fade; no animation under reduced motion. |

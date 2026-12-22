@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { matchPosting, type FitEntry, type SkillSlug } from "@tlda/shared";
 import { FitResultCard } from "../src/components/fit/FitResultCard";
 
-const GOOD_NEWS = "You cover every skill we spotted it asking for.";
+const GOOD_NEWS = "none missing";
 
-function card(s: Partial<FitEntry["s"]>, mine: SkillSlug[]): string {
+function card(s: Partial<FitEntry["s"]>, mine: SkillSlug[], startOpen = true): string {
   const entry: FitEntry = {
     i: 1,
     t: "Engineer",
@@ -29,6 +29,7 @@ function card(s: Partial<FitEntry["s"]>, mine: SkillSlug[]): string {
       isNew={false}
       showCountryNote={false}
       mode="asks"
+      startOpen={startOpen}
     />,
   );
 }
@@ -41,10 +42,26 @@ describe("fit card, what else a posting asks for", () => {
     expect(out).not.toContain(GOOD_NEWS);
   });
 
-  it("says so in one line when nothing is missing, outside the definition list", () => {
-    const out = card({ r: ["react"] }, ["react"]);
+  it("says in the row when nothing is missing", () => {
+    const out = card({ r: ["react"] }, ["react"], false);
+    expect(out).toContain("1 match, none missing");
     expect(out).not.toContain("Also asks for");
-    expect(out.indexOf(GOOD_NEWS)).toBeGreaterThan(out.indexOf("</dl>"));
+  });
+
+  it("keeps the closed row short, and says what is missing and how much else is listed", () => {
+    const out = card(
+      { r: ["etl", "aws", "docker"], o: [["go", "nodejs", "kafka"]] },
+      ["nodejs"],
+      false,
+    );
+    expect(out).toContain('aria-expanded="false"');
+    expect(out).toContain("Missing ETL, AWS, +1 more · 2 others listed");
+    expect(out).not.toContain("<dt>");
+  });
+
+  it("shortens a long either-or list in the row", () => {
+    const out = card({ r: ["react"], o: [["go", "rust", "java"]] }, ["react"], false);
+    expect(out).toContain("Missing Go or 2 others");
   });
 
   it("lists the rest of a group you cover, and does not claim you cover everything", () => {

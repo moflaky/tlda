@@ -181,7 +181,7 @@ function Results({
               then postings that list no pay.
             </p>
           )}
-          <ul className="pgrid fit-list" aria-label="Matching postings">
+          <ul className="fit-list" aria-label="Matching postings">
             {results.slice(0, shown).map((r) => (
               <FitResultCard
                 key={r.entry.i}
