@@ -1,5 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { COMPANY_DAILY_SQL, MARKET_DAILY_SQL, rollup, rollupDay } from "../src/cron";
+import { LEADERBOARDS_SQL, MOVERS_SQL, OPEN_AGES_SELECT } from "../src/cron/rollup";
+import { EVENT_SQL, postingStatements, runBatch } from "../src/crawl/writer";
 import { setClock } from "../src/lib/clock";
 import { AFTER, DAY, seedMarket } from "./helpers/market";
 import { createTestDb, testEnv } from "./helpers/db";
@@ -381,4 +383,139 @@ describe("scales with open inventory, not closed history", () => {
     await rollup(env, new Date(AFTER));
     expect(await snap()).toEqual(before);
   }, 30_000);
+
+  // D1 counts every row a statement steps through; these plans once used up the daily limit (LIMITS.md).
+  const count = (lines: string[], re: RegExp) => lines.filter((l) => re.test(l)).length;
+
+  it("uses no window functions, and reads postings twice at most per rollup statement", async () => {
+    for (const sql of [COMPANY_DAILY_SQL, MARKET_DAILY_SQL]) {
+      expect(sql).not.toMatch(/\bOVER\s*\(/);
+      // `base` is the open and the just closed postings, and is used twice.
+      expect(count(await plan(sql, DAY, "2026-12-11"), /^SEARCH p /)).toBe(4);
+    }
+  });
+
+  it("reads the movers window by primary key, never the whole company_daily history", async () => {
+    const lines = await plan(MOVERS_SQL, DAY);
+    expect(
+      count(lines, /^SEARCH d USING PRIMARY KEY \(company_id=\? AND day>\? AND day<\?\)/),
+    ).toBe(1);
+    expect(count(lines, /^SCAN d\b/)).toBe(0);
+  });
+
+  it("builds each leaderboard input once", async () => {
+    const lines = await plan(LEADERBOARDS_SQL, DAY);
+    expect(count(lines, /^MATERIALIZE [tw]$/)).toBe(2);
+    expect(count(lines, /^SEARCH d USING PRIMARY KEY/)).toBe(2);
+  });
+
+  it("reads the old open postings once for the open ages", async () => {
+    expect(count(await plan(OPEN_AGES_SELECT, DAY), /\bpostings\b/)).toBe(1);
+  });
+});
+
+describe("medians and percentiles", () => {
+  /** The value at rank `r` (from 1) of the sorted list. */
+  const rank = (v: number[], r: number) => v[r - 1]!;
+  const middle = (v: number[]) =>
+    (rank(v, Math.floor((v.length + 1) / 2)) + rank(v, Math.floor((v.length + 2) / 2))) / 2;
+
+  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 25, 40])(
+    "match a plain computation for %i postings, ties included",
+    async (n) => {
+      await clearPostings();
+      const days: number[] = [];
+      const mids: number[] = [];
+      for (let i = 0; i < n; i++) {
+        const age = (i * 7) % 11; // repeats, so several postings share a value
+        const low = 10 * M + ((i * 13) % 5) * M;
+        const high = low + 2 * M + (i % 2); // odd sums: the midpoint rounds down
+        days.push(age);
+        mids.push(Math.floor((low + high) / 2));
+        const seen = new Date(Date.parse(`${DAY}T09:00:00.000Z`) - age * 86_400_000).toISOString();
+        await db
+          .prepare(
+            `INSERT INTO postings (company_id, ats_job_id, title, title_norm, url, change_hash, first_seen_at,
+               role, state, remote, salary_min, salary_max, salary_currency)
+             VALUES (1, ?, 'T', 't', 'u', 'h', ?, 'software', 'CA', 0, ?, ?, 'USD')`,
+          )
+          .bind(`m${i}`, seen, low, high)
+          .run();
+      }
+      days.sort((a, b) => a - b);
+      mids.sort((a, b) => a - b);
+      await rollupDay(env, DAY);
+
+      const [company] = await rows<{
+        median_days_open: number;
+        salary_by_role_json: string | null;
+      }>("SELECT median_days_open, salary_by_role_json FROM company_daily WHERE company_id = 1");
+      expect(company!.median_days_open).toBe(middle(days));
+      expect(
+        company!.salary_by_role_json &&
+          (JSON.parse(company!.salary_by_role_json)[0].median as number),
+      ).toBe(n < 3 ? null : Math.round(middle(mids)));
+
+      const market = await rows(
+        `SELECT median_days_open, salary_n, salary_p25, salary_p50, salary_p75 FROM market_daily WHERE day = ?`,
+        DAY,
+      );
+      expect(market).toHaveLength(5); // all, role, state, remote, role_state
+      for (const row of market)
+        expect(row).toEqual({
+          median_days_open: middle(days),
+          salary_n: n,
+          salary_p25: n < 5 ? null : rank(mids, Math.floor((n + 3) / 4)),
+          salary_p50: n < 5 ? null : Math.round(middle(mids)),
+          salary_p75: n < 5 ? null : rank(mids, Math.floor((3 * n + 3) / 4)),
+        });
+    },
+  );
+});
+
+describe("posting events insert", () => {
+  const diff = (events: unknown[]) =>
+    ({
+      inserts: [],
+      updates: [],
+      markMissing: [],
+      clearMissing: [],
+      closes: [],
+      reopens: [],
+      events,
+    }) as unknown as Parameters<typeof postingStatements>[2];
+
+  it("finds each posting by (company_id, ats_job_id), events first", async () => {
+    const lines = (
+      await db.prepare(`EXPLAIN QUERY PLAN ${EVENT_SQL}`).bind("[]", 1).all<{ detail: string }>()
+    ).results.map((r) => r.detail);
+    expect(lines[0]).toMatch(/^SCAN e VIRTUAL TABLE/);
+    expect(lines[1]).toMatch(
+      /^SEARCH p USING COVERING INDEX \S+ \(company_id=\? AND ats_job_id=\?\)/,
+    );
+  });
+
+  it("inserts by job id, keeping one posting's events in order and skipping unknown jobs", async () => {
+    await db.exec("DELETE FROM posting_events");
+    const ev = (job: string, kind: string) => ({
+      job,
+      kind,
+      at: "2026-12-11T00:00:00.000Z",
+      detail: null,
+    });
+    await runBatch(
+      db,
+      postingStatements(
+        db,
+        1,
+        diff([ev("j3", "reopened"), ev("j1", "edited"), ev("nope", "opened"), ev("j3", "edited")]),
+        "2026-12-11T00:00:00.000Z",
+      ),
+    );
+    expect(await rows("SELECT posting_id, kind FROM posting_events ORDER BY id")).toEqual([
+      { posting_id: 1, kind: "edited" },
+      { posting_id: 3, kind: "reopened" },
+      { posting_id: 3, kind: "edited" },
+    ]);
+  });
 });

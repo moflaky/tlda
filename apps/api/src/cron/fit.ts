@@ -1,7 +1,7 @@
 /**
- * Nightly stack-fit index (R5). The parts are built and compared entirely inside D1: one `INSERT ... SELECT` per
- * part builds the JSON with json_object / json_group_array and upserts it only when it differs from the stored
- * row, so the Worker never holds an index part in memory and an unchanged part writes nothing.
+ * Nightly stack-fit index (R5). The parts are built and compared entirely inside D1: one `INSERT ... SELECT` for
+ * all of them builds each part's JSON with json_object / json_group_array and upserts it only when it differs from
+ * the stored row, so the Worker never holds an index part in memory and an unchanged part writes nothing.
  *
  * - Entries: open postings with `skills` set and a role that `isTaggedRole` accepts.
  * - Parts: remote and not remote apart, each under FIT_PART_MAX_BYTES. A group over the limit is split by role
@@ -108,57 +108,80 @@ const entrySql = (idx: string, rp: string): string => `json_object(
   'fc', json(CASE WHEN s.baseline = 1 THEN 'true' ELSE 'false' END))`;
 
 /**
- * Always used as `WITH s AS MATERIALIZED (...)`. Without the keyword SQLite may inline `s` at every reference and scan
- * all of `postings` each time: that made the nightly build read 2.6 M rows instead of 1.0 M (LIMITS.md).
+ * The open, tagged postings. Always used as `WITH s AS MATERIALIZED (...)`: without the keyword SQLite may inline `s`
+ * at every reference and scan all of `postings` each time (2.6 M rows a night instead of 1.0 M, LIMITS.md).
+ * `columns` and `filter` add to it.
  */
-const SELECTED = `SELECT p.id, p.company_id, p.title, p.url, p.location_raw, p.remote, p.skills, p.role,
-    p.salary_min, p.salary_max, p.salary_currency, p.salary_period, p.posted_at, p.first_seen_at, p.baseline,
-    p.repost_of_id, coalesce(fc.country, 'unstated') AS country
+const selected = (
+  columns = "",
+  filter = "",
+): string => `SELECT ${columns}p.id, p.company_id, p.title, p.url,
+    p.location_raw, p.remote, p.skills, p.role, p.salary_min, p.salary_max, p.salary_currency, p.salary_period,
+    p.posted_at, p.first_seen_at, p.baseline, p.repost_of_id, coalesce(fc.country, 'unstated') AS country
   FROM postings p LEFT JOIN fit_country fc ON fc.location = p.location_raw
-  WHERE ${ELIGIBLE}`;
+  WHERE ${ELIGIBLE}${filter}`;
 
-/** Sizes of every (remote, role) group, measured with the same entry expression the parts use. */
-const GROUPS_SQL = `WITH s AS MATERIALIZED (${SELECTED})
-  SELECT coalesce(s.remote, 0) = 1 AS remote, s.role AS role, COUNT(*) AS count,
-         SUM(length(CAST(${entrySql("0", "0")} AS BLOB)) + 1) AS bytes
-  FROM s GROUP BY 1, 2`;
-
-/** Bytes of the company list a part could carry: every company that has an entry on that side. */
-const COMPANY_BYTES_SQL = `WITH s AS MATERIALIZED (${SELECTED})
-  SELECT remote, SUM(length(CAST(json_object('name', c.name, 'slug', c.slug, 'lc', c.last_ok_at) AS BLOB)) + 1) AS bytes
-  FROM (SELECT DISTINCT company_id, coalesce(remote, 0) = 1 AS remote FROM s) x JOIN companies c ON c.id = x.company_id
-  GROUP BY remote`;
+/** The JSON path, in the map `?1`, of the parts that hold this posting's side and role: one name per slice. */
+const SLICES = `'$."' || (coalesce(p.remote, 0) = 1) || p.role || '"'`;
+/** The part this posting goes in: its role's slice is `id % k`. NULL when no part takes the role. Reads no rows. */
+const PART_OF = `json_extract(?1, ${SLICES} || '[' || (p.id % json_array_length(?1, ${SLICES})) || ']')`;
 
 /**
- * Builds one part and upserts it when its JSON differs from the stored row. `?1` is the remote flag (0 or 1),
- * `?2` the slices as JSON, `?3` the part name, `?4` the time. Companies are listed once, in id order; an entry's `c`
- * is its company's position in that list.
+ * What the planner needs, in one pass: the size of every (remote, role) group, measured with the same entry
+ * expression the parts use (`role` set), and per side the bytes of the company list a part could carry, every company
+ * that has an entry on that side (`role` NULL).
  */
-const PART_SQL = `WITH s AS MATERIALIZED (${SELECTED}
-    AND coalesce(p.remote, 0) = ?1
-    AND EXISTS (SELECT 1 FROM json_each(?2) t
-      WHERE json_extract(t.value, '$.role') = p.role AND p.id % json_extract(t.value, '$.k') = json_extract(t.value, '$.j'))),
+const SIZES_SQL = `WITH s AS MATERIALIZED (${selected()})
+  SELECT coalesce(s.remote, 0) = 1 AS remote, s.role AS role, COUNT(*) AS count,
+         SUM(length(CAST(${entrySql("0", "0")} AS BLOB)) + 1) AS bytes
+  FROM s GROUP BY 1, 2
+  UNION ALL
+  SELECT x.remote, NULL, 0,
+         SUM(length(CAST(json_object('name', c.name, 'slug', c.slug, 'lc', c.last_ok_at) AS BLOB)) + 1)
+  FROM (SELECT DISTINCT company_id, coalesce(remote, 0) = 1 AS remote FROM s) x JOIN companies c ON c.id = x.company_id
+  GROUP BY x.remote`;
+
+/**
+ * Builds every part and upserts those whose JSON differs from the stored row, returning their names. `?1` is the plan
+ * as `partMap` writes it and `?2` the time. One statement, so `postings` is scanned once however many parts there
+ * are. Companies are listed once per part, in id order; an entry's `c` is its company's position there.
+ */
+const PARTS_SQL = `WITH s AS MATERIALIZED (${selected(`${PART_OF} AS part, `, ` AND ${PART_OF} IS NOT NULL`)}),
   chain(root, id) AS (
     SELECT id, repost_of_id FROM s WHERE repost_of_id IS NOT NULL
     UNION
     SELECT chain.root, x.repost_of_id FROM chain JOIN postings x ON x.id = chain.id WHERE x.repost_of_id IS NOT NULL),
   rc AS (SELECT root, COUNT(*) AS n FROM chain GROUP BY root),
-  cos AS (
-    SELECT c.id, c.name, c.slug, c.last_ok_at, ROW_NUMBER() OVER (ORDER BY c.id) - 1 AS idx
-    FROM companies c WHERE c.id IN (SELECT company_id FROM s)),
+  cos AS MATERIALIZED (
+    SELECT x.part, c.id, c.name, c.slug, c.last_ok_at,
+      ROW_NUMBER() OVER (PARTITION BY x.part ORDER BY c.id) - 1 AS idx
+    FROM (SELECT DISTINCT part, company_id FROM s) x CROSS JOIN companies c ON c.id = x.company_id),
+  listed AS (
+    SELECT part, json_group_array(json_object('name', name, 'slug', slug, 'lc', last_ok_at) ORDER BY idx) AS companies
+    FROM cos GROUP BY part),
+  entered AS (
+    SELECT s.part, COUNT(*) AS n,
+      json_group_array(json(${entrySql("cos.idx", "coalesce(rc.n, 0)")}) ORDER BY s.id) AS entries
+    FROM s JOIN cos ON cos.part = s.part AND cos.id = s.company_id LEFT JOIN rc ON rc.root = s.id
+    GROUP BY s.part),
   built AS (
-    SELECT json_object(
-      'companies', (SELECT json_group_array(json_object('name', name, 'slug', slug, 'lc', last_ok_at))
-                    FROM (SELECT * FROM cos ORDER BY idx)),
-      'entries', (SELECT json_group_array(json(e)) FROM (
-        SELECT ${entrySql("cos.idx", "coalesce(rc.n, 0)")} AS e
-        FROM s JOIN cos ON cos.id = s.company_id LEFT JOIN rc ON rc.root = s.id ORDER BY s.id))) AS j,
-      (SELECT COUNT(*) FROM s) AS n)
+    SELECT entered.part, entered.n,
+      json_object('companies', json(listed.companies), 'entries', json(entered.entries)) AS j
+    FROM entered JOIN listed ON listed.part = entered.part)
   INSERT INTO fit_index_parts (name, json, bytes, count, built_at)
-  SELECT ?3, j, length(CAST(j AS BLOB)), n, ?4 FROM built WHERE n > 0
+  SELECT part, j, length(CAST(j AS BLOB)), n, ?2 FROM built WHERE n > 0
   ON CONFLICT (name) DO UPDATE SET json = excluded.json, bytes = excluded.bytes, count = excluded.count,
     built_at = excluded.built_at
-  WHERE fit_index_parts.json <> excluded.json`;
+  WHERE fit_index_parts.json <> excluded.json
+  RETURNING name`;
+
+/** `{"<remote 0|1><role>": [part name of slice 0, of slice 1, ...]}`, what `PART_OF` looks a posting up in. */
+function partMap(plans: readonly FitPlan[]): string {
+  const map: Record<string, string[]> = {};
+  for (const p of plans)
+    for (const s of p.slices) (map[`${p.remote ? 1 : 0}${s.role}`] ??= [])[s.j] = p.name;
+  return JSON.stringify(map);
+}
 
 /** Classifies locations not yet in `fit_country`, and clears the cache first when the rules changed. */
 async function refreshCountries(db: D1Database): Promise<void> {
@@ -212,15 +235,16 @@ export async function buildFitIndex(
   const builtAt = now().toISOString();
   await refreshCountries(db);
 
-  const groups = (
+  const sizes = (
     await db
-      .prepare(GROUPS_SQL)
-      .all<{ remote: number; role: string; count: number; bytes: number }>()
-  ).results.map((g) => ({ ...g, remote: g.remote === 1 }));
+      .prepare(SIZES_SQL)
+      .all<{ remote: number; role: string | null; count: number; bytes: number }>()
+  ).results;
+  const groups = sizes.flatMap((g) =>
+    g.role === null ? [] : [{ ...g, role: g.role, remote: g.remote === 1 }],
+  );
   const companyBytes = new Map(
-    (await db.prepare(COMPANY_BYTES_SQL).all<{ remote: number; bytes: number }>()).results.map(
-      (r) => [r.remote === 1, r.bytes] as const,
-    ),
+    sizes.filter((g) => g.role === null).map((g) => [g.remote === 1, g.bytes] as const),
   );
   const plans = planParts(groups, (remote) =>
     Math.floor(
@@ -228,23 +252,11 @@ export async function buildFitIndex(
     ),
   );
 
-  let wrote = false;
-  const changedNames = new Set<string>();
-  for (const plan of plans) {
-    const res = await db
-      .prepare(PART_SQL)
-      .bind(
-        plan.remote ? 1 : 0,
-        JSON.stringify(plan.slices.map((s) => ({ role: s.role, k: s.k, j: s.j }))),
-        plan.name,
-        builtAt,
-      )
-      .run();
-    if ((res.meta?.changes ?? 0) > 0) {
-      wrote = true;
-      changedNames.add(plan.name);
-    }
-  }
+  const changed = plans.length
+    ? (await db.prepare(PARTS_SQL).bind(partMap(plans), builtAt).all<{ name: string }>()).results
+    : [];
+  const changedNames = new Set(changed.map((r) => r.name));
+  let wrote = changedNames.size > 0;
 
   const stored = (
     await db

@@ -261,7 +261,7 @@ describe("buildFitIndex", () => {
       expect(scans, sql.slice(0, 80)).toBeLessThanOrEqual(1);
       scanned += scans;
     }
-    expect(scanned).toBeGreaterThanOrEqual(4); // the plan format still matches the pattern
+    expect(scanned).toBe(3); // countries, sizes, parts; and the plan format still matches
     await t.dispose();
   });
 

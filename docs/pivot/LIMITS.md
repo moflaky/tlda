@@ -408,8 +408,7 @@ The nightly job alone was at the limit. Measured on a local copy of production (
 | Whole nightly job | 4.92 M           | about 3.1-3.3 M         |
 
 - `s` in `cron/fit.ts` was inlined at each reference, so every part scanned `postings` several times.
-- The nightly job is still over the act-at-3 M/day line from I2. Next cuts: `market_daily` (1.5 M) and one scan of
-  about 90 k rows per index part.
+- The nightly job was still over the act-at-3 M/day line from I2; the cuts below brought it under.
 - `wrangler d1 insights` leaves out the longest statements (the rollups and the index build). Use
   `rows_read_24h` from `wrangler d1 info` for the total.
 - Manual work counts too: a `d1 export` reads every row, and a manual index build costs the same as the nightly one.
@@ -417,3 +416,40 @@ The nightly job alone was at the limit. Measured on a local copy of production (
   To include them, run `pnpm --filter api snapshot` between the site build and the deploy, with a copy of production in
   the local D1. A deploy without that step has no fallback. It covers every
   page, company search and posting pages.
+
+## Rows-read cuts (2026-12-23)
+
+The day after the outage the database still reached 75% of the limit by 18:15 UTC (4.37 M rows read in the 24 h to
+2026-12-24 04:35 UTC). Measured through the local D1's `meta.rows_read` on a copy of production (56,455 postings,
+17,808 tagged), old and new code on the same data, every written row identical:
+
+| Step                                                   | Before         | After          |
+| ------------------------------------------------------ | -------------- | -------------- |
+| `company_daily`                                        | 0.67 M         | 0.29 M         |
+| `market_daily` (with / without `role_state`)             | 1.50 / 1.27 M  | 0.64 / 0.57 M  |
+| Movers, leaderboards, pay options, open ages           | 0.14 M         | 0.05 M         |
+| Fit index build (7 parts; 33 parts in brackets)        | 1.02 M (3.07)  | 0.42 M (0.45)  |
+| Purge and report                                       | 0.07 M         | 0.07 M         |
+| Whole nightly job (`role_state` night / other)         | 3.40 / 3.18 M  | 1.46 / 1.39 M  |
+| Posting events insert, per crawl with changes (local)  | 951            | 59             |
+| Hourly dispatch, one `companies` scan fewer            | about 5 k      | about 4 k      |
+
+Expected total: about 1.5 M rows a day, 30% of the limit. That is an estimate until `wrangler d1 info tlda` shows
+`rows_read_24h` a full day after the deploy (production's event insert averaged 1,835 rows a run, about 1 M a day).
+
+What D1 counts as a row read, measured the same way, per row going through the step:
+
+| Step                                                       | Reads per row |
+| ---------------------------------------------------------- | ------------- |
+| Table or index scan; each row of `json_each`                 | 1             |
+| `GROUP BY` or `ORDER BY` that needs a sort; ordered aggregate | +1          |
+| `MATERIALIZED` table                                       | +1 per use    |
+| Window function (one, two over the same partition)         | 4, 7          |
+
+So: no window functions in statements over many postings; medians and percentiles come from sorted lists
+(`cron/rollup.ts`). Inline a CTE used twice over an index scan. Pin the join order with `CROSS JOIN` when one side
+is a small JSON list. Query-plan tests in `test/rollup.test.ts` and `test/fit-index.test.ts` hold these.
+
+Limits this adds: the market rollup builds one list per group of every open posting's days open, and one of every
+USD range midpoint. The longest is about 0.3 MB; D1 fails a statement past 2 MB, about 200,000 open postings with a
+USD range. The fit parts are now one statement, so they succeed or fail together.

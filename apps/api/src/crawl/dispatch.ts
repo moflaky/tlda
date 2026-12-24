@@ -48,12 +48,6 @@ export async function runDispatchCron(env: Env, at: Date = now()): Promise<Dispa
 
 async function dispatch(env: Env, at: Date): Promise<DispatchResult> {
   const nowIso = at.toISOString();
-  const active = await env.DB.prepare(
-    "SELECT COUNT(*) AS n FROM companies WHERE retired_at IS NULL",
-  ).first<{ n: number }>();
-  const n = dispatchCount(active?.n ?? 0);
-  if (n === 0) return { runId: null, dispatched: 0 };
-
   // First crawls (no successful crawl yet) are limited per UTC day by estimated rows written, not by boards:
   // a finished one is charged by its postings, one still in flight (or failed today) at the measured mean.
   // Already-crawled companies are dispatched on top of them, the stalest N, as always.
@@ -63,11 +57,14 @@ async function dispatch(env: Env, at: Date): Promise<DispatchResult> {
             COALESCE(SUM(CASE WHEN first_ok_at >= ?1 THEN open_count ELSE 0 END), 0) AS postings,
             COALESCE(SUM(CASE WHEN first_ok_at IS NULL AND last_dispatched_at >= ?1 THEN 1 ELSE 0 END), 0) AS pending,
             COALESCE(SUM(CASE WHEN first_ok_at IS NULL AND retired_at IS NULL AND last_status IS NULL
-                         THEN 1 ELSE 0 END), 0) AS waiting
+                         THEN 1 ELSE 0 END), 0) AS waiting,
+            COALESCE(SUM(retired_at IS NULL), 0) AS active
      FROM companies`,
   )
     .bind(dayStart)
-    .first<{ done: number; postings: number; pending: number; waiting: number }>();
+    .first<{ done: number; postings: number; pending: number; waiting: number; active: number }>();
+  const n = dispatchCount(today?.active ?? 0);
+  if (n === 0) return { runId: null, dispatched: 0 };
   await setPayBudget(
     env.DB,
     nowIso.slice(0, 10),
