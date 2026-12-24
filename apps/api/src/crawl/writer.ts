@@ -92,9 +92,15 @@ const INSERT_COLS = [
 const INSERT_SQL = `INSERT INTO postings (company_id, ${INSERT_COLS.join(", ")})
 SELECT ?, ${INSERT_COLS.map((c) => `json_extract(value, '$.${c}')`).join(", ")} FROM json_each(?)`;
 
-const EVENT_SQL = `INSERT INTO posting_events (posting_id, kind, at, detail_json)
+/**
+ * One row per event, found by the unique (company_id, ats_job_id) index. CROSS JOIN pins the events as the outer
+ * loop: with a plain JOIN SQLite read every posting of the company and scanned the events for each. The ORDER BY
+ * keeps the insert order of that older plan, which decides the ids, and so the order of events at the same time.
+ */
+export const EVENT_SQL = `INSERT INTO posting_events (posting_id, kind, at, detail_json)
 SELECT p.id, json_extract(e.value, '$.kind'), json_extract(e.value, '$.at'), json_extract(e.value, '$.detail')
-FROM json_each(?) e JOIN postings p ON p.company_id = ? AND p.ats_job_id = json_extract(e.value, '$.job')`;
+FROM json_each(?) e CROSS JOIN postings p ON p.company_id = ? AND p.ats_job_id = json_extract(e.value, '$.job')
+ORDER BY p.ats_job_id, e.key`;
 
 const UPDATE_COLS = [
   "title",
