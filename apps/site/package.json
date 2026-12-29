@@ -12,6 +12,8 @@
     "og": "node scripts/og.mjs",
     "linkedin": "node scripts/linkedin.mjs",
     "portfolio": "node scripts/portfolio.mjs",
+    "screenshots": "node scripts/screenshots.mjs",
+    "banner": "node scripts/og.mjs --out=../../../docs/images/banner.png",
     "e2e": "playwright test -c e2e/playwright.config.ts"
   },
   "dependencies": {
