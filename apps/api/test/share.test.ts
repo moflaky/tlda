@@ -71,9 +71,7 @@ describe("applyShareMeta", () => {
     expect(attr(out, 'property="og:description')).toBe("desc");
     expect(attr(out, 'property="og:url')).toBe("https://tlda.app/company/a");
     // Everything else is untouched.
-    expect(out).toContain(
-      '<meta property="og:image" content="https://tlda.app/og-storefront.png" />',
-    );
+    expect(out).toContain('<meta property="og:image" content="https://tlda.app/og-home.png" />');
     expect(out).toContain('<div id="root"></div>');
   });
 

@@ -95,7 +95,7 @@ Run the checks with `pnpm -r typecheck && pnpm -r test && pnpm lint && pnpm e2e`
 never call the real ones. Before the first `e2e` run, install the browser:
 `pnpm --filter site exec playwright install chromium`.
 
-The images above come from `pnpm --filter site screenshots` and `pnpm --filter site banner`.
+The images above come from `pnpm --filter site screenshots` and `pnpm --filter site og`.
 
 ## More
 

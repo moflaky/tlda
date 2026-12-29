@@ -13,7 +13,6 @@
     "linkedin": "node scripts/linkedin.mjs",
     "portfolio": "node scripts/portfolio.mjs",
     "screenshots": "node scripts/screenshots.mjs",
-    "banner": "node scripts/banner.mjs",
     "e2e": "playwright test -c e2e/playwright.config.ts"
   },
   "dependencies": {
