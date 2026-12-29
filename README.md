@@ -14,11 +14,11 @@ reposted and what it pays.
 - **Check pay:** what postings list for your role and state, and where your offer lands
 - **See the market:** trends by role and location, and companies ranked five ways
 
-| Home                                  | Find jobs for your stack                                               |
-| ------------------------------------- | ---------------------------------------------------------------------- |
-| ![Home page](docs/images/home.png)    | ![Open jobs matching React, TypeScript and Node.js](docs/images/stack-fit.png) |
-| **Company page**                      | **Pay check**                                                          |
-| ![A company's open roles](docs/images/company.png) | ![Posted pay for a role in one state](docs/images/pay.png) |
+| Find jobs for your stack | Company page |
+| --- | --- |
+| ![Open jobs matching React, TypeScript and Node.js](docs/images/stack-fit.png) | ![A company's open roles](docs/images/company.png) |
+| **Pay check** | **Company rankings** |
+| ![Posted pay for a role in one state](docs/images/pay.png) | ![Companies ranked by what their postings show](docs/images/companies.png) |
 
 It reports what was observed ("open 143 days, reposted 4 times") and leaves the conclusions to you. No accounts, ads
 or cookies, and no AI: skills and pay are read with plain rules.

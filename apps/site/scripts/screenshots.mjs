@@ -10,7 +10,7 @@ const out = (name) => fileURLToPath(new URL(`../../../docs/images/${name}.png`, 
 
 /** [file, path] */
 const SHOTS = [
-  ["home", "/"],
+  ["companies", "/leaderboards"],
   ["stack-fit", "/fit?skills=react,typescript,nodejs"],
   ["company", "/company/stripe"],
   ["pay", "/pay?role=software&state=NY"],

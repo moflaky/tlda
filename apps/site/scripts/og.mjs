@@ -9,9 +9,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 
-// `--out=<path from scripts/>` renders a sharper copy elsewhere, which the README banner uses.
-const outArg = process.argv.find((a) => a.startsWith("--out="))?.slice("--out=".length);
-const OUT = outArg ?? "../public/og-storefront.png";
+const OUT = "../public/og-storefront.png";
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const tokens = readFileSync(here("../../../packages/ui/tokens.css"), "utf8").replace(
   /@import[^;]*;/g,
@@ -85,14 +83,11 @@ ${receipt}
 </body></html>`;
 
 const browser = await chromium.launch();
-const page = await browser.newPage({
-  viewport: { width: 1200, height: 630 },
-  deviceScaleFactor: outArg ? 2 : 1,
-});
+const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
 await page.setContent(html, { waitUntil: "load" });
 await page.evaluate(() => document.fonts.ready);
 await page.screenshot({ path: here(OUT) });
 await browser.close();
 console.log(
-  `wrote ${OUT.replace(/^(\.\.\/)+/, "")}${lines ? ` (numbers as of ${lines.head})` : " (no numbers)"}`,
+  `wrote public/og-storefront.png${lines ? ` (numbers as of ${lines.head})` : " (no numbers)"}`,
 );
