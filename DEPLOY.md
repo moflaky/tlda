@@ -68,8 +68,12 @@ Turnstile keys are not needed in v1 (nothing writes).
 ```
 pnpm -r typecheck && pnpm -r test
 pnpm --filter site build
+pnpm --filter api snapshot            # saved answers for when D1 is over its daily limit
 pnpm --filter api deploy:check        # must print "deploy:check ok"
 ```
+
+`snapshot` reads the local D1, which must hold a copy of production, and writes into the site build. Skip it
+and the deploy goes out without the fallback; rebuilding the site also removes it.
 
 **(Matthew)** From `apps/api`: `npx wrangler deploy`. It binds `tlda.app` (DNS record + certificate),
 registers both crons, the queue consumer and the rate limiter.
